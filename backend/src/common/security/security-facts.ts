@@ -4,18 +4,19 @@ import { In, Repository } from 'typeorm';
 import { allowedOrigins, apiPublicUrl, isPublicHttps } from '../origins';
 import { isSynchronizeEnabled } from '../../database/typeorm.config';
 import { MailService } from '../mail/mail.service';
-import { PaymentGatewayService } from '../../modules/saas/payment-gateway.service';
+import { PaddleGatewayService } from '../../modules/saas/paddle-gateway.service';
 import { User } from '../../modules/users/entities/user.entity';
 import type { SecurityFacts } from './security-report';
 
 export interface SecurityDeps {
   mail: Pick<MailService, 'isConfigured'>;
-  gateway: Pick<PaymentGatewayService, 'isConfigured' | 'info'>;
+  /** Paddle, seul prestataire de paiement en ligne. */
+  paddle: Pick<PaddleGatewayService, 'isConfigured'>;
   users: Pick<Repository<User>, 'count'>;
 }
 
 /** Relève l'état réel du serveur pour le rapport de sécurité. Ne lit que des indications : aucune valeur secrète n'en sort. */
-export async function buildSecurityFacts({ mail, gateway, users }: SecurityDeps): Promise<SecurityFacts> {
+export async function buildSecurityFacts({ mail, paddle, users }: SecurityDeps): Promise<SecurityFacts> {
   const secret = (process.env.JWT_SECRET || '').trim();
   let adminsWithoutTwoFactor: number | null = null;
   try {
@@ -32,7 +33,8 @@ export async function buildSecurityFacts({ mail, gateway, users }: SecurityDeps)
     synchronize: isSynchronizeEnabled(),
     swagger: process.env.ENABLE_SWAGGER === 'true',
     mailConfigured: mail.isConfigured(),
-    gateway: { provider: gateway.info().provider, configured: gateway.isConfigured(), mode: gateway.info().mode },
+    // Prestataire du bouton « Payer » : Paddle, et lui seul (bac à sable uniquement dans cette version).
+    gateway: { provider: 'paddle', configured: paddle.isConfigured(), mode: 'sandbox' },
     backups: !!(process.env.BACKUP_PASSPHRASE && process.env.BACKUP_S3_URI),
     adminsWithoutTwoFactor,
   };
@@ -42,7 +44,7 @@ export async function buildSecurityFacts({ mail, gateway, users }: SecurityDeps)
 export function collectSecurityFacts(app: INestApplication): Promise<SecurityFacts> {
   return buildSecurityFacts({
     mail: app.get(MailService, { strict: false }),
-    gateway: app.get(PaymentGatewayService, { strict: false }),
+    paddle: app.get(PaddleGatewayService, { strict: false }),
     users: app.get<Repository<User>>(getRepositoryToken(User), { strict: false }),
   });
 }

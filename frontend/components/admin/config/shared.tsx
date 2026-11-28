@@ -28,12 +28,11 @@ export interface AdminSettings {
   /** true : en plus de la carte, les clients peuvent déclarer un paiement hors ligne que l'administrateur valide. */
   manualPayments?: boolean;
   /**
-   * Paiement en ligne (Flouci : carte bancaire ou application), configuré par les variables d'environnement du serveur.
-   * charge : Flouci débite en dinars, au taux « rate » (1 unité de la devise des formules = rate TND) ; null = devise non encaissable.
+   * Paiement en ligne (Paddle), configuré par les variables d'environnement du serveur. Paddle encaisse dans la devise
+   * des formules, hors taxes ; reason dit pourquoi les clients ne peuvent pas payer (clés absentes, devise non encaissable).
    */
   onlinePayment?: {
     enabled: boolean; provider: string; mode: "production" | "sandbox"; methods: string[];
-    charge?: { currency: string; rate: number } | null;
     reason: "NOT_CONFIGURED" | "CURRENCY_UNSUPPORTED" | null;
   };
   /** Le code de vérification par email est réellement demandé (réglage actif ET envoi d'emails configuré). */
@@ -42,10 +41,10 @@ export interface AdminSettings {
   googleConfigured: boolean; paymentMethodOptions: string[]; moduleKeys: string[];
 }
 
-/** GET /admin/online-payment : ce qu'il reste à régler avant d'encaisser de vrais clients (sans appeler Flouci). */
+/** GET /admin/online-payment : ce qu'il reste à régler avant d'encaisser de vrais clients (sans appeler Paddle). */
 export interface OnlineReadiness {
   enabled: boolean; mode: "production" | "sandbox"; provider: string;
-  /** Adresse que Flouci appelle après chaque paiement (transmise à Flouci à chaque paiement). */
+  /** Adresse à déclarer chez Paddle : il y envoie ses notifications signées (paiement confirmé, renouvellement, remboursement…). */
   webhookUrl: string; siteUrls: string[];
   /** Un client peut payer. */
   ready: boolean;
@@ -60,13 +59,10 @@ export interface SecurityReport {
   checks: Array<{ key: string; ok: boolean; level: "error" | "warn"; message: string }>;
 }
 
-/**
- * POST /admin/online-payment/test : résultat du test de connexion à Flouci (null = non vérifié).
- * checkoutAccepted : ouverture d'un paiement de test de 1 TND acceptée (seulement quand ce test est demandé).
- */
+/** POST /admin/online-payment/test : résultat du test de connexion à Paddle (null = non vérifié). Aucun paiement n'est ouvert. */
 export interface ConnectionTest {
   provider: string; mode: "production" | "sandbox"; configured: boolean;
-  reachable: boolean | null; keyAccepted: boolean | null; checkoutAccepted: boolean | null; message: string;
+  reachable: boolean | null; keyAccepted: boolean | null; message: string;
 }
 
 export interface AccountRef { id: number; email: string | null; name: string | null; companyName: string | null }
@@ -77,11 +73,17 @@ export interface Paged<T> { total: number; limit: number; offset: number; items:
 
 // ───────────── Libellés ─────────────
 
+/** Libellé de chaque moyen de paiement, y compris ceux qui ne se lisent plus que dans l'historique. */
 export const METHOD_LABELS: Record<string, string> = {
   bank_transfer: "Virement bancaire", d17: "D17 (La Poste)", flouci: "Flouci", edinar: "Carte e-Dinar", postal: "Mandat minute",
   cheque: "Chèque", cash: "Espèces", card: "Carte bancaire", other: "Autre",
 };
 export const methodLabel = (method: string | null | undefined) => (method ? METHOD_LABELS[method] || method : "—");
+
+/** Moyens d'anciens paiements : leur libellé reste pour l'historique et les reçus, mais ils ne sont plus proposés au choix. */
+export const HISTORICAL_METHODS: readonly string[] = ["flouci"];
+/** Moyens qu'un écran peut proposer (réglages des paiements hors ligne, saisie d'un paiement reçu). */
+export const offeredMethods = (codes: readonly string[]) => codes.filter((code) => !HISTORICAL_METHODS.includes(code));
 
 export const cycleLabel = (cycle: string | null | undefined) => (cycle === "annual" ? "Annuel" : cycle === "monthly" ? "Mensuel" : cycle || "—");
 

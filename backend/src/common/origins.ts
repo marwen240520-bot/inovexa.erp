@@ -2,14 +2,15 @@
  * Adresses du site autorisées à appeler l'API depuis un navigateur (CORS) — et vers lesquelles le serveur accepte de
  * ramener un client après un paiement en ligne.
  *   FRONTEND_URL   adresse principale du site (ex. https://www.inovexa-erp.com)
- *   FRONTEND_URLS  autres adresses, séparées par des virgules (ex. https://inovexa-erp.vercel.app)
+ *   FRONTEND_URLS  autres adresses, séparées par des virgules (ex. https://inovexa-erp.com, sans « www »)
  */
 const clean = (s: string) => s.trim().replace(/\/+$/, '');
 
 export function allowedOrigins(): string[] {
   const list = [
     process.env.FRONTEND_URL || 'http://localhost:3000',
-    'http://localhost:3000',
+    // Le poste du développeur n'est une origine autorisée qu'en dehors de la production.
+    ...(process.env.NODE_ENV === 'production' ? [] : ['http://localhost:3000']),
     ...(process.env.FRONTEND_URLS || '').split(','),
   ].map(clean).filter(Boolean);
   return Array.from(new Set(list));

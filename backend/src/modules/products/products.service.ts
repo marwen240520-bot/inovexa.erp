@@ -60,7 +60,7 @@ export class ProductsService {
       sku: data.sku || '',
       price: this.parseNumber(data.price),
       quantity: this.parseNumber(data.quantity),
-      categoryId: this.parseCategoryId(data.categoryId),
+      categoryId: await this.ownCategoryId(userId, data.categoryId),
       imageUrl: this.cleanImage(data.imageUrl),
       ...(await this.erpFields(userId, data)),
       userId: userId,
@@ -130,7 +130,8 @@ export class ProductsService {
           sku: sku ? String(sku).trim() : '',
           price: this.parseNumber(price),
           quantity: this.parseNumber(quantity),
-          categoryId: this.parseCategoryId(categoryId),
+          // Import : une catégorie inconnue (ou d'une autre société) est simplement laissée vide, la ligne reste importée.
+          categoryId: await this.ownCategoryId(userId, categoryId, false),
           imageUrl: this.cleanImage(image),
           userId: userId,
         };
@@ -163,6 +164,7 @@ export class ProductsService {
     // Le coût moyen (avgCost) est calculé par le module Stock : il ne se modifie pas ici.
     const { quantity, avgCost: _avg, id: _id, userId: _userId, user: _user, category: _category, createdAt: _c, updatedAt: _u, vatRate: _v, minStock: _m, unit: _un, barcode: _b, isStockable: _s, trackLots: _t, ...updateData } = data || {};
     if ('imageUrl' in updateData) updateData.imageUrl = this.cleanImage(updateData.imageUrl);
+    if ('categoryId' in updateData) updateData.categoryId = await this.ownCategoryId(userId, updateData.categoryId);
     Object.assign(product, updateData, await this.erpFields(userId, data));
     return this.productRepository.save(product);
   }
@@ -229,6 +231,20 @@ export class ProductsService {
   private parseNumber(value: any): number {
     // Tolère « 1 200,50 € », « 12,5 », « 1.200,50 »...
     return toNumber(value, 0);
+  }
+
+  /**
+   * Catégorie d'un produit : elle doit appartenir à la MÊME société. Sans ce contrôle, un produit pouvait pointer vers
+   * la catégorie d'une autre société (dont le nom ressortait dans la valorisation du stock, et qui devenait impossible à
+   * supprimer pour son propriétaire). `strict` : refuse (400) ; sinon rend null.
+   */
+  private async ownCategoryId(userId: number, value: any, strict = true): Promise<number | null> {
+    const id = this.parseCategoryId(value);
+    if (id === null) return null;
+    const rows = Number.isInteger(id) && id > 0 ? await this.dataSource.query(`SELECT 1 FROM "categories" WHERE "id" = $1 AND "userId" = $2`, [id, userId]) : [];
+    if (rows.length) return id;
+    if (strict) throw new BadRequestException('Catégorie inconnue.');
+    return null;
   }
 
   private parseCategoryId(value: any): number | null {

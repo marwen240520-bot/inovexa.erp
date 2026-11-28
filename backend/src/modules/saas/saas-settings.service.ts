@@ -9,7 +9,7 @@ import { User } from '../users/entities/user.entity';
 import { CORE_MODULES } from './account-access';
 import {
   CATALOG_V1, CATALOG_V2, CATALOG_V3, CATALOG_VERSION, DEFAULT_PAYMENT_METHODS, DEFAULT_PLANS, DEFAULT_SECTORS, DEFAULT_SERVICE_OFFERS, DefaultCategory,
-  DefaultSector, PAYMENT_METHODS, basisFor, newSectorOffersV2,
+  DefaultSector, LEGACY_PAYMENT_METHODS, PAYMENT_METHODS, basisFor, newSectorOffersV2,
 } from './saas-defaults';
 
 const CACHE_MS = 30_000;
@@ -45,6 +45,10 @@ export class SaasSettingsService implements OnApplicationBootstrap {
       await this.ds.query(`INSERT INTO "platform_settings" ("id") VALUES (1) ON CONFLICT ("id") DO NOTHING`);
       row = (await repo.findOne({ where: { id: 1 } }))!;
     }
+    // Anciens moyens de paiement retirés (voir LEGACY_PAYMENT_METHODS) encore enregistrés dans une base installée avant leur
+    // retrait : ignorés à la lecture, sans migration de données. La ligne en base n'est pas réécrite ici ; elle le sera
+    // quand l'administrateur enregistrera sa liste.
+    if (Array.isArray(row.paymentMethods)) row.paymentMethods = row.paymentMethods.filter((m) => !LEGACY_PAYMENT_METHODS.includes(String(m)));
     this.cache = { at: Date.now(), value: row };
     return row;
   }
@@ -129,7 +133,8 @@ export class SaasSettingsService implements OnApplicationBootstrap {
       next.vatRate = v;
     }
     if (patch.paymentMethods !== undefined) {
-      const list = Array.isArray(patch.paymentMethods) ? patch.paymentMethods.map(String) : [];
+      // Un ancien moyen retiré, renvoyé par un écran resté ouvert ou par des réglages d'avant son retrait, est ignoré (pas refusé).
+      const list = (Array.isArray(patch.paymentMethods) ? patch.paymentMethods.map(String) : []).filter((m) => !LEGACY_PAYMENT_METHODS.includes(m));
       const bad = list.filter((m) => !(PAYMENT_METHODS as readonly string[]).includes(m));
       if (bad.length) throw new BadRequestException(`Moyen de paiement inconnu : ${bad.join(', ')}.`);
       next.paymentMethods = Array.from(new Set(list));

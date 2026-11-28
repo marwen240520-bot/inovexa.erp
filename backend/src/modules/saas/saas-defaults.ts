@@ -434,15 +434,20 @@ export function newSectorOffersV2() {
 
 /**
  * Moyens de paiement d'un abonnement.
- *  - card : paiement EN LIGNE par Flouci (carte bancaire ou application Flouci). C'est le seul moyen proposé par défaut :
- *    l'accès s'ouvre automatiquement dès que Flouci confirme l'encaissement (un paiement fait avec l'application est
- *    enregistré avec le code « flouci »).
- *  - les autres (virement, D17, Flouci hors ligne, e-Dinar, mandat, chèque, espèces) sont des paiements HORS LIGNE, déclarés par le
+ *  - card : paiement EN LIGNE par Paddle (carte bancaire). C'est le seul moyen proposé par défaut : l'accès s'ouvre
+ *    automatiquement dès que Paddle confirme l'encaissement.
+ *  - les autres (virement, D17, e-Dinar, mandat, chèque, espèces) sont des paiements HORS LIGNE, déclarés par le
  *    client puis validés par l'administrateur ; ils ne sont proposés que si l'administrateur les active
  *    (platform_settings.manualPayments).
  */
-export const PAYMENT_METHODS = ['bank_transfer', 'd17', 'flouci', 'edinar', 'postal', 'cheque', 'cash', 'card', 'other'] as const;
-export const DEFAULT_PAYMENT_METHODS = ['bank_transfer', 'd17', 'flouci', 'cheque', 'cash'];
+export const PAYMENT_METHODS = ['bank_transfer', 'd17', 'edinar', 'postal', 'cheque', 'cash', 'card', 'other'] as const;
+export const DEFAULT_PAYMENT_METHODS = ['bank_transfer', 'd17', 'cheque', 'cash'];
+/**
+ * Anciens codes de moyen de paiement : ils ne sont plus proposés ni acceptés, mais restent lisibles dans l'historique
+ * (subscription_payments.method) et peuvent encore figurer dans des réglages enregistrés avant leur retrait
+ * (platform_settings.paymentMethods) — ils y sont alors ignorés, voir SaasSettingsService.
+ */
+export const LEGACY_PAYMENT_METHODS: readonly string[] = ['flouci'];
 
 /**
  * Contenu de départ de la VERSION 1 : sert uniquement à reconnaître, dans une base déjà installée, ce que

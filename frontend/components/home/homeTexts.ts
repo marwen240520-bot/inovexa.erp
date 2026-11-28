@@ -84,7 +84,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       items: [
         { title: "Créez votre compte", desc: "Avec votre email, Google ou Apple. Indiquez votre société et votre secteur." },
         { title: "Essayez {trial} gratuitement", desc: "Tous les modules de votre secteur sont ouverts. Aucune carte bancaire n'est demandée." },
-        { title: "Choisissez votre formule", desc: "Réglez par virement, D17, Flouci, chèque ou espèces. Vos données sont conservées." },
+        { title: "Choisissez votre formule", desc: "Payez en ligne par carte bancaire. Abonnement renouvelé automatiquement, résiliable à tout moment." },
       ],
     },
     pricing: {
@@ -162,7 +162,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       items: [
         { title: "Create your account", desc: "With your email, Google or Apple. Enter your company and your sector." },
         { title: "Try it free for {trial}", desc: "Every module of your sector is open. No bank card is asked." },
-        { title: "Choose your plan", desc: "Pay by bank transfer, D17, Flouci, cheque or cash. Your data is kept." },
+        { title: "Choose your plan", desc: "Pay online by bank card. Your subscription renews automatically and can be cancelled at any time." },
       ],
     },
     pricing: {
@@ -240,7 +240,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       items: [
         { title: "Cree su cuenta", desc: "Con su correo, Google o Apple. Indique su empresa y su sector." },
         { title: "Pruebe gratis {trial}", desc: "Todos los módulos de su sector están abiertos. No se pide tarjeta bancaria." },
-        { title: "Elija su plan", desc: "Pague por transferencia, D17, Flouci, cheque o efectivo. Sus datos se conservan." },
+        { title: "Elija su plan", desc: "Pague en línea con tarjeta bancaria. La suscripción se renueva automáticamente y puede cancelarse cuando quiera." },
       ],
     },
     pricing: {

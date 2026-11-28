@@ -903,8 +903,23 @@ async function verifySession(authorization: string | null): Promise<SessionCheck
   }
 }
 
+/**
+ * Compte auquel appartient un jeton que l'API vient de vérifier. Le quota suit le COMPTE : écrire l'en-tête autrement
+ * (« bearer », espaces…) ou se reconnecter pour obtenir un autre jeton ne donne pas un nouveau quota.
+ */
+function quotaKey(authorization: string | null): string {
+  if (!authorization) return "anonymous";
+  const token = authorization.replace(/^\s*bearer\s+/i, "").trim();
+  try {
+    const payload = JSON.parse(Buffer.from(token.split(".")[1] || "", "base64url").toString("utf8"));
+    const id = payload?.userId ?? payload?.sub;
+    if (id !== undefined && id !== null && /^[\w-]{1,40}$/.test(String(id))) return `account:${id}`;
+  } catch { /* jeton illisible : on retombe sur son empreinte */ }
+  return fingerprint(token);
+}
+
 function rateLimited(authorization: string | null): boolean {
-  const key = authorization ? fingerprint(authorization) : "anonymous";
+  const key = quotaKey(authorization);
   const now = Date.now();
   const list = (rateLog.get(key) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
   if (list.length >= RATE_LIMIT) {
@@ -912,7 +927,8 @@ function rateLimited(authorization: string | null): boolean {
     return true;
   }
   list.push(now);
-  if (rateLog.size > 5000) rateLog.clear();
+  // Ménage : seules les entrées sans question récente sont retirées (vider toute la table remettait tous les quotas à zéro).
+  if (rateLog.size > 5000) for (const [k, times] of rateLog) if (!times.some((t) => now - t < RATE_WINDOW_MS)) rateLog.delete(k);
   rateLog.set(key, list);
   return false;
 }

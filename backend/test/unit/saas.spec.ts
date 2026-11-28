@@ -6,7 +6,7 @@ import { googleVerifierDeps, resetGoogleKeyCache, verifyGoogleIdToken } from '..
 import { appleVerifierDeps, resetAppleKeyCache, verifyAppleIdToken } from '../../src/modules/auth/apple-verifier';
 import { formatPhone, normalizePhone } from '../../src/common/phone';
 import { stripProtected } from '../../src/modules/saas/admin.guard';
-import { CATALOG_V1, CATALOG_V2, CATALOG_V3, CATALOG_VERSION, DEFAULT_PAYMENT_METHODS, DEFAULT_PLANS, DEFAULT_SECTORS, DEFAULT_SERVICE_OFFERS, PAYMENT_METHODS } from '../../src/modules/saas/saas-defaults';
+import { CATALOG_V1, CATALOG_V2, CATALOG_V3, CATALOG_VERSION, DEFAULT_PAYMENT_METHODS, DEFAULT_PLANS, DEFAULT_SECTORS, DEFAULT_SERVICE_OFFERS, LEGACY_PAYMENT_METHODS, PAYMENT_METHODS } from '../../src/modules/saas/saas-defaults';
 import { MODULE_KEYS } from '../../src/modules/saas/account-access';
 
 const NOW = new Date('2026-11-25T12:00:00Z');
@@ -220,7 +220,14 @@ describe('modules de l’abonnement', () => {
 
   it('moyens de paiement et prestations : valeurs connues, un secteur existant par prestation', () => {
     for (const m of DEFAULT_PAYMENT_METHODS) expect(PAYMENT_METHODS).toContain(m);
-    expect(PAYMENT_METHODS).toEqual(expect.arrayContaining(['bank_transfer', 'd17', 'flouci', 'edinar', 'postal', 'cheque', 'cash', 'card']));
+    expect(PAYMENT_METHODS).toEqual(expect.arrayContaining(['bank_transfer', 'd17', 'edinar', 'postal', 'cheque', 'cash', 'card']));
+    // « flouci » n'est plus un moyen proposé (ni dans la liste, ni par défaut) : c'est seulement un code connu de l'historique.
+    expect(LEGACY_PAYMENT_METHODS).toEqual(['flouci']);
+    for (const m of LEGACY_PAYMENT_METHODS) {
+      expect(PAYMENT_METHODS).not.toContain(m);
+      expect(DEFAULT_PAYMENT_METHODS).not.toContain(m);
+    }
+    expect(DEFAULT_PAYMENT_METHODS).toEqual(['bank_transfer', 'd17', 'cheque', 'cash']);
     const codes = DEFAULT_SECTORS.map((s) => s.code);
     for (const o of DEFAULT_SERVICE_OFFERS) if (o.sectorCode) expect(codes).toContain(o.sectorCode);
   });

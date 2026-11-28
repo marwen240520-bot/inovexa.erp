@@ -1,5 +1,5 @@
 import {
-  BadGatewayException, BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, Logger, Param, ParseIntPipe, Patch, Post, Put, Query, Request, UnauthorizedException, UseGuards,
+  BadGatewayException, BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, NotFoundException, Param, ParseIntPipe, Patch, Post, Put, Query, Request, UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -13,7 +13,9 @@ import { AuditService } from '../../common/audit/audit.service';
 import { MailService } from '../../common/mail/mail.service';
 import { pickMailLang, testMail } from '../../common/mail/auth-mails';
 import { AuthService } from '../auth/auth.service';
-import { PaymentGatewayService } from './payment-gateway.service';
+import { PADDLE_PROVIDER, PaddleGatewayService } from './paddle-gateway.service';
+import { PaddleBillingService } from './paddle-billing.service';
+import { SubscriptionPayment } from './entities/saas.entity';
 import { AdminGuard } from './admin.guard';
 import { ContactMessageDto } from './contact.dto';
 import { SaasSettingsService } from './saas-settings.service';
@@ -21,7 +23,6 @@ import { SubscriptionService } from './subscription.service';
 import { SectorsService } from './sectors.service';
 import { MODULE_KEYS, effectiveModules } from './account-access';
 import { PAYMENT_METHODS } from './saas-defaults';
-import { apiPublicUrl, returnBaseFor } from '../../common/origins';
 import { securityChecks, securitySummary } from '../../common/security/security-report';
 import { buildSecurityFacts } from '../../common/security/security-facts';
 
@@ -34,14 +35,11 @@ const actorId = (req: any): number => req.user.actorId ?? req.user.userId;
 @Controller('public')
 @Throttle({ default: { limit: 60, ttl: 60_000 } })
 export class PublicController {
-  private readonly logger = new Logger('FlouciWebhook');
-
   constructor(
     private readonly settings: SaasSettingsService,
     private readonly subscriptions: SubscriptionService,
     private readonly sectors: SectorsService,
     private readonly mail: MailService,
-    private readonly gateway: PaymentGatewayService,
   ) {}
 
   /**
@@ -76,9 +74,7 @@ export class PublicController {
   async config() {
     const s = await this.settings.get();
     const online = this.subscriptions.onlinePayment(s);
-    // Le paiement se fait en ligne (Flouci, code « card » : carte bancaire ou application) ; les moyens hors ligne ne s'ajoutent que si
-    // l'administrateur les a activés. Le code « flouci » reste celui du paiement Flouci HORS ligne : il n'est pas repris ici.
-    const cardMethods = online.methods.filter((m) => m === 'card' || m === 'edinar');
+    // Le paiement se fait en ligne (Paddle, code « card ») ; les moyens hors ligne ne s'ajoutent que si l'administrateur les a activés.
     const offline = s.manualPayments ? (s.paymentMethods?.length ? s.paymentMethods : ['bank_transfer']) : [];
     return {
       trialHours: s.trialHours, currency: s.currency, vatRate: s.vatRate,
@@ -86,31 +82,9 @@ export class PublicController {
       requireEmailVerification: this.settings.verificationRequired(s),
       supportEmail: s.supportEmail, supportPhone: s.supportPhone, supportWhatsapp: s.supportWhatsapp,
       googleClientId: this.settings.googleClientId(), appleClientId: this.settings.appleClientId(), modules: MODULE_KEYS,
-      paymentMethods: Array.from(new Set([...(cardMethods.length ? cardMethods : ['card']), ...offline])),
+      paymentMethods: Array.from(new Set([...online.methods, ...offline])),
       onlinePayment: online.enabled,
     };
-  }
-
-  /**
-   * Notification de Flouci (serveur à serveur) : GET ?payment_id=…&success=True|False, signée par l'en-tête
-   * X-Flouci-Signature (HMAC-SHA256 avec le jeton privé). Une notification non signée ou mal signée est refusée sans rien
-   * relire. Même signée, elle n'est pas crue sur parole : l'état du paiement est relu chez Flouci avec les clés du serveur.
-   * Le client, lui, revient sur le site par success_link / fail_link (page Abonnement), qui relit aussi le paiement.
-   */
-  @Get('payments/flouci/webhook')
-  @HttpCode(200)
-  @Throttle({ default: { limit: 120, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Notification de paiement Flouci (?payment_id=&success=), signée X-Flouci-Signature' })
-  async flouciWebhook(@Query('payment_id') paymentId: string, @Query('success') success: string, @Headers('x-flouci-signature') signature: string) {
-    const providerRef = String(paymentId || '').slice(0, 80);
-    const outcome = String(success ?? '');
-    if (!providerRef || !this.gateway.verifyWebhookSignature(signature, providerRef, outcome)) {
-      // Rien n'est relu : le paiement sera tout de même confirmé par le retour du client ou par le balayage périodique.
-      this.logger.warn(`Notification refusée (${!providerRef ? 'payment_id absent' : signature ? 'signature invalide ou trop ancienne' : 'signature absente'}).`);
-      throw new UnauthorizedException('Notification refusée : signature absente ou invalide.');
-    }
-    await this.subscriptions.confirmCheckout({ providerRef }).catch(() => null);
-    return { received: true };
   }
 
   @Get('plans')
@@ -150,7 +124,9 @@ export class BillingController {
     private readonly subscriptions: SubscriptionService,
     private readonly sectors: SectorsService,
     @InjectRepository(User) private readonly users: Repository<User>,
+    @InjectRepository(SubscriptionPayment) private readonly paymentRows: Repository<SubscriptionPayment>,
     private readonly mail: MailService,
+    private readonly paddle: PaddleBillingService,
   ) {}
 
   /** Seul le propriétaire du compte engage la société (paiement, résiliation). */
@@ -162,9 +138,7 @@ export class BillingController {
   @ApiOperation({ summary: 'État du compte, temps d’essai restant (horloge du serveur), formule, paiement en ligne' })
   async subscription(@Request() req: any) {
     const s = await this.settings.get();
-    // Un paiement par carte fait dans un autre onglet (ou juste avant de fermer la page) est reconnu ici.
-    const opened = await this.subscriptions.openCheckout(req.user.userId);
-    if (opened) await this.subscriptions.confirmCheckout({ id: opened.id, ownerId: req.user.userId }).catch(() => null);
+    // Rien n'est relu chez le prestataire ici : un paiement Paddle n'est validé que par la notification signée de Paddle.
     const owner = await this.subscriptions.owner(req.user.userId);
     const payments = await this.subscriptions.paymentsOf(owner.id);
     const teamCount = await this.users.count({ where: { ownerId: owner.id, isActive: true } });
@@ -177,13 +151,13 @@ export class BillingController {
       users: { used: 1 + teamCount, limit: owner.userLimit ?? null },
       modules: effectiveModules(owner.modules, await this.subscriptions.allowedModules(owner.planCode)),
       pendingPayment: payments.find((p) => p.status === 'pending') || null,
-      // Page de paiement par carte encore ouverte (à reprendre plutôt que d'en ouvrir une autre).
+      // Paiement par carte encore ouvert (à reprendre plutôt que d'en ouvrir un autre).
       checkout: await this.subscriptions.openCheckout(owner.id),
       payment: {
         currency: s.currency, vatRate: s.vatRate,
-        // Paiement en ligne (Flouci) : l'accès s'ouvre tout seul dès que le prestataire confirme l'encaissement.
-        // charge : Flouci débite en dinars, au taux indiqué si les formules sont dans une autre devise.
-        online: { enabled: online.enabled, provider: online.provider, test: online.mode === 'sandbox', methods: online.methods, charge: online.charge },
+        // Paiement en ligne (Paddle) : l'accès s'ouvre tout seul dès que Paddle confirme l'encaissement (notification signée).
+        // charge : toujours null (Paddle débite dans la devise des formules) ; la clé est gardée pour le site.
+        online: { enabled: online.enabled, provider: online.provider, test: online.mode === 'sandbox', methods: online.methods, charge: online.charge, paddle: online.paddle },
         onlinePayment: online.enabled,
         // Paiement hors ligne (virement, chèque…) : seulement si l'administrateur l'a activé ; il le valide alors lui-même.
         manual: s.manualPayments === true,
@@ -192,6 +166,8 @@ export class BillingController {
         link: s.manualPayments ? s.paymentLink || null : null,
       },
       support: { email: s.supportEmail, phone: s.supportPhone, whatsapp: s.supportWhatsapp },
+      // Renouvellement automatique par Paddle : état, prochaine échéance, résiliation programmée (null si aucun).
+      renewal: await this.paddle.summary(owner.id),
       canManage: !req.user.isTeamMember,
       // Sans serveur d'envoi, proposer « renvoyer le code » ne mènerait nulle part.
       emailEnabled: this.mail.isConfigured(),
@@ -200,23 +176,27 @@ export class BillingController {
 
   @Post('checkout')
   @Throttle({ default: { limit: 20, ttl: 3_600_000 } })
-  @ApiOperation({ summary: 'Ouvre un paiement en ligne (Flouci) pour une formule : renvoie l’adresse de la page de paiement' })
+  @ApiOperation({ summary: 'Ouvre un paiement en ligne (Paddle) pour une formule : renvoie l’identifiant de la transaction à passer à la fenêtre de paiement' })
   checkout(@Request() req: any, @Body() body: any) {
     this.assertOwner(req);
     if (!body?.planCode) throw new BadRequestException('Formule requise.');
-    return this.subscriptions.startCheckout(
-      req.user.userId,
-      { planCode: body.planCode, billingCycle: body.billingCycle },
-      { actorId: actorId(req), returnBase: returnBaseFor(req.headers?.origin), apiBase: apiPublicUrl(req) },
-    );
+    // Le serveur crée la transaction Paddle et ne renvoie que son identifiant ; le prix n'est jamais lu dans la requête.
+    return this.paddle.startCheckout(req.user.userId, { planCode: body.planCode, billingCycle: body.billingCycle }, { actorId: actorId(req) });
   }
 
   @Post('checkout/:id/verify')
   @HttpCode(200)
   @Throttle({ default: { limit: 120, ttl: 3_600_000 } })
-  @ApiOperation({ summary: 'Au retour de la page de paiement : relit l’état chez le prestataire et ouvre l’abonnement s’il est payé' })
+  @ApiOperation({ summary: 'Quand la fenêtre de paiement se referme : état ENREGISTRÉ du paiement (aucun prestataire n’est appelé, rien n’est activé ici)' })
   async verifyCheckout(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
-    const out = await this.subscriptions.confirmCheckout({ id, ownerId: req.user.userId });
+    // Seul l'état enregistré est renvoyé. Paddle : il ne passe à « paid » qu'à la notification signée. Paiement en ligne
+    // d'un ancien prestataire (historique) : payé s'il avait été validé, sinon refermé — il ne peut plus être confirmé.
+    // (Une déclaration hors ligne n'est pas un paiement en ligne : « unknown », comme un paiement d'une autre société.)
+    const row = await this.paymentRows.findOne({ where: { id, userId: req.user.userId } });
+    const out: { status: 'paid' | 'pending' | 'expired' | 'unknown'; payment: SubscriptionPayment | null } =
+      row?.provider === PADDLE_PROVIDER ? await this.paddle.localStatus(id, req.user.userId)
+      : !row || row.provider === 'manual' ? { status: 'unknown', payment: null }
+      : { status: row.status === 'validated' ? 'paid' : 'expired', payment: row };
     const p = out.payment;
     return {
       status: out.status,
@@ -285,6 +265,10 @@ export class BillingController {
     this.assertOwner(req);
     const owner = await this.subscriptions.owner(req.user.userId);
     if (!(await bcrypt.compare(String(body?.password || ''), owner.password))) throw new ForbiddenException('Mot de passe incorrect.');
+    // Abonnement renouvelé automatiquement par Paddle : on arrête le renouvellement (plus aucun prélèvement) et l'accès
+    // reste ouvert jusqu'à la fin de la période déjà payée. Sans abonnement Paddle, la résiliation est immédiate, comme avant.
+    const stopped = await this.paddle.stopRenewal(owner.id, actorId(req));
+    if (stopped.stopped) return { ...this.subscriptions.view(await this.subscriptions.owner(owner.id), await this.settings.get()), renewalStopped: true };
     return this.subscriptions.cancel(owner.id, body?.reason, actorId(req));
   }
 
@@ -329,8 +313,16 @@ export class AdminSaasController {
     private readonly mail: MailService,
     private readonly auth: AuthService,
     private readonly audits: AuditService,
-    private readonly gateway: PaymentGatewayService,
+    private readonly paddleGateway: PaddleGatewayService,
+    private readonly paddle: PaddleBillingService,
+    @InjectRepository(SubscriptionPayment) private readonly paymentRows: Repository<SubscriptionPayment>,
   ) {}
+
+  /** Prestataire enregistré sur un paiement (« paddle », « manual », ou un ancien prestataire) ; null si le paiement n'existe pas. */
+  private async providerOf(id: number): Promise<string | null> {
+    const row = await this.paymentRows.findOne({ where: { id }, select: ['id', 'provider'] });
+    return row ? row.provider : null;
+  }
 
   // ── Tableau de bord ──
   @Get('overview')
@@ -356,18 +348,26 @@ export class AdminSaasController {
   }
 
   @Post('accounts/:id/suspend') @HttpCode(200)
-  suspend(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: any) {
-    return this.subscriptions.suspend(id, body?.reason, actorId(req));
+  async suspend(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: any) {
+    const view = await this.subscriptions.suspend(id, body?.reason, actorId(req));
+    // Un compte suspendu ne doit plus être prélevé : les prélèvements Paddle sont mis en pause à la prochaine échéance.
+    const sync = await this.paddle.syncAdminAction(id, 'suspend', actorId(req));
+    return sync?.warning ? { ...view, warning: sync.warning } : view;
   }
 
   @Post('accounts/:id/reactivate') @HttpCode(200)
-  reactivate(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
-    return this.subscriptions.reactivate(id, actorId(req));
+  async reactivate(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+    const view = await this.subscriptions.reactivate(id, actorId(req));
+    const sync = await this.paddle.syncAdminAction(id, 'reactivate', actorId(req));
+    return sync?.warning ? { ...view, warning: sync.warning } : view;
   }
 
   @Post('accounts/:id/cancel') @HttpCode(200)
-  cancel(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: any) {
-    return this.subscriptions.cancel(id, body?.reason, actorId(req));
+  async cancel(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: any) {
+    const view = await this.subscriptions.cancel(id, body?.reason, actorId(req));
+    // Compte résilié par l'administrateur : l'abonnement Paddle est arrêté tout de suite (plus aucun prélèvement).
+    const sync = await this.paddle.syncAdminAction(id, 'cancel', actorId(req));
+    return sync?.warning ? { ...view, warning: sync.warning } : view;
   }
 
   @Post('accounts/:id/extend-trial') @HttpCode(200)
@@ -411,7 +411,7 @@ export class AdminSaasController {
     return {
       ...s, googleConfigured: !!this.settings.googleClientId(), appleConfigured: !!this.settings.appleClientId(),
       mailConfigured: this.mail.isConfigured(), paymentMethodOptions: PAYMENT_METHODS, moduleKeys: MODULE_KEYS,
-      // Paiement en ligne (Flouci) : configuré par les variables d'environnement du serveur, jamais depuis cette page.
+      // Paiement en ligne (Paddle) : configuré par les variables d'environnement du serveur, jamais depuis cette page.
       onlinePayment: this.subscriptions.onlinePayment(s),
       // Le code de vérification n'est réellement demandé que si l'envoi d'emails fonctionne.
       emailVerificationActive: this.settings.verificationRequired(s),
@@ -455,39 +455,48 @@ export class AdminSaasController {
 
   @Post('payments/:id/recheck') @HttpCode(200)
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Relit tout de suite chez Flouci l’état d’un paiement en ligne et ouvre l’abonnement s’il est encaissé' })
-  recheckPayment(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
-    return this.subscriptions.recheckPayment(id, actorId(req));
+  @ApiOperation({ summary: 'Paiement Paddle : redemande à Paddle les notifications non livrées, puis renvoie l’état connu (409 pour un paiement hors ligne ou d’un ancien prestataire)' })
+  async recheckPayment(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+    const provider = await this.providerOf(id);
+    if (provider === null) throw new NotFoundException('Paiement introuvable');
+    if (provider === 'manual') throw new ConflictException('Ce paiement a été déclaré hors ligne : il n’y a rien à relire chez un prestataire.');
+    // Paiement historique : son prestataire n'est plus interrogé. L'état enregistré reste celui de l'historique.
+    if (provider !== PADDLE_PROVIDER) throw new ConflictException(`Ce paiement a été fait par un ancien prestataire (${provider}) qui n’est plus actif : il ne peut plus être relu. Son état enregistré reste consultable dans l’historique.`);
+    // On redemande à Paddle les notifications non livrées (l'accès ne s'ouvre toujours que par une notification signée).
+    return this.paddle.recheck(id, actorId(req));
   }
 
   @Post('payments/:id/refund') @HttpCode(200)
-  @ApiOperation({ summary: 'Marque un paiement validé comme remboursé et retire la période qu’il avait ouverte (l’argent se rend depuis le tableau de bord Flouci)' })
-  refundPayment(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: any) {
+  @ApiOperation({ summary: 'Rembourse un paiement validé. Paddle : demandé à Paddle, effectif à sa confirmation. Hors ligne ou historique : marqué remboursé ici, la période qu’il avait ouverte est retirée' })
+  async refundPayment(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: any) {
+    // Paddle : le remboursement est demandé à Paddle ; l'abonnement n'est modifié qu'à sa confirmation (notification signée).
+    if ((await this.providerOf(id)) === PADDLE_PROVIDER) return this.paddle.requestRefund(id, body?.reason, actorId(req));
+    // Paiement hors ligne, ou paiement historique d'un ancien prestataire : remboursement local (l'argent se rend en dehors de l'ERP).
     return this.subscriptions.refundPayment(id, body?.reason, actorId(req));
   }
 
   // ── Paiement en ligne : mise en production ──
   @Get('online-payment')
-  @ApiOperation({ summary: 'Liste de contrôle « mise en production » du paiement en ligne (Flouci), sans appeler Flouci' })
+  @ApiOperation({ summary: 'Liste de contrôle du paiement en ligne (Paddle), sans appeler Paddle' })
   async onlinePaymentStatus() {
-    return this.subscriptions.onlineReadiness(await this.settings.get());
+    return this.paddle.readiness(await this.settings.get());
   }
 
   @Get('security')
   @ApiOperation({ summary: 'Contrôles de sécurité de la configuration du serveur (jamais de secret dans la réponse)' })
   async security() {
-    const checks = securityChecks(await buildSecurityFacts({ mail: this.mail, gateway: this.gateway, users: this.users }));
+    const checks = securityChecks(await buildSecurityFacts({ mail: this.mail, paddle: this.paddleGateway, users: this.users }));
     return { ...securitySummary(checks), production: process.env.NODE_ENV === 'production', checks };
   }
 
   @Post('online-payment/test') @HttpCode(200)
   @Throttle({ default: { limit: 6, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Teste la connexion à Flouci : clés acceptées ? (et, avec checkout = true, ouverture d’un paiement de test de 1 TND acceptée ?)' })
-  async onlinePaymentTest(@Request() req: any, @Body() body: any) {
-    const full = body?.checkout === true || body?.wallet === true;
-    const result = await this.gateway.probe({ checkout: full, webhookUrl: `${apiPublicUrl(req)}/public/payments/flouci/webhook` });
-    await this.audits.record({ userId: actorId(req), actorId: actorId(req), actorEmail: req.user.email, action: 'flouci_test', entity: 'admin', ip: (req.ip || '').toString(), status: 200, details: { checkout: full, keyAccepted: result.keyAccepted, checkoutAccepted: result.checkoutAccepted, mode: result.mode } });
-    return result;
+  @ApiOperation({ summary: 'Teste la connexion à Paddle : la clé d’API du bac à sable est-elle acceptée ? (aucun paiement n’est ouvert)' })
+  async onlinePaymentTest(@Request() req: any) {
+    const probe = await this.paddleGateway.probe();
+    await this.audits.record({ userId: actorId(req), actorId: actorId(req), actorEmail: req.user.email, action: 'paddle_test', entity: 'admin', ip: (req.ip || '').toString(), status: 200, details: { keyAccepted: probe.keyAccepted, mode: 'sandbox' } });
+    // checkoutAccepted : clé gardée pour le site, toujours null (aucun paiement de test n'est ouvert).
+    return { provider: PADDLE_PROVIDER, mode: 'sandbox', checkoutAccepted: null, ...probe };
   }
 
   // ── Secteurs, suggestions, prestations ──
@@ -558,7 +567,7 @@ export class AdminSaasController {
   }
 
   @Post('maintenance/sweep') @HttpCode(200)
-  @ApiOperation({ summary: 'Lance tout de suite le balayage : expirations, rappels, relecture des paiements en ligne ouverts' })
+  @ApiOperation({ summary: 'Lance tout de suite le balayage : expirations, rappels, notifications Paddle non livrées, anciennes pages de paiement refermées' })
   sweep() { return this.subscriptions.sweep(); }
 
   @Post('maintenance/upgrade-catalog') @HttpCode(200)

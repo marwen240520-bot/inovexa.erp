@@ -1,4 +1,5 @@
 import { Controller, Get, Patch, Body, Param, UseGuards, Request, Post, Delete, UploadedFile, UseInterceptors, ForbiddenException } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UsersService } from './users.service';
 import { UpdateProfileDto } from './users.dto';
@@ -36,6 +37,8 @@ export class UsersController {
     return change?.changed ? { ...profile, emailChange: { codeSent: change.emailSent === true, verificationRequired: change.verification?.required === true } } : profile;
   }
 
+  // L'ancien mot de passe se devine sinon à volonté depuis une session volée (et chaque essai coûte un calcul bcrypt).
+  @Throttle({ default: { limit: 10, ttl: 600_000 } })
   @Patch('change-password')
   async changePassword(@Request() req: any, @Body() body: { oldPassword: string; newPassword: string }) {
     const actorId = req.user.actorId ?? req.user.userId;

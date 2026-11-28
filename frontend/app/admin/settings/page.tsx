@@ -1,16 +1,16 @@
 "use client";
 /**
  * Administration › Réglages de la plateforme : durée de l'essai gratuit, rappels, devise et TVA, paiement en ligne
- * (Flouci : état et test de connexion), paiements hors ligne (facultatifs), contacts de support, état des connexions
- * (Flouci, Google, Apple, email) et opérations de maintenance.
+ * (Paddle : état et test de connexion), paiements hors ligne (facultatifs), contacts de support, état des connexions
+ * (Paddle, Google, Apple, email) et opérations de maintenance.
  *
- * Tout le parcours du client est automatique : il s'inscrit, choisit sa formule et paie en ligne (carte bancaire ou
- * application Flouci) sans que l'administrateur intervienne. Cette page ne sert qu'à régler la plateforme.
- * Les jetons Flouci ne se saisissent jamais ici : ils vivent dans les variables d'environnement du serveur de l'API.
+ * Tout le parcours du client est automatique : il s'inscrit, choisit sa formule et paie en ligne par carte, dans la
+ * fenêtre de paiement de Paddle, sans que l'administrateur intervienne. Cette page ne sert qu'à régler la plateforme.
+ * Les clés de Paddle ne se saisissent jamais ici : elles vivent dans les variables d'environnement du serveur de l'API.
  */
 import React, { FormEvent, useEffect, useState } from "react";
 import { api, Badge, Btn, Card, ErrorBox, inputStyle, Loading, Notice, Page, Row, useLoad, useNotice } from "@/components/erp/kit";
-import { AdminSettings, Check, ConnectionTest, FormField, InlineError, METHOD_LABELS, OnlineReadiness, SecurityReport, errorText, helpStyle } from "@/components/admin/config/shared";
+import { AdminSettings, Check, ConnectionTest, FormField, InlineError, METHOD_LABELS, OnlineReadiness, SecurityReport, errorText, helpStyle, offeredMethods } from "@/components/admin/config/shared";
 import TwoFactorCard from "@/components/account/TwoFactorCard";
 import { hoursAsDays } from "@/components/admin/core/shared";
 
@@ -20,10 +20,16 @@ interface Form {
   issuerName: string; issuerTaxId: string; issuerAddress: string; issuerRegistry: string;
 }
 
+/** Moyens hors ligne enregistrés, sans ceux qui ne sont plus proposés (un ancien réglage ne doit pas rester coché en silence). */
+const savedMethods = (s: AdminSettings): string[] => {
+  const kept = offeredMethods(s.paymentMethods ?? []);
+  return kept.length ? kept : ["bank_transfer"];
+};
+
 const formOf = (s: AdminSettings): Form => ({
   trialHours: String(s.trialHours), trialReminderHours: String(s.trialReminderHours), renewalReminderDays: String(s.renewalReminderDays),
   requireEmailVerification: !!s.requireEmailVerification, currency: s.currency || "USD", vatRate: String(s.vatRate).replace(".", ","),
-  manualPayments: !!s.manualPayments, paymentInstructions: s.paymentInstructions || "", paymentMethods: s.paymentMethods?.length ? s.paymentMethods : ["bank_transfer"], paymentLink: s.paymentLink || "",
+  manualPayments: !!s.manualPayments, paymentInstructions: s.paymentInstructions || "", paymentMethods: savedMethods(s), paymentLink: s.paymentLink || "",
   supportEmail: s.supportEmail || "", supportPhone: s.supportPhone || "", supportWhatsapp: s.supportWhatsapp || "",
   issuerName: s.issuerName || "", issuerTaxId: s.issuerTaxId || "", issuerAddress: s.issuerAddress || "", issuerRegistry: s.issuerRegistry || "",
 });
@@ -79,14 +85,11 @@ function ReadinessList({ data }: { data: OnlineReadiness }) {
       <div style={{ marginBottom: 6 }}><Badge tone={headline.tone}>{headline.text}</Badge></div>
       <CheckRows checks={data.checks} />
       <p style={{ ...helpStyle, marginTop: 10 }}>
-        Adresse que Flouci appelle après chaque paiement : <code style={{ overflowWrap: "anywhere" }}>{data.webhookUrl}</code>. Elle est transmise à Flouci à chaque paiement : il n’y a rien à saisir dans son tableau de bord.
+        Adresse à déclarer chez Paddle (Developer tools › Notifications › New destination) : <code style={{ overflowWrap: "anywhere" }}>{data.webhookUrl}</code>. Événements à cocher : transaction.completed, transaction.payment_failed, transaction.canceled, tous les subscription.*, adjustment.created et adjustment.updated. La clé secrète de cette destination va dans PADDLE_WEBHOOK_SECRET, sur le serveur de l’API.
       </p>
     </div>
   );
 }
-
-/** Taux de conversion écrit à la française (3.1 → « 3,1 »). */
-const frRate = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 4 });
 
 function State({ ok, name, on, off }: { ok: boolean; name: string; on: string; off: string }) {
   return (
@@ -107,7 +110,7 @@ export default function AdminSettingsPage() {
   const [notice, notify] = useNotice();
   const readiness = useLoad(() => api<OnlineReadiness>("/admin/online-payment"), []);
   const security = useLoad(() => api<SecurityReport>("/admin/security"), []);
-  const [probing, setProbing] = useState<"key" | "checkout" | null>(null);
+  const [probing, setProbing] = useState(false);
   const [probeResult, setProbeResult] = useState<ConnectionTest | null>(null);
 
   useEffect(() => { if (data && !form) setForm(formOf(data)); }, [data, form]);
@@ -149,17 +152,17 @@ export default function AdminSettingsPage() {
     }
   };
 
-  /** Test de connexion à Flouci : les jetons seuls (aucun paiement ouvert), ou les jetons et l'ouverture d'un paiement de test de 1 TND. */
-  const testFlouci = async (checkout: boolean) => {
+  /** Test de connexion à Paddle : la clé d'API est-elle acceptée ? Aucun paiement n'est ouvert. */
+  const testConnection = async () => {
     if (probing) return;
-    setProbing(checkout ? "checkout" : "key");
+    setProbing(true);
     setProbeResult(null);
     try {
-      setProbeResult(await api<ConnectionTest>("/admin/online-payment/test", { method: "POST", body: { checkout } }));
+      setProbeResult(await api<ConnectionTest>("/admin/online-payment/test", { method: "POST" }));
     } catch (err) {
       notify(errorText(err), "err");
     } finally {
-      setProbing(null);
+      setProbing(false);
     }
   };
 
@@ -191,16 +194,16 @@ export default function AdminSettingsPage() {
   };
 
   const trialHours = Number(form?.trialHours);
-  const options = data?.paymentMethodOptions?.length ? data.paymentMethodOptions : Object.keys(METHOD_LABELS);
+  // Moyens hors ligne proposés au choix : ceux du serveur, sans les codes gardés seulement pour libeller l'historique.
+  const options = offeredMethods(data?.paymentMethodOptions?.length ? data.paymentMethodOptions : Object.keys(METHOD_LABELS));
   const online = data?.onlinePayment;
   const formCurrency = (form?.currency || "").toUpperCase();
   const currencyKnown = ["USD", "TND", "EUR"].includes(formCurrency);
-  // Taux appliqué par le serveur : connu seulement pour la devise enregistrée (celle du formulaire peut ne pas l'être encore).
-  const savedRate = formCurrency === (data?.currency || "").toUpperCase() ? online?.charge?.rate ?? null : null;
-  const currencyHint = formCurrency === "TND"
-    ? "Flouci encaisse en dinars : le montant TTC est débité tel quel."
-    : `Flouci encaisse uniquement en dinars : en ${formCurrency || "devise étrangère"}, le client paie l’équivalent en dinars au taux FLOUCI_RATE_${formCurrency || "XXX"} défini sur le serveur de l’API${savedRate ? ` (actuellement 1 ${formCurrency} = ${frRate(savedRate)} TND)` : formCurrency === (data?.currency || "").toUpperCase() ? " (pas encore défini : le paiement en ligne reste fermé)" : ""}.`;
-  const cardAccepted = !online || online.methods.includes("card");
+  // Devise que Paddle n'encaisse pas : le dinar, ou la devise enregistrée si le serveur l'a signalée.
+  const currencyRefused = formCurrency === "TND" || (formCurrency === (data?.currency || "").toUpperCase() && online?.reason === "CURRENCY_UNSUPPORTED");
+  const currencyHint = currencyRefused
+    ? `Paddle n’encaisse pas en ${formCurrency} : avec cette devise, le paiement en ligne reste fermé. Choisissez USD ou EUR pour que vos clients puissent payer.`
+    : "Paddle encaisse dans la devise des formules : le prix est envoyé tel quel, et Paddle calcule la taxe du pays du client.";
 
   return (
     <Page title="Réglages de la plateforme" subtitle="Essai gratuit, paiement en ligne, contacts et connexions.">
@@ -234,7 +237,7 @@ export default function AdminSettingsPage() {
 
           <Card title="Prix et TVA">
             <Row>
-              <FormField label="Taux de TVA appliqué aux abonnements (%)" hint="Les prix des formules sont saisis hors taxes ; le montant TTC est calculé avec ce taux.">
+              <FormField label="Taux de TVA appliqué aux abonnements (%)" hint="Les prix des formules sont saisis hors taxes. Ce taux sert aux paiements hors ligne (montant TTC et reçu) ; en ligne, la taxe du pays du client est calculée par Paddle.">
                 <input inputMode="decimal" value={form.vatRate} onChange={(e) => set("vatRate", e.target.value)} style={inputStyle} />
               </FormField>
               <FormField label="Devise des formules" hint={currencyHint}>
@@ -249,49 +252,27 @@ export default function AdminSettingsPage() {
             <p style={{ ...helpStyle, marginTop: 22 }}>Changer de devise ne convertit pas les prix : après un changement, relisez les montants dans « Formules et tarifs ».</p>
           </Card>
 
-          <Card title="Paiement en ligne Flouci (automatique)">
+          <Card title="Paiement en ligne Paddle (international, automatique)">
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 10px", marginBottom: 10 }}>
-              <Badge tone={online?.enabled ? (online.mode === "sandbox" ? "amber" : "green") : "red"}>
-                {online?.enabled ? (online.mode === "sandbox" ? "Actif — mode test" : "Actif") : "À activer"}
-              </Badge>
-              <strong>Flouci</strong>
-              <span style={{ color: "var(--theme-text-secondary)", fontSize: 13 }}>{cardAccepted ? "carte bancaire (Visa, Mastercard, cartes tunisiennes) ou application Flouci" : "application Flouci (cartes non acceptées : FLOUCI_ACCEPT_CARD=false)"}</span>
+              <Badge tone={online?.enabled ? "amber" : "red"}>{online?.enabled ? "Actif — bac à sable (aucun paiement réel)" : "À activer"}</Badge>
+              <strong>Paddle</strong>
+              <span style={{ color: "var(--theme-text-secondary)", fontSize: 13 }}>carte bancaire, PayPal, Apple Pay, Google Pay selon le pays du client</span>
             </div>
-            {online?.enabled ? (
-              <p style={helpStyle}>
-                Le client choisit sa formule, paie sur la page sécurisée de Flouci, et son accès s’ouvre tout seul dès que Flouci confirme l’encaissement : vous n’avez rien à valider. Les paiements apparaissent dans « Paiements » avec leur reçu.
-                {online.charge && online.charge.rate !== 1 ? ` Les formules sont en ${data.currency} : Flouci débite l’équivalent en dinars, au taux 1 ${data.currency} = ${frRate(online.charge.rate)} TND (FLOUCI_RATE_${data.currency}). Mettez ce taux à jour sur le serveur quand le cours change.` : ""}
-                {online.mode === "sandbox" ? " Mode test (FLOUCI_ENV=test) : avec les jetons de l’application « TEST APP », aucun débit réel n’est fait. Avant d’ouvrir aux clients, mettez les jetons de production et retirez FLOUCI_ENV." : ""}
-              </p>
-            ) : (
-              <>
-                <Notice>
-                  {online?.reason === "CURRENCY_UNSUPPORTED"
-                    ? `Flouci encaisse uniquement en dinars. Pour des formules en ${data.currency}, définissez FLOUCI_RATE_${data.currency} sur le serveur de l’API (ex. 3.10 pour 1 ${data.currency} = 3,10 TND), ou passez la devise des formules en TND ci-dessus.`
-                    : "Tant que le paiement en ligne n’est pas activé, vos clients ne peuvent pas payer : à la fin de l’essai, leur accès reste fermé."}
-                </Notice>
-                <ol style={{ ...helpStyle, margin: 0, paddingInlineStart: 20, lineHeight: 1.7 }}>
-                  <li>Dans votre espace marchand <a href="https://app.flouci.com" target="_blank" rel="noopener noreferrer" style={{ color: "var(--theme-primary, #4f46e5)", fontWeight: 700 }}>Flouci</a>, ouvrez <strong>Accepter en ligne › API</strong> et relevez le <strong>jeton public</strong> (Public Token) et le <strong>jeton privé</strong> (Private Token) de la même application.</li>
-                  <li>Sur le serveur de l’API (Environment), ajoutez <code>FLOUCI_PUBLIC_TOKEN</code> et <code>FLOUCI_PRIVATE_TOKEN</code>. Formules en dollars : ajoutez aussi <code>FLOUCI_RATE_USD</code> (ex. <code>3.10</code>). Pour essayer sans débit réel : les jetons de l’application « TEST APP » avec <code>FLOUCI_ENV=test</code>.</li>
-                  <li>Redémarrez le service : cette carte passe à « Actif », et le bouton « Payer » s’ouvre pour vos clients.</li>
-                </ol>
-              </>
-            )}
+            <p style={helpStyle}>
+              Le client choisit sa formule et paie dans la fenêtre sécurisée de Paddle. Son accès s’ouvre uniquement quand Paddle le confirme au serveur par une notification signée, puis l’abonnement se renouvelle automatiquement à chaque échéance. Paddle calcule et reverse la taxe du pays du client, et lui remet sa facture : le prix de vos formules est envoyé hors taxes, dans la devise des formules ({data.currency}).
+            </p>
+            <p style={helpStyle}>
+              Les clés ne se saisissent jamais ici : elles vivent dans les variables d’environnement du serveur de l’API (PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_CLIENT_TOKEN). Seules des clés du bac à sable sont acceptées par cette version.
+            </p>
             <div style={{ marginTop: 18, borderTop: "1px solid var(--theme-border)", paddingTop: 14 }}>
-              <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>Avant d’encaisser de vrais clients</div>
+              <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>État de la configuration</div>
               {readiness.error ? <InlineError>{readiness.error}</InlineError> : readiness.data ? <ReadinessList data={readiness.data} /> : <Loading />}
               <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
-                <Btn type="button" onClick={() => testFlouci(false)} busy={probing === "key"} disabled={!online?.enabled || probing !== null}>Tester la connexion à Flouci</Btn>
-                <Btn type="button" onClick={() => testFlouci(true)} busy={probing === "checkout"} disabled={!online?.enabled || probing !== null}>Tester aussi l’ouverture d’un paiement</Btn>
+                <Btn type="button" onClick={testConnection} busy={probing} disabled={probing}>Tester la connexion à Paddle</Btn>
               </div>
-              <p style={{ ...helpStyle, marginTop: 8 }}>
-                « Tester la connexion » vérifie seulement vos jetons : aucun paiement n’est ouvert. « Tester aussi l’ouverture d’un paiement » ouvre chez Flouci un paiement de test de 1 TND qui expire tout seul au bout de 5 minutes : ne le payez pas.
-              </p>
               {probeResult ? (
-                <div role="status" style={{ marginTop: 10, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px", padding: "10px 12px", borderRadius: 10, border: "1px solid var(--theme-border)", fontSize: 13.5 }}>
-                  <Badge tone={probeResult.keyAccepted === true && probeResult.checkoutAccepted !== false ? "green" : probeResult.reachable === false || probeResult.keyAccepted === null ? "amber" : "red"}>
-                    {probeResult.keyAccepted === true && probeResult.checkoutAccepted !== false ? "Connexion réussie" : probeResult.reachable === false ? "Flouci injoignable" : probeResult.keyAccepted === null ? "Non vérifié" : "Refusé par Flouci"}
-                  </Badge>
+                <div role="status" style={{ marginTop: 10, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px", padding: "10px 12px", borderRadius: 10, border: "1px solid var(--theme-border)", fontSize: 13 }}>
+                  <Badge tone={probeResult.keyAccepted === true ? "green" : probeResult.keyAccepted === false ? "red" : "amber"}>{probeResult.keyAccepted === true ? "Connexion réussie" : probeResult.keyAccepted === false ? "Refusé par Paddle" : "Non vérifié"}</Badge>
                   <span style={{ flex: "1 1 280px", minWidth: 0, overflowWrap: "anywhere" }}>{probeResult.message}</span>
                 </div>
               ) : null}
@@ -321,7 +302,7 @@ export default function AdminSettingsPage() {
               checked={form.manualPayments}
               onChange={(v) => set("manualPayments", v)}
               label="Accepter aussi les paiements hors ligne (virement, chèque, espèces…)"
-              hint="Désactivé par défaut : tout se paie en ligne (Flouci) et rien n’attend votre validation. Activé, le client peut déclarer un paiement hors ligne ; vous le validez alors dans « Paiements » pour ouvrir son accès."
+              hint="Désactivé par défaut : tout se paie en ligne (Paddle) et rien n’attend votre validation. Activé, le client peut déclarer un paiement hors ligne ; vous le validez alors dans « Paiements » pour ouvrir son accès."
             />
             {form.manualPayments ? (
             <div style={{ marginTop: 30 }}>
@@ -343,7 +324,7 @@ export default function AdminSettingsPage() {
               </Row>
             </div>
             <div style={{ marginTop: 18 }}>
-              <FormField label="Coordonnées et instructions de paiement" hint="Affichées telles quelles au client : titulaire et RIB, numéro D17 ou Flouci, adresse pour les chèques et les espèces, libellé à indiquer.">
+              <FormField label="Coordonnées et instructions de paiement" hint="Affichées telles quelles au client : titulaire et RIB, numéro D17, adresse pour les chèques et les espèces, libellé à indiquer.">
                 <textarea value={form.paymentInstructions} onChange={(e) => set("paymentInstructions", e.target.value)} rows={6} maxLength={4000} style={{ ...inputStyle, resize: "vertical", lineHeight: 1.5 }} />
               </FormField>
             </div>
@@ -368,7 +349,7 @@ export default function AdminSettingsPage() {
 
           <Card title="Connexions du serveur">
             <div style={{ marginTop: -9 }}>
-              <State ok={!!online?.enabled} name="Paiement en ligne (Flouci)" on={online?.mode === "sandbox" ? "Mode test (FLOUCI_ENV=test) : aucun débit réel." : "Les clients paient en ligne et leur accès s’ouvre automatiquement."} off={online?.reason === "CURRENCY_UNSUPPORTED" ? `Jetons présents, mais Flouci encaisse en dinars : définissez FLOUCI_RATE_${data.currency} sur le serveur de l’API, ou passez les formules en TND.` : "Définissez FLOUCI_PUBLIC_TOKEN et FLOUCI_PRIVATE_TOKEN sur le serveur de l’API (voir « Paiement en ligne Flouci » plus haut)."} />
+              <State ok={!!online?.enabled} name="Paiement en ligne (Paddle)" on="Bac à sable : les clients paient dans la fenêtre de Paddle, sans débit réel, et leur accès s’ouvre automatiquement." off={online?.reason === "CURRENCY_UNSUPPORTED" ? `Clés présentes, mais Paddle n’encaisse pas en ${data.currency} : passez la devise des formules en USD ou en EUR.` : "Définissez PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET et PADDLE_CLIENT_TOKEN sur le serveur de l’API (voir « Paiement en ligne Paddle » plus haut)."} />
               <State ok={!!data.googleConfigured} name="Continuer avec Google" on="Le bouton est affiché sur les pages de connexion et d’inscription." off="Définissez GOOGLE_CLIENT_ID sur le serveur de l’API (identifiant client OAuth « Application Web » de Google Cloud)." />
               <State ok={!!data.appleConfigured} name="Continuer avec Apple" on="Le bouton est affiché sur les pages de connexion et d’inscription." off="Définissez APPLE_CLIENT_ID sur le serveur de l’API (identifiant de service « Sign in with Apple », compte Apple Developer requis)." />
               <State ok={!!data.mailConfigured} name="Envoi d’emails" on="Code de vérification, mot de passe oublié, rappels et reçus de paiement partent par email." off="Définissez SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS et SMTP_FROM sur le serveur de l’API : sans cela, le code de vérification n’est pas envoyé." />

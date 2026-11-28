@@ -105,6 +105,10 @@ export class User {
   @Column({ type: 'int', nullable: true })
   userLimit: number | null;
 
+  /** Client Paddle de ce compte (ctm_…), créé par le serveur au premier paiement par Paddle. */
+  @Column({ type: 'varchar', length: 40, nullable: true })
+  paddleCustomerId: string | null;
+
   /** self | google | apple | admin */
   @Column({ type: 'varchar', length: 12, default: 'admin' })
   signupSource: string;

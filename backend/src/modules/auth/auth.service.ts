@@ -542,14 +542,26 @@ export class AuthService {
     ip?: string,
   ) {
     const p = AuthService.SOCIAL[provider];
-    let user =
-      (await this.userRepository.findOne({ where: { [p.column]: identity.sub } as any })) ??
-      (identity.email ? await this.findByEmail(identity.email) : null);
+    const linked = await this.userRepository.findOne({ where: { [p.column]: identity.sub } as any });
+    let user = linked ?? (identity.email ? await this.findByEmail(identity.email) : null);
     if (user) {
       // L'administrateur de la plateforme garde une authentification dédiée : mot de passe (+ double authentification).
       if (isPlatformAdmin(user.role)) throw new ForbiddenException('Ce compte se connecte avec son mot de passe.');
       if (user[p.column] && user[p.column] !== identity.sub) throw new UnauthorizedException(p.otherAccount);
       if (!user.isActive) throw new UnauthorizedException('Compte désactivé');
+      // Compte retrouvé par l'ADRESSE EMAIL, créé par inscription et dont l'adresse n'a jamais été vérifiée : n'importe qui
+      // a pu l'ouvrir avec cette adresse et un mot de passe à lui. Google / Apple vient de prouver à qui elle appartient :
+      // le mot de passe d'origine, les sessions ouvertes et la double authentification posés par le créateur sont annulés
+      // avant le rattachement (le vrai titulaire peut toujours définir un mot de passe par « mot de passe oublié »).
+      if (!linked && !user.emailVerifiedAt && user.signupSource === 'self' && !user.ownerId) {
+        const reset: Partial<User> = {
+          password: await bcrypt.hash(randomBytes(32).toString('hex'), 10), tokenVersion: (user.tokenVersion ?? 0) + 1,
+          twoFactorEnabled: false, twoFactorSecret: null as any, passwordResetHash: null as any, passwordResetExpires: null as any,
+        };
+        await this.userRepository.update({ id: user.id }, reset);
+        Object.assign(user, reset);
+        void this.audit.record({ userId: user.id, actorId: user.id, actorEmail: user.email, action: 'social_link_credentials_reset', entity: 'auth', ip: ip || null, status: 200, details: { provider } });
+      }
       if (user.twoFactorEnabled && user.twoFactorSecret) {
         if (!dto.otp) throw new UnauthorizedException({ statusCode: 401, message: 'Code de vérification requis', error: 'Unauthorized', requires2fa: true });
         if (!verifyTotp(user.twoFactorSecret, dto.otp)) throw new UnauthorizedException({ statusCode: 401, message: 'Code de vérification invalide', error: 'Unauthorized', requires2fa: true });
@@ -643,9 +655,10 @@ export class AuthService {
 
     const link = `${this.frontendUrl()}/reset-password?token=${token}&email=${encodeURIComponent(user.email)}`;
     const mail = passwordResetMail({ lang: pickMailLang(language, user.language), name: user.name, link, minutes: 60 });
-    const sent = await this.mail.trySend({ to: user.email, ...mail });
+    // Envoi sans l'attendre : la durée de la réponse ne révèle pas si le compte existe.
+    const sending = this.mail.trySend({ to: user.email, ...mail });
     // Le lien contient le jeton : il n'est écrit dans les journaux qu'en développement.
-    if (!sent) console.warn(process.env.NODE_ENV === 'production' ? `[auth] Email SMTP non configuré : réinitialisation demandée pour ${user.email}, aucun email envoyé.` : `[auth] Email SMTP non configuré : lien de réinitialisation pour ${user.email} -> ${link}`);
+    void sending.then((sent) => { if (!sent) console.warn(process.env.NODE_ENV === 'production' ? `[auth] Email SMTP non configuré : réinitialisation demandée pour ${user.email}, aucun email envoyé.` : `[auth] Email SMTP non configuré : lien de réinitialisation pour ${user.email} -> ${link}`); });
     void this.audit.record({ userId: user.ownerId ?? user.id, actorId: user.id, actorEmail: user.email, action: 'password_reset_requested', entity: 'auth' });
     return generic;
   }

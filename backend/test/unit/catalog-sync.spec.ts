@@ -1,6 +1,6 @@
 import { existsSync } from 'fs';
 import { join } from 'path';
-import { DEFAULT_PAYMENT_METHODS, DEFAULT_PLANS, DEFAULT_SECTORS, PAYMENT_METHODS } from '../../src/modules/saas/saas-defaults';
+import { DEFAULT_PAYMENT_METHODS, DEFAULT_PLANS, DEFAULT_SECTORS, LEGACY_PAYMENT_METHODS, PAYMENT_METHODS } from '../../src/modules/saas/saas-defaults';
 
 /**
  * Le site public (frontend/lib/catalog.ts) et le contenu de départ de la plateforme (saas-defaults.ts) décrivent les
@@ -58,6 +58,13 @@ suite('catalogue du site = contenu de départ de la plateforme', () => {
 
   it('mêmes moyens de paiement', () => {
     expect(site.DEFAULT_PAYMENT_METHODS).toEqual(DEFAULT_PAYMENT_METHODS);
-    expect(sorted(Object.keys(site.PAYMENT_METHOD_LABELS))).toEqual(sorted(PAYMENT_METHODS));
+    // Chaque moyen proposé a son libellé. Le site peut garder en plus le libellé d'un ancien moyen retiré, pour afficher
+    // l'historique des paiements — mais il ne le propose plus.
+    const labels = Object.keys(site.PAYMENT_METHOD_LABELS);
+    expect(sorted(labels.filter((m) => !LEGACY_PAYMENT_METHODS.includes(m)))).toEqual(sorted(PAYMENT_METHODS));
+    for (const m of LEGACY_PAYMENT_METHODS) {
+      expect(site.DEFAULT_PAYMENT_METHODS).not.toContain(m);
+      expect(site.ONLINE_PAYMENT_METHODS ?? []).not.toContain(m);
+    }
   });
 });

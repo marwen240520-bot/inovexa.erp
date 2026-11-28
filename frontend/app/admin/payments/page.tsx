@@ -1,24 +1,28 @@
 "use client";
 /**
  * Administration › Paiements d'abonnement.
- * Les clients paient seuls, en ligne (Flouci : carte bancaire ou application), sur la page sécurisée de Flouci : le serveur
- * vérifie l'encaissement auprès de Flouci, ouvre l'accès et crée le reçu numéroté, sans aucune action de l'administrateur. Cette page sert
- * à les consulter. Si les paiements hors ligne sont activés dans les réglages, ceux que les clients déclarent arrivent
- * ici « en attente » ; un paiement reçu hors ligne peut aussi être saisi directement.
+ * Les clients paient seuls, en ligne, par carte, dans la fenêtre sécurisée de Paddle : à la notification signée de Paddle,
+ * le serveur ouvre l'accès et crée le reçu numéroté, sans aucune action de l'administrateur ; l'abonnement se renouvelle
+ * ensuite automatiquement. Cette page sert à consulter ces paiements, à redemander à Paddle une confirmation qui tarde et
+ * à rembourser. Les paiements d'avant le passage à Paddle (Flouci, Konnect) restent listés, avec leur prestataire.
+ * Si les paiements hors ligne sont activés dans les réglages, ceux que les clients déclarent arrivent ici « en attente » ;
+ * un paiement reçu hors ligne peut aussi être saisi directement.
  */
 import React, { FormEvent, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { api, Badge, Btn, Card, Empty, ErrorBox, inputStyle, Loading, Modal, Page, Row, TableWrap, num, td, th, useLoad, useNotice } from "@/components/erp/kit";
 import {
-  AccountLink, AdminPayment, AdminSettings, Check, ConfirmModal, FormField, InlineError, LANG, METHOD_LABELS, Paged, Pager, accountLabel, cycleLabel, errorText, methodLabel, mutedStyle, useDebounced,
+  AccountLink, AdminPayment, AdminSettings, Check, ConfirmModal, FormField, InlineError, LANG, METHOD_LABELS, Paged, Pager, accountLabel, cycleLabel, errorText, methodLabel, mutedStyle, offeredMethods, useDebounced,
 } from "@/components/admin/config/shared";
 import { ReceiptPrintRoot, ReceiptSheet } from "@/components/admin/config/ReceiptSheet";
 import { PAYMENT_STATUS_META, dateTimeFr, type AccountsResponse } from "@/components/admin/core/shared";
 import { formatMoney, formatPrice, withVat, type Plan, type Receipt } from "@/lib/saas";
 
-/** Paiement en ligne (prestataire automatique) : flouci aujourd'hui, konnect pour les paiements d'avant le passage à Flouci. */
+/** Paiement en ligne (prestataire automatique) : paddle aujourd'hui ; flouci et konnect pour les paiements d'avant le passage à Paddle. */
 const isOnline = (provider: string | null | undefined) => !!provider && provider !== "manual";
-const providerLabel = (provider: string | null | undefined) => (provider === "flouci" ? "Flouci" : provider === "konnect" ? "Konnect" : provider || "—");
+const isPaddle = (provider: string | null | undefined) => provider === "paddle";
+/** Le nom des anciens prestataires reste affiché : un paiement passé ne doit pas montrer un code brut. */
+const providerLabel = (provider: string | null | undefined) => (provider === "paddle" ? "Paddle" : provider === "flouci" ? "Flouci" : provider === "konnect" ? "Konnect" : provider || "—");
 const LIMIT = 25;
 const STATUSES: Array<[string, string]> = [["validated", "Encaissés"], ["pending", "Hors ligne à valider"], ["initiated", "En ligne en cours"], ["refunded", "Remboursés"], ["rejected", "Refusés"], ["cancelled", "Annulés"], ["expired", "En ligne expirés"], ["", "Tous"]];
 
@@ -122,7 +126,7 @@ function RecordPaymentModal({ presetAccount, onClose, onDone }: { presetAccount:
         <Row>
           <FormField label="Moyen de paiement">
             <select value={method} onChange={(e) => setMethod(e.target.value)} style={inputStyle}>
-              {Object.entries(METHOD_LABELS).filter(([code]) => code !== "card").map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+              {offeredMethods(Object.keys(METHOD_LABELS)).filter((code) => code !== "card").map((code) => <option key={code} value={code}>{METHOD_LABELS[code]}</option>)}
             </select>
           </FormField>
           <FormField label="Référence"><input value={reference} onChange={(e) => setReference(e.target.value)} maxLength={120} style={inputStyle} dir="ltr" /></FormField>
@@ -175,16 +179,18 @@ function PaymentsScreen() {
     }
   };
 
-  /** « J'ai payé mais rien ne s'ouvre » : relit l'état du paiement chez Flouci et ouvre l'accès s'il est encaissé. */
+  /**
+   * « J'ai payé mais rien ne s'ouvre » (paiement Paddle) : le serveur redemande à Paddle les notifications non livrées ;
+   * l'accès ne s'ouvre qu'à leur arrivée, signée.
+   */
   const recheck = async (payment: AdminPayment) => {
     if (rechecking !== null) return;
     setRechecking(payment.id);
     try {
-      const res = await api<{ status: "paid" | "pending" | "expired" | "unknown" }>(`/admin/payments/${payment.id}/recheck`, { method: "POST" });
-      if (res.status === "paid") notify(`Paiement confirmé par Flouci : l’accès de ${accountLabel(payment.account)} est ouvert.`);
-      else if (res.status === "pending") notify("Flouci ne signale aucun paiement sur cette page pour l’instant : rien à ouvrir.");
-      else if (res.status === "expired") notify("La page de paiement a expiré ou le paiement a été refusé : rien n’a été encaissé.");
-      else notify("Flouci ne connaît pas ce paiement.", "err");
+      const res = await api<{ status: "paid" | "pending" | "expired" | "unknown"; replayed?: number }>(`/admin/payments/${payment.id}/recheck`, { method: "POST" });
+      if (res.status === "paid") notify(`Paiement confirmé par Paddle : l’accès de ${accountLabel(payment.account)} est ouvert.`);
+      else if (res.replayed) notify(`${res.replayed} notification(s) redemandée(s) à Paddle : rechargez cette page dans une minute.`);
+      else notify("Paddle n’a aucune notification en attente pour ce serveur : ce paiement n’a pas été encaissé (ou sa notification est déjà arrivée).");
       reload();
     } catch (err) {
       notify(errorText(err), "err");
@@ -200,7 +206,7 @@ function PaymentsScreen() {
   const presetAccount = userId && data?.items[0]?.account ? { id: userId, label: accountLabel(data.items[0].account) } : null;
 
   return (
-    <Page title="Paiements" subtitle="Les paiements en ligne (Flouci) sont encaissés et activés automatiquement : cette page sert à les consulter, à relire chez Flouci un paiement que le client dit avoir fait, et à rembourser. Rien à valider, sauf un paiement hors ligne déclaré par un client si vous les avez autorisés."
+    <Page title="Paiements" subtitle="Les paiements en ligne (Paddle) sont encaissés et activés automatiquement, puis renouvelés à chaque échéance : cette page sert à les consulter, à redemander à Paddle la confirmation d’un paiement que le client dit avoir fait, et à rembourser. Rien à valider, sauf un paiement hors ligne déclaré par un client si vous les avez autorisés."
       actions={<Btn onClick={() => setRecording(true)}>Saisir un paiement hors ligne</Btn>}>
       {notice}
       <div role="tablist" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
@@ -226,7 +232,7 @@ function PaymentsScreen() {
                   const meta = PAYMENT_STATUS_META[p.status] || { label: p.status, tone: "gray" as const };
                   return (
                     <tr key={p.id}>
-                      <td style={{ ...td, whiteSpace: "nowrap" }}>{dateTimeFr(p.validatedAt && p.provider !== "manual" ? p.validatedAt : p.createdAt)}<div style={mutedStyle}>{isOnline(p.provider) ? (p.status === "initiated" ? "page de paiement ouverte par le client" : p.status === "expired" ? "page de paiement expirée ou refusée" : "payé en ligne par le client") : p.declaredBy === "admin" ? "saisi par l’administrateur" : "déclaré par le client"}</div></td>
+                      <td style={{ ...td, whiteSpace: "nowrap" }}>{dateTimeFr(p.validatedAt && p.provider !== "manual" ? p.validatedAt : p.createdAt)}<div style={mutedStyle}>{isOnline(p.provider) ? (p.status === "initiated" ? "paiement en ligne ouvert par le client" : p.status === "expired" ? "paiement en ligne expiré ou refusé" : "payé en ligne par le client") : p.declaredBy === "admin" ? "saisi par l’administrateur" : "déclaré par le client"}</div></td>
                       <td style={td}><AccountLink account={p.account} /><div style={mutedStyle}>{p.account.email}</div></td>
                       <td style={td}>{p.planName}<div style={mutedStyle}>{cycleLabel(p.billingCycle)}</div></td>
                       <td style={{ ...td, ...num }}><strong>{formatMoney(p.amountTTC, LANG, p.currency)}</strong><div style={mutedStyle}>{formatMoney(p.amountHT, LANG, p.currency)} HT</div>{p.chargedAmount != null && p.chargedCurrency && p.chargedCurrency !== p.currency ? <div style={mutedStyle}>débité {formatMoney(p.chargedAmount, LANG, p.chargedCurrency)}</div> : null}</td>
@@ -243,8 +249,8 @@ function PaymentsScreen() {
                             <Btn onClick={() => openReceipt(p)}>{p.receiptNumber || "Reçu"}</Btn>
                             <Btn variant="danger" onClick={() => { setActionError(null); setRefundReason(""); setRefund(p); }}>Rembourser</Btn>
                           </span>
-                        ) : (p.status === "initiated" || p.status === "expired") && p.provider === "flouci" ? (
-                          <Btn onClick={() => recheck(p)} busy={rechecking === p.id} disabled={rechecking !== null}>Relire chez Flouci</Btn>
+                        ) : (p.status === "initiated" || p.status === "expired") && isPaddle(p.provider) ? (
+                          <Btn onClick={() => recheck(p)} busy={rechecking === p.id} disabled={rechecking !== null}>Redemander à Paddle</Btn>
                         ) : null}
                       </td>
                     </tr>
@@ -279,7 +285,7 @@ function PaymentsScreen() {
 
       {refund ? (
         <ConfirmModal title="Rembourser ce paiement ?" confirmLabel="Rembourser" variant="danger" busy={busy} error={actionError} onCancel={() => setRefund(null)}
-          onConfirm={() => act(() => api(`/admin/payments/${refund.id}/refund`, { method: "POST", body: { reason: refundReason.trim() } }), `Paiement remboursé : l’abonnement de ${accountLabel(refund.account)} est remis en accord.`, () => setRefund(null))}>
+          onConfirm={() => act(() => api(`/admin/payments/${refund.id}/refund`, { method: "POST", body: { reason: refundReason.trim() } }), isPaddle(refund.provider) ? `Remboursement demandé à Paddle pour ${accountLabel(refund.account)} : l’abonnement sera remis en accord dès que Paddle l’aura confirmé.` : `Paiement remboursé : l’abonnement de ${accountLabel(refund.account)} est remis en accord.`, () => setRefund(null))}>
           <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55 }}>
             <strong>{accountLabel(refund.account)}</strong> — {refund.planName} ({cycleLabel(refund.billingCycle).toLowerCase()}), <strong>{formatMoney(refund.amountTTC, LANG, refund.currency)} TTC</strong>{refund.receiptNumber ? `, reçu ${refund.receiptNumber}` : ""}.
           </p>
@@ -290,9 +296,11 @@ function PaymentsScreen() {
             L’abonnement revient à l’état d’avant ce paiement : l’essai reprend s’il court encore, sinon l’accès se referme (les données sont conservées). Seul le paiement le plus récent d’un compte peut être remboursé ; le client est prévenu par email.
           </p>
           <p style={{ ...mutedStyle, margin: 0, lineHeight: 1.5 }}>
-            {isOnline(refund.provider)
-              ? <><strong>Le remboursement n’est pas envoyé automatiquement</strong> : rendez l’argent au client depuis votre tableau de bord {providerLabel(refund.provider)}{refund.chargedAmount != null && refund.chargedCurrency ? ` (${formatMoney(refund.chargedAmount, LANG, refund.chargedCurrency)} débités)` : ""}, puis confirmez ici pour remettre son abonnement en accord.</>
-              : <>Rendez l’argent au client par le moyen utilisé pour le paiement, puis confirmez ici pour remettre son abonnement en accord.</>}
+            {isPaddle(refund.provider)
+              ? <><strong>Le remboursement est demandé à Paddle</strong>, qui rend l’argent au client. L’abonnement n’est remis en accord qu’une fois le remboursement confirmé par Paddle : d’ici là, ce paiement reste « Encaissé ».</>
+              : isOnline(refund.provider)
+                ? <><strong>Le remboursement n’est pas envoyé automatiquement</strong> : rendez l’argent au client depuis votre tableau de bord {providerLabel(refund.provider)}{refund.chargedAmount != null && refund.chargedCurrency ? ` (${formatMoney(refund.chargedAmount, LANG, refund.chargedCurrency)} débités)` : ""}, puis confirmez ici pour remettre son abonnement en accord.</>
+                : <>Rendez l’argent au client par le moyen utilisé pour le paiement, puis confirmez ici pour remettre son abonnement en accord.</>}
           </p>
         </ConfirmModal>
       ) : null}

@@ -108,11 +108,11 @@ export default function AdminOverviewPage() {
               <strong>Formules publiées</strong> — {published > 0 ? `${plural(published, "formule visible", "formules visibles")} sur le site et proposées au paiement.` : "aucune formule n’est publiée : vos clients ne peuvent pas payer à la fin de l’essai. Relisez les prix proposés puis publiez."}
             </Todo>
             <Todo ok={!!online?.enabled} href="/admin/settings" action="Activer le paiement">
-              <strong>Paiement en ligne (Flouci)</strong> — {online?.enabled
-                ? `actif (${online.provider === "flouci" ? "Flouci" : online.provider}${online.mode === "sandbox" ? ", mode test : aucun vrai paiement" : ""}) : vos clients paient seuls, par carte ou avec l’application Flouci, et leur compte est activé automatiquement, sans aucune validation de votre part.`
+              <strong>Paiement en ligne (Paddle)</strong> — {online?.enabled
+                ? `actif (Paddle${online.mode === "sandbox" ? ", bac à sable : aucun vrai paiement" : ""}) : vos clients paient seuls par carte, et leur compte est activé automatiquement quand Paddle confirme le paiement.`
                 : online?.reason === "CURRENCY_UNSUPPORTED"
-                  ? `Flouci encaisse en dinars : définissez FLOUCI_RATE_${settings.currency} sur le serveur de l’API (ex. 3.10), ou passez les formules en TND.`
-                  : "non configuré : sans jetons Flouci sur le serveur (FLOUCI_PUBLIC_TOKEN et FLOUCI_PRIVATE_TOKEN), vos clients ne peuvent pas payer à la fin de l’essai."}
+                  ? `Paddle n’encaisse pas en ${settings.currency} : passez les formules en USD ou en EUR dans les réglages.`
+                  : "non configuré : définissez PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET et PADDLE_CLIENT_TOKEN (bac à sable) sur le serveur de l’API. D’ici là, vos clients ne peuvent pas payer à la fin de l’essai."}
             </Todo>
             <Todo ok={supportOk} optional href="/admin/settings" action="Renseigner">
               <strong>Contact de support</strong> — facultatif : email, téléphone ou WhatsApp affiché aux clients dont l’accès est fermé, en cas de problème de paiement. Le client choisit et paie seul, sans passer par vous.

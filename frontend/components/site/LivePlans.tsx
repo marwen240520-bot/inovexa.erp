@@ -1,15 +1,18 @@
 "use client";
 // components/site/LivePlans.tsx
 // Formules et prix de la page Tarifs. Les prix affichés sont ceux que l'administrateur a publiés (GET /public/plans) ;
-// tant qu'aucune formule n'est publiée, ce sont les prix proposés du catalogue. Tous les prix sont hors taxes.
+// tant qu'aucune formule n'est publiée, ce sont les prix proposés du catalogue. Tous les prix sont hors taxes : la taxe
+// du pays du client est ajoutée au moment du paiement, aucun montant TTC n'est donc calculé ici.
 import Link from "next/link";
 import React, { useState } from "react";
 import { trialLabel } from "@/lib/catalog";
 import { annualSavingPct, twoMonthsFree, usePublicOffer } from "@/lib/publicOffer";
-import { formatMoney, formatPrice, withVat } from "@/lib/saas";
+import { formatPrice } from "@/lib/saas";
 
 export interface LivePlansLabels {
-  monthly: string; annual: string; twoMonthsFree: string; perMonth: string; perYear: string; exclTax: string; inclTax: string;
+  monthly: string; annual: string; twoMonthsFree: string; perMonth: string; perYear: string; exclTax: string;
+  /** « + taxes selon votre pays » */
+  plusTax: string;
   /** « soit {price} HT / mois » */
   perMonthEquivalent: string;
   recommended: string; onQuote: string; askQuote: string;
@@ -18,8 +21,8 @@ export interface LivePlansLabels {
   /** « Jusqu’à {n} utilisateurs » */
   upTo: string;
   unlimitedUsers: string;
-  /** « Prix hors taxes, TVA {rate} % en sus. » */
-  vatNote: string;
+  /** « Prix hors taxes ; la taxe applicable dans votre pays est ajoutée au moment du paiement. » */
+  taxNote: string;
   cycle: string;
 }
 
@@ -65,7 +68,7 @@ export default function LivePlans({ lang, labels }: { lang: string; labels: Live
                   <p className="st-live-sub">
                     {cycle === "annual"
                       ? <>{fill(labels.perMonthEquivalent, { price: price(Math.round((amount / 12) * 1000) / 1000) })}{saving ? <span className="st-save">−{saving} %</span> : null}</>
-                      : <>{formatMoney(withVat(amount, offer.vatRate, offer.currency), lang, offer.currency)} {labels.inclTax}</>}
+                      : labels.plusTax}
                   </p>
                 </>
               )}
@@ -82,7 +85,7 @@ export default function LivePlans({ lang, labels }: { lang: string; labels: Live
           );
         })}
       </div>
-      <p className="st-muted">{fill(labels.vatNote, { rate: offer.vatRate.toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { maximumFractionDigits: 2 }) })}</p>
+      <p className="st-muted">{labels.taxNote}</p>
     </div>
   );
 }

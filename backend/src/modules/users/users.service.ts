@@ -20,9 +20,12 @@ export function publicProfile(user: User) {
     password: _password, twoFactorSecret: _twoFactorSecret, passwordResetHash: _passwordResetHash, passwordResetExpires: _passwordResetExpires,
     emailVerifyHash: _emailVerifyHash, emailVerifyExpires: _emailVerifyExpires, tokenVersion: _tokenVersion, googleSub,
     trialReminderStage: _trialReminderStage, renewalReminderStage: _renewalReminderStage,
+    // Code de vérification par email (empreinte, échéance, compteurs), identifiants Apple et Paddle : internes au serveur.
+    emailCodeHash: _emailCodeHash, emailCodeExpires: _emailCodeExpires, emailCodeAttempts: _emailCodeAttempts, emailCodeSentAt: _emailCodeSentAt,
+    appleSub, paddleCustomerId: _paddleCustomerId,
     ...profile
-  } = user;
-  return { ...profile, googleLinked: !!googleSub };
+  } = user as User & Record<string, any>;
+  return { ...profile, googleLinked: !!googleSub, appleLinked: !!appleSub };
 }
 
 @Injectable()

@@ -66,7 +66,7 @@ export class StockReportsService {
          FROM "stock_levels" l
          JOIN "products" p ON p."id" = l."productId"
          JOIN "warehouses" w ON w."id" = l."warehouseId"
-         LEFT JOIN "categories" c ON c."id" = p."categoryId"
+         LEFT JOIN "categories" c ON c."id" = p."categoryId" AND c."userId" = p."userId"
         WHERE l."userId" = $1 AND l."quantity" > 0 GROUP BY w."id", w."name", c."name" ORDER BY w."name", category`,
       [userId],
     );

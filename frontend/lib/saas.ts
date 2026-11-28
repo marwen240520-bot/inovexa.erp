@@ -70,17 +70,19 @@ export interface PublicConfig {
   googleClientId: string | null;
   /** Identifiant de service Apple ; null = « Continuer avec Apple » non configuré : le bouton n'est pas affiché. */
   appleClientId?: string | null;
-  /** Moyens de paiement proposés aux clients (codes : card, edinar — et bank_transfer, d17… si le hors-ligne est activé). */
+  /** Moyens de paiement proposés aux clients (codes : card — et bank_transfer, cheque… si le hors-ligne est activé). */
   paymentMethods?: string[];
-  /** true : le paiement en ligne (Flouci) est actif sur le serveur. */
+  /** true : le paiement en ligne (Paddle) est actif sur le serveur. */
   onlinePayment?: boolean;
   modules: string[];
 }
 
 export interface SubscriptionPayment {
   id: number; userId: number; planCode: string; planName: string; billingCycle: "monthly" | "annual"; periodMonths: number;
-  amountHT: number; vatRate: number; amountTTC: number; currency: string; method: string; provider: string;
-  /** Montant réellement débité par Flouci (en dinars) quand les formules sont dans une autre devise ; null hors ligne. */
+  amountHT: number; vatRate: number; amountTTC: number; currency: string; method: string;
+  /** paddle (paiement en ligne), manual (hors ligne) ; flouci ou konnect pour les paiements d'avant le passage à Paddle. */
+  provider: string;
+  /** Historique : montant réellement débité, en dinars, par l'ancien prestataire de paiement ; null pour les autres paiements. */
   chargedAmount?: number | null; chargedCurrency?: string | null;
   reference: string | null; note: string | null; status: "pending" | "validated" | "rejected" | "cancelled" | "initiated" | "expired" | "refunded"; rejectReason: string | null;
   declaredBy: "client" | "admin"; validatedAt: string | null; periodStart: string | null; periodEnd: string | null; receiptNumber: string | null; createdAt: string;
@@ -94,21 +96,27 @@ export interface SubscriptionView {
   modules: Record<string, boolean>;
   /** Paiement HORS LIGNE déclaré, en attente de validation par l'administrateur (seulement si le hors-ligne est activé). */
   pendingPayment: SubscriptionPayment | null;
-  /** Page de paiement par carte encore ouverte : à reprendre plutôt que d'en ouvrir une autre. */
+  /** Paiement par carte encore ouvert chez Paddle : à reprendre plutôt que d'en ouvrir un autre. */
   checkout?: CheckoutSession | null;
   payment: {
     currency: string; vatRate: number;
     /**
-     * Paiement en ligne (Flouci, carte ou application) : l'accès s'ouvre tout seul dès que le prestataire confirme
-     * l'encaissement. charge : Flouci débite en dinars, au taux « rate » (1 unité de la devise des formules = rate TND).
+     * Paiement en ligne (Paddle) : l'accès s'ouvre tout seul dès que Paddle confirme l'encaissement au serveur. Les prix
+     * sont hors taxes, dans la devise des formules ; la taxe du pays du client est ajoutée par Paddle.
      */
-    online?: { enabled: boolean; provider: string; test: boolean; methods: string[]; charge?: { currency: string; rate: number } | null };
+    online?: {
+      enabled: boolean; provider: string; test: boolean; methods: string[];
+      /** Jeton côté client — public par nature — et environnement ; null tant que le paiement en ligne n'est pas actif. */
+      paddle?: { clientToken: string | null; environment: string; taxMode: string } | null;
+    };
     onlinePayment: boolean;
     /** true : l'administrateur accepte aussi les paiements hors ligne (virement, chèque…), qu'il valide lui-même. */
     manual?: boolean;
     instructions: string | null; methods: string[];
     link?: string | null;
   };
+  /** Renouvellement automatique par Paddle (null si ce compte n'a jamais eu d'abonnement Paddle). */
+  renewal?: RenewalState | null;
   /** false : le serveur n'envoie pas d'emails (SMTP non configuré) — inutile de proposer « renvoyer le code ». */
   emailEnabled?: boolean;
   support: { email: string | null; phone: string | null; whatsapp: string | null };
@@ -116,16 +124,34 @@ export interface SubscriptionView {
   canManage: boolean;
 }
 
-export interface CheckoutSession {
-  id: number; payUrl: string; expiresAt: string; amountTTC: number; currency: string; planCode?: string; billingCycle?: string; resumed?: boolean;
-  /** Montant débité par Flouci, en dinars (converti si les formules sont dans une autre devise). */
-  chargedAmount?: number | null; chargedCurrency?: string | null; rate?: number;
+/** État de l'abonnement chez Paddle, tel que le serveur le tient à jour à partir des notifications signées. */
+export interface RenewalState {
+  /** active | trialing | past_due | paused | canceled */
+  status: string;
+  planCode: string | null; billingCycle: string | null;
+  nextBilledAt: string | null; currentPeriodEnd: string | null;
+  /** cancel | pause | resume programmé, et sa date. */
+  scheduledAction: string | null; scheduledAt: string | null; canceledAt: string | null;
+  /** true : le renouvellement automatique est en cours (un autre paiement ferait prélever deux fois). */
+  live: boolean;
+  /** true : l'espace client de Paddle peut être ouvert (moyen de paiement, factures). */
+  portal: boolean;
 }
 
-/** Réponse de POST /billing/checkout/:id/verify : ce que le prestataire de paiement dit de ce paiement. */
+/** Paiement en ligne ouvert chez Paddle (POST /billing/checkout, ou « checkout » de GET /billing/subscription). */
+export interface CheckoutSession {
+  id: number; payUrl: string | null; expiresAt: string; amountTTC: number; currency: string; planCode?: string; billingCycle?: string; resumed?: boolean;
+  /** Toujours « paddle ». */
+  provider?: string;
+  /** Transaction créée par le serveur (txn_…), à passer à la fenêtre de paiement de Paddle. */
+  transactionId?: string | null;
+  amountHT?: number;
+}
+
+/** Réponse de POST /billing/checkout/:id/verify : l'état de ce paiement tel que le serveur l'a enregistré. */
 export interface CheckoutResult {
   status: "paid" | "pending" | "expired" | "unknown";
-  payment: { id: number; status: string; planName: string; billingCycle: string; amountTTC: number; currency: string; chargedAmount?: number | null; chargedCurrency?: string | null; receiptNumber: string | null; periodEnd: string | null } | null;
+  payment: { id: number; status: string; planName: string; billingCycle: string; amountTTC: number; currency: string; receiptNumber: string | null; periodEnd: string | null } | null;
   account: AccountState;
 }
 
@@ -145,7 +171,7 @@ export interface ModulesView {
 export interface Receipt {
   receiptNumber: string; issuedAt: string; planName: string; billingCycle: string; periodStart: string; periodEnd: string;
   amountHT: number; vatRate: number; vatAmount: number; amountTTC: number; currency: string; method: string; reference: string | null;
-  /** Montant réellement débité par Flouci (en dinars) quand les formules sont dans une autre devise ; null sinon. */
+  /** Historique : montant réellement débité, en dinars, par l'ancien prestataire de paiement ; null sinon. */
   charged?: { amount: number; currency: string } | null;
   /** Identité légale de l’éditeur (réglages de la plateforme) ; null tant que l’administrateur ne l’a pas renseignée. */
   issuer?: { name: string; taxId: string | null; address: string | null; registry: string | null; email: string | null; phone: string | null } | null;

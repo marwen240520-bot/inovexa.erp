@@ -4,14 +4,15 @@
 // historique, reçus, résiliation. Tout se fait en ligne, par le client lui-même.
 //
 // Il sert deux pages :
-//   • /subscription       — hors de l'ERP, quand l'accès est fermé (essai terminé, abonnement échu, suspension), et au
-//                           retour de la page de paiement ;
+//   • /subscription       — hors de l'ERP, quand l'accès est fermé (essai terminé, abonnement échu, suspension), et à
+//                           l'arrivée par un lien de paiement ;
 //   • /dashboard/billing  — dans l'ERP, pendant l'essai ou l'abonnement (payer en cours d'essai, renouveler, modules).
 //
-// Paiement en ligne : le client clique « Payer », le serveur ouvre le paiement chez Flouci (carte bancaire ou application
-// Flouci) et renvoie l'adresse de sa page sécurisée. Au retour, le serveur relit l'état du paiement CHEZ FLOUCI et ouvre
-// l'accès tout seul : personne ne valide rien à la main, et le navigateur ne décide de rien (prix, TVA, conversion en
-// dinars et état viennent du serveur ; le montant en dinars affiché ici n'est qu'un aperçu du même calcul).
+// Paiement en ligne : le client clique « S'abonner », le serveur crée la transaction chez Paddle et le client paie dans la
+// fenêtre sécurisée de Paddle, ouverte par-dessus la page. L'accès ne s'ouvre qu'à la confirmation reçue par le serveur
+// (notification signée de Paddle) : personne ne valide rien à la main, et le navigateur ne décide de rien (prix et état
+// viennent du serveur ; les prix sont hors taxes, la taxe du pays du client est ajoutée par Paddle). L'abonnement se
+// renouvelle ensuite automatiquement ; le client arrête le renouvellement quand il veut.
 // Si l'administrateur a activé les paiements hors ligne (virement, chèque…), ils sont proposés à part, en second choix.
 import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -26,6 +27,7 @@ import { invalidateApiCache } from "@/lib/apiCache";
 import { readPreferredPlan } from "@/lib/authFlow";
 import { SECTORS, pick } from "@/lib/catalog";
 import { useOnlineTexts } from "@/lib/onlineTexts";
+import { loadPaddle, onPaddleEvent, openPaddleCheckout, type PaddleEvent } from "@/lib/paddle";
 import { annualSavingPct, offerFromApi, twoMonthsFree, type DisplayPlan } from "@/lib/publicOffer";
 import {
   formatDateTime, formatMoney, formatPhone, formatPrice, formatTime, withVat,
@@ -35,15 +37,15 @@ import { fill, formatRemaining, useSaasTexts } from "@/lib/saasTexts";
 import { clearSession, getStoredUser, getToken, homeFor, isPlatformAdmin } from "@/lib/session";
 
 /** Moyens hors ligne pour lesquels une référence permet de retrouver le paiement. */
-const NEEDS_REFERENCE = new Set(["bank_transfer", "d17", "flouci", "edinar", "postal", "cheque", "card"]);
+const NEEDS_REFERENCE = new Set(["bank_transfer", "d17", "edinar", "postal", "cheque", "card"]);
 /** Tant que l'accès est fermé ou qu'un paiement est en cours, l'état est relu régulièrement : l'ouverture apparaît seule. */
 const POLL_MS = 45_000;
-/** Au retour de la page de paiement, la confirmation du prestataire peut arriver quelques secondes après le client. */
+/** Une fois le paiement fait, la confirmation de Paddle peut arriver au serveur quelques secondes après le client. */
 const CONFIRM_EVERY_MS = 4_000;
 const CONFIRM_TRIES = 12;
 
 type Cycle = "monthly" | "annual";
-type Busy = "pay" | "declare" | "cancelDeclaration" | "cancel" | "refresh" | `receipt-${number}` | null;
+type Busy = "pay" | "declare" | "cancelDeclaration" | "cancel" | "refresh" | "portal" | "resumeRenewal" | `receipt-${number}` | null;
 type Flash = { tone: "ok" | "err"; text: string } | null;
 /** Où en est le paiement dont le client revient : en cours de vérification, confirmé, pas (encore) confirmé. */
 type Returned = { state: "checking" } | { state: "paid"; result: CheckoutResult } | { state: "pending" } | { state: "failed" } | null;
@@ -60,7 +62,6 @@ const ico = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke:
 const METHOD_ICONS: Record<string, React.ReactNode> = {
   bank_transfer: <svg {...ico}><path d="M3 10l9-6 9 6" /><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" /></svg>,
   d17: <svg {...ico}><rect x="7" y="2.5" width="10" height="19" rx="2.2" /><path d="M11 18.5h2" /></svg>,
-  flouci: <svg {...ico}><path d="M20 12V8a2 2 0 0 0-2-2H5a2 2 0 0 1 0-4h11v4" /><path d="M3 4v14a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-4" /><path d="M17 12h4v4h-4a2 2 0 0 1 0-4z" /></svg>,
   edinar: <svg {...ico}><rect x="2.5" y="5" width="19" height="14" rx="2.2" /><path d="M2.5 10h19M6.5 15h4" /></svg>,
   card: <svg {...ico}><rect x="2.5" y="5" width="19" height="14" rx="2.2" /><path d="M2.5 10h19M6.5 15h4" /></svg>,
   postal: <svg {...ico}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>,
@@ -167,20 +168,17 @@ export default function SubscriptionScreen({ standalone = false }: { standalone?
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ───────────── Retour de la page de paiement (« ?checkout=<numéro> ») ─────────────
-  // Le serveur relit l'état du paiement chez le prestataire. S'il est encaissé, l'accès est déjà ouvert quand la
-  // réponse arrive ; sinon on réessaie quelques fois (la confirmation peut suivre le client de quelques secondes).
-  useEffect(() => {
-    // « checkout » ne garde que ses chiffres : un prestataire qui ajoute ses propres paramètres à l'adresse de retour
-    // (« ?checkout=12?payment_id=… ») ne doit pas empêcher la vérification.
-    const raw = new URLSearchParams(window.location.search).get("checkout") || "";
-    const id = Number(/^\d+/.exec(raw)?.[0] ?? Number.NaN);
-    if (!Number.isInteger(id) || id <= 0 || !getToken()) return;
+  // ───────────── Confirmation d'un paiement (fenêtre de paiement terminée, ou adresse « ?checkout=<numéro> ») ─────────────
+  // Le serveur donne l'état qu'il a enregistré pour ce paiement : il ne répond « paid » qu'après la notification signée
+  // de Paddle, et rien de ce que dit le navigateur n'ouvre l'accès. Si elle est déjà arrivée, l'accès est ouvert quand la
+  // réponse revient ; sinon on réessaie quelques fois (la confirmation peut suivre le client de quelques secondes).
+  const confirmStop = useRef<(() => void) | null>(null);
+  const confirmPayment = useCallback((id: number) => {
+    confirmStop.current?.();
     let stopped = false;
     let timer: number | undefined;
+    confirmStop.current = () => { stopped = true; window.clearTimeout(timer); };
     setReturned({ state: "checking" });
-    // L'adresse est nettoyée : recharger la page ne relance pas la vérification.
-    try { window.history.replaceState(null, "", window.location.pathname); } catch { /* ignoré */ }
     const attempt = async (tries: number) => {
       let result: CheckoutResult | null = null;
       try {
@@ -199,10 +197,59 @@ export default function SubscriptionScreen({ standalone = false }: { standalone?
       timer = window.setTimeout(() => void attempt(tries + 1), CONFIRM_EVERY_MS);
     };
     void attempt(0);
-    return () => { stopped = true; window.clearTimeout(timer); };
+  }, [load]);
+
+  useEffect(() => {
+    // « checkout » ne garde que ses chiffres : des paramètres ajoutés à la suite dans l'adresse (« ?checkout=12?… »)
+    // ne doivent pas empêcher la vérification.
+    const raw = new URLSearchParams(window.location.search).get("checkout") || "";
+    const id = Number(/^\d+/.exec(raw)?.[0] ?? Number.NaN);
+    if (!Number.isInteger(id) || id <= 0 || !getToken()) return;
+    // L'adresse est nettoyée : recharger la page ne relance pas la vérification.
+    try { window.history.replaceState(null, "", window.location.pathname); } catch { /* ignoré */ }
+    confirmPayment(id);
+    return () => confirmStop.current?.();
     // Une seule fois, à l'arrivée sur la page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // ───────────── Fenêtre de paiement de Paddle ─────────────
+  // Le serveur a créé la transaction ; la fenêtre de Paddle encaisse. « Paiement terminé » dans la fenêtre ne vaut pas
+  // activation : on attend ensuite la confirmation du serveur (notification signée).
+  const paddleConfig = view?.payment.online?.paddle ?? null;
+  const paddleToken = paddleConfig?.clientToken ?? null;
+  const watchPaddle = useCallback((paymentId: number | null) => {
+    onPaddleEvent((event: PaddleEvent) => {
+      if (event.name === "checkout.completed") {
+        if (paymentId) confirmPayment(paymentId);
+        else void load(true);
+      } else if (event.name === "checkout.closed") {
+        if (alive.current) setBusy(null);
+        void load(true);
+      } else if (event.name === "checkout.error") {
+        notify(o.paddle.loadError, "err");
+      }
+    });
+  }, [confirmPayment, load, notify, o.paddle.loadError]);
+
+  const openPaddle = useCallback(async (paymentId: number, transactionId: string) => {
+    watchPaddle(paymentId);
+    await openPaddleCheckout({ clientToken: paddleToken, environment: paddleConfig?.environment }, transactionId, { locale: language });
+  }, [watchPaddle, paddleToken, paddleConfig?.environment, language]);
+
+  // Lien de paiement de Paddle (« ?_ptxn=txn_… », envoyé par email par Paddle) : Paddle.js ouvre la fenêtre de lui-même.
+  const openCheckout = view?.checkout ?? null;
+  useEffect(() => {
+    if (!paddleToken) return;
+    const ptxn = new URLSearchParams(window.location.search).get("_ptxn");
+    if (!ptxn) return;
+    watchPaddle(openCheckout && openCheckout.transactionId === ptxn ? openCheckout.id : null);
+    void loadPaddle({ clientToken: paddleToken, environment: paddleConfig?.environment }, { locale: language }).catch(() => notify(o.paddle.loadError, "err"));
+    // À l'arrivée sur la page seulement (dès que le jeton est connu).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paddleToken]);
+
+  useEffect(() => () => { onPaddleEvent(null); confirmStop.current?.(); }, []);
 
   const account = view?.account ?? null;
   const pending = view?.pendingPayment ?? null;
@@ -265,7 +312,6 @@ export default function SubscriptionScreen({ standalone = false }: { standalone?
   const plan = plans.find((p) => p.code === planCode) ?? null;
   const amountHT = plan ? priceOf(plan, cycle) : null;
   const amountTTC = amountHT === null ? null : withVat(amountHT, vatRate, currency);
-  const vatAmount = amountHT === null || amountTTC === null ? null : Math.round((amountTTC - amountHT) * 1000) / 1000;
   const annualPerk = twoMonthsFree(plans);
   const money = (n: number | null | undefined) => formatMoney(n, language, currency);
   const price = (n: number | null | undefined) => formatPrice(n, language, currency);
@@ -293,15 +339,21 @@ export default function SubscriptionScreen({ standalone = false }: { standalone?
     payRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  /** « Payer » : le serveur ouvre le paiement chez Flouci, le navigateur part sur sa page sécurisée. */
+  /** « S'abonner » : le serveur crée la transaction chez Paddle, la fenêtre de paiement s'ouvre par-dessus la page. */
   const payByCard = async () => {
     if (busy) return;
     if (!plan || amountHT === null) { notify(b.choosePlanFirst, "err"); return; }
     setBusy("pay");
     try {
       const session = await api<CheckoutSession>("/billing/checkout", { method: "POST", body: { planCode: plan.code, billingCycle: cycle } });
-      // Page externe (prestataire de paiement) : navigation complète voulue. Le bouton reste en attente jusqu'au départ.
-      window.location.assign(session.payUrl);
+      if (!session.transactionId) throw new Error(o.paddle.loadError);
+      // Le bouton reste en attente jusqu'à la fermeture de la fenêtre de paiement (événement « checkout.closed »).
+      try {
+        await openPaddle(session.id, session.transactionId);
+      } catch {
+        notify(o.paddle.loadError, "err");
+        if (alive.current) setBusy(null);
+      }
     } catch (err) {
       notify(errorText(err), "err");
       if (alive.current) setBusy(null);
@@ -363,16 +415,51 @@ export default function SubscriptionScreen({ standalone = false }: { standalone?
     if (busy || !cancelPassword) return;
     setBusy("cancel");
     try {
-      await api("/billing/cancel", { method: "POST", body: { password: cancelPassword, reason: cancelReason.trim() } });
+      const done = await api<{ renewalStopped?: boolean }>("/billing/cancel", { method: "POST", body: { password: cancelPassword, reason: cancelReason.trim() } });
       setCancelPassword("");
       setCancelReason("");
-      notify(b.cancelDone);
+      // Abonnement renouvelé automatiquement : seul le renouvellement s'arrête, l'accès reste ouvert jusqu'à l'échéance.
+      notify(done?.renewalStopped ? o.paddle.renewalStopped : b.cancelDone);
       await load(true);
     } catch (err) {
       notify(errorText(err), "err");
     } finally {
       if (alive.current) setBusy(null);
     }
+  };
+
+  /** Espace client hébergé par Paddle : moyen de paiement, factures. */
+  const openPortal = async () => {
+    if (busy) return;
+    setBusy("portal");
+    try {
+      const { url } = await api<{ url: string }>("/billing/portal", { method: "POST" });
+      // Page externe (Paddle) : navigation complète voulue.
+      window.location.assign(url);
+    } catch (err) {
+      notify(errorText(err), "err");
+      if (alive.current) setBusy(null);
+    }
+  };
+
+  const resumeRenewal = async () => {
+    if (busy) return;
+    setBusy("resumeRenewal");
+    try {
+      await api("/billing/renewal/resume", { method: "POST" });
+      await load(true);
+      notify(o.paddle.resumed);
+    } catch (err) {
+      notify(errorText(err), "err");
+    } finally {
+      if (alive.current) setBusy(null);
+    }
+  };
+
+  /** Reprend un paiement ouvert : la fenêtre de Paddle se rouvre pour la même transaction. */
+  const resumePayment = async (open: CheckoutSession) => {
+    if (!open.transactionId) { notify(o.paddle.loadError, "err"); return; }
+    try { await openPaddle(open.id, open.transactionId); } catch { notify(o.paddle.loadError, "err"); }
   };
 
   // ───────────── Rendu ─────────────
@@ -449,17 +536,15 @@ export default function SubscriptionScreen({ standalone = false }: { standalone?
   const hasSupport = !!(support.email || support.phone || whatsappDigits);
   const canCancel = canManage && (account.status === "ACTIVE" || account.status === "TRIAL");
   const cardLink = method === "card" ? view.payment.link || null : null;
-  const online = view.payment.online ?? { enabled: view.payment.onlinePayment === true, provider: "flouci", test: false, methods: ["card", "flouci"], charge: null };
-  // Flouci débite en dinars : quand les formules sont dans une autre devise, le montant TTC est converti au taux du serveur.
-  const charge = online.charge ?? null;
-  const converts = !!charge && charge.currency !== currency;
-  const chargeAmount = amountTTC === null ? null : converts && charge ? Math.round(amountTTC * charge.rate * 1000) / 1000 : amountTTC;
-  const chargeMoney = (n: number | null | undefined) => formatMoney(n, language, converts && charge ? charge.currency : currency);
-  const rateText = charge ? charge.rate.toLocaleString(language === "fr" ? "fr-FR" : language === "es" ? "es-ES" : "en-GB", { maximumFractionDigits: 4 }) : "";
-  const cardsText = online.methods.includes("card") ? o.pay.cards : o.pay.appOnly;
+  const online = view.payment.online ?? { enabled: view.payment.onlinePayment === true, provider: "paddle", test: false, methods: ["card"], paddle: null };
   const suspended = account.status === "SUSPENDED";
+  // Paddle : prix hors taxes (la taxe du pays du client est calculée par Paddle), abonnement renouvelé automatiquement.
+  const pd = o.paddle;
+  const renewal = view.renewal ?? null;
+  const subscribed = !!renewal?.live;
+  const renewalStopping = !!renewal?.live && renewal.scheduledAction === "cancel";
   const paid = returned?.state === "paid" ? returned.result.payment : null;
-  // La page de paiement ouverte n'est proposée que si elle correspond encore à ce que le client a sous les yeux.
+  // Le paiement ouvert n'est proposé à la reprise que tant qu'il n'est ni confirmé ni en cours de vérification.
   const resumable = checkout && returned?.state !== "paid" && returned?.state !== "checking" ? checkout : null;
 
   return shell(
@@ -486,7 +571,7 @@ export default function SubscriptionScreen({ standalone = false }: { standalone?
         </div>
       </div>
 
-      {/* ───── Retour de la page de paiement ───── */}
+      {/* ───── Confirmation du paiement ───── */}
       {returned?.state === "checking" ? (
         <div className="sub-alert sub-alert-blue" role="status" aria-live="polite">
           <span className="sub-spinner" aria-hidden="true" />
@@ -513,9 +598,9 @@ export default function SubscriptionScreen({ standalone = false }: { standalone?
           <IconAlert />
           <div>
             <strong>{returned.state === "failed" ? o.pay.failedTitle : o.pay.pendingTitle}</strong>
-            <p>{returned.state === "failed" ? o.pay.failedText : o.pay.pendingText}</p>
+            <p>{returned.state === "failed" ? pd.failedText : pd.pendingText}</p>
             <div className="sub-alert-actions">
-              {resumable ? <a href={resumable.payUrl} className="sub-btn sub-btn-primary">{o.pay.resume}</a> : (
+              {resumable ? <button type="button" className="sub-btn sub-btn-primary" onClick={() => void resumePayment(resumable)}>{o.pay.resume}</button> : (
                 <button type="button" className="sub-btn sub-btn-primary" onClick={() => payRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>{o.pay.retry}</button>
               )}
             </div>
@@ -646,7 +731,7 @@ export default function SubscriptionScreen({ standalone = false }: { standalone?
                   <p className="sub-plan-sub">
                     {amount === null ? o.pay.quoteOnly : cycle === "annual"
                       ? <>{fill(b.perMonthEquivalent, { price: price(Math.round((amount / 12) * 100) / 100) })}{saving ? <span className="sub-save">{fill(b.savePct, { pct: saving })}</span> : null}</>
-                      : <>{money(withVat(amount, vatRate, currency))} {b.inclTax}</>}
+                      : pd.taxShort}
                   </p>
                   <ul className="sub-plan-list">
                     <li><IconCheck />{usersLine}</li>
@@ -664,7 +749,7 @@ export default function SubscriptionScreen({ standalone = false }: { standalone?
         )}
       </section>
 
-      {/* ───── 2. Paiement en ligne (Flouci) ───── */}
+      {/* ───── 2. Paiement en ligne (fenêtre de paiement de Paddle) ───── */}
       {plans.length ? (
         <section className="sub-card" ref={payRef} id="paiement">
           <div className="sub-card-head">
@@ -679,9 +764,9 @@ export default function SubscriptionScreen({ standalone = false }: { standalone?
                 <div className="sub-cardpay">
                   <span className="sub-cardpay-ico"><IconCard /></span>
                   <div>
-                    <h3>{o.pay.cardTitle}</h3>
-                    <p className="sub-muted">{o.pay.cardIntro}</p>
-                    <p className="sub-cardpay-brands">{cardsText}</p>
+                    <h3>{pd.cardTitle}</h3>
+                    <p className="sub-muted">{pd.cardIntro}</p>
+                    <p className="sub-cardpay-brands">{pd.cards}</p>
                   </div>
                 </div>
 
@@ -692,22 +777,24 @@ export default function SubscriptionScreen({ standalone = false }: { standalone?
                   </div>
                 ) : null}
 
-                {resumable && online.enabled && !suspended ? (
+                {subscribed ? <p className="sub-tip">{pd.alreadySubscribed}</p> : null}
+
+                {resumable && online.enabled && !suspended && !subscribed ? (
                   <div className="sub-alert sub-alert-blue" style={{ marginBottom: 0 }}>
                     <IconClock />
                     <div>
                       <strong>{o.pay.resumeTitle}</strong>
                       <p>{fill(o.pay.resumeText, { amount: formatMoney(resumable.amountTTC, language, resumable.currency), time: formatTime(resumable.expiresAt, language) })}</p>
-                      <div className="sub-alert-actions"><a href={resumable.payUrl} className="sub-btn sub-btn-outline">{o.pay.resume}</a></div>
+                      <div className="sub-alert-actions"><button type="button" className="sub-btn sub-btn-outline" onClick={() => void resumePayment(resumable)}>{o.pay.resume}</button></div>
                     </div>
                   </div>
                 ) : null}
 
                 {account.status === "TRIAL" ? <p className="sub-tip">{b.trialKeeps}</p> : null}
                 <ul className="sub-assurances">
-                  <li><IconShield />{o.pay.secure}</li>
-                  <li><IconShield />{o.pay.noAutoRenew}</li>
-                  <li><IconShield />{fill(o.pay.currencyNote, { currency: charge?.currency || currency })}</li>
+                  <li><IconShield />{pd.secure}</li>
+                  <li><IconShield />{pd.autoRenew}</li>
+                  <li><IconShield />{fill(pd.taxNote, { currency })}</li>
                 </ul>
               </div>
 
@@ -719,22 +806,19 @@ export default function SubscriptionScreen({ standalone = false }: { standalone?
                       <div><dt>{b.summaryPlan}</dt><dd>{plan.name} — {cycleName(cycle)}</dd></div>
                       <div><dt>{b.summaryPeriod}</dt><dd>{cycle === "annual" ? b.twelveMonths : b.oneMonth}</dd></div>
                       <div><dt>{b.totalHT}</dt><dd>{money(amountHT)}</dd></div>
-                      <div><dt>{fill(b.vat, { rate: vatRate.toLocaleString(language === "fr" ? "fr-FR" : "en-GB", { maximumFractionDigits: 2 }) })}</dt><dd>{money(vatAmount)}</dd></div>
+                      <div><dt>{pd.taxLabel}</dt><dd>{pd.taxAtCheckout}</dd></div>
                     </dl>
-                    <p className="sub-total"><span>{b.totalTTC}</span><strong>{money(amountTTC)}</strong></p>
-                    {converts && charge && chargeAmount !== null ? (
-                      <p className="sub-muted sub-small sub-charge">{fill(o.pay.chargeLine, { amount: chargeMoney(chargeAmount), currency, rate: rateText })}</p>
-                    ) : null}
+                    <p className="sub-total"><span>{pd.totalHT}</span><strong>{money(amountHT)}</strong></p>
                   </>
                 ) : (
                   <p className="sub-muted">{b.choosePlanFirst}</p>
                 )}
                 <button type="button" className="sub-btn sub-btn-primary sub-btn-wide" onClick={() => void payByCard()}
-                  disabled={!plan || amountHT === null || !online.enabled || suspended || busy === "pay"} aria-busy={busy === "pay"}>
-                  {/* Montant dans la devise des formules (dollars) ; l'équivalent débité en dinars est indiqué juste au-dessus. */}
-                  {busy === "pay" ? o.pay.redirecting : plan && amountTTC !== null ? fill(account.status === "ACTIVE" && account.planCode === plan.code ? o.pay.renewNow : o.pay.payNow, { amount: money(amountTTC) }) : fill(o.pay.payNow, { amount: "" }).replace(/\s{2,}/g, " ").trim()}
+                  disabled={!plan || amountHT === null || !online.enabled || suspended || subscribed || busy === "pay"} aria-busy={busy === "pay"}>
+                  {/* Montant hors taxes, dans la devise des formules : la taxe du pays du client s'ajoute dans la fenêtre de paiement. */}
+                  {busy === "pay" ? pd.opening : plan && amountHT !== null ? fill(pd.payNow, { amount: money(amountHT) }) : pd.subscribe}
                 </button>
-                <p className="sub-muted sub-small">{cardsText}</p>
+                <p className="sub-muted sub-small">{pd.cards}</p>
               </aside>
             </div>
           )}
@@ -797,6 +881,35 @@ export default function SubscriptionScreen({ standalone = false }: { standalone?
       {/* ───── Secteur et modules : choisis par le client (dans l'ERP seulement) ───── */}
       {!standalone && !blocked ? <ModulesCard canManage={canManage} notify={notify} errorText={errorText} /> : null}
 
+      {/* ───── Renouvellement automatique (abonnement payé par Paddle) ───── */}
+      {renewal && canManage ? (
+        <section className="sub-card" aria-label={pd.renewalTitle}>
+          <div className="sub-card-head">
+            <h2>{pd.renewalTitle}</h2>
+            <span className={"sub-pill sub-tone-" + (renewal.status === "past_due" ? "red" : renewalStopping || !renewal.live ? "gray" : renewal.status === "paused" ? "amber" : "green")}>
+              {renewalStopping || !renewal.live ? tx.status.CANCELLED : renewal.status === "past_due" || renewal.status === "paused" ? tx.status.SUSPENDED : tx.status.ACTIVE}
+            </span>
+          </div>
+          <p className={renewal.status === "past_due" ? "sub-tip sub-tip-red" : "sub-muted"}>
+            {!renewal.live ? pd.canceled
+              : renewalStopping ? fill(pd.cancelsOn, { date: formatDateTime(account.endsAt || renewal.scheduledAt, language, false) })
+              : renewal.status === "past_due" ? pd.pastDue
+              : renewal.status === "paused" ? pd.paused
+              : fill(pd.renewsOn, { date: formatDateTime(renewal.nextBilledAt, language, false) })}
+          </p>
+          <div className="sub-alert-actions">
+            {renewal.portal ? (
+              <button type="button" className={"sub-btn " + (renewal.status === "past_due" ? "sub-btn-primary" : "sub-btn-outline")} onClick={() => void openPortal()} disabled={busy === "portal"} aria-busy={busy === "portal"}>
+                <IconExternal />{pd.manage}
+              </button>
+            ) : null}
+            {renewalStopping ? (
+              <button type="button" className="sub-btn sub-btn-outline" onClick={() => void resumeRenewal()} disabled={busy === "resumeRenewal"} aria-busy={busy === "resumeRenewal"}>{pd.resume}</button>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
       {/* ───── Historique ───── */}
       <section className="sub-card">
         <div className="sub-card-head"><h2>{b.history}</h2></div>
@@ -850,11 +963,11 @@ export default function SubscriptionScreen({ standalone = false }: { standalone?
       ) : null}
 
       {/* ───── Résiliation ───── */}
-      {canCancel ? (
+      {canCancel && !renewalStopping ? (
         <details className="sub-danger">
           <summary>{b.cancelOpen}</summary>
           <form onSubmit={cancelSubscription} noValidate>
-            <p className="sub-muted">{b.cancelText}</p>
+            <p className="sub-muted">{renewal?.live ? pd.stopText : b.cancelText}</p>
             <div className="sub-fields">
               <div className="sub-field">
                 <label htmlFor="sub-cancel-password">{b.cancelPassword}</label>
@@ -1025,7 +1138,6 @@ const SUB_CSS = `
 .sub-summary dd { margin: 0; font-weight: 700; text-align: end; font-variant-numeric: tabular-nums; }
 .sub-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0; font-size: 14px; font-weight: 700; }
 .sub-total strong { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-.sub-charge { margin: -6px 0 0; line-height: 1.45; font-variant-numeric: tabular-nums; }
 
 .sub-table-wrap { overflow-x: auto; }
 .sub-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 13.5px; }

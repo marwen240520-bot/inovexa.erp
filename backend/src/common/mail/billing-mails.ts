@@ -47,27 +47,24 @@ function compose(lang: MailLang, subject: string, paragraphs: string[], cta?: { 
 
 export function receiptMail(input: {
   lang: MailLang; name: string; online: boolean; amount: number; currency: string; planName: string; periodEnd: Date | null; receiptNumber: string; url: string;
-  /** Montant réellement débité par le prestataire quand il diffère de la devise des formules (Flouci : en dinars). */
-  charged?: { amount: number; currency: string } | null;
 }): RenderedMail {
   const { lang } = input;
   const paid = mailMoney(lang, input.amount, input.currency);
   const end = mailDate(lang, input.periodEnd);
-  const charged = input.charged && input.charged.currency !== input.currency ? mailMoney(lang, input.charged.amount, input.charged.currency) : null;
   const T = {
     fr: {
       subject: `${input.online ? 'Paiement reçu' : 'Paiement validé'} — reçu ${input.receiptNumber}`,
-      lines: [input.online ? `Nous avons bien reçu votre paiement en ligne de ${paid} TTC.` : `Votre paiement de ${paid} TTC est validé.`, ...(charged ? [`Montant débité par Flouci : ${charged}.`] : []), `Formule ${input.planName} : accès jusqu’au ${end}.`, `Reçu n° ${input.receiptNumber}.`],
+      lines: [input.online ? `Nous avons bien reçu votre paiement en ligne de ${paid} TTC.` : `Votre paiement de ${paid} TTC est validé.`, `Formule ${input.planName} : accès jusqu’au ${end}.`, `Reçu n° ${input.receiptNumber}.`],
       cta: 'Voir mon abonnement et mon reçu', note: 'Merci pour votre confiance.',
     },
     en: {
       subject: `${input.online ? 'Payment received' : 'Payment confirmed'} — receipt ${input.receiptNumber}`,
-      lines: [input.online ? `We have received your online payment of ${paid} incl. VAT.` : `Your payment of ${paid} incl. VAT is confirmed.`, ...(charged ? [`Amount charged by Flouci: ${charged}.`] : []), `${input.planName} plan: access until ${end}.`, `Receipt no. ${input.receiptNumber}.`],
+      lines: [input.online ? `We have received your online payment of ${paid} incl. VAT.` : `Your payment of ${paid} incl. VAT is confirmed.`, `${input.planName} plan: access until ${end}.`, `Receipt no. ${input.receiptNumber}.`],
       cta: 'View my subscription and receipt', note: 'Thank you for your trust.',
     },
     es: {
       subject: `${input.online ? 'Pago recibido' : 'Pago validado'} — recibo ${input.receiptNumber}`,
-      lines: [input.online ? `Hemos recibido su pago en línea de ${paid} IVA incluido.` : `Su pago de ${paid} IVA incluido está validado.`, ...(charged ? [`Importe cobrado por Flouci: ${charged}.`] : []), `Plan ${input.planName}: acceso hasta el ${end}.`, `Recibo n.º ${input.receiptNumber}.`],
+      lines: [input.online ? `Hemos recibido su pago en línea de ${paid} IVA incluido.` : `Su pago de ${paid} IVA incluido está validado.`, `Plan ${input.planName}: acceso hasta el ${end}.`, `Recibo n.º ${input.receiptNumber}.`],
       cta: 'Ver mi suscripción y mi recibo', note: 'Gracias por su confianza.',
     },
   }[lang];
@@ -136,4 +133,28 @@ export function refundMail(input: { lang: MailLang; name: string; amount: number
     es: { subject: 'Su pago ha sido reembolsado', body: `Su pago de ${paid} IVA incluido${ref} ha sido reembolsado.`, why: (r: string) => `Motivo: ${r}`, more: 'Según su banco, el importe vuelve a aparecer en su tarjeta en pocos días.', cta: 'Ver mi suscripción' },
   }[input.lang];
   return compose(input.lang, T.subject, [T.body, ...(input.reason ? [T.why(input.reason)] : []), T.more], { url: input.url, label: T.cta }, input.name);
+}
+
+// ───────────── Renouvellement automatique (Paddle) : prélèvement refusé, résiliation enregistrée ─────────────
+
+/** Le prélèvement d'un renouvellement automatique a échoué : le client met à jour son moyen de paiement avant l'échéance. */
+export function renewalFailedMail(input: { lang: MailLang; name: string; planName: string | null; endsAt: Date | null; url: string }): RenderedMail {
+  const end = mailDate(input.lang, input.endsAt);
+  const T = {
+    fr: { subject: 'Le renouvellement de votre abonnement n’a pas pu être prélevé', body: `Le paiement du renouvellement de votre abonnement${input.planName ? ` (formule ${input.planName})` : ''} a été refusé. Une nouvelle tentative sera faite automatiquement.`, until: `Votre accès reste ouvert jusqu’au ${end}. Mettez à jour votre moyen de paiement pour éviter toute interruption : vos données sont conservées.`, cta: 'Mettre à jour mon moyen de paiement' },
+    en: { subject: 'We could not collect your subscription renewal', body: `The renewal payment for your subscription${input.planName ? ` (${input.planName} plan)` : ''} was declined. Another attempt will be made automatically.`, until: `Your access stays open until ${end}. Update your payment method to avoid any interruption: your data is kept.`, cta: 'Update my payment method' },
+    es: { subject: 'No hemos podido cobrar la renovación de su suscripción', body: `El pago de la renovación de su suscripción${input.planName ? ` (plan ${input.planName})` : ''} ha sido rechazado. Se hará un nuevo intento automáticamente.`, until: `Su acceso sigue abierto hasta el ${end}. Actualice su medio de pago para evitar cualquier interrupción: sus datos se conservan.`, cta: 'Actualizar mi medio de pago' },
+  }[input.lang];
+  return compose(input.lang, T.subject, [T.body, ...(input.endsAt ? [T.until] : [])], { url: input.url, label: T.cta }, input.name);
+}
+
+/** Le renouvellement automatique est arrêté : l'accès reste ouvert jusqu'à la fin de la période déjà payée. */
+export function renewalStoppedMail(input: { lang: MailLang; name: string; endsAt: Date | null; url: string }): RenderedMail {
+  const end = mailDate(input.lang, input.endsAt);
+  const T = {
+    fr: { subject: 'Le renouvellement automatique de votre abonnement est arrêté', body: 'Votre demande est enregistrée : aucun autre prélèvement ne sera effectué.', until: `Votre accès reste ouvert jusqu’au ${end}. Vos données sont conservées, et vous pouvez vous réabonner à tout moment.`, cta: 'Voir mon abonnement' },
+    en: { subject: 'Automatic renewal of your subscription is stopped', body: 'Your request is recorded: no further charge will be made.', until: `Your access stays open until ${end}. Your data is kept, and you can subscribe again at any time.`, cta: 'View my subscription' },
+    es: { subject: 'La renovación automática de su suscripción está detenida', body: 'Su solicitud está registrada: no se realizará ningún otro cargo.', until: `Su acceso sigue abierto hasta el ${end}. Sus datos se conservan y puede volver a suscribirse en cualquier momento.`, cta: 'Ver mi suscripción' },
+  }[input.lang];
+  return compose(input.lang, T.subject, [T.body, ...(input.endsAt ? [T.until] : [])], { url: input.url, label: T.cta }, input.name);
 }

@@ -1,7 +1,7 @@
 // lib/saasTexts.ts
 // Textes des écrans SaaS vus par les clients (inscription, essai, abonnement, suggestions par secteur),
 // en français, anglais et espagnol. Les écrans de l'administrateur de la plateforme restent en français.
-// Le paiement en ligne (Flouci), le choix des modules et le code de vérification ont leurs textes dans lib/onlineTexts.ts.
+// Le paiement en ligne, le choix des modules et le code de vérification ont leurs textes dans lib/onlineTexts.ts.
 "use client";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -110,7 +110,6 @@ const fr = {
     methodHint: {
       bank_transfer: "Faites le virement avec les coordonnées ci-dessous, puis indiquez sa référence.",
       d17: "Envoyez le montant depuis l’application D17, puis indiquez le numéro de l’opération.",
-      flouci: "Envoyez le montant depuis Flouci, puis indiquez la référence de la transaction.",
       edinar: "Réglez avec votre carte e-Dinar, puis indiquez la référence du paiement.",
       postal: "Envoyez un mandat minute, puis indiquez son numéro.",
       cheque: "Indiquez le numéro du chèque et remettez-le selon les instructions ci-dessous.",
@@ -124,7 +123,6 @@ const fr = {
     oneMonth: "1 mois",
     twelveMonths: "12 mois",
     totalHT: "Total hors taxes",
-    totalTTC: "Total à régler (TTC)",
     startsAfter: "L’accès est ouvert dès que votre paiement est vérifié. Un reçu est alors disponible ici.",
     trialKeeps: "Vous pouvez régler dès maintenant : la période payée ne commence qu’à la fin de l’essai, aucun jour gratuit n’est perdu.",
     rejected: "Votre dernière déclaration a été refusée",
@@ -145,7 +143,7 @@ const fr = {
     receiptFromTo: "du {from} au {to}",
     receiptCovered: "Période couverte",
     receiptPaid: "Montant payé TTC",
-    receiptCharged: "Montant débité par Flouci",
+    receiptCharged: "Montant débité",
     receiptNotice: "Reçu de paiement d’abonnement. Il ne remplace pas la facture légale émise par l’éditeur.",
     pendingLock: "Un paiement est déjà en attente : vous pourrez en déclarer un autre dès qu’il sera traité.",
     choosePlanFirst: "Choisissez d’abord une formule ci-dessus.",
@@ -372,7 +370,6 @@ const en: SaasTexts = {
     methodHint: {
       bank_transfer: "Make the transfer with the details below, then enter its reference.",
       d17: "Send the amount from the D17 app, then enter the operation number.",
-      flouci: "Send the amount from Flouci, then enter the transaction reference.",
       edinar: "Pay with your e-Dinar card, then enter the payment reference.",
       postal: "Send a postal money order, then enter its number.",
       cheque: "Enter the cheque number and hand it over as described below.",
@@ -386,7 +383,6 @@ const en: SaasTexts = {
     oneMonth: "1 month",
     twelveMonths: "12 months",
     totalHT: "Total excl. tax",
-    totalTTC: "Total to pay (incl. tax)",
     startsAfter: "Access opens as soon as your payment is checked. A receipt is then available here.",
     trialKeeps: "You can pay now: the paid period only starts when the trial ends, so no free day is lost.",
     rejected: "Your last declaration was rejected",
@@ -407,7 +403,7 @@ const en: SaasTexts = {
     receiptFromTo: "from {from} to {to}",
     receiptCovered: "Period covered",
     receiptPaid: "Amount paid incl. tax",
-    receiptCharged: "Amount charged by Flouci",
+    receiptCharged: "Amount charged",
     receiptNotice: "Subscription payment receipt. It does not replace the legal invoice issued by the publisher.",
     pendingLock: "A payment is already pending: you can declare another one as soon as it has been handled.",
     choosePlanFirst: "Choose a plan above first.",
@@ -632,7 +628,6 @@ const es: SaasTexts = {
     methodHint: {
       bank_transfer: "Haga la transferencia con los datos de abajo e indique su referencia.",
       d17: "Envíe el importe desde la aplicación D17 e indique el número de la operación.",
-      flouci: "Envíe el importe desde Flouci e indique la referencia de la transacción.",
       edinar: "Pague con su tarjeta e-Dinar e indique la referencia del pago.",
       postal: "Envíe un giro postal e indique su número.",
       cheque: "Indique el número del cheque y entréguelo según las instrucciones de abajo.",
@@ -646,7 +641,6 @@ const es: SaasTexts = {
     oneMonth: "1 mes",
     twelveMonths: "12 meses",
     totalHT: "Total sin IVA",
-    totalTTC: "Total a pagar (con IVA)",
     startsAfter: "El acceso se abre en cuanto se comprueba su pago. Entonces tendrá aquí un recibo.",
     trialKeeps: "Puede pagar ahora: el periodo pagado empieza al terminar la prueba, no se pierde ningún día gratuito.",
     rejected: "Su última declaración fue rechazada",
@@ -667,7 +661,7 @@ const es: SaasTexts = {
     receiptFromTo: "del {from} al {to}",
     receiptCovered: "Periodo cubierto",
     receiptPaid: "Importe pagado con IVA",
-    receiptCharged: "Importe cobrado por Flouci",
+    receiptCharged: "Importe cobrado",
     receiptNotice: "Recibo de pago de suscripción. No sustituye a la factura legal emitida por el editor.",
     pendingLock: "Ya hay un pago pendiente: podrá declarar otro en cuanto se haya tramitado.",
     choosePlanFirst: "Elija primero un plan arriba.",

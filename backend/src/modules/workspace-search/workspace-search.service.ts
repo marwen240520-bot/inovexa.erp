@@ -52,7 +52,7 @@ export class WorkspaceSearchService {
     @InjectRepository(Shipment) private shipments: Repository<Shipment>,
   ) {}
 
-  async search(userId: number, rawQuery: string, rawLimit?: number): Promise<{ query: string; total: number; results: SearchHit[] }> {
+  async search(userId: number, rawQuery: string, rawLimit?: number, allow: (type: string) => boolean = () => true): Promise<{ query: string; total: number; results: SearchHit[] }> {
     const query = (rawQuery || '').trim().slice(0, 80);
     if (query.length < MIN_LENGTH) return { query, total: 0, results: [] };
     const limit = Math.min(Math.max(Number(rawLimit) || 5, 1), 10);
@@ -62,8 +62,10 @@ export class WorkspaceSearchService {
     const mine = { userId } as any;
     const any = (fields: string[]) => fields.map((f) => ({ ...mine, [f]: like }));
 
-    const run = async <T>(label: string, job: Promise<T[]>): Promise<T[]> => {
-      try { return await job; } catch (e: any) {
+    // `allow` : un membre d'équipe ne reçoit que les types qu'il a le droit de lire (la requête n'est même pas lancée).
+    const run = async <T>(label: string, job: () => Promise<T[]>): Promise<T[]> => {
+      if (!allow(label)) return [];
+      try { return await job(); } catch (e: any) {
         // Une table absente ou un module non configuré ne doit pas casser toute la recherche
         console.error(`[WorkspaceSearch] ${label} :`, e?.message || e);
         return [];
@@ -71,17 +73,17 @@ export class WorkspaceSearchService {
     };
 
     const [clients, suppliers, products, categories, invoices, sales, purchases, orders, employees, shipments] = await Promise.all([
-      run('clients', this.clients.find({ where: any(['name', 'email', 'phone', 'address']), take: limit, order: { id: 'DESC' } })),
-      run('suppliers', this.suppliers.find({ where: any(['name', 'contact', 'email', 'phone', 'address']), take: limit, order: { id: 'DESC' } })),
-      run('products', this.products.find({ where: any(['name', 'sku']), take: limit, order: { id: 'DESC' } })),
-      run('categories', this.categories.find({ where: any(['name', 'description']), take: limit, order: { id: 'DESC' } })),
-      run('invoices', this.invoices.find({ where: any(['reference', 'operationNumber', 'clientName', 'supplierName', 'description']), take: limit, order: { id: 'DESC' } })),
-      run('sales', this.sales.find({ where: any(['productName', 'clientName']), take: limit, order: { id: 'DESC' } })),
-      run('purchases', this.purchases.find({ where: any(['productName', 'supplierName']), take: limit, order: { id: 'DESC' } })),
-      run('orders', this.orders.find({ where: any(['productName', 'clientName']), take: limit, order: { id: 'DESC' } })),
-      run('employees', this.employees.find({ where: any(['name', 'email', 'position', 'department', 'phone']), take: limit, order: { id: 'DESC' } })),
+      run('clients', () => this.clients.find({ where: any(['name', 'email', 'phone', 'address']), take: limit, order: { id: 'DESC' } })),
+      run('suppliers', () => this.suppliers.find({ where: any(['name', 'contact', 'email', 'phone', 'address']), take: limit, order: { id: 'DESC' } })),
+      run('products', () => this.products.find({ where: any(['name', 'sku']), take: limit, order: { id: 'DESC' } })),
+      run('categories', () => this.categories.find({ where: any(['name', 'description']), take: limit, order: { id: 'DESC' } })),
+      run('invoices', () => this.invoices.find({ where: any(['reference', 'operationNumber', 'clientName', 'supplierName', 'description']), take: limit, order: { id: 'DESC' } })),
+      run('sales', () => this.sales.find({ where: any(['productName', 'clientName']), take: limit, order: { id: 'DESC' } })),
+      run('purchases', () => this.purchases.find({ where: any(['productName', 'supplierName']), take: limit, order: { id: 'DESC' } })),
+      run('orders', () => this.orders.find({ where: any(['productName', 'clientName']), take: limit, order: { id: 'DESC' } })),
+      run('employees', () => this.employees.find({ where: any(['name', 'email', 'position', 'department', 'phone']), take: limit, order: { id: 'DESC' } })),
       // Les expéditions sont rattachées au client par `clientId` (= id de l'utilisateur)
-      run('shipments', this.shipments.find({
+      run('shipments', () => this.shipments.find({
         where: ['trackingNumber', 'clientName', 'address', 'carrier'].map((f) => ({ clientId: userId, [f]: like } as any)),
         take: limit, order: { id: 'DESC' },
       })),

@@ -21,7 +21,7 @@ export class PlatformSettings {
   @Column({ default: true })
   requireEmailVerification: boolean;
 
-  /** Devise des formules et des paiements d'abonnement (USD par défaut). Flouci encaisse en dinars : une autre devise est convertie (FLOUCI_RATE_<DEVISE>). */
+  /** Devise des formules et des paiements d'abonnement (USD par défaut). Paddle débite dans cette devise, sans conversion : elle doit être une devise qu'il encaisse (pas le dinar). */
   @Column({ type: 'varchar', length: 3, default: 'USD' })
   currency: string;
 
@@ -45,7 +45,7 @@ export class PlatformSettings {
   paymentMethods: string[] | null;
 
   /**
-   * Lien de paiement en ligne par carte (page de paiement de votre prestataire : Flouci, Paymee, ClicToPay…).
+   * Lien de paiement HORS LIGNE par carte (page de paiement d'un prestataire extérieur à l'ERP : Paymee, ClicToPay…).
    * Affiché au client quand il choisit « Carte bancaire » ; il y règle puis déclare la référence de la transaction.
    */
   @Column({ type: 'varchar', length: 300, nullable: true })
@@ -140,6 +140,18 @@ export class Plan {
   @Column({ type: 'int', default: 0 })
   sortOrder: number;
 
+  /** Produit Paddle qui représente cette formule (pro_…) : créé par le serveur au premier paiement, puis réutilisé. */
+  @Column({ type: 'varchar', length: 40, nullable: true })
+  paddleProductId: string | null;
+
+  /**
+   * Prix Paddle de la formule, par périodicité, avec le montant pour lequel chacun a été créé. Si l'administrateur change
+   * le prix de la formule, le montant ne correspond plus : le serveur crée alors un nouveau prix Paddle (les abonnés en
+   * cours gardent l'ancien).
+   */
+  @Column({ type: 'jsonb', nullable: true })
+  paddlePrices: Record<string, { id: string; amount: number; currency: string; taxMode?: string }> | null;
+
   @CreateDateColumn()
   createdAt: Date;
 
@@ -149,14 +161,19 @@ export class Plan {
 
 /**
  * Paiement d'abonnement.
- *  - En ligne par carte ou application Flouci (provider = flouci) : créé à l'ouverture de la page de paiement (status = initiated), validé
- *    AUTOMATIQUEMENT dès que le prestataire confirme l'encaissement ; « expired » si la page de paiement est abandonnée.
+ *  - En ligne par Paddle (provider = paddle), seul prestataire actif : créé à l'ouverture du paiement (status = initiated),
+ *    validé UNIQUEMENT à la réception de la notification signée « transaction.completed » ; « expired » si le paiement
+ *    est abandonné ; chaque renouvellement automatique ajoute une ligne.
  *  - Hors ligne (provider = manual) : déclaré par le client ou saisi par l'administrateur (pending), puis validé ou
  *    refusé par l'administrateur.
+ *  - Historique (provider = flouci ou konnect) : paiements en ligne encaissés par d'anciens prestataires, retirés depuis.
+ *    Ces lignes sont conservées telles quelles (reçus, revenus, périodes payées) ; plus aucune n'est créée ni relue.
  */
 @Entity('subscription_payments')
 @Index('IDX_subscription_payments_user', ['userId', 'createdAt'])
 @Index('IDX_subscription_payments_status', ['status'])
+// Une transaction Paddle ne peut donner qu'UN paiement : garantie par la base elle-même, pas seulement par le code.
+@Index('UQ_subscription_payments_paddle_ref', ['providerRef'], { unique: true, where: `"provider" = 'paddle' AND "providerRef" IS NOT NULL` })
 export class SubscriptionPayment {
   @PrimaryGeneratedColumn()
   id: number;
@@ -191,22 +208,27 @@ export class SubscriptionPayment {
   @Column({ type: 'varchar', length: 3, default: 'TND' })
   currency: string;
 
-  /** bank_transfer | d17 | flouci | edinar | postal | cheque | cash | card | other */
+  /** bank_transfer | d17 | edinar | postal | cheque | cash | card | other (et « flouci » dans l'historique : ancien moyen, plus proposé) */
   @Column({ type: 'varchar', length: 20 })
   method: string;
 
-  /** manual = validation par l'administrateur ; sinon le nom du prestataire de paiement en ligne (flouci ; konnect pour les anciens paiements). */
+  /** manual = validation par l'administrateur ; paddle = paiement en ligne ; flouci ou konnect = paiements historiques d'anciens prestataires. */
   @Column({ type: 'varchar', length: 30, default: 'manual' })
   provider: string;
 
-  /** Référence du paiement chez le prestataire (Flouci : payment_id). */
+  /** Référence du paiement chez le prestataire (Paddle : identifiant de transaction txn_… ; historique : référence de l'ancien prestataire). */
   @Index('IDX_subscription_payments_provider_ref', { where: '"providerRef" IS NOT NULL' })
   @Column({ type: 'varchar', length: 80, nullable: true })
   providerRef: string | null;
 
+  /** Abonnement du prestataire auquel ce paiement appartient (Paddle : sub_…) ; null pour le hors-ligne et l'historique. */
+  @Column({ type: 'varchar', length: 40, nullable: true })
+  providerSubscriptionRef: string | null;
+
   /**
-   * Montant réellement débité par le prestataire et sa devise (Flouci : toujours en dinars). Différent de amountTTC quand les
-   * formules sont dans une autre devise (montant TTC converti au taux FLOUCI_RATE_<DEVISE> du moment). null = hors ligne.
+   * Montant réellement débité par le prestataire et sa devise. Paddle : égal à amountTTC, dans la devise des formules.
+   * Historique : en dinars (TND), donc différent de amountTTC quand les formules étaient dans une autre devise (montant
+   * converti au taux du jour du paiement) — ces valeurs sont conservées et figurent sur le reçu. null = hors ligne.
    */
   @Column({ ...PRICE, nullable: true })
   chargedAmount: number | null;

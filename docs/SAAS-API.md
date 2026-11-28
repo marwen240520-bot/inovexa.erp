@@ -213,6 +213,37 @@ remet ensuite l'abonnement en accord : seul le paiement validé **le plus récen
 rembourser d'abord) ; la période qu'il avait ouverte est retirée (retour à l'échéance et à la formule d'avant ; l'essai reprend là où il en était s'il
 court encore, sinon l'accès se ferme — les données sont conservées) et le client reçoit un email dans sa langue.
 
+### Paiement international (Paddle Billing, bac à sable) : abonnement renouvelé automatiquement
+
+Activé par `ONLINE_PAYMENT_PROVIDER=paddle` sur le serveur de l'API (Flouci reste en place ; retirer la variable y revient).
+Cette version n'accepte que des identifiants du **bac à sable** : une clé `pdl_live_…` ou un jeton `live_…` est refusé.
+
+| Route | Rôle |
+|---|---|
+| `POST /billing/checkout` `{ planCode, billingCycle }` | Le serveur crée le client, le produit, le prix (montant de la formule, hors taxes) et la **transaction** Paddle. Réponse : `{ id, provider: "paddle", transactionId: "txn_…", payUrl, amountHT, currency, resumed }`. Aucun prix n'est lu dans la requête. `409 SUBSCRIPTION_ACTIVE` si un abonnement Paddle se renouvelle déjà. |
+| `POST /billing/checkout/:id/verify` | Pour un paiement Paddle : renvoie seulement l'état **enregistré** (`pending` tant que la notification n'est pas arrivée, puis `paid`). Ne lit pas Paddle et n'active rien. |
+| `POST /public/payments/paddle/webhook` | Notification de Paddle, signée par l'en-tête `Paddle-Signature` (`ts=…;h1=…`, HMAC-SHA256 de `ts:corps brut`). `401` sans signature valide ; `200` une fois traitée (ou déjà traitée) ; toute autre réponse fait renvoyer la notification par Paddle. |
+| `POST /billing/cancel` `{ password }` | Avec un abonnement Paddle en cours : arrête le **renouvellement** (`renewalStopped: true`), l'accès reste ouvert jusqu'à la fin de la période payée. Sans abonnement Paddle : résiliation immédiate, comme avant. |
+| `POST /billing/renewal/resume` | Annule une résiliation programmée. |
+| `POST /billing/portal` | Lien vers l'espace client de Paddle (moyen de paiement, factures). |
+| `GET /billing/subscription` | Ajoute `payment.online.paddle { clientToken, environment, taxMode }` (jeton public) et `renewal { status, nextBilledAt, scheduledAction, scheduledAt, live, portal }`. |
+
+Ce que fait chaque notification (seules celles dont la signature est vérifiée sont lues ; chacune n'est traitée qu'une fois,
+table `payment_webhook_events`) :
+
+| Événement Paddle | Effet |
+|---|---|
+| `transaction.completed` | **Le seul qui valide un paiement.** Première souscription et renouvellement (`origin` : `web`, `api`, `subscription_recurring`) ouvrent ou prolongent la période, appliquent la formule réellement facturée, créent le reçu. Un complément au prorata est enregistré sans changer les dates. |
+| `transaction.payment_failed` | Journal ; pour un renouvellement, email au client. L'accès ne change pas (il suit la période déjà payée). |
+| `transaction.canceled` | Referme le paiement ouvert. |
+| `subscription.*` | Met à jour la copie locale (`paddle_subscriptions`) : statut, prochaine échéance, changement programmé. N'ouvre jamais d'accès. Une notification plus ancienne que l'état connu est ignorée. |
+| `adjustment.created` / `adjustment.updated` | Remboursement **approuvé** ou rétrofacturation : paiement marqué remboursé, période retirée. En attente ou refusé : aucun effet. |
+
+Administration : `POST /admin/payments/:id/refund` demande le remboursement à Paddle (l'abonnement change à sa confirmation),
+`POST /admin/payments/:id/recheck` redemande à Paddle les notifications non livrées, la suspension d'un compte met les
+prélèvements en pause, sa résiliation arrête l'abonnement Paddle tout de suite. Le balayage périodique redemande de lui-même
+les notifications que Paddle n'a pas pu livrer (serveur en veille).
+
 ## Agenda 🔒 (module `appointments`)
 
 Rendez-vous, réservations de tables, séances. Toutes les routes sont filtrées sur la société de la personne connectée.

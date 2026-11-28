@@ -465,7 +465,6 @@ export const DEFAULT_CURRENCY = "USD";
 export const PAYMENT_METHOD_LABELS: Record<string, Localized> = {
   bank_transfer: { fr: "Virement bancaire", en: "Bank transfer", es: "Transferencia bancaria" },
   d17: { fr: "D17 (La Poste)", en: "D17 (Tunisian Post)", es: "D17 (Correos de Túnez)" },
-  flouci: { fr: "Flouci", en: "Flouci", es: "Flouci" },
   edinar: { fr: "Carte e-Dinar", en: "e-Dinar card", es: "Tarjeta e-Dinar" },
   postal: { fr: "Mandat minute (La Poste)", en: "Postal money order", es: "Giro postal" },
   cheque: { fr: "Chèque", en: "Cheque", es: "Cheque" },
@@ -474,11 +473,11 @@ export const PAYMENT_METHOD_LABELS: Record<string, Localized> = {
   other: { fr: "Autre", en: "Other", es: "Otro" },
 };
 
-/** L'abonnement se paie en ligne : carte bancaire (Visa, Mastercard, cartes tunisiennes) ou carte e-Dinar. */
-export const ONLINE_PAYMENT_METHODS = ["card", "edinar"];
+/** L'abonnement se paie en ligne, par carte bancaire, dans la fenêtre sécurisée du partenaire de paiement (Paddle). */
+export const ONLINE_PAYMENT_METHODS = ["card"];
 
 /** Moyens HORS LIGNE que l'administrateur peut activer en plus (comme DEFAULT_PAYMENT_METHODS côté serveur). */
-export const DEFAULT_PAYMENT_METHODS = ["bank_transfer", "d17", "flouci", "cheque", "cash"];
+export const DEFAULT_PAYMENT_METHODS = ["bank_transfer", "d17", "cheque", "cash"];
 
 /** « 3 jours », « 36 heures »… à partir de la durée d'essai en heures. */
 export function trialLabel(hours: number, lang: string): string {

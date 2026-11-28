@@ -97,7 +97,10 @@ export class AccessGuard implements CanActivate {
     }
 
     // 3. Droits par rôle (membres d'équipe).
-    const resource = segments[0] === 'hr' && segments[1] === 'payroll' ? 'payroll' : RESOURCE_BY_PATH[segments[0]];
+    // Les routes chiffrées de l'assistant (comparaisons, export, prévisions) exposent ventes et achats : elles suivent le
+    // droit de lire les rapports. L'historique de la conversation reste ouvert à toute l'équipe.
+    const iaFigures = segments[0] === 'ia' && ['stats', 'export', 'forecast', 'predictions'].includes(segments[1]);
+    const resource = segments[0] === 'hr' && segments[1] === 'payroll' ? 'payroll' : iaFigures ? 'reports' : RESOURCE_BY_PATH[segments[0]];
     if (!resource) return true;
     if (this.permissions.isOwnerLike(role, !!isTeamMember)) return true;
 

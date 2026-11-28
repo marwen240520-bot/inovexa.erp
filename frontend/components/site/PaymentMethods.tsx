@@ -1,7 +1,7 @@
 "use client";
 // components/site/PaymentMethods.tsx
-// Moyens de paiement réellement proposés (lus dans GET /public/config) : carte bancaire et carte e-Dinar en ligne,
-// plus les moyens hors ligne si l'administrateur les a activés. Ceux du catalogue en attendant la réponse du serveur.
+// Moyens de paiement réellement proposés (lus dans GET /public/config) : carte bancaire en ligne, plus les moyens hors
+// ligne si l'administrateur les a activés. Ceux du catalogue en attendant la réponse du serveur.
 import React from "react";
 import { ONLINE_PAYMENT_METHODS, PAYMENT_METHOD_LABELS, pick } from "@/lib/catalog";
 import { usePublicConfig } from "@/lib/publicConfig";

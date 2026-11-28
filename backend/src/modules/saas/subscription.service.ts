@@ -1,6 +1,5 @@
 import {
-  BadGatewayException, BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, Logger, NotFoundException,
-  OnApplicationBootstrap, OnModuleDestroy, ServiceUnavailableException,
+  BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, OnApplicationBootstrap, OnModuleDestroy,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, IsNull } from 'typeorm';
@@ -10,17 +9,13 @@ import { pickMailLang } from '../../common/mail/auth-mails';
 import { expiredMail, paymentRejectedMail, receiptMail, refundMail, renewalReminderMail, suspendedMail, trialReminderMail } from '../../common/mail/billing-mails';
 import { SequenceService } from '../../common/sequences/sequence.service';
 import { AuditService } from '../../common/audit/audit.service';
-import { allowedOrigins, apiPublicUrl, frontendUrl } from '../../common/origins';
+import { frontendUrl } from '../../common/origins';
 import { Plan, PlatformSettings, SubscriptionPayment } from './entities/saas.entity';
 import { Sector } from './entities/sector.entity';
 import { SaasSettingsService } from './saas-settings.service';
 import { AccountAccess, CORE_MODULES, MODULE_KEYS, blockMessage, isModuleEnabled, modulesFromList, resolveAccess } from './account-access';
 import { PAYMENT_METHODS } from './saas-defaults';
-import { ONLINE_PROVIDER, PaymentGatewayService, toMinorUnits } from './payment-gateway.service';
-
-/** Nombre écrit à la française pour les messages (3.1 → « 3,1 » ; avec digits : 106.981 → « 106,981 »). */
-const frNumber = (n: number | null | undefined, digits?: number) =>
-  n === null || n === undefined || !Number.isFinite(Number(n)) ? '—' : (digits === undefined ? String(Number(n)) : Number(n).toFixed(digits)).replace('.', ',');
+import { PADDLE_PROVIDER, PaddleGatewayService } from './paddle-gateway.service';
 
 const SWEEP_EVERY_MS = 10 * 60_000;
 const HOUR = 3_600_000;
@@ -29,10 +24,11 @@ const round3 = (n: number) => Math.round(n * 1000) / 1000;
 const frontend = () => frontendUrl();
 /** Les reçus de la plateforme ont leur propre compteur (userId 0 : aucune société). */
 const PLATFORM_SEQUENCE_OWNER = 0;
-/** Durée de validité d'une page de paiement en ligne. */
-const CHECKOUT_MINUTES = 30;
-/** Pages de paiement qu'un compte peut ouvrir par heure (un clic malheureux ne doit pas bloquer, un robot si). */
-const CHECKOUTS_PER_HOUR = 12;
+/**
+ * Ancien prestataire de paiement en ligne, retiré : ses paiements restent dans l'historique (reçus, revenus, périodes
+ * payées), mais plus aucun n'est ouvert, relu ni confirmé. Valeur de subscription_payments.provider.
+ */
+export const LEGACY_FLOUCI_PROVIDER = 'flouci';
 /** États d'un paiement en ligne qui n'a pas (encore) abouti : ils ne figurent ni dans l'historique ni dans les compteurs. */
 export const OPEN_ONLINE_STATUSES = ['initiated', 'expired'];
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
@@ -72,8 +68,23 @@ export class SubscriptionService implements OnApplicationBootstrap, OnModuleDest
     private readonly settings: SaasSettingsService,
     private readonly mail: MailService,
     private readonly audit: AuditService,
-    private readonly gateway: PaymentGatewayService,
+    private readonly paddle: PaddleGatewayService,
   ) {}
+
+  /** Tâches ajoutées au balayage périodique par d'autres services (Paddle : notifications non livrées à redemander). */
+  private readonly sweepHooks: Array<(now: Date) => Promise<unknown>> = [];
+
+  addSweepHook(hook: (now: Date) => Promise<unknown>) {
+    this.sweepHooks.push(hook);
+  }
+
+  /**
+   * Prestataire du bouton « Payer » : Paddle, et lui seul. Aucun réglage ni aucune variable d'environnement ne permet
+   * d'en choisir un autre.
+   */
+  onlineProvider(): 'paddle' {
+    return PADDLE_PROVIDER;
+  }
 
   onApplicationBootstrap() {
     if (process.env.SAAS_SWEEP === 'false') return;
@@ -466,10 +477,10 @@ export class SubscriptionService implements OnApplicationBootstrap, OnModuleDest
     by: { role: 'client' | 'admin'; actorId: number },
   ) {
     const settings = await this.settings.get();
-    // Par défaut tout se paie en ligne (Flouci) : la déclaration hors ligne n'existe pour le client que si
+    // Par défaut tout se paie en ligne (Paddle) : la déclaration hors ligne n'existe pour le client que si
     // l'administrateur l'a activée (Réglages › Paiements hors ligne).
     if (by.role === 'client' && !settings.manualPayments) {
-      throw new ForbiddenException({ statusCode: 403, error: 'Forbidden', code: 'MANUAL_PAYMENTS_DISABLED', message: 'Le paiement se fait en ligne, par carte bancaire ou avec l’application Flouci.' });
+      throw new ForbiddenException({ statusCode: 403, error: 'Forbidden', code: 'MANUAL_PAYMENTS_DISABLED', message: 'Le paiement se fait en ligne, par carte bancaire.' });
     }
     const owner = await this.owner(ownerId);
     const plan = await this.ds.getRepository(Plan).findOne({ where: { code: String(dto.planCode || '') } });
@@ -549,13 +560,59 @@ export class SubscriptionService implements OnApplicationBootstrap, OnModuleDest
     return { payment, owner };
   }
 
+  /**
+   * Paiement en ligne confirmé par un prestataire (Paddle : notification signée « transaction.completed ») : même cœur
+   * que la validation par l'administrateur — période, formule, accès, numéro de reçu. À appeler dans une transaction,
+   * la ligne du paiement étant verrouillée.
+   */
+  applyOnlinePayment(em: EntityManager, payment: SubscriptionPayment, now: Date) {
+    return this.applyValidated(em, payment, null, now);
+  }
+
+  /**
+   * Encaissement en ligne qui n'ouvre PAS de période (complément au prorata d'un changement de formule, frais ponctuel) :
+   * le paiement est validé et numéroté, les dates de l'abonnement ne bougent pas.
+   */
+  async recordOnlineCharge(em: EntityManager, payment: SubscriptionPayment, now: Date) {
+    const owner = await this.owner(payment.userId, em);
+    payment.status = 'validated';
+    payment.validatedAt = now;
+    payment.validatedBy = null;
+    payment.periodStart = null;
+    payment.periodEnd = null;
+    payment.checkoutUrl = null;
+    const year = now.getUTCFullYear();
+    payment.receiptNumber = this.sequences.format('REC', year, await this.sequences.next(em, PLATFORM_SEQUENCE_OWNER, 'platform_receipt', year));
+    await em.getRepository(SubscriptionPayment).save(payment);
+    return { payment, owner };
+  }
+
+  /** Reçu par email d'un paiement en ligne (appelé après la transaction qui l'a validé). */
+  sendOnlineReceipt(owner: User, payment: SubscriptionPayment) {
+    this.receiptMail(owner, payment, true);
+  }
+
+  /**
+   * Une formule changée chez le prestataire (montée ou descente en gamme faite depuis Paddle) est reportée sur le compte :
+   * modules et limite d'utilisateurs suivent, les dates ne changent pas.
+   */
+  async changePlanFromProvider(ownerId: number, planCode: string, billingCycle: string | null) {
+    return this.ds.transaction(async (em) => {
+      const owner = await this.owner(ownerId, em);
+      if (owner.planCode === planCode && (!billingCycle || owner.billingCycle === billingCycle)) return false;
+      await this.applyPlan(owner, planCode, billingCycle, em);
+      await em.save(User, owner);
+      await this.log(null, owner.id, 'subscription_updated', { planCode, billingCycle, source: 'provider' });
+      return true;
+    });
+  }
+
   private receiptMail(owner: User, payment: SubscriptionPayment, online: boolean) {
     void this.mail.trySend({
       to: owner.email,
       ...receiptMail({
         lang: pickMailLang(owner.language), name: owner.name, online, amount: payment.amountTTC, currency: payment.currency, planName: payment.planName,
         periodEnd: payment.periodEnd, receiptNumber: String(payment.receiptNumber || ''), url: `${frontend()}/dashboard/billing`,
-        charged: online && payment.chargedAmount != null && payment.chargedCurrency ? { amount: payment.chargedAmount, currency: payment.chargedCurrency } : null,
       }),
     });
   }
@@ -575,220 +632,44 @@ export class SubscriptionService implements OnApplicationBootstrap, OnModuleDest
     return payment;
   }
 
-  // ───────────── Paiement en ligne (Flouci : carte bancaire ou application) : aucune intervention de l'administrateur ─────────────
+  // ───────────── Paiement en ligne (Paddle) : aucune intervention de l'administrateur ─────────────
 
   /** Ce que la page Abonnement (et l'administration) doivent savoir du paiement en ligne. */
   onlinePayment(settings: PlatformSettings) {
-    const g = this.gateway.info();
-    const rate = this.gateway.rate(settings.currency);
-    const currencyOk = rate !== null;
+    const p = this.paddle.info();
+    const currencyOk = this.paddle.supportsCurrency(settings.currency);
+    const enabled = p.configured && currencyOk;
     return {
-      enabled: g.configured && currencyOk,
-      provider: g.provider,
-      mode: g.mode,
-      methods: g.methods,
-      // Flouci débite en dinars : taux appliqué au montant des formules (1 si elles sont déjà en dinars ; null = non encaissable).
-      charge: currencyOk ? { currency: g.chargeCurrency, rate: rate as number } : null,
+      enabled,
+      provider: PADDLE_PROVIDER as string,
+      mode: p.mode,
+      methods: ['card'],
+      // Paddle débite dans la devise des formules : aucune conversion (clé gardée pour le site, toujours null).
+      charge: null,
       // Pourquoi le bouton « Payer » n'est pas disponible (affiché à l'administrateur, pas au client).
-      reason: !g.configured ? 'NOT_CONFIGURED' : !currencyOk ? 'CURRENCY_UNSUPPORTED' : null,
+      reason: (!p.configured ? 'NOT_CONFIGURED' : !currencyOk ? 'CURRENCY_UNSUPPORTED' : null) as string | null,
+      // Jeton côté client : public par nature (il ne permet que d'ouvrir la fenêtre de paiement). La clé d'API ne sort jamais.
+      paddle: enabled ? { clientToken: this.paddle.clientToken(), environment: p.mode, taxMode: this.paddle.taxMode() } : null,
     };
   }
 
-  /** Page de paiement encore ouverte pour ce compte (pour la reprendre au lieu d'en créer une autre). */
+  /**
+   * Paiement Paddle encore ouvert pour ce compte (pour le reprendre au lieu d'en créer un autre). Une page de paiement
+   * restée ouverte chez l'ancien prestataire n'est jamais proposée : elle ne peut plus être confirmée (voir sweep).
+   */
   async openCheckout(ownerId: number, now = new Date()) {
-    const row = await this.ds.getRepository(SubscriptionPayment).findOne({ where: { userId: ownerId, status: 'initiated', provider: ONLINE_PROVIDER }, order: { id: 'DESC' } });
-    if (!row || !row.checkoutUrl || !row.expiresAt || new Date(row.expiresAt).getTime() <= now.getTime()) return null;
+    const row = await this.ds.getRepository(SubscriptionPayment).findOne({ where: { userId: ownerId, status: 'initiated', provider: PADDLE_PROVIDER }, order: { id: 'DESC' } });
+    if (!row || !row.providerRef || !row.expiresAt || new Date(row.expiresAt).getTime() <= now.getTime()) return null;
     return {
-      id: row.id, payUrl: row.checkoutUrl, expiresAt: row.expiresAt, planCode: row.planCode, billingCycle: row.billingCycle, amountTTC: row.amountTTC, currency: row.currency,
+      id: row.id, provider: row.provider, transactionId: row.providerRef, payUrl: row.checkoutUrl, expiresAt: row.expiresAt, planCode: row.planCode, billingCycle: row.billingCycle, amountTTC: row.amountTTC, currency: row.currency,
       chargedAmount: row.chargedAmount ?? null, chargedCurrency: row.chargedCurrency ?? null,
     };
   }
 
   /**
-   * Le client choisit sa formule et clique « Payer » : le montant est calculé ICI (formule, TVA, devise des réglages, puis
-   * conversion en dinars au taux du serveur si besoin), le paiement est ouvert chez Flouci, et le navigateur reçoit
-   * l'adresse de la page de paiement.
-   */
-  async startCheckout(
-    ownerId: number,
-    dto: { planCode?: string; billingCycle?: string },
-    ctx: { actorId: number; returnBase: string; apiBase: string },
-  ) {
-    const settings = await this.settings.get();
-    const owner = await this.owner(ownerId);
-    if (owner.accountStatus === 'SUSPENDED' || owner.isActive === false) throw new ForbiddenException('Votre compte est suspendu : contactez le support.');
-    const plan = await this.ds.getRepository(Plan).findOne({ where: { code: String(dto.planCode || '') } });
-    if (!plan || !plan.isActive || !plan.isPublic) throw new BadRequestException('Formule indisponible.');
-    const cycle = dto.billingCycle === 'annual' ? 'annual' : 'monthly';
-    const amountHT = cycle === 'annual' ? plan.priceAnnual : plan.priceMonthly;
-    if (amountHT === null || amountHT === undefined) throw new BadRequestException('Cette formule est sur devis : elle ne peut pas être souscrite en ligne.');
-    const online = this.onlinePayment(settings);
-    if (!online.enabled) {
-      throw new ServiceUnavailableException({ statusCode: 503, error: 'Service Unavailable', code: 'ONLINE_PAYMENT_UNAVAILABLE', message: 'Le paiement en ligne est en cours d’activation. Réessayez un peu plus tard.' });
-    }
-    const currency = settings.currency;
-    const vatRate = Number(settings.vatRate) || 0;
-    const ht = round3(amountHT);
-    // Le prestataire encaisse au centime (au millime pour le dinar) : le montant TTC est arrondi à cette unité.
-    const digits = currency === 'TND' ? 3 : 2;
-    const ttc = Math.round(ht * (1 + vatRate / 100) * 10 ** digits) / 10 ** digits;
-    if (!(ttc > 0)) throw new BadRequestException('Cette formule est gratuite : il n’y a rien à payer.');
-    // Montant réellement débité par Flouci, en dinars (converti si les formules sont dans une autre devise).
-    const charge = this.gateway.quote(ttc, currency);
-    if (!(charge.minor > 0)) throw new BadRequestException('Montant trop faible pour un paiement en ligne.');
-
-    const repo = this.ds.getRepository(SubscriptionPayment);
-    const now = new Date();
-    const recent = await repo.createQueryBuilder('p').where(`p.userId = :ownerId AND p.provider = :provider AND p.createdAt > :since`, { ownerId: owner.id, provider: ONLINE_PROVIDER, since: new Date(now.getTime() - HOUR) }).getCount();
-    if (recent >= CHECKOUTS_PER_HOUR) throw new HttpException('Trop de tentatives de paiement. Réessayez dans une heure.', 429);
-
-    // Une seule page de paiement ouverte à la fois : on reprend celle qui correspond, les autres sont refermées.
-    // (Si le client paie quand même une page refermée, l'encaissement est reconnu : voir confirmCheckout.)
-    const opened = await repo.find({ where: { userId: owner.id, status: 'initiated', provider: ONLINE_PROVIDER } });
-    for (const row of opened) {
-      const usable = row.checkoutUrl && row.expiresAt && new Date(row.expiresAt).getTime() > now.getTime() + 2 * 60_000;
-      const sameCharge = row.chargedAmount === charge.amount && row.chargedCurrency === charge.currency;
-      if (usable && sameCharge && row.planCode === plan.code && row.billingCycle === cycle && row.amountTTC === ttc && row.currency === currency && row.returnBase === ctx.returnBase) {
-        return { id: row.id, payUrl: row.checkoutUrl!, expiresAt: row.expiresAt, amountTTC: row.amountTTC, currency: row.currency, chargedAmount: charge.amount, chargedCurrency: charge.currency, rate: charge.rate, resumed: true };
-      }
-      await repo.update({ id: row.id, status: 'initiated' }, { status: 'expired', checkoutUrl: null });
-    }
-
-    const payment = await repo.save(repo.create({
-      userId: owner.id, planCode: plan.code, planName: plan.name, billingCycle: cycle, periodMonths: cycle === 'annual' ? 12 : 1,
-      amountHT: ht, vatRate, amountTTC: ttc, currency, method: 'card', provider: ONLINE_PROVIDER, status: 'initiated', declaredBy: 'client',
-      chargedAmount: charge.amount, chargedCurrency: charge.currency,
-      note: charge.currency !== currency ? `Débité par Flouci : ${frNumber(charge.amount, 3)} ${charge.currency} (1 ${currency} = ${frNumber(charge.rate)} ${charge.currency})` : null,
-      expiresAt: new Date(now.getTime() + CHECKOUT_MINUTES * 60_000), returnBase: ctx.returnBase,
-    }));
-    try {
-      const session = await this.gateway.createCheckout({
-        orderId: String(payment.id), amountMinor: charge.minor,
-        webhookUrl: `${ctx.apiBase}/public/payments/flouci/webhook`,
-        successUrl: `${ctx.returnBase}/subscription?checkout=${payment.id}`,
-        failUrl: `${ctx.returnBase}/subscription?checkout=${payment.id}`,
-        lifespanMinutes: CHECKOUT_MINUTES,
-      });
-      payment.providerRef = session.providerRef;
-      payment.checkoutUrl = session.payUrl;
-      await repo.save(payment);
-    } catch (e: any) {
-      await repo.update({ id: payment.id }, { status: 'expired', note: `Ouverture du paiement refusée : ${String(e?.message || e).slice(0, 400)}` });
-      this.logger.error(`Paiement en ligne non ouvert (compte ${owner.id}) : ${e?.message || e}`);
-      throw new BadGatewayException({ statusCode: 502, error: 'Bad Gateway', code: 'PAYMENT_PROVIDER_ERROR', message: 'Le prestataire de paiement ne répond pas. Réessayez dans un instant.' });
-    }
-    await this.audit.record({ userId: owner.id, actorId: ctx.actorId, action: 'checkout_started', entity: 'subscription_payment', entityId: payment.id, details: { planCode: plan.code, cycle, amountTTC: ttc, currency, chargedAmount: charge.amount, chargedCurrency: charge.currency, rate: charge.rate } });
-    return { id: payment.id, payUrl: payment.checkoutUrl!, expiresAt: payment.expiresAt, amountTTC: ttc, currency, chargedAmount: charge.amount, chargedCurrency: charge.currency, rate: charge.rate, resumed: false };
-  }
-
-  /**
-   * Demande au prestataire où en est un paiement en ligne et, s'il est encaissé, ouvre l'abonnement — tout de suite et
-   * sans administrateur. Appelé au retour du client, par la notification du prestataire et par le balayage périodique :
-   * les trois peuvent arriver en même temps, un seul ouvre la période (ligne verrouillée).
-   */
-  async confirmCheckout(where: { id?: number; providerRef?: string; ownerId?: number }, now = new Date()): Promise<{ status: 'paid' | 'pending' | 'expired' | 'unknown'; payment: SubscriptionPayment | null }> {
-    const repo = this.ds.getRepository(SubscriptionPayment);
-    const criteria: Record<string, any> = { provider: ONLINE_PROVIDER };
-    if (where.id) criteria.id = where.id;
-    else if (where.providerRef) criteria.providerRef = where.providerRef;
-    else return { status: 'unknown', payment: null };
-    if (where.ownerId) criteria.userId = where.ownerId;
-    const row = await repo.findOne({ where: criteria });
-    if (!row) return { status: 'unknown', payment: null };
-    if (row.status === 'validated') return { status: 'paid', payment: row };
-    if (!OPEN_ONLINE_STATUSES.includes(row.status) || !row.providerRef) return { status: 'expired', payment: row };
-
-    let remote;
-    try {
-      remote = await this.gateway.fetchPayment(row.providerRef);
-    } catch (e: any) {
-      this.logger.warn(`État du paiement ${row.id} illisible chez le prestataire : ${e?.message || e}`);
-      return { status: row.status === 'expired' ? 'expired' : 'pending', payment: row };
-    }
-    if (remote.paid) {
-      // Le paiement confirmé doit être CELUI que nous avons ouvert : même commande, même montant, même devise. Seul notre
-      // serveur ouvre les paiements (clé secrète), le client ne peut donc pas en modifier le montant : ces contrôles sont
-      // une double sécurité. Le montant comparé est celui réellement débité (en dinars), figé à l'ouverture du paiement.
-      const chargedCurrency = row.chargedCurrency || row.currency;
-      const expected = toMinorUnits(row.chargedAmount ?? row.amountTTC, chargedCurrency);
-      const mismatch =
-        (remote.orderId !== null && remote.orderId !== String(row.id)) ||
-        (remote.currency !== null && remote.currency !== chargedCurrency) ||
-        (remote.amountMinor !== null && Math.abs(remote.amountMinor - expected) > 1);
-      if (mismatch) {
-        this.logger.error(`Paiement ${row.id} : la confirmation du prestataire ne correspond pas (commande ${remote.orderId}, ${remote.amountMinor} ${remote.currency} ; attendu ${expected} ${chargedCurrency}). Abonnement NON ouvert.`);
-        await this.audit.record({ userId: row.userId, actorId: null, action: 'payment_mismatch', entity: 'subscription_payment', entityId: row.id, details: { orderId: remote.orderId, amountMinor: remote.amountMinor, currency: remote.currency, expected, expectedCurrency: chargedCurrency } });
-        return { status: 'pending', payment: row };
-      }
-      return { status: 'paid', payment: await this.settleOnline(row.id, remote.method) };
-    }
-    // Refusé ou expiré chez Flouci : plus aucun paiement n'est attendu sur cette page (le client peut en ouvrir une autre).
-    // Si le client la paie quand même plus tard, l'encaissement reste reconnu (« expired » fait partie des états relus).
-    if (remote.closed && row.status === 'initiated') {
-      await repo.update({ id: row.id, status: 'initiated' }, { status: 'expired', checkoutUrl: null });
-      row.status = 'expired';
-      row.checkoutUrl = null;
-      return { status: 'expired', payment: row };
-    }
-    // Pas (encore) payé. Dix minutes après la fin de validité de la page, on n'attend plus.
-    if (row.status === 'initiated' && row.expiresAt && new Date(row.expiresAt).getTime() + 10 * 60_000 < now.getTime()) {
-      await repo.update({ id: row.id, status: 'initiated' }, { status: 'expired', checkoutUrl: null });
-      row.status = 'expired';
-    }
-    return { status: row.status === 'expired' ? 'expired' : 'pending', payment: row };
-  }
-
-  /** Enregistre un paiement en ligne encaissé : une seule fois, même si la confirmation arrive par plusieurs chemins. */
-  private async settleOnline(paymentId: number, method: string | null): Promise<SubscriptionPayment> {
-    const result = await this.ds.transaction(async (em) => {
-      const payment = await em.getRepository(SubscriptionPayment).findOne({ where: { id: paymentId }, lock: { mode: 'pessimistic_write' } });
-      if (!payment) throw new NotFoundException('Paiement introuvable');
-      if (payment.status === 'validated') return { payment, owner: null as User | null };
-      if (!OPEN_ONLINE_STATUSES.includes(payment.status)) throw new ConflictException('Ce paiement a déjà été traité.');
-      if (method === 'card' || method === 'flouci' || method === 'edinar' || method === 'other') payment.method = method;
-      payment.reference = payment.providerRef;
-      return this.applyValidated(em, payment, null, new Date());
-    });
-    if (result.owner) {
-      await this.audit.record({ userId: result.owner.id, actorId: null, action: 'payment_received', entity: 'subscription_payment', entityId: result.payment.id, details: { provider: ONLINE_PROVIDER, receipt: result.payment.receiptNumber, amountTTC: result.payment.amountTTC, currency: result.payment.currency, periodEnd: result.payment.periodEnd } });
-      this.receiptMail(result.owner, result.payment, true);
-    }
-    return result.payment;
-  }
-
-  /**
-   * Filet de sécurité : relit chez le prestataire les paiements ouverts récemment (client qui a payé puis fermé
-   * l'onglet avant de revenir sur le site). Lancé par le balayage périodique.
-   */
-  async reconcileCheckouts(now = new Date()): Promise<{ checked: number; paid: number }> {
-    if (!this.gateway.isConfigured()) return { checked: 0, paid: 0 };
-    const rows = await this.ds.getRepository(SubscriptionPayment).createQueryBuilder('p')
-      .where(`p.provider = :provider AND p.providerRef IS NOT NULL AND p.status IN (:...open) AND p.createdAt > :since`, { provider: ONLINE_PROVIDER, open: OPEN_ONLINE_STATUSES, since: new Date(now.getTime() - 6 * HOUR) })
-      .orderBy('p.id', 'DESC').take(100).getMany();
-    let paid = 0;
-    for (const row of rows) {
-      const out = await this.confirmCheckout({ id: row.id }, now).catch(() => null);
-      if (out?.status === 'paid') paid++;
-    }
-    return { checked: rows.length, paid };
-  }
-
-  /**
-   * Support : « j'ai payé mais mon accès n'est pas ouvert ». Relit tout de suite chez Flouci l'état du paiement et, s'il
-   * est encaissé, ouvre l'abonnement. Fonctionne aussi pour une page de paiement que le client a payée après son expiration.
-   */
-  async recheckPayment(paymentId: number, adminId: number) {
-    const row = await this.ds.getRepository(SubscriptionPayment).findOne({ where: { id: paymentId } });
-    if (!row || row.provider !== ONLINE_PROVIDER) throw new NotFoundException('Paiement en ligne introuvable.');
-    if (!row.providerRef) throw new ConflictException('Ce paiement n’a jamais été ouvert chez le prestataire : il n’y a rien à relire.');
-    const out = await this.confirmCheckout({ id: paymentId });
-    await this.audit.record({ userId: row.userId, actorId: adminId, action: 'payment_rechecked', entity: 'subscription_payment', entityId: row.id, details: { before: row.status, result: out.status } });
-    return { status: out.status, payment: out.payment };
-  }
-
-  /**
-   * Remboursement d'un paiement validé, décidé par l'administrateur. L'argent se rend depuis le tableau de bord Flouci
-   * (Transactions) ; ici l'abonnement est remis en accord et la trace est gardée.
+   * Remboursement LOCAL d'un paiement validé, décidé par l'administrateur : paiement hors ligne, ou paiement historique
+   * d'un ancien prestataire (un paiement Paddle passe par PaddleBillingService.requestRefund, qui le demande à Paddle).
+   * L'argent se rend en dehors de l'ERP ; ici l'abonnement est remis en accord et la trace est gardée.
    * Seul le DERNIER paiement validé d'un compte peut être remboursé : la période qu'il avait ouverte est alors retirée
    * (l'abonnement revient à sa date d'avant, ou à l'essai s'il court encore). Le numéro de reçu reste attaché au paiement.
    */
@@ -799,10 +680,57 @@ export class SubscriptionService implements OnApplicationBootstrap, OnModuleDest
       const payment = await repo.findOne({ where: { id: paymentId }, lock: { mode: 'pessimistic_write' } });
       if (!payment) throw new NotFoundException('Paiement introuvable');
       if (payment.status !== 'validated') throw new ConflictException('Seul un paiement validé peut être remboursé.');
+      return this.withdrawPayment(em, payment, why, true);
+    });
+    await this.audit.record({ userId: owner.id, actorId: adminId, action: 'payment_refunded', entity: 'subscription_payment', entityId: payment.id, details: { receipt: payment.receiptNumber, amountTTC: payment.amountTTC, currency: payment.currency, reason: why } });
+    void this.mail.trySend({
+      to: owner.email,
+      ...refundMail({ lang: pickMailLang(owner.language), name: owner.name, amount: payment.amountTTC, currency: payment.currency, receiptNumber: payment.receiptNumber, reason: why, url: `${frontend()}/subscription` }),
+    });
+    return { payment, account: this.view(owner, await this.settings.get()) };
+  }
+
+  /**
+   * Remboursement confirmé par le prestataire (Paddle : notification signée « adjustment », remboursement approuvé ou
+   * rétrofacturation). Même effet que le remboursement décidé par l'administrateur ; si un paiement plus récent existe,
+   * le paiement est marqué remboursé mais les périodes ne sont pas retirées automatiquement (l'administrateur est prévenu
+   * par le journal). Sans effet si le paiement est déjà remboursé (notification reçue deux fois).
+   */
+  async refundFromProvider(paymentId: number, reason: string | null) {
+    const why = (reason || '').trim().slice(0, 300) || null;
+    const out = await this.ds.transaction(async (em) => {
+      const payment = await em.getRepository(SubscriptionPayment).findOne({ where: { id: paymentId }, lock: { mode: 'pessimistic_write' } });
+      if (!payment || payment.status !== 'validated') return null;
+      return this.withdrawPayment(em, payment, why, false);
+    });
+    if (!out) return null;
+    const { payment, owner, periodWithdrawn } = out;
+    await this.audit.record({ userId: owner.id, actorId: null, action: 'payment_refunded', entity: 'subscription_payment', entityId: payment.id, details: { receipt: payment.receiptNumber, amountTTC: payment.amountTTC, currency: payment.currency, reason: why, provider: payment.provider, periodWithdrawn } });
+    void this.mail.trySend({
+      to: owner.email,
+      ...refundMail({ lang: pickMailLang(owner.language), name: owner.name, amount: payment.amountTTC, currency: payment.currency, receiptNumber: payment.receiptNumber, reason: why, url: `${frontend()}/subscription` }),
+    });
+    return out;
+  }
+
+  /**
+   * Cœur du remboursement : marque le paiement remboursé et retire la période qu'il avait ouverte. À appeler dans une
+   * transaction, la ligne du paiement étant verrouillée. `strict` : refuse si un paiement plus récent existe.
+   */
+  private async withdrawPayment(em: EntityManager, payment: SubscriptionPayment, why: string | null, strict: boolean) {
+    {
+      const repo = em.getRepository(SubscriptionPayment);
       const owner = await this.owner(payment.userId, em);
-      const validated = await repo.find({ where: { userId: payment.userId, status: 'validated' }, order: { id: 'DESC' } });
+      // Seuls les paiements qui ont ouvert une période comptent dans l'enchaînement des périodes.
+      const validated = (await repo.find({ where: { userId: payment.userId, status: 'validated' }, order: { id: 'DESC' } })).filter((p) => p.id === payment.id || !!p.periodStart);
       const newer = validated.find((p) => p.id > payment.id);
-      if (newer) throw new ConflictException(`Remboursez d’abord le paiement le plus récent (${newer.receiptNumber}) : l’abonnement se retire période après période.`);
+      if (newer && strict) throw new ConflictException(`Remboursez d’abord le paiement le plus récent (${newer.receiptNumber}) : l’abonnement se retire période après période.`);
+      if (newer || !payment.periodStart) {
+        payment.status = 'refunded';
+        payment.rejectReason = why;
+        await repo.save(payment);
+        return { payment, owner, periodWithdrawn: false };
+      }
       const previous = validated.find((p) => p.id < payment.id) || null;
 
       const now = new Date();
@@ -836,60 +764,8 @@ export class SubscriptionService implements OnApplicationBootstrap, OnModuleDest
       payment.status = 'refunded';
       payment.rejectReason = why;
       await repo.save(payment);
-      return { payment, owner };
-    });
-    await this.audit.record({ userId: owner.id, actorId: adminId, action: 'payment_refunded', entity: 'subscription_payment', entityId: payment.id, details: { receipt: payment.receiptNumber, amountTTC: payment.amountTTC, currency: payment.currency, reason: why } });
-    void this.mail.trySend({
-      to: owner.email,
-      ...refundMail({ lang: pickMailLang(owner.language), name: owner.name, amount: payment.amountTTC, currency: payment.currency, receiptNumber: payment.receiptNumber, reason: why, url: `${frontend()}/subscription` }),
-    });
-    return { payment, account: this.view(owner, await this.settings.get()) };
-  }
-
-  /**
-   * Liste de contrôle « mise en production » du paiement en ligne : ce qui empêche d'encaisser de vrais clients, et ce qu'il
-   * vaut mieux régler avant. Calculée sans appeler Flouci (voir PaymentGatewayService.probe pour le test de connexion).
-   */
-  async onlineReadiness(settings: PlatformSettings) {
-    const online = this.onlinePayment(settings);
-    const api = apiPublicUrl();
-    const sites = allowedOrigins();
-    const publicHttps = (url: string) => {
-      try {
-        const u = new URL(url);
-        return u.protocol === 'https:' && !['localhost', '127.0.0.1', '0.0.0.0', '[::1]'].includes(u.hostname);
-      } catch { return false; }
-    };
-    const plans = await this.plans('public');
-    const priced = plans.filter((p) => Number(p.priceMonthly) > 0 || Number(p.priceAnnual) > 0);
-    const production = process.env.NODE_ENV === 'production';
-    type Level = 'error' | 'warn';
-    const checks: Array<{ key: string; ok: boolean; level: Level; message: string }> = [];
-    const add = (key: string, ok: boolean, level: Level, good: string, bad: string) => checks.push({ key, ok, level, message: ok ? good : bad });
-
-    const rate = this.gateway.rate(settings.currency);
-    const cur = String(settings.currency || '').toUpperCase();
-    add('credentials', this.gateway.isConfigured(), 'error', 'Jetons public et privé Flouci définis sur le serveur.', 'Définissez FLOUCI_PUBLIC_TOKEN et FLOUCI_PRIVATE_TOKEN sur le serveur de l’API (tableau de bord Flouci › Accepter en ligne › API).');
-    add('currency', rate !== null, 'error',
-      cur === 'TND' ? 'Formules en dinars : montant débité tel quel par Flouci.' : `Formules en ${cur}, débitées en dinars par Flouci au taux 1 ${cur} = ${frNumber(rate)} TND (FLOUCI_RATE_${cur}).`,
-      `Flouci encaisse uniquement en dinars : définissez FLOUCI_RATE_${cur} (ex. 3.10 pour 1 ${cur} = 3,10 TND) sur le serveur de l’API, ou passez la devise des formules en TND.`);
-    add('plans', priced.length > 0, 'error', `${priced.length} formule(s) publiée(s) avec un prix.`, 'Aucune formule publiée avec un prix : publiez-en au moins une dans « Formules et tarifs ».');
-    add('mode', online.mode === 'production', production ? 'warn' : 'warn', 'Mode production : les paiements sont réels.', 'Mode test (FLOUCI_ENV=test) : avec les jetons de l’application « TEST APP », aucun débit réel. Pour encaisser de vrais clients, mettez les jetons de production et retirez FLOUCI_ENV.');
-    add('apiUrl', publicHttps(api), production ? 'error' : 'warn', `Flouci appellera ${api}/public/payments/flouci/webhook.`, `L’adresse publique de l’API (${api}) n’est pas une adresse https accessible depuis Internet : Flouci ne pourrait pas confirmer les paiements. Définissez API_PUBLIC_URL (ex. https://api.votre-domaine.tn).`);
-    add('siteUrl', sites.some(publicHttps), production ? 'error' : 'warn', `Retour des clients sur ${sites.filter(publicHttps)[0] || sites[0]}.`, 'FRONTEND_URL n’est pas une adresse https publique : les liens des emails et le retour de paiement pointeraient vers un site inaccessible.');
-    add('mail', this.mail.isConfigured(), 'warn', 'Envoi d’emails configuré : reçus, rappels et code de vérification partent.', 'Envoi d’emails non configuré : aucun reçu ni rappel ne sera envoyé (variables SMTP_*).');
-    add('issuer', !!(settings.issuerName && settings.issuerTaxId), 'warn', 'Identité légale de l’éditeur renseignée : elle figure sur les reçus.', 'Renseignez la raison sociale et le matricule fiscal de l’éditeur : ils figureront sur les reçus remis aux clients.');
-
-    const blocking = checks.filter((c) => !c.ok && c.level === 'error');
-    return {
-      enabled: online.enabled, mode: online.mode, provider: online.provider,
-      webhookUrl: `${api}/public/payments/flouci/webhook`,
-      siteUrls: sites.filter((s) => s !== 'http://localhost:3000' || sites.length === 1),
-      // « prêt » : un client peut payer ; « live » : de vrais paiements, et rien d'important à corriger.
-      ready: online.enabled && blocking.length === 0,
-      live: online.enabled && online.mode === 'production' && checks.every((c) => c.ok),
-      checks,
-    };
+      return { payment, owner, periodWithdrawn: true };
+    }
   }
 
   async rejectPayment(paymentId: number, reason: string | undefined, adminId: number) {
@@ -940,7 +816,8 @@ export class SubscriptionService implements OnApplicationBootstrap, OnModuleDest
       periodStart: payment.periodStart, periodEnd: payment.periodEnd, amountHT: payment.amountHT, vatRate: payment.vatRate,
       vatAmount: round3(payment.amountTTC - payment.amountHT), amountTTC: payment.amountTTC, currency: payment.currency,
       method: payment.method, reference: payment.reference,
-      // Paiement en ligne converti en dinars par Flouci : montant réellement débité (absent si même devise ou hors ligne).
+      // Paiement historique débité dans une autre devise que celle des formules (anciens paiements en ligne, encaissés en
+      // dinars) : montant réellement débité. Absent si la devise est la même (Paddle) ou si le paiement est hors ligne.
       charged: payment.chargedAmount != null && payment.chargedCurrency && payment.chargedCurrency !== payment.currency ? { amount: payment.chargedAmount, currency: payment.chargedCurrency } : null,
       issuer,
       customer: { name: company?.legalName || owner?.companyName || owner?.name || '', taxId: company?.taxId || null, address: [company?.address, company?.postalCode, company?.city].filter(Boolean).join(' ') || null, email: owner?.email || null },
@@ -985,9 +862,10 @@ export class SubscriptionService implements OnApplicationBootstrap, OnModuleDest
    */
   async sweep(now = new Date()) {
     const settings = await this.settings.get();
-    // Les paiements en ligne d'abord : un client qui a payé puis fermé l'onglet est activé AVANT que le balayage ne
-    // juge son essai terminé (sinon il pourrait être refermé juste après avoir payé).
-    const checkouts = await this.reconcileCheckouts(now).catch((e) => { this.logger.warn(`Paiements en ligne non relus : ${e?.message || e}`); return { checked: 0, paid: 0 }; });
+    // Pages de paiement restées ouvertes chez l'ancien prestataire : plus rien ne peut les confirmer, elles sont refermées.
+    const checkouts = { closed: await this.closeLegacyCheckouts(now).catch((e) => { this.logger.warn(`Anciennes pages de paiement non refermées : ${e?.message || e}`); return 0; }) };
+    // Les paiements en ligne d'abord (Paddle : notifications non livrées à redemander), avant de juger les essais terminés.
+    for (const hook of this.sweepHooks) await hook(now).catch((e) => this.logger.warn(`Tâche de balayage : ${e?.message || e}`));
     const owners = await this.users().createQueryBuilder('u')
       .where(`u.role = 'client' AND u.ownerId IS NULL AND u.isActive = true AND u.accountStatus IN ('TRIAL','ACTIVE')`)
       .getMany();
@@ -1018,6 +896,19 @@ export class SubscriptionService implements OnApplicationBootstrap, OnModuleDest
       }
     }
     return { checked: owners.length, expired, reminders, checkouts };
+  }
+
+  /**
+   * Referme les pages de paiement de l'ancien prestataire (Flouci) restées « initiated » après leur fin de validité :
+   * aucun service extérieur n'est appelé, et seul l'état de ces lignes jamais abouties change (« expired », adresse de
+   * paiement effacée). Les paiements validés, remboursés ou refusés de l'historique ne sont jamais touchés, les comptes non plus.
+   */
+  private async closeLegacyCheckouts(now: Date): Promise<number> {
+    const res = await this.ds.getRepository(SubscriptionPayment).createQueryBuilder().update()
+      .set({ status: 'expired', checkoutUrl: null })
+      .where(`"provider" = :provider AND "status" = 'initiated' AND "expiresAt" < :now`, { provider: LEGACY_FLOUCI_PROVIDER, now })
+      .execute();
+    return res.affected || 0;
   }
 
   // ───────────── Tableau de bord administrateur ─────────────
