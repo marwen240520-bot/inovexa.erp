@@ -14,6 +14,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import SiteHeader from "@/components/site/SiteHeader";
 import { ModuleIcon, MODULE_ICON_PATHS, type ModuleIconKey } from "@/components/site/ModuleIcon";
 import { SectorIcon } from "@/components/site/SectorIcon";
+import DemoVideoSection from "@/components/home/DemoVideoSection";
 import { HOME_TEXTS, fillText, type HomeLang } from "@/components/home/homeTexts";
 import { ALL_MODULES, MODULE_GROUPS, MODULE_INFO, SECTORS, pick, trialLabel, type CatalogModule } from "@/lib/catalog";
 import { usePublicOffer, twoMonthsFree } from "@/lib/publicOffer";
@@ -265,6 +266,9 @@ export default function HomePage(): React.ReactElement {
             </div>
           </div>
         </section>
+
+        {/* ── Démonstration vidéo ── */}
+        <DemoVideoSection />
 
         {/* ── Pourquoi Inovexa ERP ── */}
         <section className="hp-section" aria-labelledby="hp-why-title">
