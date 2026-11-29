@@ -1,6 +1,6 @@
 // lib/publicConfig.ts
-// Configuration publique de la plateforme (GET /public/config) : ERP gratuit, vérification de l'email, identifiants
-// Google et Apple, contacts du support. Lue une fois par onglet et partagée par les écrans d'accès.
+// Configuration publique de la plateforme (GET /public/config) : ERP gratuit, vérification de l'email, identifiant
+// Google, contacts du support. Lue une fois par onglet et partagée par les écrans d'accès.
 "use client";
 import { useEffect, useState } from "react";
 import { publicGet, type PublicConfig } from "@/lib/saas";

@@ -1,14 +1,12 @@
 import { generateKeyPairSync, createSign } from 'crypto';
 import { AuthService } from '../../src/modules/auth/auth.service';
-import { appleVerifierDeps, resetAppleKeyCache } from '../../src/modules/auth/apple-verifier';
 import { googleVerifierDeps, resetGoogleKeyCache } from '../../src/modules/auth/google-verifier';
 
 /**
- * Connexion et inscription avec Google ou Apple : le parcours complet d'AuthService, avec une table d'utilisateurs
- * en mémoire et de vrais jetons signés (la clé publique de test remplace celles de Google et d'Apple).
+ * Connexion et inscription avec Google : le parcours complet d'AuthService, avec une table d'utilisateurs en mémoire
+ * et de vrais jetons signés (la clé publique de test remplace celles de Google).
  */
 
-const APPLE_CLIENT = 'tn.inovexa.erp.web';
 const GOOGLE_CLIENT = '1234-abc.apps.googleusercontent.com';
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const b64 = (o: any) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -18,10 +16,9 @@ function sign(payload: Record<string, any>) {
   const body = b64({ iat: now() - 5, exp: now() + 600, ...payload });
   return `${head}.${body}.${createSign('RSA-SHA256').update(`${head}.${body}`).sign(privateKey).toString('base64url')}`;
 }
-const appleToken = (over: Record<string, any> = {}) => sign({ iss: 'https://appleid.apple.com', aud: APPLE_CLIENT, sub: 'apple-001', email: 'sami@exemple.tn', email_verified: 'true', ...over });
 const googleToken = (over: Record<string, any> = {}) => sign({ iss: 'https://accounts.google.com', aud: GOOGLE_CLIENT, sub: 'google-001', email: 'sami@exemple.tn', email_verified: true, name: 'Sami Trabelsi', ...over });
 
-function build(env: { apple?: boolean; google?: boolean } = { apple: true, google: true }) {
+function build(env: { google?: boolean } = { google: true }) {
   const users: any[] = [];
   let nextId = 1;
   const matches = (row: any, where: Record<string, any>) => Object.entries(where).every(([k, v]) => row[k] === v);
@@ -47,7 +44,6 @@ function build(env: { apple?: boolean; google?: boolean } = { apple: true, googl
     {
       get: async () => ({ supportEmail: null }),
       googleClientId: () => (env.google ? GOOGLE_CLIENT : null),
-      appleClientIds: () => (env.apple ? [APPLE_CLIENT] : []),
     } as any,
     {
       view: (owner: any) => ({ status: owner.accountStatus, blocked: false, free: true }),
@@ -61,120 +57,115 @@ function build(env: { apple?: boolean; google?: boolean } = { apple: true, googl
 const signupFields = { intent: 'register' as const, companyName: 'Boutique Sami', sector: 'commerce', phone: '22 535 181', acceptTerms: true };
 
 beforeEach(() => {
-  resetAppleKeyCache();
   resetGoogleKeyCache();
-  const keys = async () => ({ keys: new Map([['k', publicKey]]), maxAgeSeconds: 3600 });
-  appleVerifierDeps.fetchKeys = keys;
-  googleVerifierDeps.fetchKeys = keys;
+  googleVerifierDeps.fetchKeys = async () => ({ keys: new Map([['k', publicKey]]), maxAgeSeconds: 3600 });
 });
 
-describe('Connexion avec Apple', () => {
+describe('Connexion avec Google', () => {
   it('non configurée : 503, et un jeton invalide est refusé (401) quand elle l’est', async () => {
-    await expect(build({ apple: false }).service.apple({ identityToken: appleToken() })).rejects.toMatchObject({ status: 503 });
-    await expect(build().service.apple({ identityToken: appleToken({ aud: 'com.autre.app' }) })).rejects.toMatchObject({ status: 401 });
+    await expect(build({ google: false }).service.google({ credential: googleToken() })).rejects.toMatchObject({ status: 503 });
+    const { service, audit } = build();
+    await expect(service.google({ credential: googleToken({ aud: 'autre.apps.googleusercontent.com' }) })).rejects.toMatchObject({ status: 401 });
+    expect(audit).toEqual([expect.objectContaining({ action: 'login_google_failed', status: 401 })]);
   });
 
   it('aucun compte : 404 ACCOUNT_NOT_FOUND tant que la personne n’a pas demandé à créer le sien', async () => {
     const { service, users } = build();
-    await expect(service.apple({ identityToken: appleToken() })).rejects.toMatchObject({ status: 404, response: { code: 'ACCOUNT_NOT_FOUND', email: 'sami@exemple.tn' } });
+    await expect(service.google({ credential: googleToken() })).rejects.toMatchObject({ status: 404, response: { code: 'ACCOUNT_NOT_FOUND', email: 'sami@exemple.tn', name: 'Sami Trabelsi' } });
     expect(users).toHaveLength(0);
   });
 
-  it('inscription : compte gratuit ouvert (sans essai ni échéance), rôle client, adresse déjà confirmée, nom transmis par le navigateur', async () => {
+  it('inscription : compte gratuit ouvert (sans essai ni échéance), rôle client, adresse déjà confirmée, nom lu dans le jeton', async () => {
     const { service, users } = build();
-    const res = await service.apple({ identityToken: appleToken(), name: '  Sami   <b>Trabelsi</b> ', ...signupFields });
+    const res = await service.google({ credential: googleToken(), ...signupFields });
     expect(res.created).toBe(true);
     expect(res.access_token).toBe('jwt-for-1');
     const u = users[0];
-    expect(u).toMatchObject({ email: 'sami@exemple.tn', role: 'client', accountStatus: 'ACTIVE', expiryEnforced: false, signupSource: 'apple', appleSub: 'apple-001', googleSub: null, companyName: 'Boutique Sami', phone: '+21622535181', sector: 'commerce' });
-    expect(u.name).toBe('Sami b Trabelsi /b');
+    expect(u).toMatchObject({ email: 'sami@exemple.tn', name: 'Sami Trabelsi', role: 'client', accountStatus: 'ACTIVE', expiryEnforced: false, signupSource: 'google', googleSub: 'google-001', companyName: 'Boutique Sami', phone: '+21622535181', sector: 'commerce' });
     expect(u.emailVerifiedAt).toBeInstanceOf(Date);
     // L'ERP est gratuit : aucune date d'essai ni d'échéance n'est posée.
     expect(u.trialEndsAt ?? null).toBeNull();
     expect(u.subscriptionEnd ?? null).toBeNull();
   });
 
-  it('inscription : conditions, société et secteur exigés ; sans adresse communiquée, refusée', async () => {
+  it('inscription : conditions, société et secteur exigés', async () => {
     const { service, users } = build();
-    await expect(service.apple({ identityToken: appleToken(), ...signupFields, acceptTerms: false })).rejects.toMatchObject({ status: 400 });
-    await expect(service.apple({ identityToken: appleToken(), ...signupFields, companyName: ' ' })).rejects.toMatchObject({ status: 400 });
-    await expect(service.apple({ identityToken: appleToken(), ...signupFields, sector: 'astrologie' })).rejects.toMatchObject({ status: 400 });
-    await expect(service.apple({ identityToken: appleToken({ email: undefined }), ...signupFields })).rejects.toMatchObject({ status: 400 });
+    await expect(service.google({ credential: googleToken(), ...signupFields, acceptTerms: false })).rejects.toMatchObject({ status: 400 });
+    await expect(service.google({ credential: googleToken(), ...signupFields, companyName: ' ' })).rejects.toMatchObject({ status: 400 });
+    await expect(service.google({ credential: googleToken(), ...signupFields, sector: 'astrologie' })).rejects.toMatchObject({ status: 400 });
     expect(users).toHaveLength(0);
   });
 
-  it('connexion suivante : retrouvée par l’identifiant Apple, même si Apple ne redonne ni nom ni adresse', async () => {
-    const { service, users } = build();
-    await service.apple({ identityToken: appleToken(), name: 'Sami Trabelsi', ...signupFields });
-    const res = await service.apple({ identityToken: appleToken({ email: undefined }) });
+  it('connexion suivante : retrouvée par l’identifiant Google (même si l’adresse a changé chez Google), sans second compte', async () => {
+    const { service, users, audit } = build();
+    await service.google({ credential: googleToken(), ...signupFields });
+    const res = await service.google({ credential: googleToken({ email: 'sami.nouveau@exemple.tn' }) });
     expect(res.created).toBe(false);
     expect(res.user.email).toBe('sami@exemple.tn');
     expect(users).toHaveLength(1);
+    expect(audit.map((a) => a.action)).toEqual(['account_registered', 'login_google']);
   });
 
-  it('compte existant créé par email : relié à Apple à la première connexion (adresse vérifiée par Apple)', async () => {
+  it('compte existant créé par email : relié à Google à la première connexion (adresse vérifiée par Google)', async () => {
     const { service, users } = build();
-    users.push({ id: 7, email: 'sami@exemple.tn', name: 'Sami', role: 'client', isActive: true, accountStatus: 'ACTIVE', appleSub: null, googleSub: null, emailVerifiedAt: null, ownerId: null });
-    const res = await service.apple({ identityToken: appleToken() });
+    users.push({ id: 7, email: 'sami@exemple.tn', name: 'Sami', role: 'client', isActive: true, accountStatus: 'ACTIVE', googleSub: null, emailVerifiedAt: null, ownerId: null });
+    const res = await service.google({ credential: googleToken() });
     expect(res.created).toBe(false);
-    expect(users[0]).toMatchObject({ id: 7, appleSub: 'apple-001' });
+    expect(users[0]).toMatchObject({ id: 7, googleSub: 'google-001' });
     expect(users[0].emailVerifiedAt).toBeInstanceOf(Date);
   });
 
-  it('une adresse NON vérifiée ne donne pas accès au compte qui porte cette adresse', async () => {
-    const { service, users } = build();
-    users.push({ id: 7, email: 'sami@exemple.tn', name: 'Sami', role: 'client', isActive: true, appleSub: null, googleSub: null, ownerId: null });
-    await expect(service.apple({ identityToken: appleToken({ email_verified: 'false' }) })).rejects.toMatchObject({ status: 404 });
-    expect(users[0].appleSub).toBeNull();
+  it('compte ouvert par inscription avec cette adresse, jamais vérifiée : mot de passe, sessions et double authentification du créateur annulés avant le rattachement', async () => {
+    const { service, users, audit } = build();
+    users.push({ id: 7, email: 'sami@exemple.tn', name: 'Inconnu', role: 'client', isActive: true, accountStatus: 'ACTIVE', signupSource: 'self', password: 'hash-du-createur', tokenVersion: 2, twoFactorEnabled: true, twoFactorSecret: 'JBSWY3DPEHPK3PXP', googleSub: null, emailVerifiedAt: null, ownerId: null });
+    const res = await service.google({ credential: googleToken() });
+    expect(res.created).toBe(false);
+    expect(users[0]).toMatchObject({ googleSub: 'google-001', tokenVersion: 3, twoFactorEnabled: false, twoFactorSecret: null });
+    expect(users[0].password).not.toBe('hash-du-createur');
+    expect(audit.map((a) => a.action)).toEqual(['social_link_credentials_reset', 'login_google']);
+    expect(audit[0].details).toEqual({ provider: 'google' });
   });
 
-  it('refus : compte relié à un autre identifiant Apple, compte désactivé, administrateur de la plateforme', async () => {
-    const base = { email: 'sami@exemple.tn', name: 'Sami', isActive: true, googleSub: null, ownerId: null };
+  it('… mais une adresse déjà vérifiée garde son mot de passe : le compte est seulement relié', async () => {
+    const { service, users, audit } = build();
+    users.push({ id: 7, email: 'sami@exemple.tn', name: 'Sami', role: 'client', isActive: true, accountStatus: 'ACTIVE', signupSource: 'self', password: 'hash-de-sami', tokenVersion: 2, googleSub: null, emailVerifiedAt: new Date(), ownerId: null });
+    await service.google({ credential: googleToken() });
+    expect(users[0]).toMatchObject({ googleSub: 'google-001', password: 'hash-de-sami', tokenVersion: 2 });
+    expect(audit.map((a) => a.action)).toEqual(['login_google']);
+  });
+
+  it('adresse non vérifiée par Google : refusée, et le compte qui porte cette adresse n’est pas relié', async () => {
+    const { service, users } = build();
+    users.push({ id: 7, email: 'sami@exemple.tn', name: 'Sami', role: 'client', isActive: true, googleSub: null, ownerId: null });
+    await expect(service.google({ credential: googleToken({ email_verified: false }) })).rejects.toMatchObject({ status: 401 });
+    expect(users[0].googleSub).toBeNull();
+  });
+
+  it('refus : compte relié à un autre compte Google, compte désactivé, administrateur de la plateforme', async () => {
+    const base = { email: 'sami@exemple.tn', name: 'Sami', isActive: true, ownerId: null };
     let ctx = build();
-    ctx.users.push({ id: 1, ...base, role: 'client', appleSub: 'apple-999' });
-    await expect(ctx.service.apple({ identityToken: appleToken() })).rejects.toMatchObject({ status: 401 });
+    ctx.users.push({ id: 1, ...base, role: 'client', googleSub: 'google-999' });
+    await expect(ctx.service.google({ credential: googleToken() })).rejects.toMatchObject({ status: 401 });
     ctx = build();
-    ctx.users.push({ id: 1, ...base, role: 'client', appleSub: 'apple-001', isActive: false });
-    await expect(ctx.service.apple({ identityToken: appleToken() })).rejects.toMatchObject({ status: 401 });
+    ctx.users.push({ id: 1, ...base, role: 'client', googleSub: 'google-001', isActive: false });
+    await expect(ctx.service.google({ credential: googleToken() })).rejects.toMatchObject({ status: 401 });
     ctx = build();
-    ctx.users.push({ id: 1, ...base, role: 'admin', appleSub: null });
-    await expect(ctx.service.apple({ identityToken: appleToken() })).rejects.toMatchObject({ status: 403 });
-    expect(ctx.users[0].appleSub).toBeNull();
+    ctx.users.push({ id: 1, ...base, role: 'admin', googleSub: null });
+    await expect(ctx.service.google({ credential: googleToken() })).rejects.toMatchObject({ status: 403 });
+    expect(ctx.users[0].googleSub).toBeNull();
+  });
+
+  it('membre d’équipe : refusé quand le compte de sa société est désactivé', async () => {
+    const { service, users } = build();
+    users.push({ id: 1, email: 'patron@exemple.tn', name: 'Patron', role: 'client', isActive: false, ownerId: null });
+    users.push({ id: 2, email: 'sami@exemple.tn', name: 'Sami', role: 'sales', isActive: true, googleSub: 'google-001', ownerId: 1, emailVerifiedAt: new Date() });
+    await expect(service.google({ credential: googleToken() })).rejects.toMatchObject({ status: 401 });
   });
 
   it('double authentification : le code est exigé avant d’ouvrir la session', async () => {
     const { service, users } = build();
-    users.push({ id: 1, email: 'sami@exemple.tn', name: 'Sami', role: 'client', isActive: true, appleSub: 'apple-001', googleSub: null, ownerId: null, twoFactorEnabled: true, twoFactorSecret: 'JBSWY3DPEHPK3PXP' });
-    await expect(service.apple({ identityToken: appleToken() })).rejects.toMatchObject({ status: 401, response: { requires2fa: true } });
-    await expect(service.apple({ identityToken: appleToken(), otp: '000000' })).rejects.toMatchObject({ status: 401, response: { requires2fa: true } });
-  });
-});
-
-describe('Connexion avec Google (même parcours)', () => {
-  it('inscription puis connexion : un seul compte, relié à Google', async () => {
-    const { service, users } = build();
-    await expect(service.google({ credential: googleToken() })).rejects.toMatchObject({ status: 404, response: { code: 'ACCOUNT_NOT_FOUND', name: 'Sami Trabelsi' } });
-    const created = await service.google({ credential: googleToken(), ...signupFields });
-    expect(created.created).toBe(true);
-    expect(users[0]).toMatchObject({ signupSource: 'google', googleSub: 'google-001', appleSub: null, name: 'Sami Trabelsi', accountStatus: 'ACTIVE' });
-    const again = await service.google({ credential: googleToken() });
-    expect(again.created).toBe(false);
-    expect(users).toHaveLength(1);
-  });
-
-  it('adresse non vérifiée par Google : refusée ; compte relié à un autre compte Google : refusé', async () => {
-    const { service, users } = build();
-    await expect(service.google({ credential: googleToken({ email_verified: false }) })).rejects.toMatchObject({ status: 401 });
-    users.push({ id: 1, email: 'sami@exemple.tn', name: 'Sami', role: 'client', isActive: true, googleSub: 'google-999', appleSub: null, ownerId: null });
-    await expect(service.google({ credential: googleToken() })).rejects.toMatchObject({ status: 401 });
-  });
-
-  it('un même compte peut être relié à Google ET à Apple', async () => {
-    const { service, users } = build();
-    await service.google({ credential: googleToken(), ...signupFields });
-    const res = await service.apple({ identityToken: appleToken() });
-    expect(res.created).toBe(false);
-    expect(users).toHaveLength(1);
-    expect(users[0]).toMatchObject({ googleSub: 'google-001', appleSub: 'apple-001' });
+    users.push({ id: 1, email: 'sami@exemple.tn', name: 'Sami', role: 'client', isActive: true, googleSub: 'google-001', ownerId: null, twoFactorEnabled: true, twoFactorSecret: 'JBSWY3DPEHPK3PXP' });
+    await expect(service.google({ credential: googleToken() })).rejects.toMatchObject({ status: 401, response: { requires2fa: true } });
+    await expect(service.google({ credential: googleToken(), otp: '000000' })).rejects.toMatchObject({ status: 401, response: { requires2fa: true } });
   });
 });

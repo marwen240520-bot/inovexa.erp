@@ -19,9 +19,8 @@ import { CompanyService } from '../company/company.service';
 import { validateTaxId } from '../../common/fiscal';
 import { defaultCurrencyFor, isCountryCode, isCurrencyCode } from '../../common/countries';
 import { normalizePhone } from '../../common/phone';
-import { verifyGoogleIdToken } from './google-verifier';
-import { verifyAppleIdToken } from './apple-verifier';
-import type { AppleAuthDto, GoogleAuthDto, RegisterDto } from './dto/register.dto';
+import { verifyGoogleIdToken, type GoogleIdentity } from './google-verifier';
+import type { GoogleAuthDto, RegisterDto } from './dto/register.dto';
 import { JWT_SECRET } from './jwt.strategy';
 import { frontendUrl } from '../../common/origins';
 import { PASSWORD_MESSAGES, passwordProblem } from '../../common/security/passwords';
@@ -242,7 +241,7 @@ export class AuthService {
       modules: effectiveModules((owner ?? user).modules),
       isTeamMember: !!user.ownerId, twoFactorEnabled: !!user.twoFactorEnabled, lastLoginAt: user.lastLoginAt,
       permissions: user.ownerId ? this.permissions.effectivePermissions(user.role, user.extraPermissions) : ['*'],
-      sector: (owner ?? user).sector ?? null, googleLinked: !!user.googleSub, appleLinked: !!user.appleSub,
+      sector: (owner ?? user).sector ?? null, googleLinked: !!user.googleSub,
       emailVerified: !!user.emailVerifiedAt || user.signupSource !== 'self',
       // État du compte calculé par le serveur (ouvert, suspendu, fermé) : l'interface ne fait que l'afficher.
       account: !isPlatformAdmin(user.role) && (owner ?? user).role === 'client' ? this.accounts.view(owner ?? user, await this.settings.get()) : null,
@@ -277,7 +276,7 @@ export class AuthService {
    */
   private async createOwner(input: {
     email: string; name: string; companyName: string; phone: string | null; passwordHash: string; sectorCode: string;
-    source: 'self' | 'google' | 'apple'; googleSub?: string | null; appleSub?: string | null; emailVerified: boolean; verifyHash?: string | null; language?: string;
+    source: 'self' | 'google'; googleSub?: string | null; emailVerified: boolean; verifyHash?: string | null; language?: string;
   }): Promise<User> {
     const now = new Date();
     const user = this.userRepository.create({
@@ -286,7 +285,7 @@ export class AuthService {
       modules: await this.accounts.sectorModules(input.sectorCode), sector: input.sectorCode,
       // Inovexa ERP est gratuit : ni essai, ni échéance, ni abonnement.
       accountStatus: 'ACTIVE', expiryEnforced: false, statusChangedAt: now,
-      signupSource: input.source, googleSub: input.googleSub ?? null, appleSub: input.appleSub ?? null, language: pickMailLang(input.language),
+      signupSource: input.source, googleSub: input.googleSub ?? null, language: pickMailLang(input.language),
       emailVerifiedAt: input.emailVerified ? now : null,
       emailVerifyHash: input.verifyHash ?? null, emailVerifyExpires: input.verifyHash ? new Date(now.getTime() + 48 * 3600_000) : null,
       lastLoginAt: now,
@@ -481,7 +480,7 @@ export class AuthService {
    *  - le mot de passe actuel est exigé : une session volée ne suffit pas à détourner le compte ;
    *  - un propriétaire inscrit par email doit confirmer la NOUVELLE adresse : un code y part tout de suite ;
    *  - l'ancienne adresse est prévenue du changement ;
-   *  - un compte relié à Google ou à Apple garde l'adresse que ce fournisseur a vérifiée.
+   *  - un compte relié à Google garde l'adresse que Google a vérifiée.
    */
   async changeEmail(actorId: number, rawEmail: string, password: string, language?: string, ip?: string) {
     const user = await this.userRepository.findOne({ where: { id: actorId } });
@@ -489,8 +488,8 @@ export class AuthService {
     const email = String(rawEmail ?? '').trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 190) throw new BadRequestException('Email invalide.');
     if (email === String(user.email).trim().toLowerCase()) return { success: true, changed: false, email: user.email };
-    if (user.signupSource === 'google' || user.signupSource === 'apple') {
-      throw new BadRequestException(`Ce compte est relié à ${user.signupSource === 'google' ? 'Google' : 'Apple'} : son adresse email ne peut pas être modifiée ici.`);
+    if (user.signupSource === 'google') {
+      throw new BadRequestException('Ce compte est relié à Google : son adresse email ne peut pas être modifiée ici.');
     }
     this.guardRateLimit(`chmail:${user.id}`);
     if (!(await bcrypt.compare(password || '', user.password))) {
@@ -521,44 +520,36 @@ export class AuthService {
     return { success: true, changed: true, email, reverify, emailSent, verification: this.verificationInfo(required && reverify, emailSent) };
   }
 
-  // ───────────── Connexion et inscription avec Google ou Apple ─────────────
-
-  /** Ce qui diffère d'un fournisseur d'identité à l'autre : la colonne qui garde son identifiant, et les messages. */
-  private static readonly SOCIAL = {
-    google: {
-      column: 'googleSub' as const, action: 'login_google',
-      otherAccount: 'Ce compte est relié à un autre compte Google.',
-      notFound: 'Aucun compte n’est associé à cette adresse Google. Créez votre compte gratuit pour commencer.',
-    },
-    apple: {
-      column: 'appleSub' as const, action: 'login_apple',
-      otherAccount: 'Ce compte est relié à un autre identifiant Apple.',
-      notFound: 'Aucun compte n’est associé à cet identifiant Apple. Créez votre compte gratuit pour commencer.',
-    },
-  };
+  // ───────────── Connexion et inscription avec Google ─────────────
 
   /**
-   * Suite commune à Google et Apple, une fois le jeton d'identité vérifié :
-   *  - compte existant (même identifiant chez le fournisseur, ou même adresse email vérifiée par lui) : connexion ;
+   * « Continuer avec Google » : le navigateur envoie le jeton d'identité remis par Google ; il est vérifié ici
+   * (signature, destinataire, expiration) avant toute recherche de compte. Ensuite :
+   *  - compte existant (même identifiant Google, ou même adresse email vérifiée par Google) : connexion ;
    *  - sinon, avec intent = « register » : création d'une société (compte gratuit) ;
    *  - sinon : 404 avec le code ACCOUNT_NOT_FOUND, et l'interface propose la création de compte.
    */
-  private async socialSignIn(
-    provider: 'google' | 'apple',
-    identity: { sub: string; email: string | null; name: string },
-    dto: { intent?: 'login' | 'register'; companyName?: string; sector?: string; phone?: string; countryCode?: string; currency?: string; acceptTerms?: boolean; otp?: string; language?: string },
-    ip?: string,
-  ) {
-    const p = AuthService.SOCIAL[provider];
-    const linked = await this.userRepository.findOne({ where: { [p.column]: identity.sub } as any });
-    let user = linked ?? (identity.email ? await this.findByEmail(identity.email) : null);
+  async google(dto: GoogleAuthDto, ip?: string) {
+    const clientId = this.settings.googleClientId();
+    if (!clientId) throw new ServiceUnavailableException('La connexion avec Google n’est pas configurée sur ce serveur.');
+    let identity: GoogleIdentity;
+    try {
+      identity = await verifyGoogleIdToken(dto.credential, clientId);
+    } catch (e: any) {
+      void this.audit.record({ action: 'login_google_failed', entity: 'auth', ip: ip || null, status: 401, details: { error: String(e?.message || e).slice(0, 120) } });
+      throw new UnauthorizedException('Jeton Google invalide ou expiré. Réessayez.');
+    }
+    if (!identity.emailVerified) throw new UnauthorizedException('Cette adresse Google n’est pas vérifiée.');
+
+    const linked = await this.userRepository.findOne({ where: { googleSub: identity.sub } });
+    let user = linked ?? (await this.findByEmail(identity.email));
     if (user) {
       // L'administrateur de la plateforme garde une authentification dédiée : mot de passe (+ double authentification).
       if (isPlatformAdmin(user.role)) throw new ForbiddenException('Ce compte se connecte avec son mot de passe.');
-      if (user[p.column] && user[p.column] !== identity.sub) throw new UnauthorizedException(p.otherAccount);
+      if (user.googleSub && user.googleSub !== identity.sub) throw new UnauthorizedException('Ce compte est relié à un autre compte Google.');
       if (!user.isActive) throw new UnauthorizedException('Compte désactivé');
       // Compte retrouvé par l'ADRESSE EMAIL, créé par inscription et dont l'adresse n'a jamais été vérifiée : n'importe qui
-      // a pu l'ouvrir avec cette adresse et un mot de passe à lui. Google / Apple vient de prouver à qui elle appartient :
+      // a pu l'ouvrir avec cette adresse et un mot de passe à lui. Google vient de prouver à qui elle appartient :
       // le mot de passe d'origine, les sessions ouvertes et la double authentification posés par le créateur sont annulés
       // avant le rattachement (le vrai titulaire peut toujours définir un mot de passe par « mot de passe oublié »).
       if (!linked && !user.emailVerifiedAt && user.signupSource === 'self' && !user.ownerId) {
@@ -568,7 +559,7 @@ export class AuthService {
         };
         await this.userRepository.update({ id: user.id }, reset);
         Object.assign(user, reset);
-        void this.audit.record({ userId: user.id, actorId: user.id, actorEmail: user.email, action: 'social_link_credentials_reset', entity: 'auth', ip: ip || null, status: 200, details: { provider } });
+        void this.audit.record({ userId: user.id, actorId: user.id, actorEmail: user.email, action: 'social_link_credentials_reset', entity: 'auth', ip: ip || null, status: 200, details: { provider: 'google' } });
       }
       if (user.twoFactorEnabled && user.twoFactorSecret) {
         if (!dto.otp) throw new UnauthorizedException({ statusCode: 401, message: 'Code de vérification requis', error: 'Unauthorized', requires2fa: true });
@@ -580,18 +571,17 @@ export class AuthService {
         if (!owner || !owner.isActive) throw new UnauthorizedException('Le compte de la société est désactivé');
       }
       const patch: Partial<User> = { lastLoginAt: new Date() };
-      if (!user[p.column]) patch[p.column] = identity.sub;
+      if (!user.googleSub) patch.googleSub = identity.sub;
       if (!user.emailVerifiedAt) patch.emailVerifiedAt = new Date();
       await this.userRepository.update({ id: user.id }, patch);
       Object.assign(user, patch);
-      void this.audit.record({ userId: user.ownerId ?? user.id, actorId: user.id, actorEmail: user.email, action: p.action, entity: 'auth', ip: ip || null, status: 200 });
+      void this.audit.record({ userId: user.ownerId ?? user.id, actorId: user.id, actorEmail: user.email, action: 'login_google', entity: 'auth', ip: ip || null, status: 200 });
       return { ...(await this.session(user, owner)), created: false };
     }
 
     if (dto.intent !== 'register') {
-      throw new NotFoundException({ statusCode: 404, error: 'Not Found', code: 'ACCOUNT_NOT_FOUND', message: p.notFound, email: identity.email, name: identity.name });
+      throw new NotFoundException({ statusCode: 404, error: 'Not Found', code: 'ACCOUNT_NOT_FOUND', message: 'Aucun compte n’est associé à cette adresse Google. Créez votre compte gratuit pour commencer.', email: identity.email, name: identity.name });
     }
-    if (!identity.email) throw new BadRequestException('Votre adresse email n’a pas été communiquée : autorisez son partage, ou créez votre compte avec votre email.');
     if (dto.acceptTerms !== true) throw new BadRequestException('Vous devez accepter les conditions d’utilisation.');
     const companyName = String(dto.companyName || '').trim();
     if (companyName.length < 2) throw new BadRequestException('Indiquez le nom de votre société.');
@@ -600,49 +590,10 @@ export class AuthService {
       email: identity.email, name: identity.name, companyName, phone: checked.phone,
       // Mot de passe aléatoire inutilisable : la personne peut en définir un avec « mot de passe oublié ».
       passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 10),
-      sectorCode: checked.sector.code, source: provider, [p.column]: identity.sub, emailVerified: true, language: dto.language,
+      sectorCode: checked.sector.code, source: 'google', googleSub: identity.sub, emailVerified: true, language: dto.language,
     });
     await this.afterSignup(user, { countryCode: checked.countryCode, currency: checked.currency }, ip);
     return { ...(await this.session(user, null)), created: true };
-  }
-
-  /**
-   * « Continuer avec Google » : le navigateur envoie le jeton d'identité remis par Google ; il est vérifié ici
-   * (signature, destinataire, expiration) avant toute recherche de compte.
-   */
-  async google(dto: GoogleAuthDto, ip?: string) {
-    const clientId = this.settings.googleClientId();
-    if (!clientId) throw new ServiceUnavailableException('La connexion avec Google n’est pas configurée sur ce serveur.');
-    let identity;
-    try {
-      identity = await verifyGoogleIdToken(dto.credential, clientId);
-    } catch (e: any) {
-      void this.audit.record({ action: 'login_google_failed', entity: 'auth', ip: ip || null, status: 401, details: { error: String(e?.message || e).slice(0, 120) } });
-      throw new UnauthorizedException('Jeton Google invalide ou expiré. Réessayez.');
-    }
-    if (!identity.emailVerified) throw new UnauthorizedException('Cette adresse Google n’est pas vérifiée.');
-    return this.socialSignIn('google', { sub: identity.sub, email: identity.email, name: identity.name }, dto, ip);
-  }
-
-  /**
-   * « Continuer avec Apple » : même principe, avec le jeton d'identité d'Apple. Le nom n'est pas dans le jeton (Apple ne
-   * le remet au navigateur qu'à la première autorisation) : il arrive à part et ne sert qu'à l'affichage.
-   */
-  async apple(dto: AppleAuthDto, ip?: string) {
-    const clientIds = this.settings.appleClientIds();
-    if (!clientIds.length) throw new ServiceUnavailableException('La connexion avec Apple n’est pas configurée sur ce serveur.');
-    let identity;
-    try {
-      identity = await verifyAppleIdToken(dto.identityToken, clientIds);
-    } catch (e: any) {
-      void this.audit.record({ action: 'login_apple_failed', entity: 'auth', ip: ip || null, status: 401, details: { error: String(e?.message || e).slice(0, 120) } });
-      throw new UnauthorizedException('Jeton Apple invalide ou expiré. Réessayez.');
-    }
-    // Une adresse non vérifiée ne sert pas à retrouver un compte existant (elle ne prouve rien).
-    const email = identity.emailVerified ? identity.email : null;
-    const given = String(dto.name || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
-    const name = given.length >= 2 ? given : email ? email.split('@')[0].slice(0, 120) : 'Utilisateur Apple';
-    return this.socialSignIn('apple', { sub: identity.sub, email, name }, dto, ip);
   }
 
   // ───────────── Mot de passe oublié ─────────────

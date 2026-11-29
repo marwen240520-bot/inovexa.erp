@@ -111,7 +111,7 @@ export default function AdminAccountPage({ params }: { params: Promise<{ id: str
             <Info label="Téléphone">{data.phone ? <a href={`tel:${data.phone}`} style={linkStyle} dir="ltr">{formatPhone(data.phone)}</a> : "—"}</Info>
             <Info label="Dernière connexion">{data.lastLoginAt ? dateTimeFr(data.lastLoginAt) : "Jamais"}</Info>
             <Info label="Sécurité">
-              {[data.twoFactorEnabled ? "double authentification" : null, data.googleLinked ? "compte Google relié" : null, data.appleLinked ? "identifiant Apple relié" : null].filter(Boolean).join(", ") || "mot de passe seul"}
+              {[data.twoFactorEnabled ? "double authentification" : null, data.googleLinked ? "compte Google relié" : null].filter(Boolean).join(", ") || "mot de passe seul"}
               {data.twoFactorEnabled ? (
                 <div style={{ marginTop: 8 }}>
                   <Btn type="button" variant="danger" onClick={resetTwoFactor} busy={tfaBusy}>Réinitialiser la double authentification</Btn>

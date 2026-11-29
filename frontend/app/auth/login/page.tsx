@@ -1,10 +1,9 @@
 "use client";
 // app/auth/login/page.tsx — connexion.
 //
-// Trois façons d'entrer : email + mot de passe, « Continuer avec Google », « Continuer avec Apple » (ces deux boutons
-// n'apparaissent que si le serveur est configuré pour eux). La double authentification, quand elle est activée sur le
-// compte, demande le code à 6 chiffres avant d'ouvrir la session. Une adresse email pas encore vérifiée mène à l'écran
-// de saisie du code reçu par email.
+// Deux façons d'entrer : email + mot de passe, ou « Continuer avec Google » (ce bouton n'apparaît que si le serveur est
+// configuré pour lui). La double authentification, quand elle est activée sur le compte, demande le code à 6 chiffres
+// avant d'ouvrir la session. Une adresse email pas encore vérifiée mène à l'écran de saisie du code reçu par email.
 // Si le serveur redémarre, la connexion est retentée toute seule pendant quelques dizaines de secondes.
 // Le navigateur ne décide de rien : c'est la réponse du serveur (rôle, état du compte) qui donne la page d'arrivée.
 import React, { Suspense, useEffect, useRef, useState } from "react";
@@ -30,7 +29,7 @@ function LoginForm() {
   const [otp, setOtp] = useState("");
   const [remember, setRemember] = useState(true);
   const [needsOtp, setNeedsOtp] = useState(false);
-  // Identité Google ou Apple en attente du code de double authentification.
+  // Identité Google en attente du code de double authentification.
   const [social, setSocial] = useState<SocialCredential | null>(null);
   const [problem, setProblem] = useState<AuthProblem | null>(null);
   const [loading, setLoading] = useState(false);
@@ -68,7 +67,7 @@ function LoginForm() {
     } catch { /* stockage indisponible */ }
   };
 
-  /** Réponse commune aux trois façons de se connecter. Renvoie true si la session est ouverte. */
+  /** Réponse commune aux deux façons de se connecter. Renvoie true si la session est ouverte. */
   const handle = (res: { ok: boolean; status: number; data: any; message: string }, hadOtp: boolean): boolean => {
     if (res.ok && res.data?.access_token) {
       router.push(finishSignIn(res.data as SignInResponse));
@@ -90,11 +89,11 @@ function LoginForm() {
     const code = otp.replace(/\s/g, "");
     if (needsOtp && !/^\d{6,8}$/.test(code)) { setProblem({ kind: "ui", key: "otpFormat" }); return; }
 
-    // Identité Google ou Apple déjà vérifiée : il ne manquait que le code.
+    // Identité Google déjà vérifiée : il ne manquait que le code.
     if (social) {
       setLoading(true);
       setProblem(null);
-      const res = await publicPost(`/auth/${social.provider}`, socialBody(social.provider, social.token, { intent: "login", otp: code }), { safe: true });
+      const res = await publicPost(`/auth/${social.provider}`, socialBody(social.token, { intent: "login", otp: code }), { safe: true });
       if (!handle(res, true) && res.status === 401 && !res.data?.requires2fa) {
         // Le jeton d'identité a expiré pendant la saisie du code : il faut repasser par le bouton.
         setSocial(null);
@@ -119,12 +118,10 @@ function LoginForm() {
     if (loading) return;
     setLoading(true);
     setProblem(null);
-    const extra: Record<string, unknown> = { intent: "login" };
-    if (credential.provider === "apple" && credential.name) extra.name = credential.name;
-    const res = await publicPost(`/auth/${credential.provider}`, socialBody(credential.provider, credential.token, extra), { safe: true });
+    const res = await publicPost(`/auth/${credential.provider}`, socialBody(credential.token, { intent: "login" }), { safe: true });
     if (res.status === 404 && res.data?.code === "ACCOUNT_NOT_FOUND") {
       // Aucun compte pour cette identité : on la garde le temps de compléter l'inscription (société, secteur).
-      stashPendingSocial({ provider: credential.provider, token: credential.token, email: res.data.email ?? credential.email, name: res.data.name ?? credential.name });
+      stashPendingSocial({ provider: credential.provider, token: credential.token, email: res.data.email ?? null, name: res.data.name ?? null });
       router.push("/auth/register");
       return;
     }

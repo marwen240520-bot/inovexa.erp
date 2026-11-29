@@ -103,9 +103,6 @@ export default function AdminOverviewPage() {
             <Todo ok={!!settings.googleConfigured}>
               <strong>Connexion avec Google</strong> — {settings.googleConfigured ? "le bouton est affiché." : "bouton masqué tant que GOOGLE_CLIENT_ID n’est pas défini sur le serveur."}
             </Todo>
-            <Todo ok={!!settings.appleConfigured}>
-              <strong>Connexion avec Apple</strong> — {settings.appleConfigured ? "le bouton est affiché." : "bouton masqué tant que APPLE_CLIENT_ID n’est pas défini sur le serveur."}
-            </Todo>
           </ul>
         </Card>
       ) : setup.error ? <ErrorBox message={setup.error} onRetry={setup.reload} /> : null}

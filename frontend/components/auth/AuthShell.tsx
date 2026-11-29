@@ -50,7 +50,6 @@ const UI_FR = {
   alreadyVerified: "Cette adresse email est déjà confirmée.",
   verifyHelp: "Connectez-vous : un code de vérification vous sera envoyé par email.",
   accountLabel: "Compte :",
-  appleUnavailable: "La connexion avec Apple n’est pas disponible pour le moment.",
   socialReady: "Compte {provider} reconnu : {email}. Complétez les informations de votre société pour ouvrir votre ERP gratuit.",
   socialReadyNoEmail: "Compte {provider} reconnu. Complétez les informations de votre société pour ouvrir votre ERP gratuit.",
   socialExpired: "La validation {provider} a expiré : cliquez de nouveau sur le bouton.",
@@ -101,7 +100,6 @@ const UI_EN: AuthUi = {
   alreadyVerified: "This email address is already confirmed.",
   verifyHelp: "Sign in: a verification code will be sent to you by email.",
   accountLabel: "Account:",
-  appleUnavailable: "Apple sign-in is not available right now.",
   socialReady: "{provider} account recognised: {email}. Complete your company details to open your free ERP.",
   socialReadyNoEmail: "{provider} account recognised. Complete your company details to open your free ERP.",
   socialExpired: "The {provider} confirmation has expired: click the button again.",
@@ -150,7 +148,6 @@ const UI_ES: AuthUi = {
   alreadyVerified: "Este correo electrónico ya está confirmado.",
   verifyHelp: "Inicie sesión: le enviaremos un código de verificación por correo.",
   accountLabel: "Cuenta:",
-  appleUnavailable: "El acceso con Apple no está disponible por el momento.",
   socialReady: "Cuenta de {provider} reconocida: {email}. Complete los datos de su empresa para abrir su ERP gratuito.",
   socialReadyNoEmail: "Cuenta de {provider} reconocida. Complete los datos de su empresa para abrir su ERP gratuito.",
   socialExpired: "La validación de {provider} ha caducado: pulse de nuevo el botón.",
@@ -212,18 +209,6 @@ const SERVER_TEXTS: Record<string, { en: string; es: string }> = {
     en: "This account is linked to another Google account.",
     es: "Esta cuenta está vinculada a otra cuenta de Google.",
   },
-  "Jeton Apple invalide ou expiré. Réessayez.": {
-    en: "Invalid or expired Apple sign-in. Try again.",
-    es: "Acceso con Apple no válido o caducado. Inténtelo de nuevo.",
-  },
-  "Ce compte est relié à un autre identifiant Apple.": {
-    en: "This account is linked to another Apple ID.",
-    es: "Esta cuenta está vinculada a otro ID de Apple.",
-  },
-  "Votre adresse email n'a pas été communiquée : autorisez son partage, ou créez votre compte avec votre email.": {
-    en: "Your email address was not shared: allow sharing it, or create your account with your email.",
-    es: "No se ha compartido su correo: permita compartirlo o cree su cuenta con su correo.",
-  },
   "Choisissez votre secteur d'activité dans la liste.": {
     en: "Choose your business sector from the list.",
     es: "Elija su sector de actividad en la lista.",
@@ -260,10 +245,6 @@ const SERVER_TEXTS: Record<string, { en: string; es: string }> = {
   "Ce compte est relié à Google : son adresse email ne peut pas être modifiée ici.": {
     en: "This account is linked to Google: its email address cannot be changed here.",
     es: "Esta cuenta está vinculada a Google: su correo no se puede cambiar aquí.",
-  },
-  "Ce compte est relié à Apple : son adresse email ne peut pas être modifiée ici.": {
-    en: "This account is linked to Apple: its email address cannot be changed here.",
-    es: "Esta cuenta está vinculada a Apple: su correo no se puede cambiar aquí.",
   },
 };
 

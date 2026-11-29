@@ -64,7 +64,7 @@ export class PublicController {
   }
 
   @Get('config')
-  @ApiOperation({ summary: 'Code de vérification, contacts, identifiants Google et Apple (s’ils sont configurés). L’ERP est gratuit.' })
+  @ApiOperation({ summary: 'Code de vérification, contacts, identifiant Google (s’il est configuré). L’ERP est gratuit.' })
   async config() {
     const s = await this.settings.get();
     return {
@@ -73,7 +73,7 @@ export class PublicController {
       // true = un code à 6 chiffres est envoyé par email à l'inscription, et demandé avant d'ouvrir l'ERP.
       requireEmailVerification: this.settings.verificationRequired(s),
       supportEmail: s.supportEmail, supportPhone: s.supportPhone, supportWhatsapp: s.supportWhatsapp,
-      googleClientId: this.settings.googleClientId(), appleClientId: this.settings.appleClientId(), modules: MODULE_KEYS,
+      googleClientId: this.settings.googleClientId(), modules: MODULE_KEYS,
     };
   }
 
@@ -258,8 +258,7 @@ export class AdminSaasController {
       requireEmailVerification: s.requireEmailVerification,
       supportEmail: s.supportEmail, supportPhone: s.supportPhone, supportWhatsapp: s.supportWhatsapp,
       catalogVersion: s.catalogVersion, updatedAt: s.updatedAt,
-      googleConfigured: !!this.settings.googleClientId(), appleConfigured: !!this.settings.appleClientId(),
-      mailConfigured: this.mail.isConfigured(), moduleKeys: MODULE_KEYS,
+      googleConfigured: !!this.settings.googleClientId(), mailConfigured: this.mail.isConfigured(), moduleKeys: MODULE_KEYS,
       // Le code de vérification n'est réellement demandé que si l'envoi d'emails fonctionne.
       emailVerificationActive: this.settings.verificationRequired(s),
     };

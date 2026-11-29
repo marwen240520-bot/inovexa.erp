@@ -57,8 +57,6 @@ export interface PublicConfig {
   supportEmail: string | null; supportPhone: string | null; supportWhatsapp: string | null;
   /** null = connexion Google non configurée sur le serveur : le bouton n'est pas affiché. */
   googleClientId: string | null;
-  /** Identifiant de service Apple ; null = « Continuer avec Apple » non configuré : le bouton n'est pas affiché. */
-  appleClientId?: string | null;
   modules: string[];
 }
 

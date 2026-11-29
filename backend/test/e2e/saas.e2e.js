@@ -66,7 +66,7 @@ const signup = (over = {}) => ({ name: 'Sami Trabelsi', companyName: 'Société'
   check('configuration publique : ERP gratuit, ni essai, ni prix, ni moyen de paiement', r.status === 200 && r.body.free === true && ['trialHours', 'currency', 'vatRate', 'paymentMethods', 'onlinePayment'].every((k) => !(k in r.body)), r.body);
   check('code de vérification par email actif', r.body.requireEmailVerification === true, r.body);
   check('les nouveaux modules Rendez-vous et Projets sont connus', r.body.modules.includes('appointments') && r.body.modules.includes('projects'), r.body.modules);
-  check('Google et Apple non configurés : aucun identifiant client exposé', r.body.googleClientId === null && r.body.appleClientId === null, r.body);
+  check('Google non configuré : aucun identifiant client exposé ; plus aucun champ de la connexion avec Apple', r.body.googleClientId === null && !('appleClientId' in r.body), r.body);
   r = await call('GET', '/public/sectors');
   check('15 secteurs proposés, « Autre activité » en dernier', r.status === 200 && r.body.length === 15 && r.body[14].code === 'other' && r.body.every((s) => Array.isArray(s.modules) && s.itemCount > 0), r.body.map((s) => s.code));
   const bySector = Object.fromEntries(r.body.map((s) => [s.code, s.modules]));
@@ -198,10 +198,10 @@ const signup = (over = {}) => ({ name: 'Sami Trabelsi', companyName: 'Société'
   check('nouveau code pour une adresse déjà confirmée : rien à faire', r.status === 200 && r.body.alreadyVerified === true, r);
   r = await call('POST', '/auth/google', { body: { credential: 'x'.repeat(60) } });
   check('Google non configuré : 503, pas de connexion', r.status === 503, r);
+  r = await call('POST', '/auth/google', { body: { credential: 'x'.repeat(60), role: 'admin' } });
+  check('connexion Google : champ « role » refusé (400)', r.status === 400, r);
   r = await call('POST', '/auth/apple', { body: { identityToken: 'x'.repeat(60) } });
-  check('Apple non configuré : 503, pas de connexion', r.status === 503, r);
-  r = await call('POST', '/auth/apple', { body: { identityToken: 'x'.repeat(60), role: 'admin' } });
-  check('connexion Apple : champ « role » refusé (400)', r.status === 400, r);
+  check('connexion avec Apple retirée : la route n’existe plus (404)', r.status === 404, r);
 
   // ═════════════════════════ Compte vu par le client ═════════════════════════
   console.log('— Compte (client) : gratuit, plus aucune route de paiement');
@@ -432,7 +432,7 @@ const signup = (over = {}) => ({ name: 'Sami Trabelsi', companyName: 'Société'
   row = await one('SELECT currency, "manualPayments", "paymentLink", "trialHours", "issuerName" FROM platform_settings WHERE id = 1');
   check('… et rien n’a changé en base', row.currency === 'USD' && row.manualPayments === false && row.paymentLink === null && row.trialHours === 72 && row.issuerName === null, row);
   r = await call('GET', '/admin/settings', { token: admin });
-  check('réglages : Apple et Google non configurés, emails configurés', r.status === 200 && r.body.appleConfigured === false && r.body.googleConfigured === false && r.body.mailConfigured === true && r.body.supportEmail === 'support@test.tn', r.body);
+  check('réglages : Google non configuré, emails configurés, plus aucun état de la connexion avec Apple', r.status === 200 && !('appleConfigured' in r.body) && r.body.googleConfigured === false && r.body.mailConfigured === true && r.body.supportEmail === 'support@test.tn', r.body);
   for (const [method, path] of [['GET', '/admin/plans'], ['POST', '/admin/plans'], ['GET', '/admin/payments'], ['POST', '/admin/payments'], ['GET', '/admin/online-payment'], ['POST', '/admin/online-payment/test'], ['POST', '/admin/maintenance/sweep'], ['POST', `/admin/accounts/${D.id}/activate`], ['POST', `/admin/accounts/${D.id}/extend-trial`], ['PATCH', `/admin/accounts/${D.id}/subscription`], ['PATCH', `/admin/clients/${D.id}/extend`]]) {
     r = await call(method, path, { token: admin, body: method === 'GET' ? undefined : { months: 12, hours: 48, days: 30 } });
     check(`plus aucune route de formule ni de paiement côté administrateur : ${method} ${path.replace(/\d+/, ':id')} → 404`, r.status === 404, r);

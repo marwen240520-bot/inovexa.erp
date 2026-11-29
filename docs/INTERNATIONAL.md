@@ -4,7 +4,7 @@ Une société de n'importe quel pays peut ouvrir un compte et facturer dans **sa
 
 ## 1. Ce que chaque société règle
 
-À l'inscription (formulaire, Google ou Apple), puis dans **Paramètres › Société & fiscalité** :
+À l'inscription (formulaire ou Google), puis dans **Paramètres › Société & fiscalité** :
 
 | Réglage | Champ API | Règle |
 |---|---|---|
@@ -42,7 +42,7 @@ Les règlements sont arrondis de la même façon : un solde ne dérive jamais d'
 - `GET /company/profile` → `{ countryCode, countryName, currency, currencyDecimals, defaultVatRate, vatRates, taxIdLabel, features: { stampDuty, withholding, teif, payroll } }`. L'interface le charge à la connexion et s'y adapte (`frontend/lib/company-profile.ts`).
 - `GET /company` et `PUT /company` renvoient aussi `profile`. `PUT /company` accepte `countryCode`, `currency`, `vatRates`, `defaultVatRate`.
 - `GET /documents/meta` → `vatRates` de la société, `withholdingPresets` (vide hors Tunisie) et `features`.
-- `POST /auth/register`, `/auth/google`, `/auth/apple` : `countryCode?`, `currency?`.
+- `POST /auth/register`, `/auth/google` : `countryCode?`, `currency?`.
 
 Migration : `1795720187386-CompanyCountry` (colonnes `companies.countryCode` — défaut `TN` — et `companies.vatRates`). Elle s'applique toute seule au démarrage de l'API.
 

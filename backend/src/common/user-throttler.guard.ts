@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 
 /** Routes de /auth ouvertes SANS connexion : leurs limites protègent contre les essais de mot de passe et les envois en masse. */
-const OPEN_AUTH_ROUTES = new Set(['login', 'register', 'google', 'apple', 'verify-email', 'forgot-password', 'reset-password', 'invitation']);
+const OPEN_AUTH_ROUTES = new Set(['login', 'register', 'google', 'verify-email', 'forgot-password', 'reset-password', 'invitation']);
 
 /**
  * Limite le débit par personne connectée (et non par adresse IP, partagée par tout un bureau ou un serveur) — SAUF sur

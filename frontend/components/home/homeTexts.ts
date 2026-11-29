@@ -81,7 +81,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       eyebrow: "Démarrage",
       title: "Opérationnel en quelques minutes",
       items: [
-        { title: "Créez votre compte", desc: "Avec votre email, Google ou Apple. Indiquez votre société et votre secteur." },
+        { title: "Créez votre compte", desc: "Avec votre email ou Google. Indiquez votre société et votre secteur." },
         { title: "Choisissez vos modules", desc: "Les modules de votre secteur sont activés d'office. Vous en ajoutez ou en retirez quand vous voulez : tous sont gratuits." },
         { title: "Travaillez en ligne", desc: "Tout fonctionne dans votre navigateur : rien à installer, aucune carte bancaire, aucun abonnement." },
       ],
@@ -158,7 +158,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       eyebrow: "Getting started",
       title: "Up and running in minutes",
       items: [
-        { title: "Create your account", desc: "With your email, Google or Apple. Enter your company and your sector." },
+        { title: "Create your account", desc: "With your email or Google. Enter your company and your sector." },
         { title: "Choose your modules", desc: "Your sector's modules are switched on for you. Add or remove modules whenever you like: they are all free." },
         { title: "Work online", desc: "Everything runs in your browser: nothing to install, no bank card, no subscription." },
       ],
@@ -235,7 +235,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       eyebrow: "Puesta en marcha",
       title: "Operativo en unos minutos",
       items: [
-        { title: "Cree su cuenta", desc: "Con su correo, Google o Apple. Indique su empresa y su sector." },
+        { title: "Cree su cuenta", desc: "Con su correo o Google. Indique su empresa y su sector." },
         { title: "Elija sus módulos", desc: "Los módulos de su sector se activan por defecto. Añada o quite módulos cuando quiera: todos son gratuitos." },
         { title: "Trabaje en línea", desc: "Todo funciona en su navegador: nada que instalar, sin tarjeta bancaria, sin suscripción." },
       ],

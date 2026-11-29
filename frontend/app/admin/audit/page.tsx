@@ -18,7 +18,6 @@ const ACTIONS: Record<string, string> = {
   modules_changed: "Modules modifiés", sector_changed: "Secteur modifié",
   login: "Connexion", login_failed: "Connexion refusée", login_2fa_failed: "Code de double authentification refusé",
   login_google: "Connexion avec Google", login_google_failed: "Connexion Google refusée",
-  login_apple: "Connexion avec Apple", login_apple_failed: "Connexion Apple refusée",
   email_verified: "Adresse email confirmée", email_verified_by_admin: "Adresse confirmée par l’administrateur", email_code_sent_by_admin: "Code renvoyé par l’administrateur",
   email_code_failed: "Code de vérification refusé", email_changed: "Adresse email modifiée", email_change_failed: "Changement d’adresse refusé",
   "2fa_enabled": "Double authentification activée", "2fa_disabled": "Double authentification désactivée", two_factor_reset_by_admin: "Double authentification réinitialisée",

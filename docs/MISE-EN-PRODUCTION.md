@@ -29,7 +29,7 @@ les secrets (`JWT_SECRET`, SMTP) sont différents d'un environnement à l'autre.
 | `FRONTEND_URL` | oui | `https://www.inovexa-erp.com` en production (liens des emails — code, mot de passe oublié, **invitations d'équipe** —, CORS). `FRONTEND_URLS` pour d'autres origines (ex. `https://inovexa-erp.com`). |
 | `API_PUBLIC_URL` | recommandé | Adresse publique https de l'API (ex. `https://api.inovexa-erp.com`). Sur Render, `RENDER_EXTERNAL_URL` sert à défaut. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | oui | Codes de vérification, mot de passe oublié, invitations d'équipe, alertes de sécurité, avis de suspension. En production, sans SMTP, une invitation d'équipe est refusée (503 `MAIL_NOT_CONFIGURED`) et le code de vérification n'est pas demandé. `SMTP_FROM` : une adresse du domaine officiel (SPF / DKIM / DMARC configurés chez le fournisseur). |
-| `GOOGLE_CLIENT_ID`, `APPLE_CLIENT_ID` | non | Connexion Google / Apple. |
+| `GOOGLE_CLIENT_ID` | non | Connexion Google. |
 | `TRUST_PROXY` | non | Nombre de relais devant l'API (1 par défaut ; 2 derrière un CDN en plus). |
 | `JWT_EXPIRES_IN`, `CONTACT_EMAIL`, `POS_REQUIRE_SESSION`, `ENABLE_SWAGGER`, `DB_MIGRATIONS_RUN` | non | Voir `.env.example`. |
 | `BACKUP_PASSPHRASE`, `BACKUP_S3_URI`, `BACKUP_S3_ENDPOINT` | recommandé | Sauvegardes chiffrées hors serveur (OPERATIONS.md § 3). |

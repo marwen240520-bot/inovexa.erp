@@ -1,7 +1,7 @@
 "use client";
 /**
  * Administration › Réglages de la plateforme : vérification de l'email à l'inscription, contacts de support, état des
- * connexions (Google, Apple, email), opérations de maintenance et sécurité du serveur.
+ * connexions (Google, email), opérations de maintenance et sécurité du serveur.
  *
  * Inovexa ERP est GRATUIT et 100 % en ligne : le client s'inscrit, choisit son secteur et ses modules, et travaille,
  * sans essai à durée limitée, sans formule et sans paiement. Cette page ne sert qu'à régler la plateforme.
@@ -142,7 +142,7 @@ export default function AdminSettingsPage() {
               onChange={(v) => set("requireEmailVerification", v)}
               label="Demander le code de vérification reçu par email avant d’ouvrir l’ERP"
               hint={data.mailConfigured
-                ? "À l’inscription par email, un code à 6 chiffres est envoyé : l’ERP s’ouvre une fois le code saisi (5 essais, valable 15 minutes). Les comptes Google et Apple sont déjà vérifiés."
+                ? "À l’inscription par email, un code à 6 chiffres est envoyé : l’ERP s’ouvre une fois le code saisi (5 essais, valable 15 minutes). Les comptes Google sont déjà vérifiés."
                 : "Sans effet pour l’instant : l’envoi d’emails n’est pas configuré sur le serveur (variables SMTP). Dès qu’il le sera, le code sera demandé — aucun compte n’est bloqué d’ici là."}
             />
           </Card>
@@ -165,7 +165,6 @@ export default function AdminSettingsPage() {
           <Card title="Connexions du serveur">
             <div style={{ marginTop: -9 }}>
               <State ok={!!data.googleConfigured} name="Continuer avec Google" on="Le bouton est affiché sur les pages de connexion et d’inscription." off="Définissez GOOGLE_CLIENT_ID sur le serveur de l’API (identifiant client OAuth « Application Web » de Google Cloud)." />
-              <State ok={!!data.appleConfigured} name="Continuer avec Apple" on="Le bouton est affiché sur les pages de connexion et d’inscription." off="Définissez APPLE_CLIENT_ID sur le serveur de l’API (identifiant de service « Sign in with Apple », compte Apple Developer requis)." />
               <State ok={!!data.mailConfigured} name="Envoi d’emails" on="Code de vérification, mot de passe oublié et avis de suspension partent par email." off="Définissez SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS et SMTP_FROM sur le serveur de l’API : sans cela, le code de vérification n’est pas envoyé." />
             </div>
           </Card>

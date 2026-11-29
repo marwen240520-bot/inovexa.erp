@@ -1,24 +1,21 @@
 "use client";
 // components/auth/SocialSignIn.tsx
-// Boutons « Continuer avec Google » et « Continuer avec Apple » des écrans de connexion et d'inscription.
-// Chaque bouton n'apparaît que si le serveur est configuré pour lui (GET /public/config) ; s'il n'y en a aucun, le
-// bloc entier (boutons et séparateur « ou ») n'est pas rendu.
+// Bouton « Continuer avec Google » des écrans de connexion et d'inscription.
+// Il n'apparaît que si le serveur est configuré pour lui (GET /public/config) ; sinon le bloc entier (bouton et
+// séparateur « ou ») n'est pas rendu.
 import React, { useState } from "react";
 import GoogleButton from "@/components/auth/GoogleButton";
-import AppleButton from "@/components/auth/AppleButton";
 import { AuthDivider, AuthMessage, useAuthTexts } from "@/components/auth/AuthShell";
 import { usePublicConfig } from "@/lib/publicConfig";
 import type { SocialProvider } from "@/lib/authFlow";
 
 export interface SocialCredential {
   provider: SocialProvider;
+  /** Jeton d'identité remis par le fournisseur : le nom et l'adresse y figurent, l'API les lit après l'avoir vérifié. */
   token: string;
-  /** Renseignés par Apple à la première autorisation seulement ; Google les met dans le jeton. */
-  name: string | null;
-  email: string | null;
 }
 
-export const PROVIDER_NAMES: Record<SocialProvider, string> = { google: "Google", apple: "Apple" };
+export const PROVIDER_NAMES: Record<SocialProvider, string> = { google: "Google" };
 
 export default function SocialSignIn({
   mode,
@@ -30,48 +27,31 @@ export default function SocialSignIn({
   mode: "login" | "register";
   onCredential: (credential: SocialCredential) => void;
   disabled?: boolean;
-  /** Séparateur « ou » avant les boutons (sous un formulaire) ou après (au-dessus d'un formulaire). */
+  /** Séparateur « ou » avant le bouton (sous un formulaire) ou après (au-dessus d'un formulaire). */
   dividerPosition?: "before" | "after";
 }) {
   const config = usePublicConfig();
   const { tx, ui } = useAuthTexts();
   const [googleFailed, setGoogleFailed] = useState(false);
-  const [appleFailed, setAppleFailed] = useState(false);
 
   const googleId = config?.googleClientId || null;
-  const appleId = config?.appleClientId || null;
-  if (!googleId && !appleId) return null;
-  const showGoogle = !!googleId && !googleFailed;
-  const showApple = !!appleId && !appleFailed;
+  if (!googleId) return null;
 
-  // Les deux boutons étaient prévus mais aucun n'a pu s'afficher (script bloqué) : on le dit, sans séparateur orphelin.
-  if (!showGoogle && !showApple) {
-    return <AuthMessage tone="info">{googleId ? ui.googleUnavailable : ui.appleUnavailable}</AuthMessage>;
-  }
+  // Le bouton était prévu mais n'a pas pu s'afficher (script bloqué) : on le dit, sans séparateur orphelin.
+  if (googleFailed) return <AuthMessage tone="info">{ui.googleUnavailable}</AuthMessage>;
 
   const divider = <AuthDivider label={tx.or} />;
   return (
     <div className="lg-social">
       {dividerPosition === "before" ? divider : null}
       <div className="lg-social-buttons">
-        {showGoogle ? (
-          <GoogleButton
-            clientId={googleId as string}
-            text={mode === "register" ? "signup_with" : "continue_with"}
-            disabled={disabled}
-            onCredential={(token) => onCredential({ provider: "google", token, name: null, email: null })}
-            onError={() => setGoogleFailed(true)}
-          />
-        ) : null}
-        {showApple ? (
-          <AppleButton
-            clientId={appleId as string}
-            label={tx.apple}
-            disabled={disabled}
-            onCredential={(token, profile) => onCredential({ provider: "apple", token, name: profile.name, email: profile.email })}
-            onError={() => setAppleFailed(true)}
-          />
-        ) : null}
+        <GoogleButton
+          clientId={googleId}
+          text={mode === "register" ? "signup_with" : "continue_with"}
+          disabled={disabled}
+          onCredential={(token) => onCredential({ provider: "google", token })}
+          onError={() => setGoogleFailed(true)}
+        />
       </div>
       {dividerPosition === "after" ? divider : null}
     </div>

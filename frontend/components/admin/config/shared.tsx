@@ -21,7 +21,7 @@ export interface AdminSettings {
   catalogVersion?: number;
   updatedAt?: string;
   /** Calculés par le serveur, en lecture seule. */
-  googleConfigured: boolean; appleConfigured?: boolean; mailConfigured?: boolean; moduleKeys: string[];
+  googleConfigured: boolean; mailConfigured?: boolean; moduleKeys: string[];
   /** Le code de vérification par email est réellement demandé (réglage actif ET envoi d'emails configuré). */
   emailVerificationActive?: boolean;
 }

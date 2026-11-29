@@ -36,7 +36,6 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-}
     volumes:
       - uploads:/app/uploads
     ports:

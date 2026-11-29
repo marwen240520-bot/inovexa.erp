@@ -65,19 +65,6 @@ export class SaasSettingsService implements OnApplicationBootstrap {
   }
 
   /**
-   * Identifiants acceptés pour « Se connecter avec Apple » (APPLE_CLIENT_ID, séparés par des virgules) : d'abord
-   * l'identifiant de service du site web, puis éventuellement celui d'une application mobile. Vide = non configuré.
-   */
-  appleClientIds(): string[] {
-    return (process.env.APPLE_CLIENT_ID || '').split(',').map((s) => s.trim()).filter(Boolean);
-  }
-
-  /** Identifiant de service Apple remis au navigateur (public par nature) ; null = connexion Apple non configurée. */
-  appleClientId(): string | null {
-    return this.appleClientIds()[0] || null;
-  }
-
-  /**
    * Seuls le code de vérification par email et les contacts du support se règlent ici. Tout autre champ (anciens réglages
    * d'essai, de formules ou de paiement) est ignoré.
    */

@@ -1,7 +1,7 @@
 "use client";
 // app/auth/register/page.tsx — création d'un compte en libre-service.
 //
-// La personne crée seule sa société : avec son email et un mot de passe, ou avec son compte Google ou Apple. Elle
+// La personne crée seule sa société : avec son email et un mot de passe, ou avec son compte Google. Elle
 // choisit son secteur d'activité : les modules utiles sont activés d'office. Inovexa ERP est GRATUIT et 100 % en ligne :
 // l'ERP s'ouvre tout de suite, sans essai à durée limitée, sans formule et sans paiement.
 // Rôle, modules et dates ne viennent jamais de ce formulaire : le serveur refuse tout champ qu'il n'attend pas.
@@ -69,7 +69,7 @@ function RegisterForm() {
     return () => { alive = false; };
   }, [router]);
 
-  // Identité Google ou Apple reçue sur la page de connexion, pour laquelle aucun compte n'existait encore.
+  // Identité Google reçue sur la page de connexion, pour laquelle aucun compte n'existait encore.
   useEffect(() => {
     const stashed = readPendingSocial();
     if (stashed) {
@@ -128,7 +128,7 @@ function RegisterForm() {
     if (!form.sector) found.sector = "sectorRequired";
     if (!form.acceptTerms) found.acceptTerms = "termsRequired";
     if (pending) {
-      // Avec Google ou Apple, le téléphone est facultatif ; s'il est saisi, il doit être valable.
+      // Avec Google, le téléphone est facultatif ; s'il est saisi, il doit être valable.
       if (form.phone.trim() && !phoneOk(form.phone)) found.phone = phoneError;
       if (abroad && !form.currency) found.currency = "currencyRequired";
       return found;
@@ -168,8 +168,7 @@ function RegisterForm() {
       const extra: Record<string, unknown> = { intent: "register", companyName: form.companyName.trim(), sector: form.sector, acceptTerms: true, language, countryCode: form.countryCode };
       if (abroad) extra.currency = form.currency;
       if (form.phone.trim()) extra.phone = form.phone.trim();
-      if (pending.provider === "apple" && form.name.trim().length >= 2) extra.name = form.name.trim();
-      const res = await publicPost(`/auth/${pending.provider}`, socialBody(pending.provider, pending.token, extra));
+      const res = await publicPost(`/auth/${pending.provider}`, socialBody(pending.token, extra));
       if (res.ok && res.data?.access_token) {
         clearPendingSocial();
         router.push(finishSignIn(res.data as SignInResponse));
@@ -203,21 +202,19 @@ function RegisterForm() {
     setLoading(false);
   };
 
-  /** Bouton Google ou Apple : connexion si le compte existe, sinon l'identité est gardée pour finir l'inscription. */
+  /** Bouton Google : connexion si le compte existe, sinon l'identité est gardée pour finir l'inscription. */
   const onSocial = async (credential: SocialCredential) => {
     if (loading) return;
     setLoading(true);
     setProblem(null);
     setExisting(false);
-    const extra: Record<string, unknown> = { intent: "login" };
-    if (credential.provider === "apple" && credential.name) extra.name = credential.name;
-    const res = await publicPost(`/auth/${credential.provider}`, socialBody(credential.provider, credential.token, extra));
+    const res = await publicPost(`/auth/${credential.provider}`, socialBody(credential.token, { intent: "login" }));
     if (res.ok && res.data?.access_token) {
       router.push(finishSignIn(res.data as SignInResponse));
       return;
     }
     if (res.status === 404 && res.data?.code === "ACCOUNT_NOT_FOUND") {
-      const next: PendingSocial = { provider: credential.provider, token: credential.token, email: res.data.email ?? credential.email, name: res.data.name ?? credential.name, at: Date.now() };
+      const next: PendingSocial = { provider: credential.provider, token: credential.token, email: res.data.email ?? null, name: res.data.name ?? null, at: Date.now() };
       setPending(next);
       setErrors({});
       setForm((prev) => ({ ...prev, name: next.name || prev.name, email: next.email || prev.email }));
@@ -256,7 +253,7 @@ function RegisterForm() {
           boxRef={messageRef}
           action={existing ? <Link href={`/auth/login?email=${encodeURIComponent(form.email.trim().toLowerCase())}`} className="lg-link">{tx.signIn}</Link> : undefined}
         >
-          {problem.kind === "ui" && problem.key === "socialExpired" ? fill(ui.socialExpired, { provider: providerName || "Google / Apple" }) : explain(problem)}
+          {problem.kind === "ui" && problem.key === "socialExpired" ? fill(ui.socialExpired, { provider: providerName || "Google" }) : explain(problem)}
         </AuthMessage>
       ) : null}
 
@@ -270,8 +267,8 @@ function RegisterForm() {
 
       <form onSubmit={submit} noValidate>
         <div className="lg-cols">
-          {pending && pending.provider === "google" ? null : (
-            <AuthField id="rg-name" label={tx.name} icon={<IconUser />} value={form.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" maxLength={120} error={errorText("name")} required={!pending} />
+          {pending ? null : (
+            <AuthField id="rg-name" label={tx.name} icon={<IconUser />} value={form.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" maxLength={120} error={errorText("name")} required />
           )}
           <AuthField id="rg-companyName" label={tx.company} icon={<IconBuilding />} value={form.companyName} onChange={(e) => set("companyName", e.target.value)} autoComplete="organization" maxLength={160} error={errorText("companyName")} required />
           {pending ? null : (

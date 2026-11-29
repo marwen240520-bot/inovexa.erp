@@ -32,7 +32,7 @@ fermé faute de paiement. Un compte bloqué garde l'accès à `/auth/*`, `/publi
 
 ## Objet `account` (état du compte)
 
-Renvoyé par `/auth/login`, `/auth/register`, `/auth/google`, `/auth/apple`, `/auth/me`, `/auth/verify-email-code` et `GET /account`.
+Renvoyé par `/auth/login`, `/auth/register`, `/auth/google`, `/auth/me`, `/auth/verify-email-code` et `GET /account`.
 `null` pour un administrateur ou un transporteur.
 
 ```json
@@ -54,10 +54,9 @@ Renvoyé par `/auth/login`, `/auth/register`, `/auth/google`, `/auth/apple`, `/a
 | POST 🔒 | `/auth/change-email` | `email` (nouvelle adresse), `password` (mot de passe actuel), `language?` | 200 `{ success, changed, email, reverify, emailSent, verification }`. Corrige une faute de frappe faite à l'inscription, ou change d'adresse : le mot de passe est exigé (401 s'il est faux), 409 si l'adresse est déjà prise, 429 au-delà de 5 essais par 10 minutes. Un compte inscrit en libre-service reçoit un nouveau code à la nouvelle adresse et son accès se referme jusqu'à sa saisie (`reverify: true`) ; l'ancienne adresse reçoit un avis de changement |
 | POST | `/auth/verify-email` | `email`, `token` | **Ancien lien de confirmation**, conservé pour les emails déjà envoyés. 200 `{ success, message, alreadyVerified? }` |
 | POST | `/auth/google` | `credential` (jeton d'identité Google), `intent?: "login" \| "register"`, et pour une inscription `companyName`, `sector`, `phone?`, `countryCode?`, `currency?`, `acceptTerms: true`, `otp?` | 200 `{ access_token, user, account, created }`. Aucun compte et `intent` ≠ `register` : 404 `{ code: "ACCOUNT_NOT_FOUND", email, name }`. Google non configuré : 503 |
-| POST | `/auth/apple` | `identityToken` (jeton d'identité « Sign in with Apple »), `intent?: "login" \| "register"`, `name?` (Apple ne le donne qu'à la première autorisation) et, pour une inscription, `companyName`, `sector`, `phone?`, `countryCode?`, `currency?`, `acceptTerms: true`, `otp?` | Mêmes réponses que `/auth/google`. 503 si `APPLE_CLIENT_ID` n'est pas défini. Le jeton est vérifié avec les clés publiques d'Apple (signature RS256, `iss`, `aud`, expiration) ; une adresse non vérifiée ne sert jamais à retrouver un compte |
 | POST | `/auth/forgot-password` | `email` | 200 (même réponse que le compte existe ou non) |
 | POST | `/auth/reset-password` | `email`, `token`, `newPassword` | 200 `{ success, message }` |
-| GET 🔒 | `/auth/me` | — | profil + `account`, `sector`, `emailVerified`, `googleLinked`, `appleLinked`, `permissions` |
+| GET 🔒 | `/auth/me` | — | profil + `account`, `sector`, `emailVerified`, `googleLinked`, `permissions` |
 | POST 🔒 | `/auth/logout-all` | — | ferme toutes les sessions |
 | POST 🔒 | `/auth/2fa/setup` | — | 200 `{ secret, otpauthUrl, qrCodeDataUrl }` : nouvelle clé TOTP (RFC 6238, 6 chiffres, 30 s) à scanner ; 400 si la double authentification est déjà activée. 10 appels par 10 minutes |
 | POST 🔒 | `/auth/2fa/enable` | `code` (6 à 8 chiffres) | 200 `{ success, twoFactorEnabled: true }` : confirme la clé avec un code de l'application ; 400 `Code invalide…` sinon. Le titulaire est prévenu par email. 10 appels par 10 minutes |
@@ -115,7 +114,7 @@ rapport est écrit dans les journaux au démarrage ; en production, une clé de 
 **Code de vérification** : 6 chiffres envoyés par email à l'inscription ; seule son empreinte (HMAC-SHA256 avec `JWT_SECRET`) est gardée en base.
 Valable 15 minutes, 5 essais, un nouveau code par minute au plus. Le code n'est réellement exigé que si l'administrateur ne l'a pas
 désactivé **et** que l'envoi d'emails (`SMTP_*`) est configuré : sans serveur d'envoi, l'inscription ouvre l'ERP tout de suite plutôt
-que d'enfermer le client (`GET /public/config` → `requireEmailVerification` reflète l'état réel). Les comptes créés avec Google ou Apple
+que d'enfermer le client (`GET /public/config` → `requireEmailVerification` reflète l'état réel). Les comptes créés avec Google
 sont déjà vérifiés.
 
 
@@ -123,7 +122,7 @@ sont déjà vérifiés.
 
 | Route | Réponse |
 | --- | --- |
-| `GET /public/config` | `{ free: true, requireEmailVerification, supportEmail, supportPhone, supportWhatsapp, googleClientId, appleClientId, modules }` — `googleClientId: null` / `appleClientId: null` = ne pas afficher le bouton ; `requireEmailVerification` reflète l'état réel (réglage actif **et** envoi d'emails configuré) |
+| `GET /public/config` | `{ free: true, requireEmailVerification, supportEmail, supportPhone, supportWhatsapp, googleClientId, modules }` — `googleClientId: null` = ne pas afficher le bouton ; `requireEmailVerification` reflète l'état réel (réglage actif **et** envoi d'emails configuré) |
 | `GET /public/sectors` | `Sector[]` (avec `itemCount` et la liste `modules` conseillée) |
 | `GET /public/sectors/:code` | `{ sector, categories, items, serviceOffers, disclaimer }` |
 | `GET /public/service-offers?sector=` | `ServiceOffer[]` publiées (prestations de l'éditeur proposées à part : mise en service, formation, reprise de données) |
@@ -270,8 +269,8 @@ actifs qui ont ouvert chaque module ; `activeLast30Days` = comptes connectés de
 ### Comptes
 | Méthode | Route | Corps / paramètres |
 | --- | --- | --- |
-| GET | `/admin/accounts` | `q`, `status` (`ACTIVE`, `SUSPENDED`, `CANCELLED`), `sector` (`none` = sans secteur), `source` (`self`, `google`, `apple`, `admin`), `sort` (`name`, `login`), `limit`, `offset` → `{ total, limit, offset, items: [{ id, email, name, companyName, phone, sector, signupSource, createdAt, lastLoginAt, isActive, modules, account, users }] }` |
-| GET | `/admin/accounts/:id` | fiche : `{ …, account, statusReason, statusChangedAt, company, team: [], activity: [], usage: { products, clients, suppliers, documents, sales, purchases, employees }, modules, twoFactorEnabled, googleLinked, appleLinked }` |
+| GET | `/admin/accounts` | `q`, `status` (`ACTIVE`, `SUSPENDED`, `CANCELLED`), `sector` (`none` = sans secteur), `source` (`self`, `google`, `admin`), `sort` (`name`, `login`), `limit`, `offset` → `{ total, limit, offset, items: [{ id, email, name, companyName, phone, sector, signupSource, createdAt, lastLoginAt, isActive, modules, account, users }] }` |
+| GET | `/admin/accounts/:id` | fiche : `{ …, account, statusReason, statusChangedAt, company, team: [], activity: [], usage: { products, clients, suppliers, documents, sales, purchases, employees }, modules, twoFactorEnabled, googleLinked }` |
 | POST | `/admin/accounts/:id/suspend` | `{ reason? }` : ferme l'accès de la société et de son équipe ; le client est prévenu par email (motif compris) ; journal `account_suspended` |
 | POST | `/admin/accounts/:id/reactivate` | — : rouvre un compte suspendu ou fermé (`ACTIVE`) ; journal `account_reactivated` |
 | POST | `/admin/accounts/:id/close` | `{ reason? }` : ferme le compte (`CANCELLED`), données conservées, réactivation possible ; journal `account_closed` |
@@ -290,7 +289,7 @@ inscription), `PATCH /admin/clients/:id`, `/toggle`, `PATCH /admin/clients/:id/m
 ### Réglages
 | Méthode | Route | Corps |
 | --- | --- | --- |
-| GET | `/admin/settings` | `{ requireEmailVerification, supportEmail, supportPhone, supportWhatsapp, catalogVersion, updatedAt, googleConfigured, appleConfigured, mailConfigured, moduleKeys, emailVerificationActive }` |
+| GET | `/admin/settings` | `{ requireEmailVerification, supportEmail, supportPhone, supportWhatsapp, catalogVersion, updatedAt, googleConfigured, mailConfigured, moduleKeys, emailVerificationActive }` |
 | PUT | `/admin/settings` | `requireEmailVerification`, `supportEmail`, `supportPhone`, `supportWhatsapp` ; tout autre champ est ignoré. Renvoie les réglages comme `GET` |
 
 ### Secteurs, suggestions, prestations
@@ -318,7 +317,7 @@ inscription), `PATCH /admin/clients/:id`, `/toggle`, `PATCH /admin/clients/:id/m
 
 ## ERP gratuit et écrans (résumé)
 
-- **Inscription en libre-service** : `/auth/register` (email + mot de passe), `/auth/google`, `/auth/apple`. L'adresse est confirmée par un
+- **Inscription en libre-service** : `/auth/register` (email + mot de passe) ou `/auth/google`. L'adresse est confirmée par un
   code à 6 chiffres (voir plus haut) quand l'envoi d'emails est configuré, puis l'ERP est ouvert — **gratuit, sans limite de durée**.
 - **Aucun paiement** : pas de formule, pas d'abonnement, pas de carte bancaire, pas de reçu. Tous les modules sont inclus et l'équipe est
   illimitée. L'accès ne se ferme que si l'administrateur suspend ou ferme le compte (403 `ACCOUNT_BLOCKED`, page `/account`).
@@ -333,6 +332,6 @@ inscription), `PATCH /admin/clients/:id`, `/toggle`, `PATCH /admin/clients/:id/m
   - `API_PUBLIC_URL` : adresse publique de l'API (à défaut `RENDER_EXTERNAL_URL`, puis l'adresse de la requête) ;
   - `FRONTEND_URL`, `FRONTEND_URLS` : adresses du site autorisées (CORS) et utilisées dans les liens des emails ;
   - `SMTP_*` : emails — **indispensable au code de vérification** (sans lui, le code n'est pas exigé) ;
-  - `GOOGLE_CLIENT_ID` (bouton Google), `APPLE_CLIENT_ID` (identifiant de service Apple ; plusieurs valeurs séparées par des virgules sont acceptées).
-  Sans ces variables, les boutons et les envois correspondants sont simplement absents. Les variables `FLOUCI_*`, `PADDLE_*` et
+  - `GOOGLE_CLIENT_ID` (bouton Google).
+  Sans ces variables, le bouton et les envois correspondants sont simplement absents. Les variables `FLOUCI_*`, `PADDLE_*` et
   `ONLINE_PAYMENT_PROVIDER` ne servent plus et peuvent être retirées de l'hébergeur.

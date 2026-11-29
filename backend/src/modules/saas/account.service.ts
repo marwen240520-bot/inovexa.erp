@@ -273,7 +273,7 @@ export class AccountService {
       id: owner.id, email: owner.email, name: owner.name, companyName: owner.companyName, phone: owner.phone, sector: owner.sector,
       signupSource: owner.signupSource, createdAt: owner.createdAt, lastLoginAt: owner.lastLoginAt, isActive: owner.isActive,
       statusReason: owner.statusReason ?? null, statusChangedAt: owner.statusChangedAt ?? null,
-      twoFactorEnabled: owner.twoFactorEnabled, googleLinked: !!owner.googleSub, appleLinked: !!owner.appleSub, modules: owner.modules || {},
+      twoFactorEnabled: owner.twoFactorEnabled, googleLinked: !!owner.googleSub, modules: owner.modules || {},
       account: this.view(owner, settings), company: company || null, team, activity, usage,
     };
   }

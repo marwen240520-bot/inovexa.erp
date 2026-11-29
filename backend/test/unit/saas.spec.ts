@@ -2,7 +2,6 @@ import { generateKeyPairSync, createSign, KeyObject } from 'crypto';
 import { ACCOUNT_BLOCKED_CODE, blockMessage, effectiveModules, isAllowedWhenBlocked, modulesFromList, resolveAccess } from '../../src/modules/saas/account-access';
 import { isModuleEnabled, missingModuleFor } from '../../src/modules/auth/access.guard';
 import { googleVerifierDeps, resetGoogleKeyCache, verifyGoogleIdToken } from '../../src/modules/auth/google-verifier';
-import { appleVerifierDeps, resetAppleKeyCache, verifyAppleIdToken } from '../../src/modules/auth/apple-verifier';
 import { formatPhone, normalizePhone } from '../../src/common/phone';
 import { stripProtected } from '../../src/modules/saas/admin.guard';
 import { CATALOG_V1, CATALOG_V2, CATALOG_V3, CATALOG_VERSION, DEFAULT_SECTORS, DEFAULT_SERVICE_OFFERS } from '../../src/modules/saas/saas-defaults';
@@ -291,62 +290,5 @@ describe('verifyGoogleIdToken — le jeton Google n’est jamais cru sur parole'
 
   it('signale une adresse non vérifiée par Google', async () => {
     expect((await verifyGoogleIdToken(sign(claims({ email_verified: false })), CLIENT, NOW)).emailVerified).toBe(false);
-  });
-});
-
-describe('verifyAppleIdToken — le jeton Apple n’est jamais cru sur parole', () => {
-  const CLIENT = 'tn.inovexa.erp.web';
-  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-  const other = generateKeyPairSync('rsa', { modulusLength: 2048 });
-  const b64 = (o: any) => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const seconds = Math.floor(NOW.getTime() / 1000);
-  const sign = (payload: Record<string, any>, opts: { key?: KeyObject; header?: Record<string, any> } = {}) => {
-    const head = b64({ alg: 'RS256', kid: 'a1', ...(opts.header || {}) });
-    const body = b64(payload);
-    const sig = createSign('RSA-SHA256').update(`${head}.${body}`).sign(opts.key || privateKey).toString('base64url');
-    return `${head}.${body}.${sig}`;
-  };
-  // Apple écrit les booléens sous forme de chaînes (« true »).
-  const claims = (over: Record<string, any> = {}) => ({ iss: 'https://appleid.apple.com', aud: CLIENT, sub: '001234.abcdef.5678', email: 'Sami@Exemple.tn', email_verified: 'true', iat: seconds - 10, exp: seconds + 3000, ...over });
-
-  beforeEach(() => {
-    resetAppleKeyCache();
-    appleVerifierDeps.fetchKeys = async () => ({ keys: new Map([['a1', publicKey]]), maxAgeSeconds: 3600 });
-  });
-
-  it('accepte un jeton signé par Apple pour notre identifiant de service', async () => {
-    expect(await verifyAppleIdToken(sign(claims()), CLIENT, NOW)).toEqual({ sub: '001234.abcdef.5678', email: 'sami@exemple.tn', emailVerified: true, isPrivateEmail: false });
-  });
-
-  it('accepte plusieurs identifiants (site web et application), et un « aud » en liste', async () => {
-    expect((await verifyAppleIdToken(sign(claims({ aud: 'tn.inovexa.erp' })), [CLIENT, 'tn.inovexa.erp'], NOW)).sub).toBe('001234.abcdef.5678');
-    expect((await verifyAppleIdToken(sign(claims({ aud: ['autre', CLIENT] })), CLIENT, NOW)).sub).toBe('001234.abcdef.5678');
-  });
-
-  it('adresse de relais privée : reconnue ; adresse absente ou non vérifiée : signalée', async () => {
-    expect(await verifyAppleIdToken(sign(claims({ email: 'x9k2@privaterelay.appleid.com', is_private_email: 'true' })), CLIENT, NOW)).toMatchObject({ email: 'x9k2@privaterelay.appleid.com', isPrivateEmail: true, emailVerified: true });
-    expect(await verifyAppleIdToken(sign(claims({ email: undefined })), CLIENT, NOW)).toMatchObject({ email: null, emailVerified: false });
-    expect((await verifyAppleIdToken(sign(claims({ email_verified: 'false' })), CLIENT, NOW)).emailVerified).toBe(false);
-  });
-
-  it('refuse un jeton émis pour une autre application, par un autre émetteur, ou expiré', async () => {
-    await expect(verifyAppleIdToken(sign(claims({ aud: 'com.autre.app' })), CLIENT, NOW)).rejects.toThrow(/autre application/);
-    await expect(verifyAppleIdToken(sign(claims({ iss: 'https://accounts.google.com' })), CLIENT, NOW)).rejects.toThrow(/Émetteur/);
-    await expect(verifyAppleIdToken(sign(claims({ exp: seconds - 3600 })), CLIENT, NOW)).rejects.toThrow(/expiré/);
-  });
-
-  it('refuse une autre clé, un contenu modifié, un algorithme « none » ou HS256, une clé inconnue', async () => {
-    await expect(verifyAppleIdToken(sign(claims(), { key: other.privateKey }), CLIENT, NOW)).rejects.toThrow(/Signature invalide/);
-    const [h, , sig] = sign(claims()).split('.');
-    await expect(verifyAppleIdToken(`${h}.${b64(claims({ sub: 'pirate' }))}.${sig}`, CLIENT, NOW)).rejects.toThrow(/Signature invalide/);
-    await expect(verifyAppleIdToken(`${b64({ alg: 'none', kid: 'a1' })}.${b64(claims())}.`, CLIENT, NOW)).rejects.toThrow(/Algorithme/);
-    await expect(verifyAppleIdToken(sign(claims(), { header: { alg: 'HS256' } }), CLIENT, NOW)).rejects.toThrow(/Algorithme/);
-    await expect(verifyAppleIdToken(sign(claims(), { header: { kid: 'inconnue' } }), CLIENT, NOW)).rejects.toThrow(/inconnue/);
-  });
-
-  it('refuse un jeton mal formé ou une configuration absente', async () => {
-    await expect(verifyAppleIdToken('pas-un-jeton', CLIENT, NOW)).rejects.toThrow(/mal formé/);
-    await expect(verifyAppleIdToken(sign(claims()), [], NOW)).rejects.toThrow(/APPLE_CLIENT_ID/);
-    await expect(verifyAppleIdToken(sign(claims({ sub: '' })), CLIENT, NOW)).rejects.toThrow(/Identité incomplète/);
   });
 });

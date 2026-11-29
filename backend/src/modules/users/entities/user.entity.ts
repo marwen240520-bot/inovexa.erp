@@ -116,7 +116,7 @@ export class User {
   @Column({ type: 'varchar', length: 40, nullable: true })
   paddleCustomerId: string | null;
 
-  /** self | google | apple | admin */
+  /** self | google | admin (« apple » : ancienne valeur, la connexion avec Apple a été retirée) */
   @Column({ type: 'varchar', length: 12, default: 'admin' })
   signupSource: string;
 
@@ -153,7 +153,7 @@ export class User {
   @Column({ type: 'varchar', length: 64, nullable: true })
   googleSub: string | null;
 
-  /** Identifiant Apple (« sub » du jeton d'identité) quand le compte est relié à « Se connecter avec Apple ». */
+  /** Historique : identifiant de l'ancienne connexion avec Apple, retirée (plus rien ne le lit ni ne l'écrit). */
   @Index('UQ_users_apple_sub', { unique: true, where: '"appleSub" IS NOT NULL' })
   @Column({ type: 'varchar', length: 64, nullable: true })
   appleSub: string | null;

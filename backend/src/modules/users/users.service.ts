@@ -23,12 +23,13 @@ export function publicProfile(user: User) {
     trialReminderStage: _trialReminderStage, renewalReminderStage: _renewalReminderStage, trialStartedAt: _trialStartedAt, trialEndsAt: _trialEndsAt,
     subscriptionStart: _subscriptionStart, subscriptionEnd: _subscriptionEnd, expiryEnforced: _expiryEnforced, planCode: _planCode,
     billingCycle: _billingCycle, userLimit: _userLimit, paddleCustomerId: _paddleCustomerId,
-    // Code de vérification par email (empreinte, échéance, compteurs) et identifiant Apple : internes au serveur.
+    // Code de vérification par email (empreinte, échéance, compteurs) : interne au serveur.
     emailCodeHash: _emailCodeHash, emailCodeExpires: _emailCodeExpires, emailCodeAttempts: _emailCodeAttempts, emailCodeSentAt: _emailCodeSentAt,
-    appleSub,
+    // Colonne historique de la connexion avec Apple, retirée : elle ne dit plus rien et ne quitte pas le serveur.
+    appleSub: _appleSub,
     ...profile
   } = user as User & Record<string, any>;
-  return { ...profile, googleLinked: !!googleSub, appleLinked: !!appleSub };
+  return { ...profile, googleLinked: !!googleSub };
 }
 
 @Injectable()

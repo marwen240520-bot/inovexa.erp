@@ -1,7 +1,7 @@
 // lib/authFlow.ts
 // Enchaînements communs des écrans d'accès : reprise d'une session ouverte, fin de connexion (avec, si le serveur le
-// demande, la saisie du code de vérification reçu par email), et identité Google ou Apple gardée le temps de
-// compléter l'inscription (nom de la société, secteur).
+// demande, la saisie du code de vérification reçu par email), et identité Google gardée le temps de compléter
+// l'inscription (nom de la société, secteur).
 "use client";
 import { API_URL } from "@/lib/saas";
 import { clearSession, getStoredUser, getToken, homeFor, saveSession, type AccountState, type SessionUser } from "@/lib/session";
@@ -70,9 +70,9 @@ export async function resumeSession(): Promise<string | null> {
   }
 }
 
-// ───────────── Identité Google / Apple en attente ─────────────
+// ───────────── Identité Google en attente ─────────────
 
-export type SocialProvider = "google" | "apple";
+export type SocialProvider = "google";
 
 export interface PendingSocial {
   provider: SocialProvider;
@@ -97,7 +97,7 @@ export function readPendingSocial(): PendingSocial | null {
     const raw = sessionStorage.getItem(PENDING_KEY);
     if (!raw) return null;
     const value = JSON.parse(raw) as PendingSocial;
-    if (!value?.token || (value.provider !== "google" && value.provider !== "apple") || Date.now() - Number(value.at) > PENDING_TTL_MS) {
+    if (!value?.token || value.provider !== "google" || Date.now() - Number(value.at) > PENDING_TTL_MS) {
       sessionStorage.removeItem(PENDING_KEY);
       return null;
     }
@@ -111,7 +111,7 @@ export function clearPendingSocial() {
   try { sessionStorage.removeItem(PENDING_KEY); } catch { /* ignoré */ }
 }
 
-/** Corps de POST /auth/google ou /auth/apple pour un jeton d'identité. */
-export function socialBody(provider: SocialProvider, token: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
-  return provider === "google" ? { credential: token, ...extra } : { identityToken: token, ...extra };
+/** Corps de POST /auth/google pour un jeton d'identité. */
+export function socialBody(token: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return { credential: token, ...extra };
 }
