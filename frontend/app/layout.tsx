@@ -1,7 +1,9 @@
-﻿import type { Metadata, Viewport } from "next";
+﻿
+import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import PageTitle from "@/components/ui/PageTitle";
 import { ThemeProvider } from "@/contexts/ThemeContext";
@@ -147,6 +149,7 @@ export default async function RootLayout({
         </DeviceProvider>
 
         <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
