@@ -6,7 +6,7 @@
 # Chaque suite (*.e2e.js) s'exécute sur une base neuve : la base d'essai est supprimée puis recréée avant chacune.
 # Variables : E2E_ADMIN_URL (obligatoire, base « postgres » d'un compte pouvant créer des bases),
 #             E2E_DB_NAME (défaut erp_e2e), E2E_PORT (défaut 4101), E2E_ONLY (facultatif : texte du nom de la suite à lancer, ex. saas).
-# Les suites saas.e2e.js, modules.e2e.js et contact.e2e.js tournent avec un FAUX serveur d'emails (SMTP, port E2E_PORT+100),
+# Les suites saas.e2e.js, modules.e2e.js, contact.e2e.js et team-invitations.e2e.js tournent avec un FAUX serveur d'emails (SMTP, port E2E_PORT+100),
 # démarré par la suite elle-même : le code de vérification est testé pour de bon, sans Internet. Les autres suites tournent
 # sans SMTP (comme une installation vierge). Inovexa ERP est gratuit : aucun prestataire de paiement n'intervient.
 set -uo pipefail
@@ -35,7 +35,7 @@ for suite in test/e2e/*.e2e.js; do
   MAIL=(SMTP_HOST=127.0.0.1 "SMTP_PORT=$FAKE_SMTP_PORT" "SMTP_FROM=Inovexa ERP <no-reply@test.tn>" "API_PUBLIC_URL=$BASE" FRONTEND_URL=http://localhost:3000)
   EXTRA=()
   case "$(basename "$suite")" in
-    saas.e2e.js|modules.e2e.js|contact.e2e.js) EXTRA=("${MAIL[@]}") ;;
+    saas.e2e.js|modules.e2e.js|contact.e2e.js|team-invitations.e2e.js) EXTRA=("${MAIL[@]}") ;;
   esac
   env ${EXTRA[@]+"${EXTRA[@]}"} node dist/main.js >"$LOG" 2>&1 &
   PID=$!

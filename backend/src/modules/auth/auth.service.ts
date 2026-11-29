@@ -115,6 +115,14 @@ export class AuthService {
     };
   }
 
+  /**
+   * Session d'une personne dont le compte vient d'être créé hors du parcours de connexion — un membre d'équipe qui accepte
+   * son invitation (TeamInvitationsService.accept) : même réponse qu'une connexion (jeton, profil, état du compte de la société).
+   */
+  sessionFor(user: User, owner: User | null) {
+    return this.session(user, owner);
+  }
+
   private guardRateLimit(key: string) {
     const now = Date.now();
     const rec = this.attempts.get(key);

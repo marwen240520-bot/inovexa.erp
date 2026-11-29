@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, HttpException, Injectable } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { PermissionsService, RESOURCE_BY_PATH } from './permissions.service';
+import { PermissionsService, missingPermissionMessage, resourceForPath, routeRuleFor } from './permissions.service';
 import { ACCOUNT_BLOCKED_CODE, blockMessage, isAllowedWhenBlocked, isModuleEnabled, isPlatformAdmin } from '../saas/account-access';
 
 class PassportJwt extends AuthGuard('jwt') {}
@@ -45,11 +45,41 @@ export function missingModuleFor(modules: Record<string, boolean> | null | undef
   return needed.some((key) => isModuleEnabled(modules, key)) ? null : needed[0];
 }
 
+/** Ce qu'il faut savoir de la personne connectée pour décider de ses droits (`req.user`). */
+export interface RightsHolder { role: string; permissions?: string[] | null; isTeamMember?: boolean }
+
+/**
+ * Droit qui MANQUE à la personne pour cette requête, ou null si elle est permise. Utilisé par le garde global.
+ *  - Propriétaire et administrateurs : tout est permis.
+ *  - Sous-actions qui engagent de l'argent ou annulent une pièce (règlement, annulation d'un règlement ou d'un document,
+ *    paie d'un bulletin, décision sur un congé, conversion d'une commande…) : la ROUTE décide, selon ROUTE_RULES — tous
+ *    les droits listés sont exigés, et « créer des documents » ne suffit jamais pour encaisser.
+ *  - Sinon : ressource de l'URL (resourceForPath : /hr/payroll → paie, /crm/suppliers → fournisseurs, chiffres de
+ *    l'assistant → rapports) + action déduite de la méthode HTTP ou du verbe de l'URL (validate, send, remind).
+ *  - Une URL sans ressource protégée reste ouverte à tout membre connecté.
+ */
+export function missingRight(permissions: PermissionsService, holder: RightsHolder, method: string, segments: string[]): string | null {
+  const { role, permissions: extra, isTeamMember } = holder;
+  if (permissions.isOwnerLike(role, !!isTeamMember)) return null;
+
+  const required = routeRuleFor(method, segments);
+  if (required) return required.find((p) => !permissions.can(role, extra, p, true)) ?? null;
+
+  const resource = resourceForPath(segments);
+  if (!resource) return null;
+  let action = METHOD_ACTION[method] || 'view';
+  for (const seg of segments.slice(1)) if (VERB_ACTION[seg]) action = VERB_ACTION[seg];
+  const permission = `${resource}:${action}`;
+  // validate_stock : le magasinier valide les bons de livraison / réception (le détail par type est vérifié dans le service)
+  const ok = permissions.can(role, extra, permission, true) || (action === 'validate' && permissions.can(role, extra, `${resource}:validate_stock`, true));
+  return ok ? null : permission;
+}
+
 /**
  * Garde GLOBAL : authentifie la requête quand un jeton est présent, puis applique dans l'ordre
  *  1. l'état du compte (suspendu, fermé, adresse email à confirmer) → 403 ACCOUNT_BLOCKED, sauf pour les routes d'accès ;
  *  2. les modules ouverts par la société, pour les écritures → 403 MODULE_DISABLED ;
- *  3. les droits par rôle des membres d'équipe → 403.
+ *  3. les droits par rôle des membres d'équipe, y compris les sous-actions qui engagent de l'argent (ROUTE_RULES) → 403.
  * Il ne remplace pas les gardes des contrôleurs : une route protégée sans jeton valide reste refusée (401) par JwtAuthGuard.
  * Les routes publiques (login…) restent publiques.
  */
@@ -97,22 +127,11 @@ export class AccessGuard implements CanActivate {
       }
     }
 
-    // 3. Droits par rôle (membres d'équipe).
+    // 3. Droits par rôle (membres d'équipe), sous-actions sensibles comprises (voir missingRight).
     // Les routes chiffrées de l'assistant (comparaisons, export, prévisions) exposent ventes et achats : elles suivent le
     // droit de lire les rapports. L'historique de la conversation reste ouvert à toute l'équipe.
-    const iaFigures = segments[0] === 'ia' && ['stats', 'export', 'forecast', 'predictions'].includes(segments[1]);
-    const resource = segments[0] === 'hr' && segments[1] === 'payroll' ? 'payroll' : iaFigures ? 'reports' : RESOURCE_BY_PATH[segments[0]];
-    if (!resource) return true;
-    if (this.permissions.isOwnerLike(role, !!isTeamMember)) return true;
-
-    let action = METHOD_ACTION[method] || 'view';
-    for (const seg of segments.slice(1)) if (VERB_ACTION[seg]) action = VERB_ACTION[seg];
-    // validate_stock : le magasinier valide les bons de livraison / réception (le détail par type est vérifié dans le service)
-    const permission = `${resource}:${action}`;
-    const ok =
-      this.permissions.can(role, extra, permission, true) ||
-      (action === 'validate' && this.permissions.can(role, extra, `${resource}:validate_stock`, true));
-    if (!ok) throw new ForbiddenException(`Droit insuffisant (${permission}). Demandez l’accès au propriétaire du compte.`);
+    const missing = missingRight(this.permissions, { role, permissions: extra, isTeamMember }, method, segments);
+    if (missing) throw new ForbiddenException(missingPermissionMessage(missing));
     return true;
   }
 }

@@ -160,6 +160,36 @@ Seul le propriétaire du compte modifie le secteur et les modules (403 pour un m
 Le formulaire « écrire à l'administrateur » (`/admin/messages`) a été **retiré** ; la table `support_messages` est conservée pour ne
 perdre aucun ancien message.
 
+## Équipe 🔒 (`/team`, propriétaire du compte seulement) et invitations
+
+Inovexa ERP est gratuit : **l'équipe est illimitée** (une ancienne valeur `users.userLimit` restée en base est ignorée).
+Un membre d'équipe qui appelle ces routes reçoit 400 « Seul le propriétaire du compte gère l'équipe. ».
+
+| Méthode | Route | Corps | Réponse |
+| --- | --- | --- | --- |
+| GET | `/team/roles` | — | rôles (`manager`, `sales`, `accountant`, `storekeeper`, `viewer`) et droits de chacun |
+| GET / POST | `/team/members` | création : `email`, `name`, `role`, `password?`, `phone?`, `extraPermissions?` | membre créé directement, avec un mot de passe provisoire envoyé par email (ou renvoyé une seule fois si l'envoi échoue) |
+| PATCH / DELETE | `/team/members/:id` | `name?`, `role?`, `isActive?`, `extraPermissions?` | désactiver un membre ferme ses sessions ; le réactiver ne demande aucune place |
+| GET | `/team/invitations` | — | invitations : `{ id, email, name, role, extraPermissions, status: "pending" \| "accepted" \| "expired" \| "revoked", expiresAt, createdAt, lastSentAt, resendCount, acceptedAt, revokedAt }` — jamais le lien ni le jeton |
+| POST | `/team/invitations` | `email`, `name` (lettres, espaces, apostrophes, traits d'union, points ; 2 à 80 caractères), `role`, `extraPermissions?` | 201 : email envoyé avec un lien **à usage unique, valable 7 jours**. 409 `INVITATION_PENDING` (déjà en attente) ou `EMAIL_TAKEN` (adresse déjà inscrite) ; 429 `INVITATION_DAILY_CAP` (20 envois par 24 h et par société) ; 503 `MAIL_NOT_CONFIGURED` en production sans serveur d'envoi |
+| POST | `/team/invitations/:id/resend` | — | nouveau lien, nouvelle échéance : **l'ancien lien cesse de fonctionner** |
+| DELETE | `/team/invitations/:id` | — | annule une invitation en attente (409 si elle est déjà acceptée) |
+| GET | `/auth/invitation?token=` | — (sans session) | `{ companyName, email, name, role, expiresAt }` pour la page d'acceptation ; lien inconnu, expiré, annulé ou déjà utilisé : 404 `INVITATION_INVALID` (aucune distinction) |
+| POST | `/auth/invitation/accept` | `token`, `password`, `name?`, `language?` (sans session) | 201 `{ access_token, user, account }` : le compte du membre est créé dans la société avec l'adresse et le rôle de l'invitation (adresse marquée vérifiée), puis sa session est ouverte. Mot de passe : mêmes règles qu'à l'inscription |
+
+Le lien de l'email pointe vers `<FRONTEND_URL>/auth/invitation?token=…`. Seule l'empreinte SHA-256 du jeton est enregistrée
+(`team_invitations.tokenHash`). Journal : `team_invitation_sent`, `team_invitation_resent`, `team_invitation_revoked`,
+`team_invitation_accepted`.
+
+**Droits des membres.** `extraPermissions` ajoute (`documents:pay`) ou retire (`-documents:delete`) un droit au rôle ; seuls les droits
+existants sont acceptés, et l'équipe (`team`) comme l'espace des transporteurs (`carrier_portal`) restent réservés au propriétaire.
+Le garde global applique en plus des **droits à part pour les sous-actions sensibles**, jamais déduits de la méthode HTTP
+(`ROUTE_RULES`, `backend/src/modules/auth/permissions.service.ts`) : enregistrer un règlement ou imputer un avoir (`documents:pay`,
+aussi pour « marquer payée » dans l'ancien module factures), annuler un règlement (`documents:void_payment`), annuler un document
+(`documents:cancel`), reprendre un historique de factures (`documents:create` + `documents:validate`), payer un bulletin
+(`payroll:pay`), décider d'un congé (`hr:validate`), convertir une commande (`orders:create` + `documents:create`). Refus :
+403 « Droit insuffisant (…). Demandez l'accès au propriétaire du compte. ».
+
 ## Agenda 🔒 (module `appointments`)
 
 Rendez-vous, réservations de tables, séances. Toutes les routes sont filtrées sur la société de la personne connectée.
@@ -297,6 +327,8 @@ inscription), `PATCH /admin/clients/:id`, `/toggle`, `PATCH /admin/clients/:id/m
   `/dashboard/appointments`, `/dashboard/projects`, et côté administrateur `/admin` (vue d'ensemble), `/admin/accounts` (+ fiche),
   `/admin/sectors`, `/admin/settings`, `/admin/audit`. Les anciennes adresses redirigent : `/pricing` → `/`, `/subscription` → `/account`,
   `/dashboard/billing` → `/dashboard/modules`, `/admin/plans` et `/admin/payments` → `/admin` (`frontend/next.config.js`).
+- **Contrôle de santé** : `GET /health` (sans session) → 200 `{ status: "ok", database: "ok", time }` quand l'API et la base
+  répondent, 503 sinon ; utilisé par le `HEALTHCHECK` de `Dockerfile.backend` et par la surveillance externe.
 - **Variables d'environnement de l'API** (voir `.env.example`) :
   - `API_PUBLIC_URL` : adresse publique de l'API (à défaut `RENDER_EXTERNAL_URL`, puis l'adresse de la requête) ;
   - `FRONTEND_URL`, `FRONTEND_URLS` : adresses du site autorisées (CORS) et utilisées dans les liens des emails ;

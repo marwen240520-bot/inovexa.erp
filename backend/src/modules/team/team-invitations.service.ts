@@ -58,8 +58,6 @@ export function cleanPermissions(list?: string[] | null): string[] | undefined {
 /** Réponse unique pour un lien inconnu, expiré, annulé ou déjà utilisé : rien ne distingue ces cas de l'extérieur. */
 const invalidLink = () => new NotFoundException({ statusCode: 404, error: 'Not Found', code: 'INVITATION_INVALID', message: 'Ce lien d’invitation est invalide ou a expiré. Demandez une nouvelle invitation à la personne qui vous a invité.' });
 
-const limitMessage = (limit: number) => `Votre formule est limitée à ${limit} utilisateur(s), invitations en attente comprises. Passez à une formule supérieure, ou annulez une invitation en attente.`;
-
 export interface InvitationView {
   id: number; email: string; name: string; role: string; extraPermissions: string[]; status: InvitationStatus;
   expiresAt: Date; createdAt: Date; lastSentAt: Date; resendCount: number; acceptedAt: Date | null; revokedAt: Date | null;
@@ -74,9 +72,9 @@ export const invitationView = (i: TeamInvitation): InvitationView => ({
 /**
  * Invitations d'équipe : la société invite par email, la personne invitée crée elle-même son compte en ouvrant le lien.
  *
- * Toutes les opérations qui comptent les places de la formule (création, renvoi, acceptation, réactivation d'un membre)
- * verrouillent d'abord la ligne du PROPRIÉTAIRE : deux requêtes simultanées ne peuvent pas dépasser la limite ensemble.
- * Ordre des verrous, partout le même : propriétaire, puis invitation.
+ * Inovexa ERP est GRATUIT : l'équipe est illimitée, aucune formule ne compte les places (une ancienne valeur `userLimit`
+ * restée en base est ignorée). Les opérations verrouillent d'abord la ligne du PROPRIÉTAIRE, puis l'invitation — partout
+ * dans le même ordre : deux requêtes simultanées ne peuvent pas créer deux invitations en attente pour la même adresse.
  */
 @Injectable()
 export class TeamInvitationsService {
@@ -87,32 +85,13 @@ export class TeamInvitationsService {
     private readonly auth: AuthService,
   ) {}
 
-  // ───────────── Places de la formule ─────────────
+  // ───────────── Société ─────────────
 
   /** Propriétaire d'une société, verrouillé pour la durée de la transaction. Null s'il n'existe plus, est désactivé ou n'est pas un propriétaire. */
   private async lockOwner(em: EntityManager, ownerId: number): Promise<User | null> {
     const owner = await em.getRepository(User).findOne({ where: { id: ownerId }, lock: { mode: 'pessimistic_write' } });
     if (!owner || owner.isActive === false || owner.ownerId || (owner.role !== 'client' && !isPlatformAdmin(owner.role))) return null;
     return owner;
-  }
-
-  /** Places occupées : le propriétaire, les membres ACTIFS et les invitations en attente non expirées (sauf `exceptInvitationId`). */
-  async seatsUsed(em: EntityManager, ownerId: number, exceptInvitationId?: number): Promise<number> {
-    const members = await em.getRepository(User).count({ where: { ownerId, isActive: true } });
-    const qb = em.getRepository(TeamInvitation).createQueryBuilder('i')
-      .where('i.ownerId = :ownerId AND i.acceptedAt IS NULL AND i.revokedAt IS NULL AND i.expiresAt > now()', { ownerId });
-    if (exceptInvitationId) qb.andWhere('i.id <> :id', { id: exceptInvitationId });
-    return 1 + members + (await qb.getCount());
-  }
-
-  /**
-   * Réactivation d'un membre désactivé : elle prend une place. Les invitations en attente comptent aussi — sinon il suffirait
-   * de désactiver un membre, d'inviter quelqu'un à sa place puis de le réactiver pour dépasser la limite de la formule.
-   */
-  async assertSeatForReactivation(em: EntityManager, ownerId: number) {
-    const owner = await this.lockOwner(em, ownerId);
-    if (!owner) throw new ForbiddenException('Le compte de la société est introuvable ou désactivé.');
-    if (owner.userLimit && (await this.seatsUsed(em, ownerId)) >= owner.userLimit) throw new BadRequestException({ statusCode: 400, error: 'Bad Request', code: 'USER_LIMIT_REACHED', message: limitMessage(owner.userLimit) });
   }
 
   /** Limite quotidienne : chaque envoi (création ou renvoi) est daté dans `sendLog`. */
@@ -199,9 +178,6 @@ export class TeamInvitationsService {
       // Une invitation expirée pour la même adresse est close : la nouvelle la remplace.
       for (const old of open) { old.revokedAt = now; await repo.save(old); }
 
-      if (owner.userLimit && (await this.seatsUsed(em, ownerId)) >= owner.userLimit) {
-        throw new BadRequestException({ statusCode: 400, error: 'Bad Request', code: 'USER_LIMIT_REACHED', message: limitMessage(owner.userLimit) });
-      }
       const inv = await repo.save(repo.create({
         ownerId, email, name, role: dto.role, extraPermissions, tokenHash: fresh.tokenHash, expiresAt: fresh.expiresAt, invitedBy: inviter.id,
         acceptedAt: null, acceptedUserId: null, revokedAt: null, resendCount: 0, lastSentAt: now, sendLog: [now.toISOString()],
@@ -234,10 +210,6 @@ export class TeamInvitationsService {
       if (inv.revokedAt) throw new ConflictException('Cette invitation a été annulée : créez-en une nouvelle.');
       await this.assertDailyCap(em, ownerId);
       if (await this.emailTaken(em, inv.email)) throw new ConflictException({ statusCode: 409, error: 'Conflict', code: 'EMAIL_TAKEN', message: 'Cette adresse email a désormais un compte Inovexa ERP : l’invitation ne peut plus être envoyée.' });
-      // Une invitation expirée ne comptait plus dans les places : la renvoyer en reprend une.
-      if (owner.userLimit && (await this.seatsUsed(em, ownerId, inv.id)) >= owner.userLimit) {
-        throw new BadRequestException({ statusCode: 400, error: 'Bad Request', code: 'USER_LIMIT_REACHED', message: limitMessage(owner.userLimit) });
-      }
       const now = new Date();
       inv.tokenHash = fresh.tokenHash;
       inv.expiresAt = fresh.expiresAt;
@@ -308,12 +280,7 @@ export class TeamInvitationsService {
       if (await this.emailTaken(em, inv.email)) {
         throw new ConflictException({ statusCode: 409, error: 'Conflict', code: 'EMAIL_TAKEN', message: 'Un compte existe déjà avec cette adresse email : connectez-vous, ou réinitialisez votre mot de passe.' });
       }
-      // La formule a pu changer depuis l'envoi : la place est revérifiée. Seuls les comptes déjà ouverts comptent ici (le
-      // propriétaire et les membres actifs) : entre plusieurs invitations en attente, la première acceptée prend la place.
-      const occupied = 1 + (await em.getRepository(User).count({ where: { ownerId: owner.id, isActive: true } }));
-      if (owner.userLimit && occupied >= owner.userLimit) {
-        throw new ForbiddenException({ statusCode: 403, error: 'Forbidden', code: 'USER_LIMIT_REACHED', message: 'L’équipe de cette société est complète : demandez à la personne qui vous a invité de libérer une place.' });
-      }
+      // Inovexa ERP est gratuit : l'équipe est illimitée, aucune place n'est à revérifier.
       const now = new Date();
       const users = em.getRepository(User);
       let user: User;
