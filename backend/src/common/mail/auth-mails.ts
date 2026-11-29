@@ -83,7 +83,7 @@ style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;bor
 <!-- HEADER : LOGO SANS FOND COLORE -->
 <tr>
 <td align="center"
-style="background:#ffffff;padding:25px 28px;border-bottom:1px solid #eeecf7">
+style="background:#f4f3fb;padding:25px 28px;border-bottom:1px solid #eeecf7">
 
 <img
 src="${LOGO_URL}"
