@@ -1,4 +1,4 @@
-﻿
+
 // Emails de compte (code de vérification, réinitialisation du mot de passe,
 // changement d'adresse, invitation d'équipe, alertes de sécurité et test d'envoi).
 // Français, anglais et espagnol. Chaque message existe en texte brut et HTML.
@@ -24,11 +24,20 @@ export interface RenderedMail {
 const BRAND = 'Inovexa ERP';
 const ACCENT = '#6d28d9';
 
-// Couleur commune au fond du logo BIMI et à la barre supérieure des emails.
-const LOGO_BG = '#667EEA';
+// Couleur de la barre supérieure des emails : le violet des boutons (ACCENT),
+// identique au fond du logo BIMI.
+const LOGO_BG = '#6D28D9';
 
-// Logo public de la plateforme.
-const LOGO_URL = 'https://www.inovexa-erp.com/images/bimi-logo.svg';
+// Logo des emails : PNG à fond transparent. Il n'a pas de fond à lui, il prend
+// donc exactement la couleur de la barre, même quand une messagerie la modifie
+// (mode sombre). Il s'affiche aussi dans Gmail et Outlook, qui n'affichent pas
+// les images SVG. bimi-logo.svg reste réservé au BIMI.
+// Augmenter v= après chaque changement de l'image : les messageries gardent
+// l'ancienne en cache.
+const LOGO_URL = 'https://www.inovexa-erp.com/images/logo.png?v=1';
+
+// 128 px = moitié de l'image (256 px) : net sur les écrans haute densité.
+const LOGO_SIZE = 128;
 
 export function escapeHtml(s: unknown): string {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -53,7 +62,7 @@ const FOOTER: Record<MailLang, string> = {
 
 /**
  * Modèle HTML commun à tous les emails.
- * Logo centré sur le même fond que le logo BIMI.
+ * Logo transparent centré sur la barre de couleur LOGO_BG.
  */
 export function layout(
   lang: MailLang,
@@ -81,16 +90,17 @@ style="background:#f4f3fb;padding:28px 12px">
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
 style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e6e3f5">
-<!-- HEADER : FOND IDENTIQUE AU LOGO -->
+<!-- HEADER : LOGO TRANSPARENT SUR LA BARRE -->
 <tr>
-<td align="center"
-style="background:${LOGO_BG};padding:25px 28px;border-bottom:1px solid ${LOGO_BG};">
+<td align="center" bgcolor="${LOGO_BG}"
+style="background:${LOGO_BG};padding:16px 28px;border-bottom:1px solid ${LOGO_BG};">
 
 <img
 src="${LOGO_URL}"
 alt="INOVEXA ERP"
-width="110"
-style="display:block;width:110px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;margin:0 auto"
+width="${LOGO_SIZE}"
+height="${LOGO_SIZE}"
+style="display:block;width:${LOGO_SIZE}px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;margin:0 auto;color:#ffffff;font-size:18px;font-weight:700;line-height:1.3"
 />
 
 </td>
