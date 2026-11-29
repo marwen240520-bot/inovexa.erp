@@ -60,9 +60,30 @@ const FOOTER: Record<MailLang, string> = {
   es: 'Recibe este mensaje porque se solicitó una acción en su cuenta de Inovexa ERP.',
 };
 
+const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const SITE_URL = 'https://www.inovexa-erp.com/';
+const CONTACT_EMAIL = 'contact@inovexa-erp.com';
+
+const HELP: Record<MailLang, string> = {
+  fr: 'Une question ? Écrivez-nous à',
+  en: 'Any questions? Write to us at',
+  es: '¿Alguna pregunta? Escríbanos a',
+};
+
+const RIGHTS: Record<MailLang, string> = {
+  fr: 'Tous droits réservés.',
+  en: 'All rights reserved.',
+  es: 'Todos los derechos reservados.',
+};
+
+// Caractères invisibles placés après le préheader : l'aperçu de la boîte de
+// réception n'affiche pas la suite du mail.
+const PREHEADER_FILL = '&#847;&zwnj;&nbsp;'.repeat(40);
+
 /**
  * Modèle HTML commun à tous les emails.
- * Logo transparent centré sur la barre de couleur LOGO_BG.
+ * Logo transparent centré sur la barre de couleur LOGO_BG, carte de 560 px
+ * (aussi dans Outlook), pied de page traduit avec l'adresse de contact.
  */
 export function layout(
   lang: MailLang,
@@ -72,23 +93,32 @@ export function layout(
   footer?: string,
 ): string {
   return `<!doctype html>
-<html lang="${lang}">
+<html lang="${lang}" xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <title>${escapeHtml(title)}</title>
+<style>
+a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important;font-size:inherit!important;font-family:inherit!important;font-weight:inherit!important;line-height:inherit!important}
+</style>
 </head>
-<body style="margin:0;padding:0;background:#f4f3fb;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1f2433">
-<span style="display:none;max-height:0;overflow:hidden;opacity:0">
-${escapeHtml(preheader)}
-</span>
+<body style="margin:0;padding:0;background:#f4f3fb;font-family:${FONT};color:#1f2433;-webkit-text-size-adjust:100%">
+<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all">
+${escapeHtml(preheader)}${PREHEADER_FILL}
+</div>
 
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f3fb"
 style="background:#f4f3fb;padding:28px 12px">
 <tr>
 <td align="center">
+<!--[if mso]><table role="presentation" width="560" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff"
 style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e6e3f5">
 <!-- HEADER : LOGO TRANSPARENT SUR LA BARRE -->
 <tr>
@@ -108,36 +138,25 @@ style="display:block;width:${LOGO_SIZE}px;max-width:100%;height:auto;border:0;ou
 
 <!-- CONTENU -->
 <tr>
-<td style="padding:28px 28px 22px;font-size:15px;line-height:1.6">
+<td style="padding:32px 32px 28px;font-family:${FONT};font-size:15px;line-height:1.6;color:#1f2433">
 ${body}
 </td>
 </tr>
+
 <!-- FOOTER -->
 <tr>
-<td style="padding:16px 28px 22px;border-top:1px solid #eeecf7;color:#7a7f93;font-size:12px;line-height:1.5">
-
-${escapeHtml(footer ?? FOOTER[lang])}
-
-<br><br>
-
-<strong style="color:#6d28d9">${BRAND}</strong>
-
-<br>
-
-<a href="https://www.inovexa-erp.com/"
-style="color:#6d28d9;text-decoration:none">
-www.inovexa-erp.com
-</a>
-
-<br><br>
-
-<span style="font-size:11px;color:#98a0b3">
-© ${new Date().getFullYear()} INOVEXA ERP — Tous droits réservés.
-</span>
-
+<td style="padding:18px 32px 24px;border-top:1px solid #eeecf7;font-family:${FONT};color:#7a7f93;font-size:12px;line-height:1.6">
+<p style="margin:0 0 8px">${escapeHtml(footer ?? FOOTER[lang])}</p>
+<p style="margin:0 0 14px">${escapeHtml(HELP[lang])} <a href="mailto:${CONTACT_EMAIL}" style="color:${ACCENT};text-decoration:none;white-space:nowrap">${CONTACT_EMAIL}</a></p>
+<p style="margin:0;font-size:11px;color:#98a0b3">
+<strong style="color:${ACCENT}">${BRAND}</strong> · <a href="${SITE_URL}" style="color:#98a0b3;text-decoration:none">www.inovexa-erp.com</a><br>
+© ${new Date().getFullYear()} ${BRAND}. ${RIGHTS[lang]}
+</p>
 </td>
 </tr>
 </table>
+
+<!--[if mso]></td></tr></table><![endif]-->
 </td>
 </tr>
 </table>
@@ -145,13 +164,24 @@ www.inovexa-erp.com
 </html>`;
 }
 
-export const button = (url: string, label: string) =>
-  `<p style="margin:22px 0">
-<a href="${escapeHtml(safeUrl(url))}"
-style="display:inline-block;background:${ACCENT};color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px">
-${escapeHtml(label)}
-</a>
-</p>`;
+/**
+ * Bouton en tableau : il garde sa forme et sa couleur dans toutes les
+ * messageries, y compris Outlook. align = 'center' pour le centrer.
+ */
+export const button = (url: string, label: string, align: 'left' | 'center' = 'left') =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr>
+<td align="${align}" style="padding:24px 0">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"${align === 'center' ? ' align="center" style="margin:0 auto"' : ''}>
+<tr>
+<td align="center" bgcolor="${ACCENT}" style="border-radius:10px;background:${ACCENT}">
+<a href="${escapeHtml(safeUrl(url))}" target="_blank" style="display:inline-block;padding:13px 28px;border:1px solid ${ACCENT};border-radius:10px;font-family:${FONT};font-size:15px;line-height:1.2;font-weight:600;color:#ffffff;text-decoration:none">${escapeHtml(label)}</a>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>`;
 
 export const muted = (s: string) =>
   `<p style="color:#667085;font-size:13px;margin:18px 0 0">${s}</p>`;
@@ -159,36 +189,48 @@ export const muted = (s: string) =>
 // ───────────── Code de vérification ─────────────
 const CODE_TEXTS = {
   fr: {
-    subject: (code: string) => `${code} — votre code de vérification Inovexa ERP`,
-    hello: (n: string) => `Bonjour ${n},`,
-    welcome: 'Bienvenue sur Inovexa ERP. Votre essai gratuit est ouvert.',
-    again: 'Voici votre code de vérification.',
-    ask: 'Saisissez ce code pour confirmer votre adresse email :',
-    valid: (m: number) => `Il est valable ${m} minutes.`,
-    page: 'Ouvrir la page de saisie',
-    ignore: 'Si vous n’êtes pas à l’origine de cette demande, ignorez ce message : sans ce code, personne ne peut ouvrir le compte.',
+    subject: (code: string) => `${code} est votre code de vérification Inovexa ERP`,
+    preheader: (m: number) => `Saisissez-le pour confirmer votre adresse email. Il expire dans ${m} minutes.`,
+    title: 'Confirmez votre adresse email',
+    hello: (n: string) => (n ? `Bonjour ${n},` : 'Bonjour,'),
+    welcome: 'Bienvenue sur Inovexa ERP et merci pour votre inscription. Pour confirmer votre adresse email, saisissez le code ci-dessous sur la page de vérification.',
+    again: 'Voici votre code pour confirmer votre adresse email. Saisissez-le sur la page de vérification.',
+    expires: (m: number) => `Ce code expire dans ${m} minutes.`,
+    cta: 'Saisir le code',
+    page: 'Page de vérification :',
+    never: 'Ne communiquez jamais ce code : l’équipe Inovexa ERP ne vous le demandera jamais, ni par téléphone, ni par email.',
+    ignore: 'Vous n’êtes pas à l’origine de cette demande ? Ignorez ce message : sans ce code, personne ne peut confirmer cette adresse.',
+    regards: 'Cordialement,',
     sign: 'L’équipe Inovexa ERP',
   },
   en: {
-    subject: (code: string) => `${code} — your Inovexa ERP verification code`,
-    hello: (n: string) => `Hello ${n},`,
-    welcome: 'Welcome to Inovexa ERP. Your free trial is open.',
-    again: 'Here is your verification code.',
-    ask: 'Enter this code to confirm your email address:',
-    valid: (m: number) => `It is valid for ${m} minutes.`,
-    page: 'Open the code entry page',
-    ignore: 'If you did not request this, ignore this message: without the code, nobody can open the account.',
+    subject: (code: string) => `${code} is your Inovexa ERP verification code`,
+    preheader: (m: number) => `Enter it to confirm your email address. It expires in ${m} minutes.`,
+    title: 'Confirm your email address',
+    hello: (n: string) => (n ? `Hello ${n},` : 'Hello,'),
+    welcome: 'Welcome to Inovexa ERP, and thank you for signing up. To confirm your email address, enter the code below on the verification page.',
+    again: 'Here is your code to confirm your email address. Enter it on the verification page.',
+    expires: (m: number) => `This code expires in ${m} minutes.`,
+    cta: 'Enter the code',
+    page: 'Verification page:',
+    never: 'Never share this code: the Inovexa ERP team will never ask you for it, by phone or by email.',
+    ignore: 'Didn’t request this? Ignore this message: without this code, nobody can confirm this address.',
+    regards: 'Best regards,',
     sign: 'The Inovexa ERP team',
   },
   es: {
-    subject: (code: string) => `${code} — su código de verificación de Inovexa ERP`,
-    hello: (n: string) => `Hola ${n},`,
-    welcome: 'Bienvenido a Inovexa ERP. Su prueba gratuita está abierta.',
-    again: 'Este es su código de verificación.',
-    ask: 'Introduzca este código para confirmar su correo electrónico:',
-    valid: (m: number) => `Es válido durante ${m} minutos.`,
-    page: 'Abrir la página para introducirlo',
-    ignore: 'Si no ha solicitado esto, ignore este mensaje: sin este código, nadie puede abrir la cuenta.',
+    subject: (code: string) => `${code} es su código de verificación de Inovexa ERP`,
+    preheader: (m: number) => `Introdúzcalo para confirmar su correo electrónico. Caduca en ${m} minutos.`,
+    title: 'Confirme su correo electrónico',
+    hello: (n: string) => (n ? `Hola ${n},` : 'Hola,'),
+    welcome: 'Le damos la bienvenida a Inovexa ERP y le agradecemos su registro. Para confirmar su dirección de correo electrónico, introduzca el código siguiente en la página de verificación.',
+    again: 'Este es su código para confirmar su dirección de correo electrónico. Introdúzcalo en la página de verificación.',
+    expires: (m: number) => `Este código caduca en ${m} minutos.`,
+    cta: 'Introducir el código',
+    page: 'Página de verificación:',
+    never: 'No comparta nunca este código: el equipo de Inovexa ERP nunca se lo pedirá, ni por teléfono ni por correo electrónico.',
+    ignore: '¿No ha solicitado esto? Ignore este mensaje: sin este código, nadie puede confirmar esta dirección.',
+    regards: 'Atentamente,',
     sign: 'El equipo de Inovexa ERP',
   },
 } as const;
@@ -202,36 +244,44 @@ export function verificationCodeMail(input: {
   welcome: boolean;
 }): RenderedMail {
   const T = CODE_TEXTS[input.lang];
+  // Nom saisi à l'inscription, nettoyé comme dans les invitations : personne ne
+  // peut glisser un lien ou un faux message dans ce mail via le champ « nom ».
+  const name = mailSafeLabel(input.name, 80);
   const intro = input.welcome ? T.welcome : T.again;
+  const subject = T.subject(input.code);
 
   const text =
-    `${T.hello(input.name)}\n\n${intro}\n${T.ask}\n\n` +
-    `    ${input.code}\n\n${T.valid(input.minutes)} ${input.url}\n\n` +
-    `${T.ignore}\n\n${T.sign}`;
+    `${T.title}\n\n${T.hello(name)}\n\n${intro}\n\n` +
+    `    ${input.code}\n\n` +
+    `${T.expires(input.minutes)}\n${T.page} ${input.url}\n\n` +
+    `${T.never}\n${T.ignore}\n\n` +
+    `${T.regards}\n${T.sign}\n${SITE_URL}`;
 
   const body =
-    `<p style="margin:0 0 12px">${escapeHtml(T.hello(input.name))}</p>` +
-    `<p style="margin:0 0 12px">${escapeHtml(intro)}</p>` +
-    `<p style="margin:0 0 6px">${escapeHtml(T.ask)}</p>` +
-    `<p style="margin:14px 0 18px;text-align:center">
-<span style="display:inline-block;background:#f4f3fb;border:1px solid #e0dbf5;border-radius:12px;padding:14px 26px;font-size:32px;font-weight:700;letter-spacing:10px;font-family:Consolas,Menlo,monospace;color:#1f2433">
-${escapeHtml(input.code)}
-</span>
-</p>` +
-    `<p style="margin:0">${escapeHtml(T.valid(input.minutes))}</p>` +
-    button(input.url, T.page) +
-    muted(escapeHtml(T.ignore)) +
-    `<p style="margin:18px 0 0">${escapeHtml(T.sign)}</p>`;
+    `<h1 style="margin:0 0 18px;font-family:${FONT};font-size:22px;line-height:1.3;font-weight:700;color:#1f2433">${escapeHtml(T.title)}</h1>` +
+    `<p style="margin:0 0 12px">${escapeHtml(T.hello(name))}</p>` +
+    `<p style="margin:0 0 24px">${escapeHtml(intro)}</p>` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr>
+<td align="center">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto">
+<tr>
+<td align="center" bgcolor="#f5f3ff" style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:12px;padding:16px 18px 16px 30px;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:34px;line-height:40px;font-weight:700;letter-spacing:12px;color:#1f2433">${escapeHtml(input.code)}</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>` +
+    `<p style="margin:12px 0 0;text-align:center;font-size:13px;color:#667085">${escapeHtml(T.expires(input.minutes))}</p>` +
+    button(input.url, T.cta, 'center') +
+    `<p style="margin:4px 0 0;padding-top:18px;border-top:1px solid #eeecf7;font-size:13px;line-height:1.55;color:#667085">${escapeHtml(T.never)}</p>` +
+    `<p style="margin:8px 0 0;font-size:13px;line-height:1.55;color:#667085">${escapeHtml(T.ignore)}</p>` +
+    `<p style="margin:24px 0 0">${escapeHtml(T.regards)}<br>${escapeHtml(T.sign)}</p>`;
 
   return {
-    subject: T.subject(input.code),
+    subject,
     text,
-    html: layout(
-      input.lang,
-      `${input.code} — ${T.valid(input.minutes)}`,
-      T.subject(input.code),
-      body,
-    ),
+    html: layout(input.lang, T.preheader(input.minutes), subject, body),
   };
 }
 
