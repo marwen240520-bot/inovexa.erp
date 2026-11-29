@@ -25,7 +25,6 @@ const BRAND = 'Inovexa ERP';
 const ACCENT = '#6d28d9';
 
 // Logo public de la plateforme.
-// Vérifie que cette URL retourne bien l'image.
 const LOGO_URL = 'https://www.inovexa-erp.com/images/bimi-logo.svg';
 
 export function escapeHtml(s: unknown): string {
@@ -51,7 +50,7 @@ const FOOTER: Record<MailLang, string> = {
 
 /**
  * Modèle HTML commun à tous les emails.
- * Le logo est affiché automatiquement dans chaque email.
+ * Logo centré sur fond blanc, sans bandeau coloré.
  */
 export function layout(
   lang: MailLang,
@@ -81,25 +80,17 @@ style="background:#f4f3fb;padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
 style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e6e3f5">
 
-<!-- HEADER AVEC LOGO -->
+<!-- HEADER : LOGO SANS FOND COLORE -->
 <tr>
 <td align="center"
-style="background:${ACCENT};padding:24px 28px;color:#ffffff">
+style="background:#ffffff;padding:25px 28px;border-bottom:1px solid #eeecf7">
 
 <img
 src="${LOGO_URL}"
 alt="INOVEXA ERP"
-width="100"
-style="display:block;width:100px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;margin:0 auto 12px"
+width="110"
+style="display:block;width:110px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;margin:0 auto"
 />
-
-<p style="margin:0;color:#ffffff;font-size:20px;font-weight:700;letter-spacing:0.5px">
-${BRAND}
-</p>
-
-<p style="margin:5px 0 0;color:#eee8ff;font-size:11px;letter-spacing:1.5px">
-NEXT GENERATION ERP
-</p>
 
 </td>
 </tr>
