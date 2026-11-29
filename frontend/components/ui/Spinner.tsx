@@ -3,8 +3,15 @@
 import React from "react";
 import PageSkeleton, { useInAppShell } from "@/components/ui/PageSkeleton";
 
+/**
+ * Taille du logo des écrans de chargement plein écran, en px.
+ * C'est LA valeur à changer pour agrandir ou réduire le logo de chargement (loader de route et page d'accueil).
+ * Le logo fait 256 px : jusqu'à 128 il reste net sur les écrans haute densité.
+ */
+export const FULLSCREEN_SPINNER_SIZE = 128;
+
 type SpinnerProps = {
-  /** Diamètre en px (défaut 44, 84 en fullScreen). */
+  /** Diamètre en px (défaut 44, FULLSCREEN_SPINNER_SIZE en fullScreen). */
   size?: number;
   /** Conservé pour compatibilité (non utilisé par le loader logo). */
   thickness?: number;
@@ -33,7 +40,7 @@ export default function Spinner({
   style,
 }: SpinnerProps) {
   const inAppShell = useInAppShell();
-  const finalSize = size ?? (fullScreen ? 84 : 44);
+  const finalSize = size ?? (fullScreen ? FULLSCREEN_SPINNER_SIZE : 44);
 
   if (fullScreen && inAppShell) {
     return <PageSkeleton />;
