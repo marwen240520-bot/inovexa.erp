@@ -28,7 +28,7 @@ const ACCENT = '#6d28d9';
 const LOGO_BG = '#667EEA';
 
 // Logo public de la plateforme.
-const LOGO_URL = 'https://www.inovexa-erp.com/images/bimi-logo.svg';
+const LOGO_URL = '@/images/logo.png';
 
 export function escapeHtml(s: unknown): string {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({
