@@ -1,6 +1,7 @@
 ﻿import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import localFont from "next/font/local";
+import { Analytics } from "@vercel/analytics/next";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import PageTitle from "@/components/ui/PageTitle";
 import { ThemeProvider } from "@/contexts/ThemeContext";
@@ -13,10 +14,10 @@ import { SITE_URL } from "@/lib/site/siteUrl";
 
 const poppins = localFont({
   src: [
-    { path: "./fonts/poppins-regular.woff2",   weight: "400", style: "normal" },
-    { path: "./fonts/poppins-medium.woff2",    weight: "500", style: "normal" },
-    { path: "./fonts/poppins-semibold.woff2",  weight: "600", style: "normal" },
-    { path: "./fonts/poppins-bold.woff2",      weight: "700", style: "normal" },
+    { path: "./fonts/poppins-regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/poppins-medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/poppins-semibold.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/poppins-bold.woff2", weight: "700", style: "normal" },
     { path: "./fonts/poppins-extrabold.woff2", weight: "800", style: "normal" },
   ],
   display: "swap",
@@ -25,9 +26,9 @@ const poppins = localFont({
 
 const orbitron = localFont({
   src: [
-    { path: "./fonts/orbitron-bold.woff2",      weight: "700", style: "normal" },
+    { path: "./fonts/orbitron-bold.woff2", weight: "700", style: "normal" },
     { path: "./fonts/orbitron-extrabold.woff2", weight: "800", style: "normal" },
-    { path: "./fonts/orbitron-black.woff2",     weight: "900", style: "normal" },
+    { path: "./fonts/orbitron-black.woff2", weight: "900", style: "normal" },
   ],
   display: "swap",
   variable: "--font-orbitron",
@@ -43,16 +44,23 @@ import "./theme-remap.css";
 
 const RAW_MESSAGES: Record<Lang, any> = { fr, en, es };
 const MERGED_MESSAGES: Partial<Record<Lang, any>> = {};
+
 function messagesFor(lang: Lang) {
   if (!MERGED_MESSAGES[lang]) {
-    MERGED_MESSAGES[lang] = lang === "en" ? RAW_MESSAGES.en : deepMerge(RAW_MESSAGES.en, RAW_MESSAGES[lang]);
+    MERGED_MESSAGES[lang] =
+      lang === "en"
+        ? RAW_MESSAGES.en
+        : deepMerge(RAW_MESSAGES.en, RAW_MESSAGES[lang]);
   }
   return MERGED_MESSAGES[lang];
 }
 
 const API_ORIGIN = (() => {
   try {
-    return new URL(process.env.NEXT_PUBLIC_API_URL || "https://inovexa-erp-4.onrender.com").origin;
+    return new URL(
+      process.env.NEXT_PUBLIC_API_URL ||
+        "https://inovexa-erp-4.onrender.com"
+    ).origin;
   } catch {
     return "";
   }
@@ -65,12 +73,14 @@ export const viewport: Viewport = {
   themeColor: "#f3f4f6",
 };
 
-// Titre et description par défaut (pages d'authentification, espaces privés) dans la langue du visiteur ; les pages
-// publiques et l'accueil définissent les leurs. metadataBase sert à écrire les adresses complètes (canonical, Open Graph).
 export async function generateMetadata(): Promise<Metadata> {
   const jar = await cookies();
   const h = await headers();
-  const lang = pickLanguage(jar.get(LANG_COOKIE)?.value, h.get("accept-language"));
+  const lang = pickLanguage(
+    jar.get(LANG_COOKIE)?.value,
+    h.get("accept-language")
+  );
+
   return {
     metadataBase: new URL(SITE_URL),
     applicationName: "Inovexa ERP",
@@ -84,16 +94,20 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  // Next.js 16 : headers() et cookies() sont asynchrones.
   const h = await headers();
   h.get("x-nonce");
 
   const jar = await cookies();
-  const language = pickLanguage(jar.get(LANG_COOKIE)?.value, h.get("accept-language"));
+  const language = pickLanguage(
+    jar.get(LANG_COOKIE)?.value,
+    h.get("accept-language")
+  );
   const themeId = normalizeThemeId(jar.get(THEME_COOKIE)?.value);
   const theme = THEMES[themeId];
   const ua = h.get("user-agent") || "";
-  const isMobileHint = h.get("sec-ch-ua-mobile") === "?1" || /Mobi|Android.+Mobile|iPhone|iPod/i.test(ua);
+  const isMobileHint =
+    h.get("sec-ch-ua-mobile") === "?1" ||
+    /Mobi|Android.+Mobile|iPhone|iPod/i.test(ua);
 
   const htmlStyle = {
     ...themeCssVars(theme),
@@ -111,19 +125,28 @@ export default async function RootLayout({
     >
       <head>
         <link rel="icon" href="/logo.png" />
-        {API_ORIGIN && <link rel="preconnect" href={API_ORIGIN} crossOrigin="anonymous" />}
+        {API_ORIGIN && (
+          <link rel="preconnect" href={API_ORIGIN} crossOrigin="anonymous" />
+        )}
         {API_ORIGIN && <link rel="dns-prefetch" href={API_ORIGIN} />}
       </head>
+
       <body>
         <AppBoot />
+
         <DeviceProvider isMobileHint={isMobileHint}>
-          <LanguageProvider initialLanguage={language} initialMessages={messagesFor(language)}>
+          <LanguageProvider
+            initialLanguage={language}
+            initialMessages={messagesFor(language)}
+          >
             <ThemeProvider initialThemeId={themeId}>
               <PageTitle />
               {children}
             </ThemeProvider>
           </LanguageProvider>
         </DeviceProvider>
+
+        <Analytics />
       </body>
     </html>
   );
