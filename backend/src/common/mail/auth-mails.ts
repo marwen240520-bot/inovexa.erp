@@ -24,9 +24,9 @@ export interface RenderedMail {
 const BRAND = 'Inovexa ERP';
 const ACCENT = '#6d28d9';
 
-// Couleur de la barre supérieure des emails : le violet des boutons (ACCENT),
-// identique au fond du logo BIMI.
-const LOGO_BG = '#6D28D9';
+// Couleur de la barre supérieure des emails : violet très foncé, identique au
+// fond du logo BIMI (bimi-logo.svg). Le logo y reste bien lisible.
+const LOGO_BG = '#2E1065';
 
 // Logo des emails : PNG à fond transparent. Il n'a pas de fond à lui, il prend
 // donc exactement la couleur de la barre, même quand une messagerie la modifie
