@@ -23,6 +23,7 @@ export interface RenderedMail {
 
 const BRAND = 'Inovexa ERP';
 const ACCENT = '#6d28d9';
+const LOGO_BG = '#1E1035';
 
 // Logo public de la plateforme.
 const LOGO_URL = 'https://www.inovexa-erp.com/images/bimi-logo.svg';
@@ -50,7 +51,7 @@ const FOOTER: Record<MailLang, string> = {
 
 /**
  * Modèle HTML commun à tous les emails.
- * Logo centré sur fond blanc, sans bandeau coloré.
+ * Logo centré sur le même fond que le logo BIMI.
  */
 export function layout(
   lang: MailLang,
@@ -80,10 +81,10 @@ style="background:#f4f3fb;padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
 style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e6e3f5">
 
-<!-- HEADER : LOGO SANS FOND COLORE -->
+<!-- HEADER : FOND IDENTIQUE AU LOGO -->
 <tr>
 <td align="center"
-style="background:#f4f3fb;padding:25px 28px;border-bottom:1px solid #eeecf7">
+style="background:${LOGO_BG};padding:25px 28px;border-bottom:1px solid ${LOGO_BG};">
 
 <img
 src="${LOGO_URL}"
