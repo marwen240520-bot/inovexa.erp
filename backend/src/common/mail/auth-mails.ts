@@ -1,12 +1,12 @@
 ﻿
-// Emails de compte (code de vÃ©rification, rÃ©initialisation du mot de passe,
-// changement d'adresse, invitation d'Ã©quipe, alertes de sÃ©curitÃ© et test d'envoi).
-// FranÃ§ais, anglais et espagnol. Chaque message existe en texte brut et HTML.
+// Emails de compte (code de vérification, réinitialisation du mot de passe,
+// changement d'adresse, invitation d'équipe, alertes de sécurité et test d'envoi).
+// Français, anglais et espagnol. Chaque message existe en texte brut et HTML.
 
 export const MAIL_LANGS = ['fr', 'en', 'es'] as const;
 export type MailLang = (typeof MAIL_LANGS)[number];
 
-/** PremiÃ¨re langue valide de la liste, sinon le franÃ§ais. */
+/** Première langue valide de la liste, sinon le français. */
 export function pickMailLang(...candidates: unknown[]): MailLang {
   for (const c of candidates) {
     const v = String(c ?? '').trim().toLowerCase().slice(0, 2);
@@ -24,11 +24,11 @@ export interface RenderedMail {
 const BRAND = 'Inovexa ERP';
 const ACCENT = '#6d28d9';
 
-// Couleur commune au fond du logo BIMI et Ã  la barre supÃ©rieure des emails.
-const LOGO_BG = '#7642D8';
+// Couleur commune au fond du logo BIMI et à la barre supérieure des emails.
+const LOGO_BG = '#667EEA';
 
 // Logo public de la plateforme.
-const LOGO_URL = '@/images/logo.png';
+const LOGO_URL = 'https://www.inovexa-erp.com/images/bimi-logo.svg';
 
 export function escapeHtml(s: unknown): string {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -40,20 +40,20 @@ export function escapeHtml(s: unknown): string {
   }[c] as string));
 }
 
-/** Seuls les liens HTTP(S) sont acceptÃ©s. */
+/** Seuls les liens HTTP(S) sont acceptés. */
 function safeUrl(url: string): string {
   return /^https?:\/\//i.test(url) ? url : '#';
 }
 
 const FOOTER: Record<MailLang, string> = {
-  fr: 'Vous recevez ce message parce quâ€™une action a Ã©tÃ© demandÃ©e sur votre compte Inovexa ERP.',
+  fr: 'Vous recevez ce message parce qu’une action a été demandée sur votre compte Inovexa ERP.',
   en: 'You are receiving this message because an action was requested on your Inovexa ERP account.',
-  es: 'Recibe este mensaje porque se solicitÃ³ una acciÃ³n en su cuenta de Inovexa ERP.',
+  es: 'Recibe este mensaje porque se solicitó una acción en su cuenta de Inovexa ERP.',
 };
 
 /**
- * ModÃ¨le HTML commun Ã  tous les emails.
- * Logo centrÃ© sur le mÃªme fond que le logo BIMI.
+ * Modèle HTML commun à tous les emails.
+ * Logo centré sur le même fond que le logo BIMI.
  */
 export function layout(
   lang: MailLang,
@@ -122,7 +122,7 @@ www.inovexa-erp.com
 <br><br>
 
 <span style="font-size:11px;color:#98a0b3">
-Â© ${new Date().getFullYear()} INOVEXA ERP â€” Tous droits rÃ©servÃ©s.
+© ${new Date().getFullYear()} INOVEXA ERP — Tous droits réservés.
 </span>
 
 </td>
@@ -146,21 +146,21 @@ ${escapeHtml(label)}
 export const muted = (s: string) =>
   `<p style="color:#667085;font-size:13px;margin:18px 0 0">${s}</p>`;
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Code de vÃ©rification â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ───────────── Code de vérification ─────────────
 const CODE_TEXTS = {
   fr: {
-    subject: (code: string) => `${code} â€” votre code de vÃ©rification Inovexa ERP`,
+    subject: (code: string) => `${code} — votre code de vérification Inovexa ERP`,
     hello: (n: string) => `Bonjour ${n},`,
     welcome: 'Bienvenue sur Inovexa ERP. Votre essai gratuit est ouvert.',
-    again: 'Voici votre code de vÃ©rification.',
+    again: 'Voici votre code de vérification.',
     ask: 'Saisissez ce code pour confirmer votre adresse email :',
     valid: (m: number) => `Il est valable ${m} minutes.`,
     page: 'Ouvrir la page de saisie',
-    ignore: 'Si vous nâ€™Ãªtes pas Ã  lâ€™origine de cette demande, ignorez ce message : sans ce code, personne ne peut ouvrir le compte.',
-    sign: 'Lâ€™Ã©quipe Inovexa ERP',
+    ignore: 'Si vous n’êtes pas à l’origine de cette demande, ignorez ce message : sans ce code, personne ne peut ouvrir le compte.',
+    sign: 'L’équipe Inovexa ERP',
   },
   en: {
-    subject: (code: string) => `${code} â€” your Inovexa ERP verification code`,
+    subject: (code: string) => `${code} — your Inovexa ERP verification code`,
     hello: (n: string) => `Hello ${n},`,
     welcome: 'Welcome to Inovexa ERP. Your free trial is open.',
     again: 'Here is your verification code.',
@@ -171,14 +171,14 @@ const CODE_TEXTS = {
     sign: 'The Inovexa ERP team',
   },
   es: {
-    subject: (code: string) => `${code} â€” su cÃ³digo de verificaciÃ³n de Inovexa ERP`,
+    subject: (code: string) => `${code} — su código de verificación de Inovexa ERP`,
     hello: (n: string) => `Hola ${n},`,
-    welcome: 'Bienvenido a Inovexa ERP. Su prueba gratuita estÃ¡ abierta.',
-    again: 'Este es su cÃ³digo de verificaciÃ³n.',
-    ask: 'Introduzca este cÃ³digo para confirmar su correo electrÃ³nico:',
-    valid: (m: number) => `Es vÃ¡lido durante ${m} minutos.`,
-    page: 'Abrir la pÃ¡gina para introducirlo',
-    ignore: 'Si no ha solicitado esto, ignore este mensaje: sin este cÃ³digo, nadie puede abrir la cuenta.',
+    welcome: 'Bienvenido a Inovexa ERP. Su prueba gratuita está abierta.',
+    again: 'Este es su código de verificación.',
+    ask: 'Introduzca este código para confirmar su correo electrónico:',
+    valid: (m: number) => `Es válido durante ${m} minutos.`,
+    page: 'Abrir la página para introducirlo',
+    ignore: 'Si no ha solicitado esto, ignore este mensaje: sin este código, nadie puede abrir la cuenta.',
     sign: 'El equipo de Inovexa ERP',
   },
 } as const;
@@ -218,22 +218,22 @@ ${escapeHtml(input.code)}
     text,
     html: layout(
       input.lang,
-      `${input.code} â€” ${T.valid(input.minutes)}`,
+      `${input.code} — ${T.valid(input.minutes)}`,
       T.subject(input.code),
       body,
     ),
   };
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ RÃ©initialisation du mot de passe â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ───────────── Réinitialisation du mot de passe ─────────────
 const RESET_TEXTS = {
   fr: {
-    subject: 'RÃ©initialisation de votre mot de passe Inovexa ERP',
+    subject: 'Réinitialisation de votre mot de passe Inovexa ERP',
     hello: (n: string) => `Bonjour ${n},`,
     intro: (m: number) => `Pour choisir un nouveau mot de passe, ouvrez le lien ci-dessous (valable ${m} minutes).`,
-    cta: 'RÃ©initialiser mon mot de passe',
-    ignore: 'Si vous nâ€™Ãªtes pas Ã  lâ€™origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable.',
-    sign: 'Lâ€™Ã©quipe Inovexa ERP',
+    cta: 'Réinitialiser mon mot de passe',
+    ignore: 'Si vous n’êtes pas à l’origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable.',
+    sign: 'L’équipe Inovexa ERP',
   },
   en: {
     subject: 'Reset your Inovexa ERP password',
@@ -244,11 +244,11 @@ const RESET_TEXTS = {
     sign: 'The Inovexa ERP team',
   },
   es: {
-    subject: 'Restablezca su contraseÃ±a de Inovexa ERP',
+    subject: 'Restablezca su contraseña de Inovexa ERP',
     hello: (n: string) => `Hola ${n},`,
-    intro: (m: number) => `Para elegir una nueva contraseÃ±a, abra el enlace siguiente (vÃ¡lido durante ${m} minutos).`,
-    cta: 'Restablecer mi contraseÃ±a',
-    ignore: 'Si no ha solicitado esto, ignore este mensaje: su contraseÃ±a actual sigue siendo vÃ¡lida.',
+    intro: (m: number) => `Para elegir una nueva contraseña, abra el enlace siguiente (válido durante ${m} minutos).`,
+    cta: 'Restablecer mi contraseña',
+    ignore: 'Si no ha solicitado esto, ignore este mensaje: su contraseña actual sigue siendo válida.',
     sign: 'El equipo de Inovexa ERP',
   },
 } as const;
@@ -280,14 +280,14 @@ export function passwordResetMail(input: {
   };
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Adresse email modifiÃ©e â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ───────────── Adresse email modifiée ─────────────
 const CHANGED_TEXTS = {
   fr: {
-    subject: 'Lâ€™adresse email de votre compte Inovexa ERP a changÃ©',
+    subject: 'L’adresse email de votre compte Inovexa ERP a changé',
     hello: (n: string) => `Bonjour ${n},`,
-    body: (to: string) => `Lâ€™adresse email de votre compte a Ã©tÃ© remplacÃ©e par ${to}.`,
-    warn: 'Si vous nâ€™Ãªtes pas Ã  lâ€™origine de ce changement, rÃ©initialisez votre mot de passe tout de suite et contactez le support.',
-    sign: 'Lâ€™Ã©quipe Inovexa ERP',
+    body: (to: string) => `L’adresse email de votre compte a été remplacée par ${to}.`,
+    warn: 'Si vous n’êtes pas à l’origine de ce changement, réinitialisez votre mot de passe tout de suite et contactez le support.',
+    sign: 'L’équipe Inovexa ERP',
   },
   en: {
     subject: 'The email address of your Inovexa ERP account was changed',
@@ -297,10 +297,10 @@ const CHANGED_TEXTS = {
     sign: 'The Inovexa ERP team',
   },
   es: {
-    subject: 'Se cambiÃ³ el correo electrÃ³nico de su cuenta de Inovexa ERP',
+    subject: 'Se cambió el correo electrónico de su cuenta de Inovexa ERP',
     hello: (n: string) => `Hola ${n},`,
-    body: (to: string) => `La direcciÃ³n de correo electrÃ³nico de su cuenta se sustituyÃ³ por ${to}.`,
-    warn: 'Si usted no hizo este cambio, restablezca su contraseÃ±a de inmediato y contacte con el soporte.',
+    body: (to: string) => `La dirección de correo electrónico de su cuenta se sustituyó por ${to}.`,
+    warn: 'Si usted no hizo este cambio, restablezca su contraseña de inmediato y contacte con el soporte.',
     sign: 'El equipo de Inovexa ERP',
   },
 } as const;
@@ -329,11 +329,11 @@ export function emailChangedMail(input: {
   };
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Invitation Ã  rejoindre une Ã©quipe â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ───────────── Invitation à rejoindre une équipe ─────────────
 export function mailSafeLabel(value: unknown, max = 60): string {
   return String(value ?? '')
     .normalize('NFC')
-    .replace(/[^\p{L}\p{M}\p{N} &'â€™.,()\-]/gu, ' ')
+    .replace(/[^\p{L}\p{M}\p{N} &'’.,()\-]/gu, ' ')
     .replace(/\.(?=[\p{L}\p{N}])/gu, '. ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -343,21 +343,21 @@ export function mailSafeLabel(value: unknown, max = 60): string {
 
 const INVITE_TEXTS = {
   fr: {
-    subject: (c: string) => `Invitation Ã  rejoindre ${c} sur Inovexa ERP`,
+    subject: (c: string) => `Invitation à rejoindre ${c} sur Inovexa ERP`,
     hello: (n: string) => `Bonjour ${n},`,
-    body: (who: string, c: string) => `${who} vous invite Ã  rejoindre lâ€™espace de la sociÃ©tÃ© Â« ${c} Â» sur Inovexa ERP.`,
-    how: (d: number) => `Pour accepter, ouvrez le lien ci-dessous et choisissez votre mot de passe. Ce lien est valable ${d} jours et ne sert quâ€™une fois.`,
-    cta: 'Accepter lâ€™invitation',
-    ignore: 'Si vous ne connaissez pas cette sociÃ©tÃ© ou nâ€™attendiez pas cette invitation, ignorez ce message : aucun compte ne sera crÃ©Ã©.',
-    sign: 'Lâ€™Ã©quipe Inovexa ERP',
-    footer: 'Vous recevez ce message parce quâ€™une sociÃ©tÃ© qui utilise Inovexa ERP a indiquÃ© votre adresse pour vous inviter.',
+    body: (who: string, c: string) => `${who} vous invite à rejoindre l’espace de la société « ${c} » sur Inovexa ERP.`,
+    how: (d: number) => `Pour accepter, ouvrez le lien ci-dessous et choisissez votre mot de passe. Ce lien est valable ${d} jours et ne sert qu’une fois.`,
+    cta: 'Accepter l’invitation',
+    ignore: 'Si vous ne connaissez pas cette société ou n’attendiez pas cette invitation, ignorez ce message : aucun compte ne sera créé.',
+    sign: 'L’équipe Inovexa ERP',
+    footer: 'Vous recevez ce message parce qu’une société qui utilise Inovexa ERP a indiqué votre adresse pour vous inviter.',
     someone: 'Un responsable',
-    company: 'une sociÃ©tÃ©',
+    company: 'une société',
   },
   en: {
     subject: (c: string) => `Invitation to join ${c} on Inovexa ERP`,
     hello: (n: string) => `Hello ${n},`,
-    body: (who: string, c: string) => `${who} invites you to join the workspace of the company â€œ${c}â€ on Inovexa ERP.`,
+    body: (who: string, c: string) => `${who} invites you to join the workspace of the company “${c}” on Inovexa ERP.`,
     how: (d: number) => `To accept, open the link below and choose your password. This link is valid for ${d} days and can be used only once.`,
     cta: 'Accept the invitation',
     ignore: 'If you do not know this company or were not expecting this invitation, ignore this message: no account will be created.',
@@ -367,14 +367,14 @@ const INVITE_TEXTS = {
     company: 'a company',
   },
   es: {
-    subject: (c: string) => `InvitaciÃ³n para unirse a ${c} en Inovexa ERP`,
+    subject: (c: string) => `Invitación para unirse a ${c} en Inovexa ERP`,
     hello: (n: string) => `Hola ${n},`,
-    body: (who: string, c: string) => `${who} le invita a unirse al espacio de la empresa Â«${c}Â» en Inovexa ERP.`,
-    how: (d: number) => `Para aceptar, abra el enlace siguiente y elija su contraseÃ±a. Este enlace es vÃ¡lido durante ${d} dÃ­as y solo se puede usar una vez.`,
-    cta: 'Aceptar la invitaciÃ³n',
-    ignore: 'Si no conoce esta empresa o no esperaba esta invitaciÃ³n, ignore este mensaje: no se crearÃ¡ ninguna cuenta.',
+    body: (who: string, c: string) => `${who} le invita a unirse al espacio de la empresa «${c}» en Inovexa ERP.`,
+    how: (d: number) => `Para aceptar, abra el enlace siguiente y elija su contraseña. Este enlace es válido durante ${d} días y solo se puede usar una vez.`,
+    cta: 'Aceptar la invitación',
+    ignore: 'Si no conoce esta empresa o no esperaba esta invitación, ignore este mensaje: no se creará ninguna cuenta.',
     sign: 'El equipo de Inovexa ERP',
-    footer: 'Recibe este mensaje porque una empresa que utiliza Inovexa ERP indicÃ³ su direcciÃ³n para invitarle.',
+    footer: 'Recibe este mensaje porque una empresa que utiliza Inovexa ERP indicó su dirección para invitarle.',
     someone: 'Un responsable',
     company: 'una empresa',
   },
@@ -414,7 +414,7 @@ export function teamInvitationMail(input: {
   };
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Alertes de sÃ©curitÃ© â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ───────────── Alertes de sécurité ─────────────
 
 export type SecurityNotice =
   | 'password_changed'
@@ -426,22 +426,22 @@ const NOTICE_TEXTS = {
   fr: {
     hello: (n: string) => `Bonjour ${n},`,
     password_changed: {
-      subject: 'Le mot de passe de votre compte Inovexa ERP a Ã©tÃ© modifiÃ©',
-      body: 'Le mot de passe de votre compte vient dâ€™Ãªtre modifiÃ©. Vos autres sessions ont Ã©tÃ© fermÃ©es.',
+      subject: 'Le mot de passe de votre compte Inovexa ERP a été modifié',
+      body: 'Le mot de passe de votre compte vient d’être modifié. Vos autres sessions ont été fermées.',
     },
     two_factor_enabled: {
-      subject: 'Double authentification activÃ©e sur votre compte Inovexa ERP',
-      body: 'La double authentification vient dâ€™Ãªtre activÃ©e sur votre compte : un code de votre application dâ€™authentification sera demandÃ© Ã  chaque connexion.',
+      subject: 'Double authentification activée sur votre compte Inovexa ERP',
+      body: 'La double authentification vient d’être activée sur votre compte : un code de votre application d’authentification sera demandé à chaque connexion.',
     },
     two_factor_disabled: {
-      subject: 'Double authentification dÃ©sactivÃ©e sur votre compte Inovexa ERP',
-      body: 'La double authentification vient dâ€™Ãªtre dÃ©sactivÃ©e sur votre compte.',
+      subject: 'Double authentification désactivée sur votre compte Inovexa ERP',
+      body: 'La double authentification vient d’être désactivée sur votre compte.',
     },
     two_factor_reset: {
-      subject: 'Double authentification rÃ©initialisÃ©e sur votre compte Inovexa ERP',
-      body: 'Le support a rÃ©initialisÃ© la double authentification de votre compte. Vos sessions ont Ã©tÃ© fermÃ©es ; vous pouvez la rÃ©activer depuis Profil â€º SÃ©curitÃ©.',
+      subject: 'Double authentification réinitialisée sur votre compte Inovexa ERP',
+      body: 'Le support a réinitialisé la double authentification de votre compte. Vos sessions ont été fermées ; vous pouvez la réactiver depuis Profil › Sécurité.',
     },
-    warn: 'Si vous nâ€™Ãªtes pas Ã  lâ€™origine de ce changement, rÃ©initialisez votre mot de passe tout de suite (Â« Mot de passe oubliÃ© Â») et contactez le support.',
+    warn: 'Si vous n’êtes pas à l’origine de ce changement, réinitialisez votre mot de passe tout de suite (« Mot de passe oublié ») et contactez le support.',
     sign: 'Inovexa ERP',
   },
   en: {
@@ -460,30 +460,30 @@ const NOTICE_TEXTS = {
     },
     two_factor_reset: {
       subject: 'Two-factor authentication reset on your Inovexa ERP account',
-      body: 'Support reset the two-factor authentication of your account. Your sessions were closed; you can enable it again from Profile â€º Security.',
+      body: 'Support reset the two-factor authentication of your account. Your sessions were closed; you can enable it again from Profile › Security.',
     },
-    warn: 'If you did not make this change, reset your password right away (â€œForgot passwordâ€) and contact support.',
+    warn: 'If you did not make this change, reset your password right away (“Forgot password”) and contact support.',
     sign: 'Inovexa ERP',
   },
   es: {
     hello: (n: string) => `Hola ${n},`,
     password_changed: {
-      subject: 'Se cambiÃ³ la contraseÃ±a de su cuenta de Inovexa ERP',
-      body: 'La contraseÃ±a de su cuenta acaba de cambiarse. Sus otras sesiones se cerraron.',
+      subject: 'Se cambió la contraseña de su cuenta de Inovexa ERP',
+      body: 'La contraseña de su cuenta acaba de cambiarse. Sus otras sesiones se cerraron.',
     },
     two_factor_enabled: {
-      subject: 'AutenticaciÃ³n en dos pasos activada en su cuenta de Inovexa ERP',
-      body: 'La autenticaciÃ³n en dos pasos acaba de activarse en su cuenta: se pedirÃ¡ un cÃ³digo de su aplicaciÃ³n de autenticaciÃ³n en cada inicio de sesiÃ³n.',
+      subject: 'Autenticación en dos pasos activada en su cuenta de Inovexa ERP',
+      body: 'La autenticación en dos pasos acaba de activarse en su cuenta: se pedirá un código de su aplicación de autenticación en cada inicio de sesión.',
     },
     two_factor_disabled: {
-      subject: 'AutenticaciÃ³n en dos pasos desactivada en su cuenta de Inovexa ERP',
-      body: 'La autenticaciÃ³n en dos pasos acaba de desactivarse en su cuenta.',
+      subject: 'Autenticación en dos pasos desactivada en su cuenta de Inovexa ERP',
+      body: 'La autenticación en dos pasos acaba de desactivarse en su cuenta.',
     },
     two_factor_reset: {
-      subject: 'AutenticaciÃ³n en dos pasos restablecida en su cuenta de Inovexa ERP',
-      body: 'El soporte restableciÃ³ la autenticaciÃ³n en dos pasos de su cuenta. Sus sesiones se cerraron; puede volver a activarla desde Perfil â€º Seguridad.',
+      subject: 'Autenticación en dos pasos restablecida en su cuenta de Inovexa ERP',
+      body: 'El soporte restableció la autenticación en dos pasos de su cuenta. Sus sesiones se cerraron; puede volver a activarla desde Perfil › Seguridad.',
     },
-    warn: 'Si usted no hizo este cambio, restablezca su contraseÃ±a de inmediato (Â«OlvidÃ© mi contraseÃ±aÂ») y contacte con el soporte.',
+    warn: 'Si usted no hizo este cambio, restablezca su contraseña de inmediato («Olvidé mi contraseña») y contacte con el soporte.',
     sign: 'Inovexa ERP',
   },
 } as const;
@@ -512,20 +512,20 @@ export function securityNoticeMail(input: {
   };
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Test d'envoi â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ───────────── Test d'envoi ─────────────
 const TEST_TEXTS = {
   fr: {
-    subject: 'Test dâ€™envoi â€” Inovexa ERP',
-    body: 'Ce message confirme que le serveur dâ€™envoi dâ€™emails de la plateforme fonctionne.',
+    subject: 'Test d’envoi — Inovexa ERP',
+    body: 'Ce message confirme que le serveur d’envoi d’emails de la plateforme fonctionne.',
     sign: 'Inovexa ERP',
   },
   en: {
-    subject: 'Delivery test â€” Inovexa ERP',
-    body: 'This message confirms that the platformâ€™s email server works.',
+    subject: 'Delivery test — Inovexa ERP',
+    body: 'This message confirms that the platform’s email server works.',
     sign: 'Inovexa ERP',
   },
   es: {
-    subject: 'Prueba de envÃ­o â€” Inovexa ERP',
+    subject: 'Prueba de envío — Inovexa ERP',
     body: 'Este mensaje confirma que el servidor de correo de la plataforma funciona.',
     sign: 'Inovexa ERP',
   },
@@ -545,4 +545,3 @@ export function testMail(lang: MailLang): RenderedMail {
     ),
   };
 }
-
