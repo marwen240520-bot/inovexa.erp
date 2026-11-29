@@ -23,7 +23,9 @@ export interface RenderedMail {
 
 const BRAND = 'Inovexa ERP';
 const ACCENT = '#6d28d9';
-const LOGO_BG = '#1E1035';
+
+// Couleur commune au fond du logo BIMI et à la barre supérieure des emails.
+const LOGO_BG = '#667EEA';
 
 // Logo public de la plateforme.
 const LOGO_URL = 'https://www.inovexa-erp.com/images/bimi-logo.svg';
@@ -68,7 +70,6 @@ export function layout(
 <title>${escapeHtml(title)}</title>
 </head>
 <body style="margin:0;padding:0;background:#f4f3fb;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1f2433">
-
 <span style="display:none;max-height:0;overflow:hidden;opacity:0">
 ${escapeHtml(preheader)}
 </span>
@@ -80,7 +81,6 @@ style="background:#f4f3fb;padding:28px 12px">
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
 style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e6e3f5">
-
 <!-- HEADER : FOND IDENTIQUE AU LOGO -->
 <tr>
 <td align="center"
@@ -102,7 +102,6 @@ style="display:block;width:110px;max-width:100%;height:auto;border:0;outline:non
 ${body}
 </td>
 </tr>
-
 <!-- FOOTER -->
 <tr>
 <td style="padding:16px 28px 22px;border-top:1px solid #eeecf7;color:#7a7f93;font-size:12px;line-height:1.5">
@@ -128,7 +127,6 @@ www.inovexa-erp.com
 
 </td>
 </tr>
-
 </table>
 </td>
 </tr>
@@ -149,7 +147,6 @@ export const muted = (s: string) =>
   `<p style="color:#667085;font-size:13px;margin:18px 0 0">${s}</p>`;
 
 // ───────────── Code de vérification ─────────────
-
 const CODE_TEXTS = {
   fr: {
     subject: (code: string) => `${code} — votre code de vérification Inovexa ERP`,
@@ -229,7 +226,6 @@ ${escapeHtml(input.code)}
 }
 
 // ───────────── Réinitialisation du mot de passe ─────────────
-
 const RESET_TEXTS = {
   fr: {
     subject: 'Réinitialisation de votre mot de passe Inovexa ERP',
@@ -285,7 +281,6 @@ export function passwordResetMail(input: {
 }
 
 // ───────────── Adresse email modifiée ─────────────
-
 const CHANGED_TEXTS = {
   fr: {
     subject: 'L’adresse email de votre compte Inovexa ERP a changé',
@@ -335,7 +330,6 @@ export function emailChangedMail(input: {
 }
 
 // ───────────── Invitation à rejoindre une équipe ─────────────
-
 export function mailSafeLabel(value: unknown, max = 60): string {
   return String(value ?? '')
     .normalize('NFC')
@@ -519,7 +513,6 @@ export function securityNoticeMail(input: {
 }
 
 // ───────────── Test d'envoi ─────────────
-
 const TEST_TEXTS = {
   fr: {
     subject: 'Test d’envoi — Inovexa ERP',
