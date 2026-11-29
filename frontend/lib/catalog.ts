@@ -1,11 +1,12 @@
 // lib/catalog.ts
-// Catalogue public d'Inovexa ERP : modules, secteurs d'activité, formules et moyens de paiement, en français, anglais
-// et espagnol. Utilisé par la page d'accueil, les pages Produits et Tarifs, et l'écran d'inscription.
+// Catalogue public d'Inovexa ERP : modules et secteurs d'activité, en français, anglais et espagnol. Utilisé par la page
+// d'accueil, la page Produits et l'écran d'inscription.
+//
+// Inovexa ERP est GRATUIT et 100 % en ligne : il n'y a ni formules, ni prix, ni moyens de paiement, ni essai à durée
+// limitée. Tous les modules sont gratuits ; le secteur choisi à l'inscription ouvre ceux qui servent à son métier.
 //
 // ⚠️  Ce fichier est le pendant, côté site, de backend/src/modules/saas/saas-defaults.ts (contenu de départ de la
-//     plateforme) : codes des secteurs, modules par secteur, formules et prix en dollars. Les deux se modifient ensemble.
-//     Le site affiche les prix renvoyés par l'API (GET /public/plans) ; les valeurs ci-dessous servent de secours
-//     quand l'API ne répond pas encore.
+//     plateforme) : codes des secteurs et modules par secteur. Les deux se modifient ensemble (un test le vérifie).
 // Pas de "use client" : lisible par les composants serveur comme par le navigateur.
 
 export type CatalogLang = "fr" | "en" | "es";
@@ -375,120 +376,24 @@ export const SECTORS: CatalogSector[] = [
   },
 ];
 
-// ───────────────────────────── Formules ─────────────────────────────
+// ───────────────────────────── ERP gratuit ─────────────────────────────
 
-export interface CatalogPlan {
-  code: string;
-  name: string;
-  /** Prix hors taxes, en dollars (USD). */
-  priceMonthly: number;
-  priceAnnual: number;
-  /** null = illimité. */
-  maxUsers: number | null;
-  /** null = tous les modules du secteur de la société. */
-  modules: CatalogModule[] | null;
-  highlight: boolean;
-  tagline: Localized;
-  features: Localized[];
-}
+/** Inovexa ERP est gratuit et 100 % en ligne : aucune formule, aucun paiement, aucun essai à durée limitée. */
+export const FREE_ERP = true;
 
-/** Modules de la formule d'entrée (les modules de base — tableau de bord, profil, paramètres — sont toujours actifs). */
-const STARTER_MODULES: CatalogModule[] = ["dashboard", "products", "categories", "stock", "sales", "pos", "purchases", "orders", "clients", "suppliers", "invoices", "appointments", "reports"];
-
-export const PLANS: CatalogPlan[] = [
-  {
-    code: "starter", name: "Starter", priceMonthly: 15, priceAnnual: 150, maxUsers: 3, modules: STARTER_MODULES, highlight: false,
-    tagline: {
-      fr: "Pour démarrer : ventes, caisse, stock, agenda et facturation.",
-      en: "To get started: sales, checkout, stock, calendar and invoicing.",
-      es: "Para empezar: ventas, caja, stock, agenda y facturación.",
-    },
-    features: [
-      { fr: "Jusqu’à 3 utilisateurs", en: "Up to 3 users", es: "Hasta 3 usuarios" },
-      { fr: "Ventes, caisse, achats, commandes et stock", en: "Sales, checkout, purchases, orders and stock", es: "Ventas, caja, compras, pedidos y stock" },
-      { fr: "Devis, factures, avoirs et règlements", en: "Quotes, invoices, credit notes and payments", es: "Presupuestos, facturas, abonos y cobros" },
-      { fr: "Agenda : rendez-vous et réservations", en: "Calendar: appointments and bookings", es: "Agenda: citas y reservas" },
-      { fr: "Fichier TEIF pour El Fatoora", en: "TEIF file for El Fatoora e-invoicing", es: "Archivo TEIF para El Fatoora" },
-      { fr: "Rapports, exports Excel et PDF", en: "Reports, Excel and PDF exports", es: "Informes, exportación a Excel y PDF" },
-      { fr: "Support par email", en: "Email support", es: "Soporte por correo" },
-    ],
-  },
-  {
-    code: "business", name: "Business", priceMonthly: 29, priceAnnual: 290, maxUsers: 10, modules: null, highlight: true,
-    tagline: {
-      fr: "Tous les modules, ouverts selon votre secteur, pour une PME qui grandit.",
-      en: "Every module, opened according to your sector, for a growing business.",
-      es: "Todos los módulos, abiertos según su sector, para una pyme en crecimiento.",
-    },
-    features: [
-      { fr: "Jusqu’à 10 utilisateurs", en: "Up to 10 users", es: "Hasta 10 usuarios" },
-      { fr: "Tous les modules disponibles, ouverts selon votre secteur", en: "Every available module, opened according to your sector", es: "Todos los módulos disponibles, abiertos según su sector" },
-      { fr: "Comptabilité, TVA et rapprochement bancaire", en: "Accounting, VAT and bank reconciliation", es: "Contabilidad, IVA y conciliación bancaria" },
-      { fr: "RH et congés ; paie selon le pays (Tunisie : CNSS, IRPP)", en: "HR and leave; payroll by country (Tunisia: CNSS, IRPP)", es: "RR. HH. y permisos; nómina según el país (Túnez: CNSS, IRPP)" },
-      { fr: "Logistique, projets et objectifs", en: "Logistics, projects and objectives", es: "Logística, proyectos y objetivos" },
-      { fr: "Analyses et assistant IA", en: "Analytics and AI assistant", es: "Analítica y asistente IA" },
-      { fr: "Support par email", en: "Email support", es: "Soporte por correo" },
-    ],
-  },
-  {
-    code: "enterprise", name: "Enterprise", priceMonthly: 79, priceAnnual: 790, maxUsers: null, modules: null, highlight: false,
-    tagline: {
-      fr: "Utilisateurs illimités et accompagnement dédié.",
-      en: "Unlimited users and dedicated support.",
-      es: "Usuarios ilimitados y acompañamiento dedicado.",
-    },
-    features: [
-      { fr: "Utilisateurs illimités", en: "Unlimited users", es: "Usuarios ilimitados" },
-      { fr: "Tous les modules disponibles, ouverts selon votre secteur", en: "Every available module, opened according to your sector", es: "Todos los módulos disponibles, abiertos según su sector" },
-      { fr: "Support prioritaire et interlocuteur dédié", en: "Priority support and a dedicated contact", es: "Soporte prioritario e interlocutor dedicado" },
-      { fr: "Mise en service et reprise de données accompagnées", en: "Guided set-up and data migration", es: "Puesta en marcha y migración de datos acompañadas" },
-      { fr: "Formation de vos équipes", en: "Training for your teams", es: "Formación de sus equipos" },
-      { fr: "Paramétrage sur mesure (sur devis)", en: "Custom configuration (on quote)", es: "Configuración a medida (a consultar)" },
-    ],
-  },
-];
-
-/** Un module est-il compris dans une formule ? (null = tous) */
-export const planIncludes = (plan: Pick<CatalogPlan, "modules">, module: CatalogModule): boolean => !plan.modules || plan.modules.includes(module);
-
-/** Modules réellement ouverts pour un secteur et une formule : ceux du secteur, limités à ceux de la formule. */
-export const modulesFor = (sector: CatalogSector, plan: Pick<CatalogPlan, "modules">): CatalogModule[] => sector.modules.filter((m) => planIncludes(plan, m));
-
-// ───────────────────────────── Essai et paiement ─────────────────────────────
-
-/** Durée de l'essai gratuit par défaut (réglable par l'administrateur : GET /public/config › trialHours). */
-export const DEFAULT_TRIAL_HOURS = 72;
-export const DEFAULT_VAT_RATE = 19;
-/** Devise des formules (réglable par l'administrateur : GET /public/config › currency). */
-export const DEFAULT_CURRENCY = "USD";
-
-export const PAYMENT_METHOD_LABELS: Record<string, Localized> = {
-  bank_transfer: { fr: "Virement bancaire", en: "Bank transfer", es: "Transferencia bancaria" },
-  d17: { fr: "D17 (La Poste)", en: "D17 (Tunisian Post)", es: "D17 (Correos de Túnez)" },
-  edinar: { fr: "Carte e-Dinar", en: "e-Dinar card", es: "Tarjeta e-Dinar" },
-  postal: { fr: "Mandat minute (La Poste)", en: "Postal money order", es: "Giro postal" },
-  cheque: { fr: "Chèque", en: "Cheque", es: "Cheque" },
-  cash: { fr: "Espèces", en: "Cash", es: "Efectivo" },
-  card: { fr: "Carte bancaire", en: "Bank card", es: "Tarjeta bancaria" },
-  other: { fr: "Autre", en: "Other", es: "Otro" },
+/** « ERP gratuit · 100 % en ligne », dans chaque langue (site public, écrans d'accès, barre latérale de l'ERP). */
+export const FREE_TAGLINE: Localized = {
+  fr: "ERP gratuit · 100 % en ligne",
+  en: "Free ERP · 100% online",
+  es: "ERP gratuito · 100 % en línea",
 };
 
-/** L'abonnement se paie en ligne, par carte bancaire, dans la fenêtre sécurisée du partenaire de paiement (Paddle). */
-export const ONLINE_PAYMENT_METHODS = ["card"];
-
-/** Moyens HORS LIGNE que l'administrateur peut activer en plus (comme DEFAULT_PAYMENT_METHODS côté serveur). */
-export const DEFAULT_PAYMENT_METHODS = ["bank_transfer", "d17", "cheque", "cash"];
-
-/** « 3 jours », « 36 heures »… à partir de la durée d'essai en heures. */
-export function trialLabel(hours: number, lang: string): string {
-  const h = Number.isFinite(hours) && hours > 0 ? Math.round(hours) : DEFAULT_TRIAL_HOURS;
-  const days = h / 24;
-  if (Number.isInteger(days)) {
-    if (lang === "en") return `${days} day${days > 1 ? "s" : ""}`;
-    if (lang === "es") return `${days} día${days > 1 ? "s" : ""}`;
-    return `${days} jour${days > 1 ? "s" : ""}`;
-  }
-  if (lang === "en") return `${h} hours`;
-  if (lang === "es") return `${h} horas`;
-  return `${h} heures`;
-}
+/** Ce que comprend l'ERP gratuit (page d'accueil, page Produits, écran d'inscription). */
+export const FREE_INCLUDED: Localized[] = [
+  { fr: "Tous les modules, sans exception", en: "Every module, no exceptions", es: "Todos los módulos, sin excepción" },
+  { fr: "Utilisateurs illimités", en: "Unlimited users", es: "Usuarios ilimitados" },
+  { fr: "Aucune carte bancaire, aucun abonnement", en: "No bank card, no subscription", es: "Sin tarjeta bancaria ni suscripción" },
+  { fr: "100 % en ligne : rien à installer", en: "100% online: nothing to install", es: "100 % en línea: nada que instalar" },
+  { fr: "Assistant IA et mises à jour inclus", en: "AI assistant and updates included", es: "Asistente IA y actualizaciones incluidos" },
+  { fr: "Vos données restent à vous", en: "Your data stays yours", es: "Sus datos siguen siendo suyos" },
+];

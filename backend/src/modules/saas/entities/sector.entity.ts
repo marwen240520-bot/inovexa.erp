@@ -139,8 +139,8 @@ export class SectorItem {
 }
 
 /**
- * Prestation de l'éditeur (mise en service, formation, reprise de données, support…) : affichée sur la page Tarifs,
- * SÉPARÉMENT de l'abonnement. price = null → « sur devis ».
+ * Prestation de l'éditeur (mise en service, formation, reprise de données, support…), proposée À PART : l'ERP lui-même
+ * est gratuit et 100 % en ligne. price = null → « sur devis ».
  */
 @Entity('service_offers')
 @Index('IDX_service_offers_sector', ['sectorCode', 'sortOrder'])

@@ -75,11 +75,7 @@ export function proxy(request: NextRequest) {
   const APPLE_ID = 'https://appleid.apple.com';
   scriptSrc.push(APPLE_SCRIPTS);
 
-  // Paiement par Paddle : Paddle.js vient de son CDN (exigé par Paddle), et la saisie de la carte se fait dans une fenêtre
-  // (iframe) servie par Paddle — jamais dans nos pages. Rien n'est chargé tant que le client ne clique pas sur « Payer ».
-  const PADDLE_CDN = 'https://cdn.paddle.com';
-  const PADDLE_FRAMES = ['https://sandbox-buy.paddle.com', 'https://buy.paddle.com'];
-  scriptSrc.push(PADDLE_CDN);
+  // Inovexa ERP est gratuit : aucun script ni aucune fenêtre de prestataire de paiement n'est autorisé.
 
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
@@ -90,7 +86,6 @@ export function proxy(request: NextRequest) {
       "'self'",
       "'unsafe-inline'",
       GOOGLE_GSI + 'style',
-      PADDLE_CDN,
     ],
 
     'img-src': [
@@ -122,7 +117,7 @@ export function proxy(request: NextRequest) {
 
     'object-src': ["'none'"],
 
-    'frame-src': ["'self'", GOOGLE_GSI, APPLE_ID, ...PADDLE_FRAMES],
+    'frame-src': ["'self'", GOOGLE_GSI, APPLE_ID],
 
     'frame-ancestors': ["'self'"],
 

@@ -93,6 +93,8 @@ export class TransporteursService {
         const account = await em.findOne(User, { where: { id: transporteur.userId, role: 'transporteur' } });
         if (account) {
           account.name = input.name;
+          // Nouvelle adresse choisie par la société : la vérification acquise pour l'ancienne ne vaut plus (voir AuthService.socialSignIn).
+          if (String(account.email).toLowerCase() !== input.email) account.emailVerifiedAt = null;
           account.email = input.email;
           account.phone = input.phone;
           account.companyName = input.companyName;

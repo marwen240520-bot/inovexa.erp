@@ -1,5 +1,5 @@
 "use client";
-/** Administration › Journal : inscriptions, connexions, paiements, changements d'état et actions des administrateurs. */
+/** Administration › Journal : inscriptions, connexions, changements d'état des comptes et actions des administrateurs. */
 import Link from "next/link";
 import React, { useState } from "react";
 import { api, Card, Empty, ErrorBox, inputStyle, Loading, Page, Row, TableWrap, td, th, useLoad } from "@/components/erp/kit";
@@ -12,15 +12,28 @@ interface AuditEntry {
 }
 
 const LIMIT = 50;
+/** Événements enregistrés aujourd'hui (proposés dans le filtre). */
 const ACTIONS: Record<string, string> = {
-  account_registered: "Inscription", account_expired: "Accès arrivé à échéance", account_activated: "Compte activé", account_suspended: "Compte suspendu",
-  account_reactivated: "Compte réactivé", account_cancelled: "Abonnement résilié", trial_extended: "Essai prolongé", subscription_updated: "Abonnement modifié",
-  payment_declared: "Paiement déclaré", payment_validated: "Paiement validé", payment_rejected: "Paiement refusé", payment_cancelled: "Déclaration annulée",
-  login: "Connexion", login_failed: "Connexion refusée", login_google: "Connexion avec Google", login_google_failed: "Connexion Google refusée",
-  login_apple: "Connexion avec Apple", login_apple_failed: "Connexion Apple refusée", email_verified: "Adresse email confirmée",
-  password_reset_requested: "Mot de passe oublié", password_reset: "Mot de passe réinitialisé",
+  account_registered: "Inscription", account_suspended: "Compte suspendu", account_reactivated: "Compte réactivé", account_closed: "Compte fermé",
+  modules_changed: "Modules modifiés", sector_changed: "Secteur modifié",
+  login: "Connexion", login_failed: "Connexion refusée", login_2fa_failed: "Code de double authentification refusé",
+  login_google: "Connexion avec Google", login_google_failed: "Connexion Google refusée",
+  login_apple: "Connexion avec Apple", login_apple_failed: "Connexion Apple refusée",
+  email_verified: "Adresse email confirmée", email_verified_by_admin: "Adresse confirmée par l’administrateur", email_code_sent_by_admin: "Code renvoyé par l’administrateur",
+  email_code_failed: "Code de vérification refusé", email_changed: "Adresse email modifiée", email_change_failed: "Changement d’adresse refusé",
+  "2fa_enabled": "Double authentification activée", "2fa_disabled": "Double authentification désactivée", two_factor_reset_by_admin: "Double authentification réinitialisée",
+  password_reset_requested: "Mot de passe oublié", password_reset: "Mot de passe réinitialisé", social_link_credentials_reset: "Connexion sociale réinitialisée",
 };
-const actionLabel = (action: string) => ACTIONS[action] || action.replace(/_/g, " ");
+/**
+ * Événements de l'ancien modèle payant (essais, abonnements, paiements) : Inovexa ERP est désormais gratuit, ils ne sont
+ * plus enregistrés, mais les lignes déjà présentes dans le journal gardent un libellé lisible.
+ */
+const HISTORY_ACTIONS: Record<string, string> = {
+  account_expired: "Accès arrivé à échéance (historique)", account_activated: "Compte activé (historique)", account_cancelled: "Abonnement résilié (historique)",
+  trial_extended: "Essai prolongé (historique)", subscription_updated: "Abonnement modifié (historique)",
+  payment_declared: "Paiement déclaré (historique)", payment_validated: "Paiement validé (historique)", payment_rejected: "Paiement refusé (historique)", payment_cancelled: "Déclaration annulée (historique)",
+};
+const actionLabel = (action: string) => ACTIONS[action] || HISTORY_ACTIONS[action] || action.replace(/_/g, " ");
 const detailsText = (details: Record<string, unknown> | null) => {
   if (!details) return "";
   return Object.entries(details).filter(([, v]) => v !== null && v !== "" && !(typeof v === "object" && v && !Object.keys(v).length))
@@ -39,7 +52,7 @@ export default function AdminAuditPage() {
   const reset = <T,>(setter: (v: T) => void) => (v: T) => { setter(v); setOffset(0); };
 
   return (
-    <Page title="Journal" subtitle="Qui a fait quoi, et quand : inscriptions, connexions, paiements et changements d’état des comptes.">
+    <Page title="Journal" subtitle="Qui a fait quoi, et quand : inscriptions, connexions et changements d’état des comptes.">
       <Card>
         <Row>
           <FormField label="Événement">

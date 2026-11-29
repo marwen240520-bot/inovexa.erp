@@ -3,14 +3,12 @@
 import React from "react";
 import Link from "next/link";
 import type { Block, Inline } from "@/lib/site/content";
-import { CatalogStats, ModulesBlock, PlanMatrixBlock, SectorsBlock, StepsBlock } from "@/components/site/CatalogBlocks";
-import LivePlans from "@/components/site/LivePlans";
-import PaymentMethods from "@/components/site/PaymentMethods";
+import { CatalogStats, FreeBlock, ModulesBlock, SectorsBlock, StepsBlock } from "@/components/site/CatalogBlocks";
 
 export interface BlockExtras {
   /** Rendu du bloc « contact » (formulaire + coordonnées). */
   contact?: React.ReactNode;
-  /** Langue de la page : utilisée par les blocs tirés du catalogue de l'ERP (modules, secteurs, formules). */
+  /** Langue de la page : utilisée par les blocs tirés du catalogue de l'ERP (modules, secteurs, ERP gratuit). */
   lang?: string;
 }
 
@@ -182,31 +180,6 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
           ))}
         </ul>
       );
-    case "plans":
-      return (
-        <div className="st-plans">
-          {b.items.map((plan: any, i: number) => (
-            <article key={i} className={"st-plan" + (plan.badge ? " st-plan-featured" : "")}>
-              {plan.badge ? <span className="st-plan-badge">{plan.badge}</span> : null}
-              <h3 className="st-plan-name">{plan.name}</h3>
-              <p className="st-plan-price">{plan.price}</p>
-              <p className="st-plan-desc">{plan.desc}</p>
-              <SiteLink href={plan.cta.href} className={plan.badge ? "st-btn" : "st-btn st-btn-ghost"}>
-                {plan.cta.label}
-              </SiteLink>
-              <p className="st-plan-list-title">{plan.listTitle}</p>
-              <ul className="st-checks">
-                {plan.features.map((feature: any, j: number) => (
-                  <li key={j} className={feature.off ? "is-off" : undefined}>
-                    <span aria-hidden="true">{feature.off ? "✗" : "✓"}</span>
-                    {feature.text}
-                  </li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
-      );
     case "faq":
       return (
         <div className="st-faq">
@@ -227,12 +200,8 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
       return <ModulesBlock lang={extras?.lang || "fr"} />;
     case "sectors":
       return <SectorsBlock lang={extras?.lang || "fr"} labels={b.labels} />;
-    case "planMatrix":
-      return <PlanMatrixBlock lang={extras?.lang || "fr"} labels={b.labels} />;
-    case "livePlans":
-      return <LivePlans lang={extras?.lang || "fr"} labels={b.labels} />;
-    case "payments":
-      return <PaymentMethods lang={extras?.lang || "fr"} />;
+    case "free":
+      return <FreeBlock lang={extras?.lang || "fr"} />;
     case "steps":
       return <StepsBlock items={b.items} />;
     case "table":

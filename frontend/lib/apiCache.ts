@@ -32,16 +32,38 @@ let channel: BroadcastChannel | null = null;
 let nativeFetch: typeof fetch | null = null;
 
 /**
- * Le serveur répond 402 quand le compte est bloqué (essai terminé, abonnement échu, suspension). C'est LUI qui décide,
- * à chaque requête ; ici on se contente d'emmener la personne sur la page Abonnement, une seule fois.
+ * Le serveur répond 403 { code: "ACCOUNT_BLOCKED" } quand le compte est fermé (suspendu ou fermé par l'administrateur,
+ * adresse email à confirmer). C'est LUI qui décide, à chaque requête ; ici on se contente d'emmener la personne sur la
+ * bonne page, une seule fois. (Inovexa ERP est gratuit : aucun compte n'est fermé pour une question de paiement.)
  */
 let blockedRedirecting = false;
-function onAccountBlocked() {
+function onAccountBlocked(reason?: string | null) {
   if (typeof window === "undefined" || blockedRedirecting) return;
   const path = window.location.pathname;
-  if (path.startsWith("/subscription") || path.startsWith("/auth") || path.startsWith("/reset-password")) return;
+  if (path.startsWith("/account") || path.startsWith("/auth") || path.startsWith("/reset-password")) return;
   blockedRedirecting = true;
-  window.location.assign("/subscription");
+  window.location.assign(reason === "EMAIL_NOT_VERIFIED" ? "/auth/verify-email" : "/account");
+}
+
+/** Réponse « compte fermé » du serveur ? (403 avec le code ACCOUNT_BLOCKED ; les autres 403 sont des droits refusés.) */
+function blockedReason(status: number, body: ArrayBuffer | string | null | undefined): string | null | undefined {
+  if (status !== 403 || !body) return undefined;
+  try {
+    const data = JSON.parse(typeof body === "string" ? body : new TextDecoder().decode(body));
+    return data && data.code === "ACCOUNT_BLOCKED" ? (data.reason ?? null) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Vérifie une réponse lue directement (sans passer par le cache) : sa copie est lue, la réponse reste intacte. */
+async function watchBlocked(res: Response): Promise<Response> {
+  if (res.status !== 403) return res;
+  try {
+    const reason = blockedReason(403, await res.clone().text());
+    if (reason !== undefined) onAccountBlocked(reason);
+  } catch { /* corps illisible : rien à faire */ }
+  return res;
 }
 
 function isApiUrl(url: string): boolean {
@@ -114,9 +136,7 @@ export function installApiCache() {
     if (method !== "GET") {
       invalidateApiCache();
       try {
-        const res = await original(input as any, init);
-        if (res.status === 402) onAccountBlocked();
-        return res;
+        return await watchBlocked(await original(input as any, init));
       }
       finally { invalidateApiCache(); }
     }
@@ -127,11 +147,7 @@ export function installApiCache() {
       init?.cache === "no-store" ||
       init?.cache === "reload" ||
       init?.cache === "no-cache";
-    if (bypass) {
-      const res = await original(input as any, init);
-      if (res.status === 402) onAccountBlocked();
-      return res;
-    }
+    if (bypass) return watchBlocked(await original(input as any, init));
 
     const key = url + "|" + readHeader(init?.headers, "authorization");
     const hit = store.get(key);
@@ -143,7 +159,8 @@ export function installApiCache() {
       pending = original(input as any, init)
         .then(snapshot)
         .then((s) => {
-          if (s.status === 402) onAccountBlocked();
+          const reason = blockedReason(s.status, s.body);
+          if (reason !== undefined) onAccountBlocked(reason);
           const contentType = s.headers.find(([k]) => k === "content-type")?.[1] || "";
           if (startedAt === generation && s.status >= 200 && s.status < 300 && contentType.includes("json")) {
             remember(key, s);

@@ -12,8 +12,6 @@ export interface SecurityFacts {
   synchronize: boolean;
   swagger: boolean;
   mailConfigured: boolean;
-  /** Paiement en ligne (Paddle, seul prestataire) : clés présentes et mode (les clés elles-mêmes ne sortent jamais). */
-  gateway: { provider: string; configured: boolean; mode: 'production' | 'sandbox' };
   /** Sauvegardes chiffrées envoyées hors du serveur (BACKUP_PASSPHRASE et BACKUP_S3_URI). */
   backups: boolean;
   /** Administrateurs actifs sans double authentification ; null = non vérifié. */
@@ -47,13 +45,8 @@ export function securityChecks(f: SecurityFacts): SecurityCheck[] {
     'La documentation interactive de l’API n’est pas exposée.',
     'ENABLE_SWAGGER=true : la documentation interactive de l’API (/api/docs) est publique. Retirez la variable si vous n’en avez pas besoin.');
   add('mail', f.mailConfigured, 'warn',
-    'Envoi d’emails configuré : code de vérification, mot de passe oublié, reçus et alertes partent.',
+    'Envoi d’emails configuré : code de vérification, mot de passe oublié et alertes partent.',
     'Envoi d’emails non configuré (SMTP_*) : l’adresse des nouveaux clients n’est pas vérifiée et « mot de passe oublié » ne peut pas fonctionner.');
-  add('payments', f.gateway.configured && f.gateway.mode === 'production', 'warn',
-    'Paiement en ligne en mode production.',
-    f.gateway.configured
-      ? 'Paddle est en bac à sable : aucun paiement réel n’est encaissé.'
-      : 'Paddle n’est pas configuré (PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET et PADDLE_CLIENT_TOKEN du bac à sable) : les clients ne peuvent pas payer en ligne.');
   if (f.adminsWithoutTwoFactor !== null) {
     add('admin2fa', f.adminsWithoutTwoFactor === 0, 'warn',
       'Tous les administrateurs ont la double authentification.',

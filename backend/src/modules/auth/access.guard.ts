@@ -1,7 +1,7 @@
 import { CanActivate, ExecutionContext, ForbiddenException, HttpException, Injectable } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { PermissionsService, RESOURCE_BY_PATH } from './permissions.service';
-import { blockMessage, isAllowedWhenBlocked, isModuleEnabled, isPlatformAdmin } from '../saas/account-access';
+import { ACCOUNT_BLOCKED_CODE, blockMessage, isAllowedWhenBlocked, isModuleEnabled, isPlatformAdmin } from '../saas/account-access';
 
 class PassportJwt extends AuthGuard('jwt') {}
 
@@ -10,10 +10,10 @@ const METHOD_ACTION: Record<string, string> = { GET: 'view', HEAD: 'view', POST:
 const VERB_ACTION: Record<string, string> = { validate: 'validate', send: 'send', remind: 'send' };
 
 /**
- * Modules de l'abonnement qui donnent le droit d'ÉCRIRE dans une ressource de l'API (premier segment de l'URL).
+ * Modules qui donnent le droit d'ÉCRIRE dans une ressource de l'API (premier segment de l'URL).
  * Un seul module actif de la liste suffit : la caisse écrit des ventes, les produits créent des catégories, etc.
  * Les lectures ne sont pas filtrées ici — le tableau de bord, les rapports et l'assistant lisent plusieurs modules.
- * Une ressource absente de la table n'est jamais bloquée (profil, société, équipe, abonnement…).
+ * Une ressource absente de la table n'est jamais bloquée (profil, société, équipe, compte…).
  */
 export const MODULES_BY_WRITE_PATH: Record<string, string[]> = {
   products: ['products', 'stock', 'pos', 'sales', 'purchases'],
@@ -47,8 +47,8 @@ export function missingModuleFor(modules: Record<string, boolean> | null | undef
 
 /**
  * Garde GLOBAL : authentifie la requête quand un jeton est présent, puis applique dans l'ordre
- *  1. l'état du compte (essai terminé, abonnement échu, suspension) → 402, sauf pour les routes d'abonnement ;
- *  2. les modules de l'abonnement, pour les écritures → 403 ;
+ *  1. l'état du compte (suspendu, fermé, adresse email à confirmer) → 403 ACCOUNT_BLOCKED, sauf pour les routes d'accès ;
+ *  2. les modules ouverts par la société, pour les écritures → 403 MODULE_DISABLED ;
  *  3. les droits par rôle des membres d'équipe → 403.
  * Il ne remplace pas les gardes des contrôleurs : une route protégée sans jeton valide reste refusée (401) par JwtAuthGuard.
  * Les routes publiques (login…) restent publiques.
@@ -80,19 +80,20 @@ export class AccessGuard implements CanActivate {
     const method = String(req.method || 'GET').toUpperCase();
     const { role, permissions: extra, isTeamMember, account, modules } = req.user;
 
-    // 1. Compte bloqué : seules les routes d'abonnement restent ouvertes. Les données ne sont ni modifiées ni supprimées.
+    // 1. Compte fermé : seules les routes d'accès restent ouvertes. Les données ne sont ni modifiées ni supprimées.
+    // (Inovexa ERP est gratuit : aucun compte n'est jamais fermé pour une question de paiement.)
     if (account?.blocked && !isAllowedWhenBlocked(method, path)) {
       throw new HttpException(
-        { statusCode: 402, error: 'Payment Required', code: 'SUBSCRIPTION_REQUIRED', status: account.status, reason: account.reason, message: blockMessage(account.reason) },
-        402,
+        { statusCode: 403, error: 'Forbidden', code: ACCOUNT_BLOCKED_CODE, status: account.status, reason: account.reason, message: blockMessage(account.reason) },
+        403,
       );
     }
 
-    // 2. Modules de l'abonnement (écritures seulement).
+    // 2. Modules ouverts par la société (écritures seulement).
     if (!isPlatformAdmin(role) && method !== 'GET' && method !== 'HEAD' && segments[0]) {
       const missing = missingModuleFor(modules, segments[0]);
       if (missing) {
-        throw new ForbiddenException({ statusCode: 403, error: 'Forbidden', code: 'MODULE_DISABLED', module: missing, message: `Le module « ${missing} » n’est pas inclus dans votre abonnement.` });
+        throw new ForbiddenException({ statusCode: 403, error: 'Forbidden', code: 'MODULE_DISABLED', module: missing, message: `Le module « ${missing} » n’est pas activé. Activez-le dans Compte › Modules et secteur.` });
       }
     }
 

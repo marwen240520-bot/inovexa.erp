@@ -57,12 +57,7 @@ async function bootstrap() {
   // Taille des corps de requête (Express limite à 100 Ko par défaut).
   // Routes ouvertes sans connexion (inscription, connexion, site public) : 200 Ko suffisent largement.
   // La limite de 50 Mo ci-dessous ne sert qu'aux imports et aux photos des utilisateurs connectés.
-  // Notifications Paddle : la signature se vérifie sur le corps BRUT (octets reçus), pas sur le JSON relu. Il est donc
-  // gardé à côté du corps analysé — pour cette seule route.
-  const keepRawBody = (req: any, _res: any, buf: Buffer) => {
-    if (String(req.originalUrl || req.url || '').split('?')[0].replace(/\/+$/, '') === '/public/payments/paddle/webhook') req.rawBody = Buffer.from(buf);
-  };
-  app.use(['/auth', '/public'], json({ limit: '200kb', verify: keepRawBody }));
+  app.use(['/auth', '/public'], json({ limit: '200kb' }));
   // Ailleurs, le corps est lu AVANT que l'accès soit vérifié : sans session valide, 200 Ko aussi. Sinon n'importe qui pourrait faire
   // lire des corps de 50 Mo au serveur (mémoire et processeur) sur des routes qu'il n'a même pas le droit d'appeler.
   const sessions = app.get(JwtService, { strict: false });

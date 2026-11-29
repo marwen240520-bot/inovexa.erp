@@ -2,8 +2,8 @@
 // app/auth/register/page.tsx — création d'un compte en libre-service.
 //
 // La personne crée seule sa société : avec son email et un mot de passe, ou avec son compte Google ou Apple. Elle
-// choisit son secteur d'activité : les modules utiles sont activés d'office. L'essai gratuit démarre tout de suite,
-// pour la durée fixée par l'administrateur (72 h par défaut) ; ensuite l'accès est suspendu jusqu'au paiement.
+// choisit son secteur d'activité : les modules utiles sont activés d'office. Inovexa ERP est GRATUIT et 100 % en ligne :
+// l'ERP s'ouvre tout de suite, sans essai à durée limitée, sans formule et sans paiement.
 // Rôle, modules et dates ne viennent jamais de ce formulaire : le serveur refuse tout champ qu'il n'attend pas.
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -14,10 +14,9 @@ import AuthShell, {
 } from "@/components/auth/AuthShell";
 import SocialSignIn, { PROVIDER_NAMES, type SocialCredential } from "@/components/auth/SocialSignIn";
 import {
-  clearPendingSocial, finishSignIn, markCodeSent, readPendingSocial, rememberPreferredPlan, resumeSession, socialBody, type PendingSocial, type SignInResponse,
+  clearPendingSocial, finishSignIn, markCodeSent, readPendingSocial, resumeSession, socialBody, type PendingSocial, type SignInResponse,
 } from "@/lib/authFlow";
-import { MODULE_INFO, PLANS, SECTORS, pick, trialLabel, type CatalogModule } from "@/lib/catalog";
-import { usePublicConfig } from "@/lib/publicConfig";
+import { MODULE_INFO, SECTORS, pick, type CatalogModule } from "@/lib/catalog";
 import { publicGet, publicPost, sectorName, type Sector } from "@/lib/saas";
 import { fill } from "@/lib/saasTexts";
 import { ModuleLabel } from "@/components/site/ModuleIcon";
@@ -43,7 +42,6 @@ function RegisterForm() {
   const router = useRouter();
   const params = useSearchParams();
   const { language, tx, ui, explain } = useAuthTexts();
-  const config = usePublicConfig();
 
   const [form, setForm] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -80,11 +78,6 @@ function RegisterForm() {
     }
   }, []);
 
-  // Formule choisie sur la page Tarifs : retenue pour la proposer à la fin de l'essai.
-  const planCode = params.get("plan");
-  const plan = useMemo(() => PLANS.find((p) => p.code === planCode) ?? null, [planCode]);
-  useEffect(() => { if (plan) rememberPreferredPlan(plan.code); }, [plan]);
-
   // Secteurs proposés par le serveur (l'administrateur peut en ajouter) ; à défaut, ceux du catalogue du site.
   useEffect(() => {
     let alive = true;
@@ -115,7 +108,6 @@ function RegisterForm() {
     ? chosen.modules.filter((m) => m !== "dashboard" && m in MODULE_INFO).map((m) => ({ key: m, label: pick(MODULE_INFO[m as CatalogModule].label, language) }))
     : [];
 
-  const trial = trialLabel(config?.trialHours ?? 72, language);
   const providerName = pending ? PROVIDER_NAMES[pending.provider] : "";
 
   // Pays et devise : une société tunisienne tient ses comptes en dinars (rien à choisir) ; ailleurs, la devise du pays est proposée.
@@ -245,7 +237,7 @@ function RegisterForm() {
 
   const errorText = (key: FieldKey) => (errors[key] ? ui[errors[key] as keyof AuthUi] : undefined);
   const title = tx.registerTitle;
-  const subtitle = fill(ui.trialFor, { duration: trial });
+  const subtitle = ui.freeNote;
 
   if (checking) {
     return (
@@ -257,7 +249,6 @@ function RegisterForm() {
 
   return (
     <AuthShell title={title} subtitle={subtitle} wide>
-      {plan ? <AuthMessage tone="info">{fill(ui.planChosen, { plan: plan.name })}</AuthMessage> : null}
 
       {problem ? (
         <AuthMessage

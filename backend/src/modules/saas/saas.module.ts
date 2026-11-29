@@ -3,31 +3,27 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from '../users/entities/user.entity';
 import { AuditLog } from '../../common/audit/audit-log.entity';
 import { ProductsModule } from '../products/products.module';
-import { Plan, PlatformSettings, SubscriptionPayment, SupportMessage } from './entities/saas.entity';
+import { PlatformSettings, SupportMessage } from './entities/saas.entity';
 import { Sector, SectorCategory, SectorItem, ServiceOffer } from './entities/sector.entity';
 import { SaasSettingsService } from './saas-settings.service';
-import { SubscriptionService } from './subscription.service';
+import { AccountService } from './account.service';
 import { SectorsService } from './sectors.service';
 import { AdminGuard } from './admin.guard';
-import { PaddleSubscription, PaymentWebhookEvent } from './entities/paddle.entity';
-import { PaddleGatewayService } from './paddle-gateway.service';
-import { PaddleBillingService } from './paddle-billing.service';
-import { PaddleBillingController, PaddleWebhookController } from './paddle.controller';
-import { AdminSaasController, BillingController, PublicController, SuggestionsController } from './saas.controllers';
+import { AccountController, AdminSaasController, PublicController, SuggestionsController } from './saas.controllers';
 
 /**
- * Couche SaaS : essai gratuit, abonnements, paiement en ligne (Paddle, seul prestataire), secteurs d'activité,
- * administration de la plateforme.
+ * Couche SaaS d'Inovexa ERP — gratuit et 100 % en ligne : inscription en libre-service, secteurs d'activité, modules
+ * choisis par le client, administration de la plateforme. Aucun essai à durée limitée, aucun abonnement, aucun paiement.
  * Global : l'authentification (JwtStrategy, AccessGuard) lit l'état du compte à chaque requête.
  */
 @Global()
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, AuditLog, PlatformSettings, Plan, SubscriptionPayment, SupportMessage, Sector, SectorCategory, SectorItem, ServiceOffer, PaddleSubscription, PaymentWebhookEvent]),
+    TypeOrmModule.forFeature([User, AuditLog, PlatformSettings, SupportMessage, Sector, SectorCategory, SectorItem, ServiceOffer]),
     ProductsModule,
   ],
-  controllers: [PublicController, BillingController, SuggestionsController, AdminSaasController, PaddleWebhookController, PaddleBillingController],
-  providers: [SaasSettingsService, SubscriptionService, SectorsService, AdminGuard, PaddleGatewayService, PaddleBillingService],
-  exports: [SaasSettingsService, SubscriptionService, SectorsService, AdminGuard, PaddleGatewayService, PaddleBillingService],
+  controllers: [PublicController, AccountController, SuggestionsController, AdminSaasController],
+  providers: [SaasSettingsService, AccountService, SectorsService, AdminGuard],
+  exports: [SaasSettingsService, AccountService, SectorsService, AdminGuard],
 })
 export class SaasModule {}

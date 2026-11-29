@@ -190,8 +190,16 @@ const nextConfig = {
     ];
   },
 
+  // Inovexa ERP est gratuit et 100 % en ligne : les anciennes pages de tarifs et d'abonnement n'existent plus.
+  // Redirections permanentes pour les liens déjà partagés, les favoris et les moteurs de recherche.
   async redirects() {
-    return [];
+    return [
+      { source: '/pricing', destination: '/', permanent: true },
+      { source: '/subscription', destination: '/account', permanent: true },
+      { source: '/dashboard/billing', destination: '/dashboard/modules', permanent: true },
+      { source: '/admin/plans', destination: '/admin', permanent: true },
+      { source: '/admin/payments', destination: '/admin', permanent: true },
+    ];
   },
 };
 

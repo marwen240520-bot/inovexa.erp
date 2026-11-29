@@ -17,6 +17,6 @@ RUN mkdir -p uploads && chown -R node:node /app
 USER node
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:${PORT:-3001}/ >/dev/null || exit 1
+  CMD wget -qO- http://127.0.0.1:${PORT:-3001}/health >/dev/null || exit 1
 # Les migrations s'appliquent automatiquement au démarrage (NODE_ENV=production).
 CMD ["node", "dist/main.js"]

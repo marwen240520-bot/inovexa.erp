@@ -94,9 +94,7 @@ describe('securityChecks — rapport de configuration', () => {
   const good: SecurityFacts = {
     production: true, jwtSecretLength: 64, jwtSecretDistinct: 40,
     apiUrl: 'https://api.exemple.tn', siteUrls: ['https://www.exemple.tn'],
-    synchronize: false, swagger: false, mailConfigured: true,
-    // (« production » : état visé le jour où le paiement réel sera ouvert ; cette version ne relève que « sandbox ».)
-    gateway: { provider: 'paddle', configured: true, mode: 'production' }, backups: true, adminsWithoutTwoFactor: 0,
+    synchronize: false, swagger: false, mailConfigured: true, backups: true, adminsWithoutTwoFactor: 0,
   };
   const find = (facts: SecurityFacts, key: string) => securityChecks(facts).find((c) => c.key === key)!;
 
@@ -130,31 +128,23 @@ describe('securityChecks — rapport de configuration', () => {
     expect(securityChecks(dev).some((c) => c.key === 'backups')).toBe(false);
   });
 
-  it('avertissements : emails, paiement en mode test, Swagger public, administrateurs sans double authentification, sauvegardes', () => {
-    const warn = { ...good, mailConfigured: false, gateway: { provider: 'paddle', configured: true, mode: 'sandbox' as const }, swagger: true, adminsWithoutTwoFactor: 2, backups: false };
+  it('avertissements : emails, Swagger public, administrateurs sans double authentification, sauvegardes', () => {
+    const warn = { ...good, mailConfigured: false, swagger: true, adminsWithoutTwoFactor: 2, backups: false };
     const checks = securityChecks(warn);
-    for (const key of ['mail', 'payments', 'swagger', 'admin2fa', 'backups']) {
+    for (const key of ['mail', 'swagger', 'admin2fa', 'backups']) {
       const c = checks.find((x) => x.key === key)!;
       expect([key, c.ok, c.level]).toEqual([key, false, 'warn']);
     }
     expect(checks.find((c) => c.key === 'admin2fa')!.message).toMatch(/^2 compte/);
-    expect(securitySummary(checks)).toEqual({ ok: true, errors: 0, warnings: 5 });
-    expect(checks.find((c) => c.key === 'payments')!.message).toMatch(/Paddle est en bac à sable/);
-    expect(find({ ...good, gateway: { provider: 'paddle', configured: false, mode: 'sandbox' } }, 'payments').message).toMatch(/Paddle n’est pas configuré \(PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET et PADDLE_CLIENT_TOKEN/);
+    expect(securitySummary(checks)).toEqual({ ok: true, errors: 0, warnings: 4 });
   });
 
-  it('paiement : le rapport ne parle que de Paddle, quel que soit l’état relevé', () => {
-    for (const configured of [true, false]) {
-      for (const mode of ['production', 'sandbox'] as const) {
-        // Même si un ancien nom de prestataire traînait dans les relevés, aucun message ne le reprend.
-        for (const provider of ['paddle', 'flouci']) {
-          const text = JSON.stringify(securityChecks({ ...good, gateway: { provider, configured, mode } }));
-          expect(text).not.toMatch(/flouci|FLOUCI_|ONLINE_PAYMENT_PROVIDER/i);
-        }
-        const c = find({ ...good, gateway: { provider: 'paddle', configured, mode } }, 'payments');
-        expect([c.ok, c.level]).toEqual([configured && mode === 'production', 'warn']);
-        if (!c.ok) expect(c.message).toMatch(/Paddle/);
-      }
+  it('ERP gratuit : aucun contrôle ni aucun message ne parle de paiement', () => {
+    const all = [good, { ...good, production: false, mailConfigured: false, swagger: true, backups: false, adminsWithoutTwoFactor: 3 }];
+    for (const facts of all) {
+      const checks = securityChecks(facts);
+      expect(checks.some((c) => c.key === 'payments')).toBe(false);
+      expect(JSON.stringify(checks)).not.toMatch(/paddle|flouci|konnect|paiement|payment|reçu/i);
     }
   });
 

@@ -10,10 +10,13 @@ import { Sector } from '../saas/entities/sector.entity';
 import { normalizePhone } from '../../common/phone';
 
 /** Colonnes d'un compte renvoyées à l'administrateur (jamais le mot de passe ni les secrets). */
-const CLIENT_COLUMNS = ['id', 'email', 'name', 'companyName', 'phone', 'subscriptionStart', 'subscriptionEnd', 'isActive', 'createdAt', 'modules',
-  'accountStatus', 'trialEndsAt', 'sector', 'planCode', 'signupSource', 'lastLoginAt'] as any;
-/** Données d'abonnement : jamais effacées quand on vide ou régénère les données de démonstration d'un compte. */
-const BILLING_TABLES = ['subscription_payments', 'support_messages'];
+const CLIENT_COLUMNS = ['id', 'email', 'name', 'companyName', 'phone', 'isActive', 'createdAt', 'modules',
+  'accountStatus', 'sector', 'signupSource', 'lastLoginAt'] as any;
+/**
+ * Historique du compte (anciens paiements d'abonnement — l'ERP est désormais gratuit — et anciens messages au support) :
+ * jamais effacé quand on vide ou régénère les données de démonstration d'un compte.
+ */
+const HISTORY_TABLES = ['subscription_payments', 'support_messages'];
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 @Injectable()
@@ -75,7 +78,6 @@ export class AdminService {
     name: string;
     companyName: string;
     phone?: string;
-    subscriptionDuration: number;
     /** Génère 50 à 100 éléments de démo dans chaque module (activé par défaut). */
     seedDemoData?: boolean;
   }) {
@@ -87,8 +89,6 @@ export class AdminService {
     if (companyName.length < 2) throw new BadRequestException('Nom de la société requis.');
     assertStrongPassword(body?.password, email);
     if (await this.userRepository.createQueryBuilder('u').where('LOWER(u.email) = :email', { email }).getOne()) throw new ConflictException('Cet email est déjà utilisé.');
-    const days = Number(body?.subscriptionDuration);
-    if (!Number.isFinite(days) || days < 1 || days > 3650) throw new BadRequestException('Durée d’abonnement invalide (1 à 3 650 jours).');
     const phone = normalizePhone(body?.phone);
     let sector: Sector | null = null;
     if ((body as any)?.sector) {
@@ -98,9 +98,7 @@ export class AdminService {
 
     const hashedPassword = await bcrypt.hash(body.password, 10);
 
-    const subscriptionEnd = new Date();
-    subscriptionEnd.setDate(subscriptionEnd.getDate() + Math.round(days));
-    // Compte créé par l'administrateur : actif tout de suite, jusqu'à la date choisie (pas d'essai).
+    // Compte créé par l'administrateur : ouvert tout de suite, gratuitement et sans échéance (l'ERP est gratuit).
     const client = this.userRepository.create({
       email,
       password: hashedPassword,
@@ -108,11 +106,9 @@ export class AdminService {
       companyName,
       phone: phone.valid && phone.normalized ? phone.normalized : String(body?.phone || '').trim().slice(0, 40),
       role: 'client',
-      subscriptionStart: new Date(),
-      subscriptionEnd,
       isActive: true,
       accountStatus: 'ACTIVE',
-      expiryEnforced: true,
+      expiryEnforced: false,
       signupSource: 'admin',
       sector: sector?.code ?? null,
       modules: sector?.modules?.length ? modulesFromList(sector.modules) : {},
@@ -148,7 +144,6 @@ export class AdminService {
         email: client.email,
         name: client.name,
         companyName: client.companyName,
-        subscriptionEnd: client.subscriptionEnd,
         modules: client.modules
       }
     };
@@ -164,41 +159,9 @@ export class AdminService {
     if (data.companyName !== undefined) client.companyName = String(data.companyName || '').trim().slice(0, 160);
     if (data.phone !== undefined) client.phone = String(data.phone || '').trim().slice(0, 40);
     if (data.isActive !== undefined) client.isActive = data.isActive === true;
-    if (data.subscriptionEnd !== undefined && data.subscriptionEnd !== null && data.subscriptionEnd !== '') {
-      const end = new Date(data.subscriptionEnd);
-      if (Number.isNaN(end.getTime())) throw new BadRequestException('Date de fin d’abonnement invalide.');
-      client.subscriptionEnd = end;
-    }
     await this.userRepository.save(client);
     
     return { success: true, message: 'Client mis à jour' };
-  }
-
-  async extendSubscription(id: number, days: number) {
-    const client = await this.userRepository.findOne({ where: { id, role: 'client' } });
-    if (!client) throw new NotFoundException('Client non trouvé');
-    
-    const n = Number(days);
-    if (!Number.isFinite(n) || n < 1 || n > 3650) throw new BadRequestException('Nombre de jours invalide (1 à 3 650).');
-    // Abonnement déjà échu (ou sans date) : la prolongation part d'aujourd'hui, pas de l'ancienne date.
-    const current = client.subscriptionEnd ? new Date(client.subscriptionEnd) : null;
-    const newEnd = current && current.getTime() > Date.now() ? current : new Date();
-    newEnd.setDate(newEnd.getDate() + Math.round(n));
-    client.subscriptionEnd = newEnd;
-    if (client.accountStatus === 'EXPIRED' || client.accountStatus === 'TRIAL') {
-      client.accountStatus = 'ACTIVE';
-      client.statusReason = null;
-      client.statusChangedAt = new Date();
-      if (!client.subscriptionStart) client.subscriptionStart = new Date();
-    }
-    client.renewalReminderStage = 0;
-    await this.userRepository.save(client);
-    
-    return { 
-      success: true, 
-      message: `Abonnement prolongé de ${days} jours`,
-      newEnd: newEnd 
-    };
   }
 
   /**
@@ -328,7 +291,7 @@ export class AdminService {
 
     try {
       const summary = await this.dataSource.transaction(async (manager) => {
-        await this.purgeClientData(manager, id, BILLING_TABLES);
+        await this.purgeClientData(manager, id, HISTORY_TABLES);
         return seedDemoData(manager, id);
       });
       return {
@@ -352,7 +315,7 @@ export class AdminService {
 
     try {
       await this.dataSource.transaction((manager) =>
-        this.purgeClientData(manager, id, ['companies', 'audit_logs', 'number_sequences', 'ia_chats', ...BILLING_TABLES]),
+        this.purgeClientData(manager, id, ['companies', 'audit_logs', 'number_sequences', 'ia_chats', ...HISTORY_TABLES]),
       );
       return { success: true, message: 'Données de démonstration supprimées' };
     } catch (err: any) {
@@ -375,12 +338,12 @@ export class AdminService {
   async getAdminStats() {
     const totalClients = await this.userRepository.count({ where: { role: 'client', ownerId: IsNull() } });
     const activeClients = await this.userRepository.count({ where: { role: 'client', ownerId: IsNull(), isActive: true } });
-    // Abonnements échus et chiffre d'affaires réel (paiements validés) : l'écran affichait des cases vides.
-    const [{ expired }] = await this.dataSource.query(
-      `SELECT COUNT(*)::int AS expired FROM "users" WHERE "role" = 'client' AND "ownerId" IS NULL AND "accountStatus" = 'EXPIRED'`,
+    // L'ERP est gratuit : aucun abonnement échu ni chiffre d'affaires à suivre. Comptes suspendus ou fermés par l'administrateur.
+    const [{ suspended, closed }] = await this.dataSource.query(
+      `SELECT COUNT(*) FILTER (WHERE "accountStatus" = 'SUSPENDED')::int AS suspended, COUNT(*) FILTER (WHERE "accountStatus" = 'CANCELLED')::int AS closed
+         FROM "users" WHERE "role" = 'client' AND "ownerId" IS NULL`,
     );
-    const [{ revenue }] = await this.dataSource.query(`SELECT COALESCE(SUM("amountTTC"), 0) AS revenue FROM "subscription_payments" WHERE "status" = 'validated'`);
 
-    return { totalClients, activeClients, expiredClients: expired, totalRevenue: Number(revenue) };
+    return { totalClients, activeClients, suspendedClients: suspended, closedClients: closed };
   }
 }

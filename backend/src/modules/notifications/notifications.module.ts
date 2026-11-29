@@ -6,8 +6,28 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Notification } from './notification.entity';
 import { MailService } from '../../common/mail/mail.service';
 import { CompanyService } from '../company/company.service';
+import { PermissionHolder, PermissionsService } from '../auth/permissions.service';
 
 const REFRESH_EVERY_MS = 5 * 60_000;
+
+/**
+ * Chaque type d'alerte suit le droit de LIRE la donnée dont elle parle (un seul des droits listés suffit). Les alertes sont
+ * celles de la société, pas d'une personne : sans ce filtre, tout membre connecté lisait le nom des clients en retard de
+ * paiement et les soldes dus, quel que soit son rôle. Un type absent de la table n'est montré qu'au propriétaire.
+ */
+const TYPE_PERMISSIONS: Record<string, string[]> = {
+  low_stock: ['stock:view', 'products:view'],
+  lot_expiring: ['stock:view', 'products:view'],
+  invoice_overdue: ['documents:view'],
+  quote_expiring: ['documents:view'],
+  payment_due: ['documents:view'],
+};
+
+/** Types d'alertes visibles par la personne connectée ; null = tous (propriétaire). */
+export function visibleAlertTypes(permissions: PermissionsService, holder: PermissionHolder): string[] | null {
+  if (permissions.isOwnerLike(holder.role, !!holder.isTeamMember)) return null;
+  return Object.entries(TYPE_PERMISSIONS).filter(([, any]) => any.some((p) => permissions.allows(holder, p))).map(([type]) => type);
+}
 
 /** Numéro de semaine ISO (AAAA-Sxx) : une alerte persistante est rappelée une fois par semaine. */
 function weekKey(d = new Date()) {
@@ -96,9 +116,13 @@ export class NotificationsService {
     return { refreshed: true };
   }
 
-  async list(userId: number, f: { unread?: boolean; limit?: number }) {
+  /** `types` : types d'alertes que la personne a le droit de voir (null = tous) — voir visibleAlertTypes. */
+  async list(userId: number, f: { unread?: boolean; limit?: number; types?: string[] | null }) {
     await this.refresh(userId);
+    const types = f.types ?? null;
+    if (types && !types.length) return { unread: 0, critical: 0, items: [] };
     const qb = this.ds.getRepository(Notification).createQueryBuilder('n').where('n.userId = :userId', { userId });
+    if (types) qb.andWhere('n.type IN (:...types)', { types });
     if (f.unread) qb.andWhere('n.readAt IS NULL');
     const items = await qb
       .orderBy(`CASE n.severity WHEN 'critical' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END`, 'ASC')
@@ -106,28 +130,31 @@ export class NotificationsService {
       .take(Math.min(f.limit || 50, 200))
       .getMany();
     const [{ unread, critical }] = await this.ds.query(
-      `SELECT COUNT(*) FILTER (WHERE "readAt" IS NULL)::int AS unread, COUNT(*) FILTER (WHERE "readAt" IS NULL AND "severity" = 'critical')::int AS critical FROM "notifications" WHERE "userId" = $1`,
-      [userId],
+      `SELECT COUNT(*) FILTER (WHERE "readAt" IS NULL)::int AS unread, COUNT(*) FILTER (WHERE "readAt" IS NULL AND "severity" = 'critical')::int AS critical FROM "notifications" WHERE "userId" = $1 AND ($2::text[] IS NULL OR "type" = ANY($2))`,
+      [userId, types],
     );
     return { unread, critical, items };
   }
 
-  async markRead(userId: number, id: number) {
-    const [rows] = await this.ds.query(`UPDATE "notifications" SET "readAt" = now() WHERE "id" = $1 AND "userId" = $2 RETURNING "id"`, [id, userId]);
+  async markRead(userId: number, id: number, types: string[] | null = null) {
+    const [rows] = await this.ds.query(`UPDATE "notifications" SET "readAt" = now() WHERE "id" = $1 AND "userId" = $2 AND ($3::text[] IS NULL OR "type" = ANY($3)) RETURNING "id"`, [id, userId, types]);
     if (!rows?.length) throw new NotFoundException('Notification introuvable');
     return { read: true };
   }
 
-  async markAllRead(userId: number) {
-    const res = await this.ds.query(`UPDATE "notifications" SET "readAt" = now() WHERE "userId" = $1 AND "readAt" IS NULL`, [userId]);
+  async markAllRead(userId: number, types: string[] | null = null) {
+    const res = await this.ds.query(`UPDATE "notifications" SET "readAt" = now() WHERE "userId" = $1 AND "readAt" IS NULL AND ($2::text[] IS NULL OR "type" = ANY($2))`, [userId, types]);
     return { marked: Array.isArray(res) ? res[1] ?? 0 : 0 };
   }
 
   /** Envoie par email le récapitulatif des alertes importantes non encore envoyées. */
-  async sendDigest(userId: number) {
+  async sendDigest(userId: number, types: string[] | null = null) {
     await this.refresh(userId, true);
-    const items = await this.ds.getRepository(Notification).createQueryBuilder('n')
-      .where('n.userId = :userId AND n.readAt IS NULL AND n.emailedAt IS NULL AND n.severity IN (:...sev)', { userId, sev: ['warning', 'critical'] })
+    if (types && !types.length) return { sent: false, count: 0, reason: 'Aucune nouvelle alerte importante.' };
+    const qb = this.ds.getRepository(Notification).createQueryBuilder('n')
+      .where('n.userId = :userId AND n.readAt IS NULL AND n.emailedAt IS NULL AND n.severity IN (:...sev)', { userId, sev: ['warning', 'critical'] });
+    if (types) qb.andWhere('n.type IN (:...types)', { types });
+    const items = await qb
       .orderBy('n.createdAt', 'DESC').take(100).getMany();
     if (!items.length) return { sent: false, count: 0, reason: 'Aucune nouvelle alerte importante.' };
     const company = await this.company.getOrCreate(userId);
@@ -145,18 +172,21 @@ export class NotificationsService {
 @Controller('notifications')
 @UseGuards(JwtAuthGuard)
 export class NotificationsController {
-  constructor(private readonly svc: NotificationsService) {}
+  constructor(private readonly svc: NotificationsService, private readonly permissions: PermissionsService) {}
+
+  /** Types d'alertes que la personne connectée a le droit de voir (null = tous). */
+  private types(req: any) { return visibleAlertTypes(this.permissions, req.user); }
 
   @Get() @ApiOperation({ summary: 'Alertes (stock, retards, devis, péremption) ; générées à la demande' })
   list(@Request() req: any, @Query('unread') unread?: string, @Query('limit') limit?: string) {
-    return this.svc.list(req.user.userId, { unread: unread === '1' || unread === 'true', limit: Number(limit) || undefined });
+    return this.svc.list(req.user.userId, { unread: unread === '1' || unread === 'true', limit: Number(limit) || undefined, types: this.types(req) });
   }
 
   @Post('refresh') refresh(@Request() req: any) { return this.svc.refresh(req.user.userId, true); }
-  @Post('read-all') readAll(@Request() req: any) { return this.svc.markAllRead(req.user.userId); }
+  @Post('read-all') readAll(@Request() req: any) { return this.svc.markAllRead(req.user.userId, this.types(req)); }
   @Post('digest') @ApiOperation({ summary: 'Envoie par email le récapitulatif des alertes importantes' })
-  digest(@Request() req: any) { return this.svc.sendDigest(req.user.userId); }
-  @Post(':id/read') read(@Request() req: any, @Param('id', ParseIntPipe) id: number) { return this.svc.markRead(req.user.userId, id); }
+  digest(@Request() req: any) { return this.svc.sendDigest(req.user.userId, this.types(req)); }
+  @Post(':id/read') read(@Request() req: any, @Param('id', ParseIntPipe) id: number) { return this.svc.markRead(req.user.userId, id, this.types(req)); }
 }
 
 @Module({

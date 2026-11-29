@@ -81,7 +81,7 @@ export default function DashboardLayout({
           minWidth: 0,
         }}
       >
-        {/* État du compte : temps d'essai restant, abonnement bientôt échu. Rien n'est affiché quand tout est en ordre. */}
+        {/* État du compte : rappel de vérification de l'email, au besoin. ERP gratuit : rien n'est affiché quand tout est en ordre. */}
         <AccountBar />
         {/* Le contenu attend le profil de la société ; si sa devise change (Paramètres › Société), il se reconstruit avec la nouvelle. */}
         <AppShellProvider>{profileReady ? <Fragment key={`${profile.currency}:${profile.countryCode}`}>{children}</Fragment> : <PageSkeleton />}</AppShellProvider>

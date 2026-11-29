@@ -1,5 +1,5 @@
 // lib/site/content.ts
-// Contenu des pages publiques (produits, tarifs, à propos, contact, blog, mentions légales).
+// Contenu des pages publiques (produits, à propos, contact, blog, mentions légales).
 // Les fichiers de content/site sont générés à partir de l'export docs/contenu-site (site inovexa-erp.com).
 // Module serveur uniquement (pas de "use client").
 import { cookies, headers } from "next/headers";
@@ -11,11 +11,11 @@ import postsIndex from "@/content/site/posts/index.json";
 
 export type SiteLang = "en" | "fr" | "es";
 export const SITE_LANGS: SiteLang[] = ["en", "fr", "es"];
-export type PageName = "products" | "pricing" | "about" | "contact" | "privacy" | "terms";
+export type PageName = "products" | "about" | "contact" | "privacy" | "terms";
 
 /** Texte en ligne : chaîne, ou nœud (b, i, s, code, a, img, br). */
 export type Inline = string | { t: string; c?: Inline[]; href?: string; src?: string; alt?: string };
-/** Bloc de contenu : hero, section, cards, stats, actions, plans, faq, table, h, p, ul, ol, quote… */
+/** Bloc de contenu : hero, section, cards, stats, actions, faq, table, h, p, ul, ol, quote… */
 export type Block = { t: string; [key: string]: any };
 
 export interface SitePageData {

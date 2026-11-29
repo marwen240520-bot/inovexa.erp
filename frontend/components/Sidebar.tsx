@@ -7,6 +7,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useDeviceHint } from "@/contexts/DeviceContext";
 import { MODULES_CHANGED_EVENT, SESSION_CLEARED_EVENT, clearSession, isPlatformAdmin } from "@/lib/session";
 import { moduleLabel } from "@/lib/sectorLabels";
+import { FREE_TAGLINE } from "@/lib/catalog";
 import { prefetchRouteData } from "@/lib/routeData";
 
 // ─── SVG Icon Library ─────────────────────────────────────────────────────────
@@ -32,13 +33,13 @@ const EXTRA_LABELS: Record<string, Record<string, string>> = {
   "nav.accounting": { fr: "Comptabilité", en: "Accounting", es: "Contabilidad" },
   "nav.businessReports": { fr: "Rapports de gestion", en: "Management reports", es: "Informes de gestión" },
   "nav.posSessions": { fr: "Sessions de caisse", en: "Cash sessions", es: "Sesiones de caja" },
-  "nav.billing": { fr: "Abonnement", en: "Subscription", es: "Suscripción" },
+  "nav.modules": { fr: "Modules et secteur", en: "Modules and sector", es: "Módulos y sector" },
+  // Inovexa ERP est gratuit : la mention s'affiche sous le logo pour les clients.
+  "brand.free": FREE_TAGLINE,
   "nav.suggestions": { fr: "Suggestions secteur", en: "Sector suggestions", es: "Sugerencias del sector" },
   // Espace de l'administrateur de la plateforme
   "admin.overview": { fr: "Tableau de bord", en: "Overview", es: "Panel" },
   "admin.accounts": { fr: "Comptes clients", en: "Customer accounts", es: "Cuentas de clientes" },
-  "admin.payments": { fr: "Paiements", en: "Payments", es: "Pagos" },
-  "admin.plans": { fr: "Formules et tarifs", en: "Plans and pricing", es: "Planes y precios" },
   "admin.sectors": { fr: "Secteurs et suggestions", en: "Sectors and suggestions", es: "Sectores y sugerencias" },
   "admin.platformSettings": { fr: "Réglages de la plateforme", en: "Platform settings", es: "Ajustes de la plataforma" },
   "admin.audit": { fr: "Journal d’activité", en: "Activity log", es: "Registro de actividad" },
@@ -279,7 +280,7 @@ interface ThemeColors {
   mode?: "light" | "dark";
 }
 
-// `gate` : module de l'abonnement qui autorise l'entrée (par défaut, son propre id).
+// `gate` : module du compte qui autorise l'entrée (par défaut, son propre id).
 // `also` : autres chemins qui allument l'entrée (sous-pages d'un même module).
 interface NavItem {
   id: string;
@@ -300,14 +301,14 @@ interface NavGroup {
 // Chaque section liste les identifiants des modules (voir `allModules`) dans l'ordre d'affichage.
 // Pour déplacer un module, déplacez simplement son identifiant d'une section à l'autre.
 // Un module qui n'apparaît dans aucune section s'affiche en haut, hors section (ex. le tableau de bord).
-// Une section dont aucun module n'est actif dans l'abonnement n'est pas affichée.
+// Une section dont aucun module n'est actif pour le compte n'est pas affichée.
 const NAV_GROUPS: Array<{ id: string; label: string; items: string[] }> = [
   { id: "commercial",  label: "nav.groups.commercial",  items: ["sales", "orders", "documents", "clients", "appointments", "pos", "pos-sessions"] },
   { id: "procurement", label: "nav.groups.procurement", items: ["purchases", "suppliers"] },
   { id: "inventory",   label: "nav.groups.inventory",   items: ["products", "suggestions", "categories", "stock", "logistics"] },
   { id: "finance",     label: "nav.groups.finance",     items: ["finance", "accounting", "hr"] },
   { id: "insights",    label: "nav.groups.insights",    items: ["projects", "reports", "business-reports", "analytics", "objectives", "ai"] },
-  { id: "account",     label: "nav.groups.account",     items: ["profile", "billing", "settings"] },
+  { id: "account",     label: "nav.groups.account",     items: ["profile", "modules", "settings"] },
 ];
 
 /** Répartit les entrées visibles : d'abord celles hors section, puis les sections non vides. */
@@ -433,7 +434,7 @@ export default function Sidebar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Le client vient de changer son secteur ou ses modules (Abonnement › Mes modules) : le menu suit tout de suite.
+  // Le client vient de changer son secteur ou ses modules (Compte › Modules et secteur) : le menu suit tout de suite.
   useEffect(() => {
     const onChange = (event: Event) => {
       const detail = (event as CustomEvent<{ modules?: Record<string, boolean>; sector?: string | null }>).detail;
@@ -502,7 +503,7 @@ export default function Sidebar() {
     { id: "analytics",  path: "/dashboard/analytics",  label: "common.analytics",  iconKey: "analytics" },
     { id: "objectives", path: "/dashboard/objectives", label: "common.objectives", iconKey: "objectives" },
     { id: "profile",    path: "/dashboard/profile",    label: "common.profile",    iconKey: "profile" },
-    { id: "billing",    gate: "profile", path: "/dashboard/billing", label: "nav.billing", iconKey: "finance" },
+    { id: "modules",    gate: "profile", path: "/dashboard/modules", label: "nav.modules", iconKey: "adminModules" },
     { id: "settings",   path: "/dashboard/settings",   label: "common.settings",   iconKey: "settings", also: ["/dashboard/company"] },
   ];
 
@@ -511,8 +512,6 @@ export default function Sidebar() {
   const adminMenuItems: NavItem[] = [
     { id: "adminOverview", path: "/admin",          label: "admin.overview",         iconKey: "dashboard" },
     { id: "adminAccounts", path: "/admin/accounts", label: "admin.accounts",         iconKey: "adminClients" },
-    { id: "adminPayments", path: "/admin/payments", label: "admin.payments",         iconKey: "finance" },
-    { id: "adminPlans",    path: "/admin/plans",    label: "admin.plans",            iconKey: "orders" },
     { id: "adminSectors",  path: "/admin/sectors",  label: "admin.sectors",          iconKey: "categories" },
     { id: "adminSettings", path: "/admin/settings", label: "admin.platformSettings", iconKey: "adminModules" },
     { id: "adminAudit",    path: "/admin/audit",    label: "admin.audit",            iconKey: "reports" },
@@ -1293,7 +1292,7 @@ export default function Sidebar() {
                     ? getLabel("admin.title")
                     : role === "transporteur"
                     ? getLabel("profile.transporter")
-                    : getLabel("common.profile")}
+                    : getLabel("brand.free")}
                 </div>
               </div>
             </div>

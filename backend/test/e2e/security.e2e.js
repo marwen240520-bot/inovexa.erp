@@ -162,21 +162,21 @@ const avatarFiles = () => { try { return fs.readdirSync(path.join(process.cwd(),
   r = await call('GET', '/auth/me', { token: real });
   check('(témoin) un jeton correctement signé est accepté', r.status === 200, r.status);
   const forged = sign({ userId: ownerId, email: 'owner@test.tn', role: 'admin', tv: 0 }, SECRET);
-  r = await call('GET', '/admin/payments', { token: forged });
+  r = await call('GET', '/admin/accounts', { token: forged });
   check('jeton signé qui AFFIRME « admin » : le rôle réel (base de données) fait foi → 403', r.status === 403, r.status);
   r = await call('GET', '/auth/me', { token: sign({ userId: ownerId, email: 'owner@test.tn', role: 'client', tv: 99 }, SECRET) });
   check('jeton d’une version de session qui n’existe pas : 401', r.status === 401, r.status);
   r = await call('GET', '/auth/me', { token: sign({ userId: ownerId, email: 'owner@test.tn', role: 'client', tv: 0, exp: Math.floor(Date.now() / 1000) - 60 }, SECRET) });
   check('jeton expiré : 401', r.status === 401, r.status);
-  r = await call('GET', '/admin/payments');
+  r = await call('GET', '/admin/accounts');
   check('administration sans session : 401', r.status === 401, r.status);
-  r = await call('GET', '/admin/payments', { token: owner });
+  r = await call('GET', '/admin/accounts', { token: owner });
   check('administration avec un compte client : 403', r.status === 403, r.status);
 
   r = await call('PATCH', '/users/profile', { token: owner, body: { name: 'Propriétaire', role: 'admin', modules: { sales: false }, isActive: false, ownerId: 1, emailVerifiedAt: '2000-01-01', tokenVersion: 99, signupSource: 'admin', password: 'Hack#2026-xx' } });
   const after = await one('SELECT role, "isActive", "ownerId", "tokenVersion", password FROM users WHERE id = $1', [ownerId]);
   check('profil : les champs réservés (rôle, activation, rattachement, session, mot de passe) sont ignorés', after.role === 'client' && after.isActive === true && after.ownerId === null && Number(after.tokenVersion) !== 99 && (await bcrypt.compare('Test#12345', after.password)), { status: r.status, after: { ...after, password: '…' } });
-  r = await call('GET', '/admin/payments', { token: owner });
+  r = await call('GET', '/admin/accounts', { token: owner });
   check('… et le compte est toujours un compte client', r.status === 403, r.status);
 
   // ═════════════════════════ 6. Photos de profil ═════════════════════════
@@ -210,12 +210,12 @@ const avatarFiles = () => { try { return fs.readdirSync(path.join(process.cwd(),
   check('avec un compte client : 403', r.status === 403, r.status);
   r = await call('GET', '/admin/security', { token: admin });
   const byKey = Object.fromEntries((r.body.checks || []).map((c) => [c.key, c]));
-  check('rapport complet pour l’administrateur', r.status === 200 && r.body.production === true && ['secret', 'https', 'schema', 'swagger', 'mail', 'payments', 'admin2fa', 'backups'].every((k) => byKey[k]), r.body);
+  check('rapport complet pour l’administrateur', r.status === 200 && r.body.production === true && ['secret', 'https', 'schema', 'swagger', 'mail', 'admin2fa', 'backups'].every((k) => byKey[k]) && !byKey.payments, r.body);
   check('clé de session trop courte (celle des essais) : erreur bloquante en production', byKey.secret.ok === false && byKey.secret.level === 'error', byKey.secret);
   check('adresses locales (http) : erreur bloquante en production', byKey.https.ok === false && byKey.https.level === 'error', byKey.https);
   check('schéma géré par les migrations : en règle', byKey.schema.ok === true, byKey.schema);
-  check('emails, paiement, double authentification de l’administrateur, sauvegardes : avertissements', ['mail', 'payments', 'admin2fa', 'backups'].every((k) => byKey[k].ok === false && byKey[k].level === 'warn'), byKey);
-  check('le résumé compte les erreurs et les avertissements', r.body.ok === false && r.body.errors === 2 && r.body.warnings >= 4, [r.body.ok, r.body.errors, r.body.warnings]);
+  check('emails, double authentification de l’administrateur, sauvegardes : avertissements (l’ERP est gratuit : aucun contrôle de paiement)', ['mail', 'admin2fa', 'backups'].every((k) => byKey[k].ok === false && byKey[k].level === 'warn'), byKey);
+  check('le résumé compte les erreurs et les avertissements', r.body.ok === false && r.body.errors === 2 && r.body.warnings >= 3, [r.body.ok, r.body.errors, r.body.warnings]);
   check('jamais de valeur secrète dans la réponse', !r.text.includes(SECRET) && !/e2e-secret/.test(r.text), r.text.slice(0, 300));
   await db.query(`UPDATE users SET "twoFactorEnabled" = true WHERE email = 'admin@test.tn'`);
   r = await call('GET', '/admin/security', { token: admin });

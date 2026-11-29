@@ -18,7 +18,7 @@ function normalise(raw: string | undefined): string {
 /** Origine du site, sans barre oblique finale (ex. « https://inovexa-erp.com »). */
 export const SITE_URL = normalise(process.env.NEXT_PUBLIC_SITE_URL);
 
-/** Adresse complète d'une page du site à partir de son chemin (« /pricing »). */
+/** Adresse complète d'une page du site à partir de son chemin (« /products »). */
 export function absoluteUrl(path: string = "/"): string {
   return SITE_URL + (path.startsWith("/") ? path : `/${path}`);
 }

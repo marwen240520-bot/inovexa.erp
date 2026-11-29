@@ -28,7 +28,7 @@ export class AuthController {
   @HttpCode(201)
   @Throttle({ default: { limit: 20, ttl: 600_000 } })
   @UsePipes(STRICT)
-  @ApiOperation({ summary: 'Crée une société et son propriétaire : l’essai gratuit démarre, un code de vérification part par email' })
+  @ApiOperation({ summary: 'Crée une société et son propriétaire : le compte gratuit est ouvert, un code de vérification part par email' })
   register(@Body() body: RegisterDto, @Req() req: any) {
     return this.authService.register(body, ipOf(req));
   }

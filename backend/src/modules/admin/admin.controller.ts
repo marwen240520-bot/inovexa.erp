@@ -8,7 +8,7 @@ import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 /**
  * Gestion des comptes clients par l'administrateur de la plateforme.
  * AdminGuard répond 403 à tout autre rôle (auparavant : 200 avec { error }, que le journal d'audit prenait pour un succès).
- * Abonnements, formules, paiements, secteurs : voir modules/saas (même préfixe /admin).
+ * État des comptes (suspension, fermeture), secteurs, réglages : voir modules/saas (même préfixe /admin). L'ERP est gratuit.
  */
 @ApiTags('Administration plateforme')
 @ApiBearerAuth()
@@ -45,7 +45,6 @@ export class AdminController {
     companyName: string;
     phone?: string;
     sector?: string;
-    subscriptionDuration: number;
     seedDemoData?: boolean;
   }) {
     return this.adminService.createClient(body);
@@ -56,15 +55,9 @@ export class AdminController {
     name?: string;
     companyName?: string;
     phone?: string;
-    subscriptionEnd?: Date;
     isActive?: boolean;
   }) {
     return this.adminService.updateClient(id, body);
-  }
-
-  @Patch('clients/:id/extend')
-  async extendSubscription(@Param('id', ParseIntPipe) id: number, @Body() body: { days: number }) {
-    return this.adminService.extendSubscription(id, body?.days);
   }
 
   @Delete('clients/:id')

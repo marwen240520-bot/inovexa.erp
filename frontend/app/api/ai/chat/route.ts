@@ -872,7 +872,8 @@ type SessionCheck = "ok" | "missing" | "invalid" | "blocked" | "module_disabled"
  * Refus par défaut : si l'API ne répond pas (démarrage à froid, panne), l'assistant en ligne est refusé et l'écran
  * bascule sur les réponses calculées localement. Laisser passer dans ce cas ouvrait la clé du modèle à n'importe quel
  * en-tête « Bearer » pendant que l'API dormait.
- * Un compte bloqué (essai terminé, suspension) ou sans le module « ai » n'a pas accès à l'assistant en ligne.
+ * Inovexa ERP est gratuit : seul un compte fermé par l'administrateur (suspendu ou fermé) ou dont l'email n'est pas encore
+ * vérifié — réponse 403 { code: "ACCOUNT_BLOCKED" } de l'API — ou sans le module « ai » n'a pas accès à l'assistant en ligne.
  */
 async function verifySession(authorization: string | null): Promise<SessionCheck> {
   if (!REQUIRE_AUTH) return "ok";
@@ -884,8 +885,11 @@ async function verifySession(authorization: string | null): Promise<SessionCheck
   const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
     const res = await fetch(`${API_BASE}/auth/me`, { headers: { Authorization: authorization }, cache: "no-store", signal: ctrl.signal });
-    if (res.status === 401 || res.status === 403) return "invalid";
-    if (res.status === 402) return "blocked";
+    if (res.status === 401) return "invalid";
+    if (res.status === 403) {
+      const denied: any = await res.json().catch(() => null);
+      return denied?.code === "ACCOUNT_BLOCKED" ? "blocked" : "invalid";
+    }
     if (!res.ok) return "unavailable";
     const me: any = await res.json().catch(() => null);
     if (!me || typeof me !== "object") return "unavailable";
@@ -943,7 +947,7 @@ export async function POST(req: NextRequest) {
   const authorization = req.headers.get("authorization");
   const session = await verifySession(authorization);
   if (session === "missing" || session === "invalid") return NextResponse.json({ error: "unauthorized", reason: session }, { status: 401 });
-  if (session === "blocked") return NextResponse.json({ error: "subscription_required" }, { status: 402 });
+  if (session === "blocked") return NextResponse.json({ error: "account_blocked", code: "ACCOUNT_BLOCKED" }, { status: 403 });
   if (session === "module_disabled") return NextResponse.json({ error: "module_disabled" }, { status: 403 });
   if (session === "unavailable") return NextResponse.json({ error: "backend_unavailable" }, { status: 503 });
   if (rateLimited(authorization)) return NextResponse.json({ error: "rate_limited" }, { status: 429 });

@@ -50,10 +50,8 @@ function build(env: { apple?: boolean; google?: boolean } = { apple: true, googl
       appleClientIds: () => (env.apple ? [APPLE_CLIENT] : []),
     } as any,
     {
-      view: (owner: any) => ({ status: owner.accountStatus, blocked: false }),
-      trialDates: async (at = new Date()) => ({ trialStartedAt: at, trialEndsAt: new Date(at.getTime() + 72 * 3_600_000), trialHours: 72 }),
+      view: (owner: any) => ({ status: owner.accountStatus, blocked: false, free: true }),
       sectorModules: async () => ({ dashboard: true, sales: true }),
-      allowedModules: async () => null, // aucune formule : tous les modules sont disponibles
     } as any,
     { getOrCreate: async () => ({}), update: async () => ({}) } as any,
   );
@@ -82,16 +80,18 @@ describe('Connexion avec Apple', () => {
     expect(users).toHaveLength(0);
   });
 
-  it('inscription : société en essai de 72 h, rôle client, adresse déjà confirmée, nom transmis par le navigateur', async () => {
+  it('inscription : compte gratuit ouvert (sans essai ni échéance), rôle client, adresse déjà confirmée, nom transmis par le navigateur', async () => {
     const { service, users } = build();
     const res = await service.apple({ identityToken: appleToken(), name: '  Sami   <b>Trabelsi</b> ', ...signupFields });
     expect(res.created).toBe(true);
     expect(res.access_token).toBe('jwt-for-1');
     const u = users[0];
-    expect(u).toMatchObject({ email: 'sami@exemple.tn', role: 'client', accountStatus: 'TRIAL', signupSource: 'apple', appleSub: 'apple-001', googleSub: null, companyName: 'Boutique Sami', phone: '+21622535181', sector: 'commerce' });
+    expect(u).toMatchObject({ email: 'sami@exemple.tn', role: 'client', accountStatus: 'ACTIVE', expiryEnforced: false, signupSource: 'apple', appleSub: 'apple-001', googleSub: null, companyName: 'Boutique Sami', phone: '+21622535181', sector: 'commerce' });
     expect(u.name).toBe('Sami b Trabelsi /b');
     expect(u.emailVerifiedAt).toBeInstanceOf(Date);
-    expect(u.trialEndsAt.getTime() - u.trialStartedAt.getTime()).toBe(72 * 3_600_000);
+    // L'ERP est gratuit : aucune date d'essai ni d'échéance n'est posée.
+    expect(u.trialEndsAt ?? null).toBeNull();
+    expect(u.subscriptionEnd ?? null).toBeNull();
   });
 
   it('inscription : conditions, société et secteur exigés ; sans adresse communiquée, refusée', async () => {
@@ -156,7 +156,7 @@ describe('Connexion avec Google (même parcours)', () => {
     await expect(service.google({ credential: googleToken() })).rejects.toMatchObject({ status: 404, response: { code: 'ACCOUNT_NOT_FOUND', name: 'Sami Trabelsi' } });
     const created = await service.google({ credential: googleToken(), ...signupFields });
     expect(created.created).toBe(true);
-    expect(users[0]).toMatchObject({ signupSource: 'google', googleSub: 'google-001', appleSub: null, name: 'Sami Trabelsi', accountStatus: 'TRIAL' });
+    expect(users[0]).toMatchObject({ signupSource: 'google', googleSub: 'google-001', appleSub: null, name: 'Sami Trabelsi', accountStatus: 'ACTIVE' });
     const again = await service.google({ credential: googleToken() });
     expect(again.created).toBe(false);
     expect(users).toHaveLength(1);

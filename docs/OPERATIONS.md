@@ -58,7 +58,7 @@ Voir `.env.example`, qui liste chaque variable avec son effet. Obligatoires : `D
 **Contrôle de la configuration.** Au démarrage, l'API écrit dans ses journaux un rapport `Sécurité [clé] message` (rouge = erreur à
 corriger, orange = à vérifier ; le rapport informe, il n'empêche pas le serveur de démarrer) et, en production, un résumé `🔒 Sécurité : N erreur(s), M avertissement(s)`. Le même rapport est
 lisible dans l'administration (Réglages › Sécurité du serveur, ou `GET /admin/security`). Il ne contient jamais de secret. Contrôlé :
-clé de session (32 caractères au moins), HTTPS public, schéma géré par les migrations, documentation Swagger fermée, emails, paiement,
+clé de session (32 caractères au moins), HTTPS public, schéma géré par les migrations, documentation Swagger fermée, emails,
 double authentification des administrateurs, sauvegardes.
 
 **Un administrateur a perdu son téléphone (double authentification).** Il n'y a pas de codes de secours : la récupération passe par

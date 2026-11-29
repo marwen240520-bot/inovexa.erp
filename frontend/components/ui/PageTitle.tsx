@@ -7,7 +7,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
  * Titre de l'onglet du navigateur pour chaque écran du tableau de bord : « Clients · Inovexa ERP » au lieu du même
  * « Inovexa-ERP » sur 56 pages (impossible de distinguer deux onglets ouverts, ni de retrouver une page dans l'historique).
  * Monté une seule fois dans app/layout.tsx : il couvre le tableau de bord, l'administration, l'espace transporteur et
- * les écrans de connexion / d'abonnement. Ces écrans sont privés (ou sans contenu à référencer) : le titre n'a pas besoin
+ * les écrans de connexion et « Mon compte ». Ces écrans sont privés (ou sans contenu à référencer) : le titre n'a pas besoin
  * d'être dans le HTML envoyé par le serveur. Les pages publiques ont leur propre titre (generateMetadata) : elles ne figurent
  * pas dans cette liste et ne sont pas modifiées.
  */
@@ -81,13 +81,11 @@ const TITLES: Array<[string, Titles]> = [
   ["/dashboard/analytics", { fr: "Analyses", en: "Analytics", es: "Analítica" }],
   ["/dashboard/objectives", { fr: "Objectifs", en: "Goals", es: "Objetivos" }],
   ["/dashboard/profile", { fr: "Mon profil", en: "My profile", es: "Mi perfil" }],
-  ["/dashboard/billing", { fr: "Abonnement", en: "Subscription", es: "Suscripción" }],
+  ["/dashboard/modules", { fr: "Modules et secteur", en: "Modules and sector", es: "Módulos y sector" }],
   ["/dashboard/company", { fr: "Fiche société", en: "Company profile", es: "Ficha de la empresa" }],
   ["/dashboard/settings", { fr: "Paramètres", en: "Settings", es: "Configuración" }],
   ["/dashboard", { fr: "Tableau de bord", en: "Dashboard", es: "Panel" }],
   ["/admin/accounts", { fr: "Comptes clients", en: "Customer accounts", es: "Cuentas de clientes" }],
-  ["/admin/payments", { fr: "Paiements", en: "Payments", es: "Pagos" }],
-  ["/admin/plans", { fr: "Formules et tarifs", en: "Plans and pricing", es: "Planes y precios" }],
   ["/admin/sectors", { fr: "Secteurs et suggestions", en: "Sectors and suggestions", es: "Sectores y sugerencias" }],
   ["/admin/settings", { fr: "Réglages de la plateforme", en: "Platform settings", es: "Ajustes de la plataforma" }],
   ["/admin/audit", { fr: "Journal d’activité", en: "Activity log", es: "Registro de actividad" }],
@@ -97,7 +95,7 @@ const TITLES: Array<[string, Titles]> = [
   ["/auth/register", { fr: "Créer un compte", en: "Create an account", es: "Crear una cuenta" }],
   ["/auth/login", { fr: "Connexion", en: "Sign in", es: "Iniciar sesión" }],
   ["/reset-password", { fr: "Nouveau mot de passe", en: "New password", es: "Nueva contraseña" }],
-  ["/subscription", { fr: "Abonnement", en: "Subscription", es: "Suscripción" }],
+  ["/account", { fr: "Mon compte", en: "My account", es: "Mi cuenta" }],
   ["/transporteur/shipments", { fr: "Expéditions", en: "Shipments", es: "Envíos" }],
   ["/transporteur/profile", { fr: "Mon profil", en: "My profile", es: "Mi perfil" }],
   ["/transporteur/settings", { fr: "Paramètres", en: "Settings", es: "Configuración" }],

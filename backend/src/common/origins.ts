@@ -32,16 +32,7 @@ export function frontendUrl(): string {
 }
 
 /**
- * Adresse du site d'où vient la requête, si elle fait partie des adresses autorisées ; sinon l'adresse principale.
- * La session du client est gardée par le navigateur pour CETTE adresse : après le paiement, il doit y revenir.
- */
-export function returnBaseFor(originHeader: unknown): string {
-  const origin = clean(String(originHeader || ''));
-  return origin && allowedOrigins().includes(origin) ? origin : frontendUrl();
-}
-
-/**
- * Adresse publique de l'API (appelée par le prestataire de paiement) : API_PUBLIC_URL, sinon celle que Render attribue
+ * Adresse publique de l'API (contrôlée par le rapport de sécurité) : API_PUBLIC_URL, sinon celle que Render attribue
  * au service (RENDER_EXTERNAL_URL), sinon celle de la requête en cours.
  */
 export function apiPublicUrl(req?: { protocol?: string; get?: (name: string) => string | undefined }): string {

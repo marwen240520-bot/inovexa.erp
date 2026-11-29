@@ -3,11 +3,12 @@
 // app/page.tsx l'enveloppe côté serveur (titre, description, URL canonique, données structurées) ; ce composant client
 // affiche la page.
 //
-// Une page qui défile : premier écran (image, titre, essai gratuit), la bande de témoignages, puis pourquoi Inovexa ERP, les modules, les
-// secteurs, le démarrage en trois étapes, les formules et un dernier appel à l'essai.
+// Une page qui défile : premier écran (image, titre, « ERP gratuit · 100 % en ligne »), la bande de témoignages, la
+// vidéo, puis pourquoi Inovexa ERP, les modules, les secteurs, le démarrage en trois étapes, « ERP gratuit » et un
+// dernier appel à créer son compte. Inovexa ERP est GRATUIT : aucune formule, aucun prix, aucun essai limité.
 // L'en-tête est celui des pages publiques (components/site/SiteHeader) : il garde sa place en haut de l'écran et
 // ne recouvre pas le contenu. Textes en français, anglais et espagnol (components/home/homeTexts.ts) ;
-// modules, secteurs et formules viennent du catalogue commun (lib/catalog.ts).
+// modules, secteurs et contenu de l'offre gratuite viennent du catalogue commun (lib/catalog.ts).
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -16,9 +17,7 @@ import { ModuleIcon, MODULE_ICON_PATHS, type ModuleIconKey } from "@/components/
 import { SectorIcon } from "@/components/site/SectorIcon";
 import DemoVideoSection from "@/components/home/DemoVideoSection";
 import { HOME_TEXTS, fillText, type HomeLang } from "@/components/home/homeTexts";
-import { ALL_MODULES, MODULE_GROUPS, MODULE_INFO, SECTORS, pick, trialLabel, type CatalogModule } from "@/lib/catalog";
-import { usePublicOffer, twoMonthsFree } from "@/lib/publicOffer";
-import { formatPrice } from "@/lib/saas";
+import { ALL_MODULES, FREE_INCLUDED, MODULE_GROUPS, MODULE_INFO, SECTORS, pick, type CatalogModule } from "@/lib/catalog";
 import { getStoredUser, getToken, homeFor } from "@/lib/session";
 
 const HOME_LANGS: HomeLang[] = ["fr", "en", "es"];
@@ -52,6 +51,13 @@ const IconShield = () => (
 );
 const IconFlag = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" strokeWidth="2" {...stroke}><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" /><line x1="4" y1="22" x2="4" y2="15" /></svg>
+);
+const IconGift = () => (
+  <svg width="26" height="26" viewBox="0 0 24 24" strokeWidth="1.9" {...stroke}>
+    <rect x="3" y="8" width="18" height="5" rx="1.2" />
+    <path d="M5 13v7h14v-7M12 8v12" />
+    <path d="M12 8S10.5 4 8 4a2 2 0 0 0 0 4h4zM12 8s1.5-4 4-4a2 2 0 0 1 0 4h-4z" />
+  </svg>
 );
 const FEATURE_ICONS = [IconTarget, IconBars, IconShield, IconFlag];
 
@@ -176,8 +182,6 @@ export default function HomePage(): React.ReactElement {
   const { language } = useLanguage();
   const lang: HomeLang = HOME_LANGS.includes(language as HomeLang) ? (language as HomeLang) : "en";
   const text = HOME_TEXTS[lang];
-  const offer = usePublicOffer(lang);
-  const trial = trialLabel(offer.trialHours, lang);
 
   // La session n'est connue que dans le navigateur : le premier rendu est celui d'un visiteur.
   const [workspace, setWorkspace] = useState<string | null>(null);
@@ -186,11 +190,9 @@ export default function HomePage(): React.ReactElement {
   }, []);
 
   const year = new Date().getFullYear();
-  const withTrial = (template: string) => fillText(template, { trial });
   const nav = [
     { href: "/", label: text.header.home },
     { href: "/products", label: text.header.products },
-    { href: "/pricing", label: text.header.pricing },
     { href: "/blog", label: text.header.blog },
     { href: "/about", label: text.header.about },
     { href: "/contact", label: text.header.contact },
@@ -202,7 +204,7 @@ export default function HomePage(): React.ReactElement {
         lang={lang}
         nav={nav}
         login={workspace ? undefined : { href: "/auth/login", label: text.header.login }}
-        cta={workspace ? { href: workspace, label: text.dashboardCta } : { href: "/auth/register", label: text.header.trial }}
+        cta={workspace ? { href: workspace, label: text.dashboardCta } : { href: "/auth/register", label: text.header.start }}
         labels={{ language: text.header.language, menu: "Menu" }}
         languages={HOME_LANGS}
       />
@@ -229,12 +231,12 @@ export default function HomePage(): React.ReactElement {
                     {text.dashboardCta}
                     <span className="hp-cta-arrow"><IconArrow /></span>
                   </Link>
-                  <Link href="/pricing" className="hp-ghost">{text.pricingCta}</Link>
+                  <Link href="/products" className="hp-ghost">{text.productsCta}</Link>
                 </>
               ) : (
                 <>
                   <Link href="/auth/register" className="hp-cta">
-                    {withTrial(text.trialCta)}
+                    {text.startCta}
                     <span className="hp-cta-arrow"><IconArrow /></span>
                   </Link>
                   <Link href="/auth/login" className="hp-ghost">{text.loginCta}</Link>
@@ -246,7 +248,7 @@ export default function HomePage(): React.ReactElement {
               {text.trust.map((item) => (
                 <li key={item}>
                   <span className="hp-trust-check"><IconCheck /></span>
-                  {withTrial(item)}
+                  {item}
                 </li>
               ))}
             </ul>
@@ -377,7 +379,7 @@ export default function HomePage(): React.ReactElement {
               {text.steps.items.map((step, i) => (
                 <li key={step.title} className="hp-step">
                   <span className="hp-step-num" aria-hidden="true">{i + 1}</span>
-                  <h3 className="hp-card-title">{withTrial(step.title)}</h3>
+                  <h3 className="hp-card-title">{step.title}</h3>
                   <p className="hp-card-desc">{step.desc}</p>
                 </li>
               ))}
@@ -385,48 +387,31 @@ export default function HomePage(): React.ReactElement {
           </div>
         </section>
 
-        {/* ── Formules ── */}
-        <section className="hp-section" aria-labelledby="hp-pricing-title">
+        {/* ── ERP gratuit · 100 % en ligne ── */}
+        <section id="gratuit" className="hp-section" aria-labelledby="hp-free-title">
           <div className="hp-wrap">
-            <header className="hp-head">
-              <p className="hp-eyebrow">{text.pricing.eyebrow}</p>
-              <h2 id="hp-pricing-title" className="hp-h2">{text.pricing.title}</h2>
-              <p className="hp-lead">{text.pricing.lead}{twoMonthsFree(offer.plans) ? ` ${text.pricing.twoMonths}` : ""}</p>
-            </header>
-            <div className="hp-plans">
-              {offer.plans.map((plan) => (
-                <article key={plan.code} className={"hp-plan" + (plan.highlight ? " is-featured" : "")}>
-                  {plan.highlight ? <span className="hp-plan-badge">{text.pricing.popular}</span> : null}
-                  <h3 className="hp-plan-name">{plan.name}</h3>
-                  <p className="hp-plan-price">
-                    {plan.priceMonthly === null ? (
-                      <strong>{text.pricing.onQuote}</strong>
-                    ) : (
-                      <>
-                        <strong>{formatPrice(plan.priceMonthly, lang, offer.currency)}</strong>
-                        <span> {text.pricing.exclTax} {text.pricing.perMonth}</span>
-                      </>
-                    )}
-                  </p>
-                  <p className="hp-plan-annual">
-                    {plan.priceAnnual === null ? " " : fillText(text.pricing.annual, { price: formatPrice(plan.priceAnnual, lang, offer.currency) })}
-                  </p>
-                  <p className="hp-plan-tagline">{plan.tagline}</p>
-                  <ul className="hp-plan-features">
-                    {plan.features.slice(0, 5).map((feature) => (
-                      <li key={feature}>
-                        <span className="hp-trust-check"><IconCheck /></span>
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link href={plan.priceMonthly === null ? "/contact" : `/auth/register?plan=${encodeURIComponent(plan.code)}`} className={plan.highlight ? "hp-cta" : "hp-ghost"}>
-                    {plan.priceMonthly === null ? text.header.contact : text.pricing.choose}
+            <div className="hp-free">
+              <span className="hp-free-icon" aria-hidden="true"><IconGift /></span>
+              <div className="hp-free-body">
+                <p className="hp-eyebrow">{text.free.eyebrow}</p>
+                <h2 id="hp-free-title" className="hp-h2">{text.free.title}</h2>
+                <p className="hp-lead">{text.free.lead}</p>
+                <ul className="hp-free-list">
+                  {FREE_INCLUDED.map((item) => (
+                    <li key={item.fr}>
+                      <span className="hp-trust-check"><IconCheck /></span>
+                      {pick(item, lang)}
+                    </li>
+                  ))}
+                </ul>
+                <div className="hp-actions">
+                  <Link href={workspace ?? "/auth/register"} className="hp-cta">
+                    {workspace ? text.dashboardCta : text.free.cta}
+                    <span className="hp-cta-arrow"><IconArrow /></span>
                   </Link>
-                </article>
-              ))}
+                </div>
+              </div>
             </div>
-            <p className="hp-more"><Link href="/pricing" className="hp-link">{text.pricing.cta} <IconArrow /></Link></p>
           </div>
         </section>
 
@@ -434,13 +419,13 @@ export default function HomePage(): React.ReactElement {
         <section className="hp-band" aria-labelledby="hp-final-title">
           <div className="hp-wrap">
             <h2 id="hp-final-title" className="hp-h2">{text.final.title}</h2>
-            <p className="hp-lead">{withTrial(text.final.lead)}</p>
+            <p className="hp-lead">{text.final.lead}</p>
             <div className="hp-actions">
               <Link href={workspace ?? "/auth/register"} className="hp-cta hp-cta-light">
                 {workspace ? text.dashboardCta : text.final.primary}
                 <span className="hp-cta-arrow"><IconArrow /></span>
               </Link>
-              <Link href="/pricing" className="hp-ghost hp-ghost-light">{text.final.secondary}</Link>
+              <Link href="/products" className="hp-ghost hp-ghost-light">{text.final.secondary}</Link>
             </div>
           </div>
         </section>
@@ -459,7 +444,6 @@ export default function HomePage(): React.ReactElement {
             <h2 className="hp-footer-title">{text.footer.product}</h2>
             <ul>
               <li><Link href="/products">{text.header.products}</Link></li>
-              <li><Link href="/pricing">{text.header.pricing}</Link></li>
               <li><Link href="/blog">{text.header.blog}</Link></li>
             </ul>
           </nav>
@@ -689,21 +673,13 @@ const STYLES = `
   .hp-step { padding: 26px 24px; border-radius: 20px; background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(255, 255, 255, 0.95); box-shadow: 0 12px 32px rgba(62, 84, 190, 0.1); }
   .hp-step-num { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: 16px; border-radius: 50%; background: var(--hp-wave); color: #fff; font-size: 17px; font-weight: 800; }
 
-  /* Formules */
-  .hp-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
-  .hp-plan { position: relative; display: flex; flex-direction: column; padding: 30px 26px 26px; border-radius: 22px; background: #fff; border: 1px solid var(--hp-line); box-shadow: 0 12px 32px rgba(62, 84, 190, 0.08); }
-  .hp-plan.is-featured { border: 2px solid transparent; background: linear-gradient(#fff, #fff) padding-box, var(--hp-wave) border-box; box-shadow: 0 20px 48px rgba(91, 63, 224, 0.18); }
-  .hp-plan-badge { position: absolute; top: -13px; inset-inline-start: 26px; padding: 4px 13px; border-radius: 999px; background: linear-gradient(100deg, #4f3fd8 0%, #7a48e6 100%); color: #fff; font-size: 12px; font-weight: 700; }
-  .hp-plan-name { font-size: 21px; font-weight: 700; }
-  .hp-plan-price { margin-top: 10px !important; color: var(--hp-muted); font-size: 16.5px; }
-  .hp-plan-price strong { color: var(--hp-text); font-family: var(--font-poppins), sans-serif; font-size: clamp(30px, 3vw, 38px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
-  .hp-plan-annual { margin-top: 4px !important; color: var(--hp-accent); font-size: 15.5px; font-weight: 600; }
-  .hp-plan-tagline { margin-top: 12px !important; color: var(--hp-muted); font-size: 16.5px; line-height: 1.5; min-height: 3em; }
-  .hp-plan-features { display: grid; gap: 10px; margin: 18px 0 24px !important; font-size: 16.5px; }
-  .hp-plan-features li { display: flex; align-items: flex-start; gap: 10px; line-height: 1.45; }
-  .hp-plan-features .hp-trust-check { margin-top: calc((1.45em - 22px) / 2); }
-  .hp-plan .hp-cta, .hp-plan .hp-ghost { margin-top: auto; width: 100%; min-height: 50px; font-size: 15.5px; }
-  .hp-plan .hp-ghost { background: #fff; }
+  /* ERP gratuit · 100 % en ligne */
+  .hp-free { display: flex; gap: clamp(18px, 2.6vw, 30px); align-items: flex-start; padding: clamp(24px, 3.6vw, 44px); border-radius: 24px; border: 2px solid transparent; background: linear-gradient(120deg, #ffffff 0%, #f5f0ff 55%, #ecfeff 100%) padding-box, var(--hp-wave) border-box; box-shadow: 0 20px 48px rgba(91, 63, 224, 0.14); }
+  .hp-free-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 58px; height: 58px; border-radius: 16px; background: linear-gradient(140deg, #6D28D9 0%, #A21CAF 100%); color: #fff; box-shadow: 0 12px 26px rgba(109, 40, 217, 0.3); }
+  .hp-free-body { min-width: 0; flex: 1; }
+  .hp-free-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px 26px; margin-top: clamp(20px, 2.6vw, 28px) !important; font-size: 16.5px; font-weight: 500; }
+  .hp-free-list li { display: flex; align-items: flex-start; gap: 10px; line-height: 1.45; }
+  .hp-free-list .hp-trust-check { margin-top: calc((1.45em - 22px) / 2); }
 
   /* Dernier appel */
   .hp-band { padding: clamp(52px, 7vw, 92px) var(--hp-pad); background: linear-gradient(105deg, #2c21a8 0%, #5a35d6 44%, #a53fd0 72%, #ea4f96 90%, #fda85a 100%); color: #fff; }
@@ -732,8 +708,6 @@ const STYLES = `
   @media (max-width: 1100px) {
     .hp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .hp-sectors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .hp-plans { grid-template-columns: 1fr; max-width: 520px; margin-inline: auto; }
-    .hp-plan-tagline { min-height: 0; }
   }
   @media (max-width: 860px) {
     .hp-groups, .hp-steps { grid-template-columns: 1fr; }
@@ -741,7 +715,7 @@ const STYLES = `
   }
   @media (max-width: 560px) {
     .hp-cards { grid-template-columns: 1fr; }
-    .hp-card.hp-card-ai { flex-direction: column; align-items: flex-start; }
+    .hp-card.hp-card-ai, .hp-free { flex-direction: column; align-items: flex-start; }
     .hp-sectors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .hp-sector { padding: 14px; }
     .hp-group { padding: 20px 18px; }

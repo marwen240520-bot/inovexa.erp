@@ -1,8 +1,7 @@
 /**
- * Contenu de départ de la plateforme : formules, secteurs, catalogue de suggestions, prestations.
+ * Contenu de départ de la plateforme : secteurs, catalogue de suggestions, prestations.
  *
- *  - Formules : créées PUBLIÉES, en dollars (USD), hors taxes. Le client choisit sa formule et la paie en ligne par
- *    carte, sans intervention de l'administrateur — qui peut toujours modifier les prix (Administration › Formules).
+ * Inovexa ERP est GRATUIT et 100 % en ligne : il n'y a ni formules, ni prix d'abonnement, ni moyens de paiement.
  *  - Prestations (mise en service, formation…) : créées en BROUILLON, à relire avant publication.
  *  - Catalogue par secteur : exemples chiffrés, en dinars, pour montrer le calcul « coût d'achat + marge = prix de
  *    vente » dans l'ERP du client. Ce ne sont PAS des prix de marché : chaque ligne porte sa base de calcul (`basis`),
@@ -10,7 +9,7 @@
  *  - La TVA n'est pas renseignée par article : c'est le taux par défaut de la société qui s'applique (modifiable).
  *
  * Ce contenu n'est inséré qu'une fois (platform_settings.defaultsSeeded) ; ensuite tout se gère depuis l'administration.
- * Quand ce fichier évolue (nouveaux secteurs, modules d'un secteur, prix), CATALOG_VERSION augmente et
+ * Quand ce fichier évolue (nouveaux secteurs, modules d'un secteur), CATALOG_VERSION augmente et
  * SaasSettingsService.upgradeDefaults() reporte les nouveautés dans les bases déjà installées, SANS toucher à ce que
  * l'administrateur a modifié (voir CATALOG_V1, CATALOG_V2 et CATALOG_V3 plus bas).
  *
@@ -379,31 +378,6 @@ export function basisFor(item: DefaultItem): string {
   return 'Coût d’achat d’exemple (matière ou ingrédient non revendu tel quel). Remplacez par votre coût réel.';
 }
 
-/**
- * Formules. Prix HORS TAXES en dollars (USD) : l'annuel vaut dix mensualités (deux mois offerts).
- * `modules: null` = tous les modules du secteur de la société.
- */
-export const DEFAULT_PLANS = [
-  {
-    code: 'starter', name: 'Starter', sortOrder: 1, highlight: false, maxUsers: 3, priceMonthly: 15, priceAnnual: 150,
-    description: 'Pour démarrer : ventes, caisse, stock, agenda et facturation.',
-    modules: ['products', 'categories', 'stock', 'sales', 'pos', 'purchases', 'orders', 'clients', 'suppliers', 'invoices', 'appointments', 'reports'],
-    features: ['Jusqu’à 3 utilisateurs', 'Ventes, caisse, achats, commandes et stock', 'Devis, factures, avoirs et règlements', 'Agenda : rendez-vous et réservations', 'Fichier TEIF pour El Fatoora', 'Rapports, exports Excel et PDF', 'Support par email'],
-  },
-  {
-    code: 'business', name: 'Business', sortOrder: 2, highlight: true, maxUsers: 10, priceMonthly: 29, priceAnnual: 290,
-    description: 'Tous les modules, ouverts selon votre secteur, pour une PME qui grandit.',
-    modules: null,
-    features: ['Jusqu’à 10 utilisateurs', 'Tous les modules disponibles, ouverts selon votre secteur', 'Comptabilité, TVA et rapprochement bancaire', 'RH et congés ; paie selon le pays (Tunisie : CNSS, IRPP)', 'Logistique, projets et objectifs', 'Analyses et assistant IA', 'Support par email'],
-  },
-  {
-    code: 'enterprise', name: 'Enterprise', sortOrder: 3, highlight: false, maxUsers: null, priceMonthly: 79, priceAnnual: 790,
-    description: 'Utilisateurs illimités et accompagnement dédié.',
-    modules: null,
-    features: ['Utilisateurs illimités', 'Tous les modules disponibles, ouverts selon votre secteur', 'Support prioritaire et interlocuteur dédié', 'Mise en service et reprise de données accompagnées', 'Formation de vos équipes', 'Paramétrage sur mesure (sur devis)'],
-  },
-];
-
 export const DEFAULT_SERVICE_OFFERS = [
   { sectorCode: null, category: 'setup', name: 'Mise en service standard', description: 'Paramétrage de la société, de la TVA, de la numérotation et des utilisateurs.', price: 95, priceUnit: 'one_time' },
   { sectorCode: null, category: 'migration', name: 'Reprise de données', description: 'Import de vos produits, clients, fournisseurs et soldes depuis vos fichiers.', price: null, priceUnit: 'one_time' },
@@ -433,23 +407,6 @@ export function newSectorOffersV2() {
 }
 
 /**
- * Moyens de paiement d'un abonnement.
- *  - card : paiement EN LIGNE par Paddle (carte bancaire). C'est le seul moyen proposé par défaut : l'accès s'ouvre
- *    automatiquement dès que Paddle confirme l'encaissement.
- *  - les autres (virement, D17, e-Dinar, mandat, chèque, espèces) sont des paiements HORS LIGNE, déclarés par le
- *    client puis validés par l'administrateur ; ils ne sont proposés que si l'administrateur les active
- *    (platform_settings.manualPayments).
- */
-export const PAYMENT_METHODS = ['bank_transfer', 'd17', 'edinar', 'postal', 'cheque', 'cash', 'card', 'other'] as const;
-export const DEFAULT_PAYMENT_METHODS = ['bank_transfer', 'd17', 'cheque', 'cash'];
-/**
- * Anciens codes de moyen de paiement : ils ne sont plus proposés ni acceptés, mais restent lisibles dans l'historique
- * (subscription_payments.method) et peuvent encore figurer dans des réglages enregistrés avant leur retrait
- * (platform_settings.paymentMethods) — ils y sont alors ignorés, voir SaasSettingsService.
- */
-export const LEGACY_PAYMENT_METHODS: readonly string[] = ['flouci'];
-
-/**
  * Contenu de départ de la VERSION 1 : sert uniquement à reconnaître, dans une base déjà installée, ce que
  * l'administrateur n'a pas modifié. Une valeur encore identique à celle-ci est mise à niveau ; toute autre est conservée.
  */
@@ -467,17 +424,11 @@ export const CATALOG_V1 = {
     services: [...BASE_V1, 'sales', 'hr', 'objectives'],
     other: [...BASE_V1, 'stock', 'sales', 'pos', 'purchases', 'orders', 'suppliers', 'logistics', 'hr', 'objectives'],
   } as Record<string, string[]>,
-  plans: {
-    starter: { priceMonthly: 49, priceAnnual: 490, maxUsers: 3, features: ['Jusqu’à 3 utilisateurs', 'Ventes, caisse, achats et stock', 'Devis, factures et règlements', 'Rapports standard', 'Support par email'] },
-    business: { priceMonthly: 99, priceAnnual: 990, maxUsers: 10, features: ['Jusqu’à 10 utilisateurs', 'Tous les modules de votre secteur', 'Comptabilité, paie et RH', 'Analyses et assistant IA', 'Support prioritaire'] },
-    enterprise: { priceMonthly: null, priceAnnual: null, maxUsers: null, features: ['Utilisateurs illimités', 'Paramétrage sur mesure', 'Reprise de données accompagnée', 'Interlocuteur dédié'] },
-  } as Record<string, { priceMonthly: number | null; priceAnnual: number | null; maxUsers: number | null; features: string[] }>,
-  paymentMethods: ['bank_transfer', 'cash', 'cheque', 'd17'],
 };
 
 /**
- * Contenu de départ de la VERSION 2 (même rôle que CATALOG_V1, pour le passage à la version 3) : dinars, formules en
- * brouillon, sans les modules Rendez-vous et Projets.
+ * Contenu de départ de la VERSION 2 (même rôle que CATALOG_V1, pour le passage à la version 3) : sans les modules
+ * Rendez-vous et Projets.
  */
 const BASE_V2 = ['products', 'categories', 'clients', 'invoices', 'finance', 'reports', 'analytics', 'ai'];
 export const CATALOG_V2 = {
@@ -498,42 +449,6 @@ export const CATALOG_V2 = {
     beauty: [...BASE_V2, 'stock', 'sales', 'pos', 'purchases', 'suppliers', 'hr', 'objectives'],
     other: [...BASE_V2, 'stock', 'sales', 'pos', 'purchases', 'orders', 'suppliers', 'logistics', 'production', 'hr', 'objectives'],
   } as Record<string, string[]>,
-  plans: {
-    starter: {
-      priceMonthly: 49, priceAnnual: 490, maxUsers: 3, description: 'Pour démarrer : ventes, caisse, stock et facturation.',
-      modules: ['products', 'categories', 'stock', 'sales', 'pos', 'purchases', 'orders', 'clients', 'suppliers', 'invoices', 'reports'],
-      features: ['Jusqu’à 3 utilisateurs', 'Ventes, caisse, achats, commandes et stock', 'Devis, factures, avoirs et règlements', 'Fichier TEIF pour El Fatoora', 'Rapports, exports Excel et PDF', 'Support par email'],
-    },
-    business: {
-      priceMonthly: 99, priceAnnual: 990, maxUsers: 10, description: 'Tous les modules de votre secteur pour une PME qui grandit.', modules: null,
-      features: ['Jusqu’à 10 utilisateurs', 'Tous les modules de votre secteur', 'Comptabilité, TVA et rapprochement bancaire', 'RH, congés et paie (CNSS, IRPP)', 'Logistique, production et objectifs', 'Analyses et assistant IA', 'Support prioritaire'],
-    },
-    enterprise: {
-      priceMonthly: 249, priceAnnual: 2490, maxUsers: null, description: 'Utilisateurs illimités et accompagnement dédié.', modules: null,
-      features: ['Utilisateurs illimités', 'Tous les modules de votre secteur', 'Mise en service et reprise de données accompagnées', 'Formation de vos équipes', 'Interlocuteur dédié', 'Paramétrage sur mesure (sur devis)'],
-    },
-  } as Record<string, { priceMonthly: number | null; priceAnnual: number | null; maxUsers: number | null; description: string; modules: string[] | null; features: string[] }>,
-  /** Prix en dinars des prestations de départ (par nom) : une prestation restée à ce prix reçoit le montant en dollars. */
-  offerPrices: {
-    'Mise en service standard': 300,
-    'Formation des utilisateurs': 250,
-    'Support et maintenance étendus': 40,
-    'Commerce : configuration et gestion du stock': 350,
-    'Distribution : dépôts et listes de prix': 450,
-    'Restaurant : carte, ingrédients et stock': 400,
-    'BTP : matériaux, main-d’œuvre et devis': 500,
-    'Santé : stock, lots et péremption': 450,
-    'Logistique : transporteurs et expéditions': 450,
-    'Formation : inscriptions et mensualités': 350,
-    'Industrie : matières et produits finis': 500,
-    'Services : prestations et facturation': 300,
-    'Agroalimentaire : lots, fabrication et traçabilité': 500,
-    'Automobile : références, stock et atelier': 400,
-    'Vente en ligne : commandes, colis et retours': 350,
-    'Textile : nomenclatures et ordres de fabrication': 500,
-    'Beauté : prestations, produits et caisse': 300,
-  } as Record<string, number>,
-  currency: 'TND',
 };
 
 /**
@@ -568,21 +483,6 @@ export const CATALOG_V3 = {
       ],
     },
   } as Record<string, { description: string; recommendations: string[] }>,
-  plans: {
-    business: {
-      description: 'Tous les modules de votre secteur pour une PME qui grandit.',
-      features: ['Jusqu’à 10 utilisateurs', 'Tous les modules de votre secteur', 'Comptabilité, TVA et rapprochement bancaire', 'RH, congés et paie (CNSS, IRPP)', 'Logistique, production, projets et objectifs', 'Analyses et assistant IA', 'Support prioritaire'],
-    },
-    enterprise: {
-      description: 'Utilisateurs illimités et accompagnement dédié.',
-      features: ['Utilisateurs illimités', 'Tous les modules de votre secteur', 'Mise en service et reprise de données accompagnées', 'Formation de vos équipes', 'Interlocuteur dédié', 'Paramétrage sur mesure (sur devis)'],
-    },
-  } as Record<string, { description: string; features: string[] }>,
-  /** Lignes d'arguments qui citaient la production : remplacées même dans une formule modifiée par l'administrateur. */
-  featureRenames: {
-    'Logistique, production, projets et objectifs': 'Logistique, projets et objectifs',
-    'Logistique, production et objectifs': 'Logistique et objectifs',
-  } as Record<string, string>,
   /** Prestations de mise en service qui citaient les ordres de fabrication (renommées si elles n'ont pas été modifiées). */
   offers: [
     { sectorCode: 'agrifood', name: 'Agroalimentaire : lots, fabrication et traçabilité', description: 'Suivi par lot, nomenclatures de transformation, inventaire initial.', price: 160 },

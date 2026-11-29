@@ -1,8 +1,8 @@
 "use client";
 // components/account/ModulesCard.tsx
-// « Mon activité et mes modules » : le client choisit lui-même son secteur et les modules affichés dans son ERP,
-// dans la limite de ce que sa formule inclut (pendant l'essai, tout est ouvert). Aucune intervention de l'administrateur.
-// C'est le serveur qui ouvre ou ferme réellement chaque module ; ici on ne fait qu'enregistrer le choix.
+// « Mon activité et mes modules » : le client choisit lui-même son secteur et les modules affichés dans son ERP.
+// Inovexa ERP est gratuit : TOUS les modules sont disponibles, aucune formule ne les limite. Aucune intervention de
+// l'administrateur. C'est le serveur qui ouvre ou ferme réellement chaque module ; ici on ne fait qu'enregistrer le choix.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/components/erp/kit";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -13,9 +13,6 @@ import { sectorName, type ModulesView } from "@/lib/saas";
 import { useOnlineTexts } from "@/lib/onlineTexts";
 import { moduleLabel } from "@/lib/sectorLabels";
 import { applyModulesChange } from "@/lib/session";
-
-const ico = { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
-const IconLock = () => <svg {...ico}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
 
 /** Configuration de modules telle que la barre latérale la lit : chaque module à vrai ou faux, les modules de base à vrai. */
 const toMap = (view: ModulesView): Record<string, boolean> => {
@@ -48,7 +45,7 @@ export default function ModulesCard({ canManage, notify, errorText }: {
 
   useEffect(() => {
     alive.current = true;
-    api<ModulesView>("/billing/modules")
+    api<ModulesView>("/account/modules")
       .then((data) => { if (alive.current) adopt(data); })
       .catch(() => { if (alive.current) setFailed(true); });
     return () => { alive.current = false; };
@@ -65,8 +62,7 @@ export default function ModulesCard({ canManage, notify, errorText }: {
   const descOf = (key: string) => (MODULE_INFO[key as CatalogModule] ? pick(MODULE_INFO[key as CatalogModule].desc, language) : "");
 
   const toggle = (key: string) => {
-    const info = byKey.get(key);
-    if (!info?.included || !canManage) return;
+    if (!byKey.has(key) || !canManage) return;
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(key)) next.delete(key); else next.add(key);
@@ -74,13 +70,14 @@ export default function ModulesCard({ canManage, notify, errorText }: {
     });
   };
 
-  const useRecommended = () => setSelected(new Set(view.modules.filter((x) => x.recommended && x.included).map((x) => x.key)));
+  const useRecommended = () => setSelected(new Set(view.modules.filter((x) => x.recommended).map((x) => x.key)));
+  const selectAll = () => setSelected(new Set(view.modules.map((x) => x.key)));
 
   const saveModules = async () => {
     if (busy || !canManage) return;
     setBusy("modules");
     try {
-      const next = await api<ModulesView>("/billing/modules", { method: "PUT", body: { modules: Array.from(selected) } });
+      const next = await api<ModulesView>("/account/modules", { method: "PUT", body: { modules: Array.from(selected) } });
       if (!alive.current) return;
       adopt(next);
       applyModulesChange(toMap(next), next.sector);
@@ -96,7 +93,7 @@ export default function ModulesCard({ canManage, notify, errorText }: {
     if (busy || !canManage || !sector) return;
     setBusy("sector");
     try {
-      const next = await api<ModulesView>("/billing/sector", { method: "PUT", body: { sector, applyModules } });
+      const next = await api<ModulesView>("/account/sector", { method: "PUT", body: { sector, applyModules } });
       if (!alive.current) return;
       adopt(next);
       applyModulesChange(toMap(next), next.sector);
@@ -115,10 +112,10 @@ export default function ModulesCard({ canManage, notify, errorText }: {
 
   const renderModule = (key: string) => {
     const info = byKey.get(key)!;
-    const on = selected.has(key) && info.included;
+    const on = selected.has(key);
     return (
-      <label key={key} className={"sub-mod" + (on ? " is-on" : "") + (info.included ? "" : " is-locked")}>
-        <input type="checkbox" checked={on} disabled={!info.included || !canManage || busy !== null} onChange={() => toggle(key)} />
+      <label key={key} className={"sub-mod" + (on ? " is-on" : "")}>
+        <input type="checkbox" checked={on} disabled={!canManage || busy !== null} onChange={() => toggle(key)} />
         {key in MODULE_ICON_PATHS ? (
           <span className="sub-mod-ico" aria-hidden="true"><ModuleIcon name={key as ModuleIconKey} size={20} /></span>
         ) : null}
@@ -126,7 +123,6 @@ export default function ModulesCard({ canManage, notify, errorText }: {
           <span className="sub-mod-name">
             {labelOf(key)}
             {info.recommended ? <span className="sub-chip">{m.recommended}</span> : null}
-            {info.included ? null : <span className="sub-chip sub-chip-lock"><IconLock />{m.locked}</span>}
           </span>
           <span className="sub-mod-desc">{descOf(key)}</span>
         </span>
@@ -160,8 +156,7 @@ export default function ModulesCard({ canManage, notify, errorText }: {
         ) : null}
       </div>
 
-      {view.trial || !view.plan ? <p className="sub-tip" style={{ marginBottom: 14 }}>{m.trialAll}</p>
-        : view.plan.allModules ? null : <p className="sub-tip" style={{ marginBottom: 14 }}>{fill(m.planLimit, { plan: view.plan.name })}</p>}
+      <p className="sub-tip" style={{ marginBottom: 14 }}>{m.allFree}</p>
 
       {grouped.map((g) => (
         <fieldset key={g.id} className="sub-mod-group">
@@ -175,6 +170,7 @@ export default function ModulesCard({ canManage, notify, errorText }: {
         <div className="sub-mod-actions">
           <button type="button" className="sub-btn sub-btn-primary" onClick={() => void saveModules()} disabled={!dirty || busy !== null} aria-busy={busy === "modules"}>{m.save}</button>
           <button type="button" className="sub-btn sub-btn-ghost" onClick={useRecommended} disabled={busy !== null}>{m.useRecommended}</button>
+          <button type="button" className="sub-btn sub-btn-ghost" onClick={selectAll} disabled={busy !== null}>{m.selectAll}</button>
           {dirty ? <span className="sub-muted" role="status">{m.unsaved}</span> : null}
         </div>
       ) : null}

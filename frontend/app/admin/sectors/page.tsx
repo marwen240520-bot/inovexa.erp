@@ -96,7 +96,7 @@ function SectorEditor({ sector, nextOrder, onSaved, onDeleted, notify }: { secto
             <Check key={key} checked={form.modules.includes(key)} onChange={(v) => set("modules", v ? [...form.modules, key] : form.modules.filter((m) => m !== key))} label={<ModuleLabel moduleKey={key} label={MODULE_LABELS[key] || key} />} />
           ))}
         </div>
-        <p style={{ ...helpStyle, marginTop: 8 }}>Tableau de bord, profil et paramètres sont toujours ouverts. Ces modules sont ouverts d’office aux nouveaux clients du secteur ; chaque client ouvre ou ferme ensuite les siens lui-même, dans la limite de sa formule. Vos changements ne touchent pas les comptes existants.</p>
+        <p style={{ ...helpStyle, marginTop: 8 }}>Tableau de bord, profil et paramètres sont toujours ouverts. Ces modules sont ouverts d’office aux nouveaux clients du secteur ; chaque client ouvre ou ferme ensuite les siens lui-même (tous les modules sont gratuits). Vos changements ne touchent pas les comptes existants.</p>
       </div>
       <FormField grow={false} label="Conseils de démarrage (un par ligne, 12 au plus)" hint="Affichés au client sur la page « Suggestions secteur ».">
         <textarea value={form.recommendations} onChange={(e) => set("recommendations", e.target.value)} rows={4} style={{ ...inputStyle, resize: "vertical", lineHeight: 1.5 }} />

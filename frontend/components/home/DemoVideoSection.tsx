@@ -1,6 +1,9 @@
 "use client";
 // components/home/DemoVideoSection.tsx — section « Démonstration vidéo » de la page d'accueil.
 // Trilingue (fr / en / es) : la vidéo, les sous-titres et l'affiche suivent la langue du site.
+// Le titre (« Découvrez INOVEXA ERP en vidéo ») et sa phrase d'introduction sont centrés en haut, juste au-dessus de la
+// vidéo. La vidéo est 20 % plus petite qu'avant : 832 px de large au plus (au lieu de 1040 px) ; sur un écran plus
+// étroit, elle occupe toute la largeur disponible, comme avant.
 // Fichiers attendus dans public/videos/ : inovexa-demo-{fr,en,es}.mp4, demo-{fr,en,es}.vtt, poster-{fr,en,es}.webp
 // Pour héberger les vidéos hors du dépôt (CDN, stockage objet), définir NEXT_PUBLIC_DEMO_VIDEO_BASE.
 import React from "react";
@@ -21,7 +24,8 @@ export default function DemoVideoSection() {
   return (
     <section className="hp-section hp-tint" aria-labelledby="hp-demo-title">
       <div className="hp-wrap">
-        <header className="hp-head">
+        {/* Titre et introduction centrés en haut de la vidéo */}
+        <header className="hp-head hp-demo-head">
           <p className="hp-eyebrow">{t.eyebrow}</p>
           <h2 id="hp-demo-title" className="hp-h2">{t.title}</h2>
           <p className="hp-lead">{t.lead}</p>
@@ -35,7 +39,12 @@ export default function DemoVideoSection() {
         </div>
       </div>
       <style>{`
-        .hp-demo-frame { max-width: 1040px; margin: 0 auto; border-radius: 20px; overflow: hidden; background: #0b1030; box-shadow: 0 30px 80px rgba(46, 16, 101, 0.28), 0 0 0 1px rgba(102, 126, 234, 0.35); }
+        /* Titre centré au-dessus de la vidéo, sur la même largeur qu'elle */
+        .hp-demo-head { max-width: 832px; margin-inline: auto; text-align: center; }
+        .hp-demo-head .hp-h2, .hp-demo-head .hp-lead { margin-inline: auto; }
+        .hp-demo-head .hp-lead { max-width: 640px; }
+        /* 20 % plus petite : 1040 px × 0,8 = 832 px */
+        .hp-demo-frame { max-width: 832px; margin: 0 auto; border-radius: 18px; overflow: hidden; background: #0b1030; box-shadow: 0 26px 70px rgba(46, 16, 101, 0.26), 0 0 0 1px rgba(102, 126, 234, 0.35); }
         .hp-demo-video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #0b1030; }
       `}</style>
     </section>

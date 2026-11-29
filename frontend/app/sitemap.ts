@@ -8,7 +8,6 @@ type Entry = MetadataRoute.Sitemap[number];
 const PAGES: Array<{ path: string; priority: number; changeFrequency: NonNullable<Entry["changeFrequency"]> }> = [
   { path: "/", priority: 1, changeFrequency: "weekly" },
   { path: "/products", priority: 0.9, changeFrequency: "monthly" },
-  { path: "/pricing", priority: 0.9, changeFrequency: "monthly" },
   { path: "/auth/register", priority: 0.8, changeFrequency: "monthly" },
   { path: "/blog", priority: 0.7, changeFrequency: "weekly" },
   { path: "/about", priority: 0.6, changeFrequency: "monthly" },

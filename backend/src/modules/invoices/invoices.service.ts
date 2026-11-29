@@ -293,7 +293,8 @@ export class InvoicesService {
     };
   }
 
-  async importInvoices(userId: number, rows: any[]) {
+  /** `allowPaid` = false : les lignes marquées « payée » sont refusées (elles créeraient un règlement sans le droit documents:pay). */
+  async importInvoices(userId: number, rows: any[], opts: { allowPaid?: boolean } = {}) {
     if (!Array.isArray(rows) || rows.length === 0) throw new BadRequestException('Aucune facture à importer');
     const details: ImportErrorDetail[] = [];
     let success = 0;
@@ -345,6 +346,7 @@ export class InvoicesService {
             'pending',
           ),
         };
+        if (data.status === 'paid' && opts.allowPaid === false) throw new Error('Facture marquée payée : le droit d’enregistrer des règlements (documents:pay) est nécessaire pour l’importer');
         await this.create(userId, data);
         success++;
       } catch (e) {

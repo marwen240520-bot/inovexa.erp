@@ -1,17 +1,17 @@
 "use client";
 /**
- * Administration › Fiche d'un compte : identité, état et échéance, société, modules ouverts, équipe, paiements,
- * volumes et activité récente, avec les actions de l'administrateur.
+ * Administration › Fiche d'un compte : identité, état, société, modules ouverts, équipe, volumes et activité récente,
+ * avec les actions de l'administrateur. Inovexa ERP est gratuit : pas de formule, d'échéance ni de paiement.
  */
 import Link from "next/link";
 import React, { use } from "react";
-import { api, Badge, Btn, Card, Empty, ErrorBox, Loading, Page, Stat, TableWrap, num, td, th, useLoad, useNotice } from "@/components/erp/kit";
-import { LANG, cycleLabel, errorText, methodLabel, mutedStyle } from "@/components/admin/config/shared";
+import { api, Badge, Btn, Card, Empty, ErrorBox, Loading, Page, Stat, TableWrap, td, th, useLoad, useNotice } from "@/components/erp/kit";
+import { errorText, mutedStyle } from "@/components/admin/config/shared";
 import { AccountMenu } from "@/components/admin/core/AccountMenu";
 import {
-  AccountStatusBadge, AdminAccountDetail, Info, InfoGrid, PAYMENT_STATUS_META, TEAM_ROLE_LABELS, dateFr, dateTimeFr, effectiveStatus, isModuleOn, linkStyle, periodInfo, sourceLabel,
+  AccountStatusBadge, AdminAccountDetail, Info, InfoGrid, TEAM_ROLE_LABELS, dateFr, dateTimeFr, effectiveStatus, isModuleOn, linkStyle, sourceLabel,
 } from "@/components/admin/core/shared";
-import { MODULE_KEYS, MODULE_LABELS, formatMoney, formatPhone, type Plan, type Sector } from "@/lib/saas";
+import { MODULE_KEYS, MODULE_LABELS, formatPhone, type Sector } from "@/lib/saas";
 
 const USAGE_LABELS: Record<string, string> = {
   products: "Produits", clients: "Clients", suppliers: "Fournisseurs", sales: "Ventes", purchases: "Achats", invoices: "Factures", documents: "Documents",
@@ -21,9 +21,9 @@ const USAGE_LABELS: Record<string, string> = {
 export default function AdminAccountPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data, error, loading, reload } = useLoad(() => api<AdminAccountDetail>(`/admin/accounts/${id}`), [id]);
-  const lookups = useLoad(() => Promise.all([api<Plan[]>("/admin/plans"), api<Sector[]>("/admin/sectors")]), []);
+  const lookups = useLoad(() => api<Sector[]>("/admin/sectors"), []);
   const [notice, notify] = useNotice();
-  const [plans, sectors] = lookups.data ?? [[], []];
+  const sectors = lookups.data ?? [];
   const [mailBusy, setMailBusy] = React.useState<"verify" | "resend" | null>(null);
   const [tfaBusy, setTfaBusy] = React.useState(false);
 
@@ -69,11 +69,10 @@ export default function AdminAccountPage({ params }: { params: Promise<{ id: str
 
   const a = data.account;
   const label = data.companyName || data.name || data.email;
-  const period = periodInfo(a);
-  const plan = plans.find((p) => p.code === a.planCode);
+  const status = effectiveStatus(a.status, data.isActive);
   const sector = sectors.find((s) => s.code === data.sector);
   const company = data.company;
-  const totalPaid = data.payments.filter((p) => p.status === "validated").reduce((sum, p) => sum + Number(p.amountTTC || 0), 0);
+  const users = 1 + data.team.filter((m) => m.isActive).length;
 
   return (
     <Page
@@ -82,19 +81,17 @@ export default function AdminAccountPage({ params }: { params: Promise<{ id: str
       actions={<Link href="/admin/accounts" style={{ ...linkStyle, padding: "8px 4px" }}>← Tous les comptes</Link>}
     >
       {notice}
-      <Card title={<span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>État du compte <AccountStatusBadge status={effectiveStatus(a.status, data.isActive)} /></span>}>
+      <Card title={<span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>État du compte <AccountStatusBadge status={status} /></span>}>
         <InfoGrid>
-          <Info label={period.label || "Échéance"}>{period.date ? dateTimeFr(period.date) : "—"}{period.remaining ? <span style={mutedStyle}> · reste {period.remaining}</span> : null}{period.hint ? <span style={mutedStyle}> · {period.hint}</span> : null}</Info>
-          <Info label="Formule">{plan?.name || a.planCode || "Aucune"}{a.billingCycle ? ` — ${cycleLabel(a.billingCycle).toLowerCase()}` : ""}</Info>
+          <Info label="Offre">Gratuite — ERP gratuit · 100 % en ligne</Info>
           <Info label="Secteur">{sector?.name || data.sector || "—"}</Info>
-          <Info label="Utilisateurs">{1 + data.team.filter((m) => m.isActive).length}{a.userLimit ? ` sur ${a.userLimit}` : " (illimité)"}</Info>
-          <Info label="Essai">{a.trialStartedAt ? `du ${dateFr(a.trialStartedAt)} au ${dateTimeFr(a.trialEndsAt)}` : "—"}</Info>
-          <Info label="Abonnement">{a.subscriptionStart ? `du ${dateFr(a.subscriptionStart)} au ${a.subscriptionEnd ? dateTimeFr(a.subscriptionEnd) : "—"}` : "—"}</Info>
+          <Info label="Utilisateurs">{users} (illimité)</Info>
+          <Info label={status === "ACTIVE" ? "Dernier changement d’état" : status === "SUSPENDED" ? "Suspendu le" : "Fermé le"}>{data.statusChangedAt ? dateTimeFr(data.statusChangedAt) : "—"}</Info>
+          {status !== "ACTIVE" ? <Info label="Motif">{data.statusReason || "—"}</Info> : null}
         </InfoGrid>
         {a.blocked && a.message ? <p style={{ margin: "14px 0 0", padding: "9px 12px", borderRadius: 10, background: "rgba(245,158,11,.12)", border: "1px solid rgba(245,158,11,.5)", fontSize: 13.5 }}>{a.message}</p> : null}
         <div style={{ marginTop: 16, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-          <AccountMenu target={{ id: data.id, label, account: a }} plans={plans} sectors={sectors} onDone={(message) => { notify(message); reload(); }} />
-          <Link href={`/admin/payments?userId=${data.id}`} style={linkStyle}>Paiements de ce compte →</Link>
+          <AccountMenu target={{ id: data.id, label, account: a }} onDone={(message) => { notify(message); reload(); }} />
         </div>
       </Card>
 
@@ -141,36 +138,14 @@ export default function AdminAccountPage({ params }: { params: Promise<{ id: str
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
           {MODULE_KEYS.map((key) => <Badge key={key} tone={isModuleOn(data.modules, key) ? "green" : "gray"}>{MODULE_LABELS[key] || key}</Badge>)}
         </div>
-        <p style={{ ...mutedStyle, margin: "10px 0 0" }}>En vert : ouverts. Ils résultent du secteur, de la formule et des modules choisis par le client lui-même : vous les consultez, vous ne les modifiez pas.</p>
+        <p style={{ ...mutedStyle, margin: "10px 0 0" }}>En vert : ouverts. Tous les modules sont gratuits ; ils résultent du secteur et des choix du client lui-même : vous les consultez, vous ne les modifiez pas.</p>
       </Card>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
-        <Stat label="Total payé (TTC)" value={formatMoney(totalPaid, LANG)} tone={totalPaid > 0 ? "good" : undefined} />
-        {Object.entries(data.usage || {}).map(([key, count]) => <Stat key={key} label={USAGE_LABELS[key] || key} value={count} />)}
-      </div>
-
-      <Card title={`Paiements (${data.payments.length})`} pad={false}>
-        {data.payments.length === 0 ? <Empty>Aucun paiement.</Empty> : (
-          <TableWrap min={720}>
-            <thead><tr><th style={th}>Date</th><th style={th}>Formule</th><th style={{ ...th, ...num }}>Montant TTC</th><th style={th}>Moyen</th><th style={th}>État</th><th style={th}>Période</th></tr></thead>
-            <tbody>
-              {data.payments.map((p) => {
-                const meta = PAYMENT_STATUS_META[p.status] || { label: p.status, tone: "gray" as const };
-                return (
-                  <tr key={p.id}>
-                    <td style={{ ...td, whiteSpace: "nowrap" }}>{dateTimeFr(p.createdAt)}</td>
-                    <td style={td}>{p.planName} — {cycleLabel(p.billingCycle).toLowerCase()}</td>
-                    <td style={{ ...td, ...num }}>{formatMoney(p.amountTTC, LANG, p.currency)}</td>
-                    <td style={td}>{methodLabel(p.method)}{p.reference ? <div style={mutedStyle}>{p.reference}</div> : null}</td>
-                    <td style={td}><Badge tone={meta.tone}>{meta.label}</Badge>{p.receiptNumber ? <div style={mutedStyle}>{p.receiptNumber}</div> : null}{p.rejectReason ? <div style={mutedStyle}>{p.rejectReason}</div> : null}</td>
-                    <td style={td}>{p.periodStart && p.periodEnd ? `${dateFr(p.periodStart)} → ${dateFr(p.periodEnd)}` : "—"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </TableWrap>
-        )}
-      </Card>
+      {Object.keys(data.usage || {}).length ? (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
+          {Object.entries(data.usage).map(([key, count]) => <Stat key={key} label={USAGE_LABELS[key] || key} value={count} />)}
+        </div>
+      ) : null}
 
       <Card title={`Équipe (${data.team.length})`} pad={false}>
         {data.team.length === 0 ? <Empty>Le propriétaire travaille seul sur ce compte.</Empty> : (

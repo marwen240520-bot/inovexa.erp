@@ -15,7 +15,6 @@ export default function SiteFooter({ lang }: { lang: SiteLang }) {
   const company = [
     { href: "/", label: t("footer.home") },
     { href: "/products", label: t("footer.products") },
-    { href: "/pricing", label: t("footer.pricing") },
     { href: "/blog", label: t("footer.blog") },
     { href: "/about", label: t("nav.about") },
     { href: "/contact", label: t("footer.contact") },

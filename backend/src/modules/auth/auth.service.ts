@@ -12,7 +12,7 @@ import { AuditService } from '../../common/audit/audit.service';
 import { generateSecret, otpauthUrl, verifyTotp } from '../../common/totp';
 import { PermissionsService } from './permissions.service';
 import { SaasSettingsService } from '../saas/saas-settings.service';
-import { SubscriptionService } from '../saas/subscription.service';
+import { AccountService } from '../saas/account.service';
 import { effectiveModules, isPlatformAdmin } from '../saas/account-access';
 import { Sector } from '../saas/entities/sector.entity';
 import { CompanyService } from '../company/company.service';
@@ -73,7 +73,7 @@ export class AuthService {
     private audit: AuditService,
     private permissions: PermissionsService,
     private settings: SaasSettingsService,
-    private subscriptions: SubscriptionService,
+    private accounts: AccountService,
     private company: CompanyService,
   ) {}
 
@@ -87,8 +87,8 @@ export class AuthService {
 
   /**
    * Réponse commune à toutes les connexions (mot de passe, Google, inscription) : jeton + profil + état du compte.
-   * `account` est calculé par le serveur ; un compte bloqué reçoit quand même un jeton, pour pouvoir consulter son
-   * abonnement et déclarer un paiement — toutes les autres routes lui répondent 402.
+   * `account` est calculé par le serveur ; un compte fermé reçoit quand même un jeton, pour pouvoir consulter l'état de
+   * son compte et saisir son code de vérification — toutes les autres routes lui répondent 403 ACCOUNT_BLOCKED.
    */
   private async session(user: User, owner: User | null) {
     const settings = await this.settings.get();
@@ -103,15 +103,15 @@ export class AuthService {
         name: user.name,
         role: user.role,
         companyName: owner ? owner.companyName : user.companyName,
-        // Un membre d'équipe voit les modules de sa société : activés par elle ET disponibles dans sa formule
-        modules: effectiveModules(accountRow.modules, await this.subscriptions.allowedModules(accountRow.planCode)),
+        // Un membre d'équipe voit les modules ouverts par sa société (tous gratuits)
+        modules: effectiveModules(accountRow.modules),
         isTeamMember: !!user.ownerId,
         ownerId: user.ownerId ?? null,
         twoFactorEnabled: !!user.twoFactorEnabled,
         permissions: user.ownerId ? this.permissions.effectivePermissions(user.role, user.extraPermissions) : ['*'],
         sector: accountRow.sector ?? null,
       },
-      account: hasAccount ? this.subscriptions.view(accountRow, settings) : null,
+      account: hasAccount ? this.accounts.view(accountRow, settings) : null,
     };
   }
 
@@ -231,17 +231,17 @@ export class AuthService {
     return {
       id: user.id, email: user.email, name: user.name, role: user.role, phone: user.phone,
       companyName: owner ? owner.companyName : user.companyName,
-      modules: effectiveModules((owner ?? user).modules, await this.subscriptions.allowedModules((owner ?? user).planCode)),
+      modules: effectiveModules((owner ?? user).modules),
       isTeamMember: !!user.ownerId, twoFactorEnabled: !!user.twoFactorEnabled, lastLoginAt: user.lastLoginAt,
       permissions: user.ownerId ? this.permissions.effectivePermissions(user.role, user.extraPermissions) : ['*'],
       sector: (owner ?? user).sector ?? null, googleLinked: !!user.googleSub, appleLinked: !!user.appleSub,
       emailVerified: !!user.emailVerifiedAt || user.signupSource !== 'self',
-      // État du compte calculé par le serveur (essai, abonnement, suspension) : l'interface ne fait que l'afficher.
-      account: !isPlatformAdmin(user.role) && (owner ?? user).role === 'client' ? this.subscriptions.view(owner ?? user, await this.settings.get()) : null,
+      // État du compte calculé par le serveur (ouvert, suspendu, fermé) : l'interface ne fait que l'afficher.
+      account: !isPlatformAdmin(user.role) && (owner ?? user).role === 'client' ? this.accounts.view(owner ?? user, await this.settings.get()) : null,
     };
   }
 
-  // ───────────── Inscription d'une société (essai gratuit) ─────────────
+  // ───────────── Inscription d'une société (ERP gratuit) ─────────────
 
   /** Vérifie les champs facultatifs AVANT de créer le compte : une inscription ne doit pas rester à moitié faite. */
   private async checkSignup(sectorCode: string, phone?: string, taxId?: string, countryInput?: string, currencyInput?: string) {
@@ -265,19 +265,19 @@ export class AuthService {
 
   /**
    * Crée le compte PROPRIÉTAIRE d'une nouvelle société. Le rôle est toujours « client » : aucun champ de la requête
-   * ne peut créer un administrateur. L'essai démarre ici, pour la durée fixée dans les réglages de la plateforme.
+   * ne peut créer un administrateur. Le compte est ouvert tout de suite, gratuitement et sans limite de durée.
    */
   private async createOwner(input: {
     email: string; name: string; companyName: string; phone: string | null; passwordHash: string; sectorCode: string;
     source: 'self' | 'google' | 'apple'; googleSub?: string | null; appleSub?: string | null; emailVerified: boolean; verifyHash?: string | null; language?: string;
   }): Promise<User> {
     const now = new Date();
-    const trial = await this.subscriptions.trialDates(now);
     const user = this.userRepository.create({
       email: input.email, password: input.passwordHash, name: input.name, companyName: input.companyName, phone: input.phone,
       role: 'client', isActive: true, ownerId: null,
-      modules: await this.subscriptions.sectorModules(input.sectorCode), sector: input.sectorCode,
-      accountStatus: 'TRIAL', trialStartedAt: trial.trialStartedAt, trialEndsAt: trial.trialEndsAt, expiryEnforced: true, statusChangedAt: now,
+      modules: await this.accounts.sectorModules(input.sectorCode), sector: input.sectorCode,
+      // Inovexa ERP est gratuit : ni essai, ni échéance, ni abonnement.
+      accountStatus: 'ACTIVE', expiryEnforced: false, statusChangedAt: now,
       signupSource: input.source, googleSub: input.googleSub ?? null, appleSub: input.appleSub ?? null, language: pickMailLang(input.language),
       emailVerifiedAt: input.emailVerified ? now : null,
       emailVerifyHash: input.verifyHash ?? null, emailVerifyExpires: input.verifyHash ? new Date(now.getTime() + 48 * 3600_000) : null,
@@ -308,12 +308,12 @@ export class AuthService {
     } catch (e: any) {
       console.warn(`[auth] Fiche société incomplète pour le compte ${user.id} : ${e?.message || e}`);
     }
-    void this.audit.record({ userId: user.id, actorId: user.id, actorEmail: user.email, action: 'account_registered', entity: 'account', entityId: user.id, ip: ip || null, status: 201, details: { sector: user.sector, source: user.signupSource, trialEndsAt: user.trialEndsAt, country: extra.countryCode || 'TN' } });
+    void this.audit.record({ userId: user.id, actorId: user.id, actorEmail: user.email, action: 'account_registered', entity: 'account', entityId: user.id, ip: ip || null, status: 201, details: { sector: user.sector, source: user.signupSource, country: extra.countryCode || 'TN' } });
     const settings = await this.settings.get();
     if (settings.supportEmail) {
       void this.mail.trySend({
         to: settings.supportEmail, subject: `Nouvelle inscription — ${user.companyName || user.name}`,
-        text: `${user.name} <${user.email}> vient de créer le compte « ${user.companyName || ''} » (secteur : ${user.sector || '—'}, téléphone : ${user.phone || '—'}).\nEssai jusqu’au ${user.trialEndsAt?.toISOString()}.\n\n${this.frontendUrl()}/admin/accounts`,
+        text: `${user.name} <${user.email}> vient de créer le compte « ${user.companyName || ''} » (secteur : ${user.sector || '—'}, téléphone : ${user.phone || '—'}).\nCompte gratuit ouvert.\n\n${this.frontendUrl()}/admin/accounts`,
       });
     }
   }
@@ -394,7 +394,7 @@ export class AuthService {
     const owner = user.ownerId ? await this.userRepository.findOne({ where: { id: user.ownerId } }) : null;
     const done = async (extra: Record<string, unknown>) => ({
       success: true, ...extra,
-      account: !isPlatformAdmin(user.role) && (owner ?? user).role === 'client' ? this.subscriptions.view(owner ?? user, await this.settings.get()) : null,
+      account: !isPlatformAdmin(user.role) && (owner ?? user).role === 'client' ? this.accounts.view(owner ?? user, await this.settings.get()) : null,
     });
     if (user.emailVerifiedAt) return done({ alreadyVerified: true, message: 'Adresse email déjà confirmée.' });
 
@@ -520,19 +520,19 @@ export class AuthService {
     google: {
       column: 'googleSub' as const, action: 'login_google',
       otherAccount: 'Ce compte est relié à un autre compte Google.',
-      notFound: 'Aucun compte n’est associé à cette adresse Google. Créez votre compte pour démarrer l’essai gratuit.',
+      notFound: 'Aucun compte n’est associé à cette adresse Google. Créez votre compte gratuit pour commencer.',
     },
     apple: {
       column: 'appleSub' as const, action: 'login_apple',
       otherAccount: 'Ce compte est relié à un autre identifiant Apple.',
-      notFound: 'Aucun compte n’est associé à cet identifiant Apple. Créez votre compte pour démarrer l’essai gratuit.',
+      notFound: 'Aucun compte n’est associé à cet identifiant Apple. Créez votre compte gratuit pour commencer.',
     },
   };
 
   /**
    * Suite commune à Google et Apple, une fois le jeton d'identité vérifié :
    *  - compte existant (même identifiant chez le fournisseur, ou même adresse email vérifiée par lui) : connexion ;
-   *  - sinon, avec intent = « register » : création d'une société en essai gratuit ;
+   *  - sinon, avec intent = « register » : création d'une société (compte gratuit) ;
    *  - sinon : 404 avec le code ACCOUNT_NOT_FOUND, et l'interface propose la création de compte.
    */
   private async socialSignIn(

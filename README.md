@@ -3,6 +3,9 @@
 ERP de gestion pour PME tunisiennes : ventes et achats (devis → bon de livraison → facture → avoir), stock multi-dépôts,
 règlements, comptabilité, paie, CRM, caisse, rapports — avec un assistant IA branché sur les données de l'entreprise.
 
+**ERP gratuit · 100 % en ligne** : inscription en libre-service, tous les modules inclus, utilisateurs illimités, sans essai à durée
+limitée, sans formule et sans paiement. L'administrateur de la plateforme ne fait que modérer les comptes (suspendre, réactiver, fermer).
+
 ```
 backend/    API NestJS + TypeORM + PostgreSQL
 frontend/   Interface Next.js

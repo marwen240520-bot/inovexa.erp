@@ -72,6 +72,9 @@ export default async function Page() {
         operatingSystem: "Web",
         inLanguage: lang,
         featureList: ALL_MODULES.map((key) => pick(MODULE_INFO[key].label, lang)),
+        // Inovexa ERP est gratuit et 100 % en ligne : l'offre affichée aux moteurs de recherche est à 0.
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD", availability: "https://schema.org/OnlineOnly" },
         publisher: { "@id": organizationId },
       },
     ],

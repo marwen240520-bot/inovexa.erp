@@ -1,56 +1,29 @@
 "use client";
 /**
  * Briques communes des écrans de configuration de l'administrateur de la plateforme
- * (formules, paiements, réglages, journal). Ces écrans sont en français uniquement.
+ * (réglages, secteurs, journal). Ces écrans sont en français uniquement.
+ * Inovexa ERP est GRATUIT : il n'y a plus de formules, de paiements ni de reçus à administrer.
  */
 import React, { CSSProperties, ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { Btn, Modal } from "@/components/erp/kit";
-import type { SubscriptionPayment } from "@/lib/saas";
 
 /** Langue des formats (montants, dates) : l'espace administrateur n'est pas traduit. */
 export const LANG = "fr";
 
 // ───────────── Types des réponses de l'API (docs/SAAS-API.md) ─────────────
 
-/** Réglages renvoyés par GET /admin/settings. */
+/** Réglages renvoyés par GET /admin/settings (et par PUT /admin/settings, après enregistrement). */
 export interface AdminSettings {
-  trialHours: number; trialReminderHours: number; renewalReminderDays: number; requireEmailVerification: boolean;
-  currency: string; vatRate: number; paymentInstructions: string | null; paymentMethods: string[] | null;
+  requireEmailVerification: boolean;
   supportEmail: string | null; supportPhone: string | null; supportWhatsapp: string | null;
-  /** Identité légale de l’éditeur, imprimée sur les reçus de paiement (vide = en-tête « Inovexa ERP » seul). */
-  issuerName?: string | null; issuerTaxId?: string | null; issuerAddress?: string | null; issuerRegistry?: string | null;
-  /** Lien https de la page de paiement par carte (prestataire de l'éditeur) ; null = non renseigné. */
-  paymentLink?: string | null;
-  /** Version du contenu de départ (secteurs, formules proposées) installée dans cette base. */
+  /** Version du contenu de départ (secteurs, modules proposés) installée dans cette base. */
   catalogVersion?: number;
-  appleConfigured?: boolean; mailConfigured?: boolean;
-  /** true : en plus de la carte, les clients peuvent déclarer un paiement hors ligne que l'administrateur valide. */
-  manualPayments?: boolean;
-  /**
-   * Paiement en ligne (Paddle), configuré par les variables d'environnement du serveur. Paddle encaisse dans la devise
-   * des formules, hors taxes ; reason dit pourquoi les clients ne peuvent pas payer (clés absentes, devise non encaissable).
-   */
-  onlinePayment?: {
-    enabled: boolean; provider: string; mode: "production" | "sandbox"; methods: string[];
-    reason: "NOT_CONFIGURED" | "CURRENCY_UNSUPPORTED" | null;
-  };
+  updatedAt?: string;
+  /** Calculés par le serveur, en lecture seule. */
+  googleConfigured: boolean; appleConfigured?: boolean; mailConfigured?: boolean; moduleKeys: string[];
   /** Le code de vérification par email est réellement demandé (réglage actif ET envoi d'emails configuré). */
   emailVerificationActive?: boolean;
-  /** Calculés par le serveur, en lecture seule (absents de la réponse de PUT /admin/settings). */
-  googleConfigured: boolean; paymentMethodOptions: string[]; moduleKeys: string[];
-}
-
-/** GET /admin/online-payment : ce qu'il reste à régler avant d'encaisser de vrais clients (sans appeler Paddle). */
-export interface OnlineReadiness {
-  enabled: boolean; mode: "production" | "sandbox"; provider: string;
-  /** Adresse à déclarer chez Paddle : il y envoie ses notifications signées (paiement confirmé, renouvellement, remboursement…). */
-  webhookUrl: string; siteUrls: string[];
-  /** Un client peut payer. */
-  ready: boolean;
-  /** De vrais paiements, et rien d'important à corriger. */
-  live: boolean;
-  checks: Array<{ key: string; ok: boolean; level: "error" | "warn"; message: string }>;
 }
 
 /** GET /admin/security : contrôles de sécurité de la configuration du serveur (jamais de secret dans la réponse). */
@@ -59,33 +32,11 @@ export interface SecurityReport {
   checks: Array<{ key: string; ok: boolean; level: "error" | "warn"; message: string }>;
 }
 
-/** POST /admin/online-payment/test : résultat du test de connexion à Paddle (null = non vérifié). Aucun paiement n'est ouvert. */
-export interface ConnectionTest {
-  provider: string; mode: "production" | "sandbox"; configured: boolean;
-  reachable: boolean | null; keyAccepted: boolean | null; message: string;
-}
-
 export interface AccountRef { id: number; email: string | null; name: string | null; companyName: string | null }
-
-export interface AdminPayment extends SubscriptionPayment { account: AccountRef }
 
 export interface Paged<T> { total: number; limit: number; offset: number; items: T[] }
 
 // ───────────── Libellés ─────────────
-
-/** Libellé de chaque moyen de paiement, y compris ceux qui ne se lisent plus que dans l'historique. */
-export const METHOD_LABELS: Record<string, string> = {
-  bank_transfer: "Virement bancaire", d17: "D17 (La Poste)", flouci: "Flouci", edinar: "Carte e-Dinar", postal: "Mandat minute",
-  cheque: "Chèque", cash: "Espèces", card: "Carte bancaire", other: "Autre",
-};
-export const methodLabel = (method: string | null | undefined) => (method ? METHOD_LABELS[method] || method : "—");
-
-/** Moyens d'anciens paiements : leur libellé reste pour l'historique et les reçus, mais ils ne sont plus proposés au choix. */
-export const HISTORICAL_METHODS: readonly string[] = ["flouci"];
-/** Moyens qu'un écran peut proposer (réglages des paiements hors ligne, saisie d'un paiement reçu). */
-export const offeredMethods = (codes: readonly string[]) => codes.filter((code) => !HISTORICAL_METHODS.includes(code));
-
-export const cycleLabel = (cycle: string | null | undefined) => (cycle === "annual" ? "Annuel" : cycle === "monthly" ? "Mensuel" : cycle || "—");
 
 /** Nom affiché d'un compte : la société d'abord, sinon la personne, sinon l'adresse. */
 export const accountLabel = (a: AccountRef | null | undefined) => (a ? a.companyName || a.name || a.email || `Compte n° ${a.id}` : "—");
@@ -145,7 +96,7 @@ export function InlineError({ children }: { children: ReactNode }) {
   );
 }
 
-/** Demande de confirmation avant une action qui engage (validation d'un paiement, suppression, publication…). */
+/** Demande de confirmation avant une action qui engage (suppression, publication…). */
 export function ConfirmModal({ title, children, confirmLabel, variant = "primary", busy, error, onConfirm, onCancel, width = 520 }: {
   title: string; children: ReactNode; confirmLabel: string; variant?: "primary" | "danger" | "success"; busy?: boolean; error?: string | null;
   onConfirm: () => void; onCancel: () => void; width?: number;

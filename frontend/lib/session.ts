@@ -1,8 +1,8 @@
 // lib/session.ts
 // Session côté navigateur : jeton, profil, déconnexion. Un seul endroit pour tous les écrans.
 //
-// Le navigateur ne décide JAMAIS de l'accès : l'état du compte (essai, abonnement, suspension) vient du serveur
-// à chaque requête. Ce qui est gardé ici ne sert qu'à afficher vite la bonne page.
+// Le navigateur ne décide JAMAIS de l'accès : l'état du compte (ouvert, suspendu, fermé) vient du serveur à chaque
+// requête. Ce qui est gardé ici ne sert qu'à afficher vite la bonne page. Inovexa ERP est gratuit : rien n'expire.
 import { clearApiCache } from "@/lib/apiCache";
 import { refreshCompanyProfile, resetCompanyProfile } from "@/lib/company-profile";
 
@@ -14,27 +14,21 @@ export const SESSION_CLEARED_EVENT = "inovexa:session-cleared";
 /** Événement émis quand le client change lui-même son secteur ou ses modules : la barre latérale se met à jour aussitôt. */
 export const MODULES_CHANGED_EVENT = "inovexa:modules-changed";
 
-/** État d'un compte tel que le serveur le renvoie (auth/me, auth/login, billing/subscription). */
+/** État d'un compte tel que le serveur le renvoie (auth/me, auth/login, /account). */
 export interface AccountState {
-  status: "TRIAL" | "ACTIVE" | "EXPIRED" | "SUSPENDED" | "CANCELLED";
+  /** ACTIVE (compte gratuit ouvert), SUSPENDED ou CANCELLED (fermé par l'administrateur). */
+  status: "ACTIVE" | "SUSPENDED" | "CANCELLED";
   blocked: boolean;
-  reason: "TRIAL_EXPIRED" | "SUBSCRIPTION_EXPIRED" | "SUSPENDED" | "CANCELLED" | "EMAIL_NOT_VERIFIED" | null;
+  reason: "SUSPENDED" | "CANCELLED" | "EMAIL_NOT_VERIFIED" | null;
   message: string | null;
-  trialStartedAt: string | null;
-  trialEndsAt: string | null;
-  subscriptionStart: string | null;
-  subscriptionEnd: string | null;
-  endsAt: string | null;
-  /** Secondes restantes, calculées par le serveur. */
-  remainingSeconds: number | null;
-  serverTime: string;
-  planCode: string | null;
-  billingCycle: "monthly" | "annual" | null;
+  /** Toujours vrai : Inovexa ERP est gratuit et 100 % en ligne. */
+  free: true;
   sector: string | null;
-  userLimit: number | null;
   emailVerified: boolean;
-  expiryEnforced: boolean;
 }
+
+/** Page hors de l'ERP où arrive un compte fermé (suspendu ou fermé par l'administrateur). */
+export const ACCOUNT_PAGE = "/account";
 
 export interface SessionUser {
   id: number;
@@ -136,7 +130,7 @@ export function homeFor(user: { role?: string } | null | undefined, account?: { 
   if (user.role === "transporteur") return "/transporteur/shipments";
   // Adresse email pas encore vérifiée : il reste à saisir le code reçu par email.
   if (account?.blocked && account.reason === "EMAIL_NOT_VERIFIED") return "/auth/verify-email";
-  if (account?.blocked) return "/subscription";
+  if (account?.blocked) return ACCOUNT_PAGE;
   return "/dashboard";
 }
 

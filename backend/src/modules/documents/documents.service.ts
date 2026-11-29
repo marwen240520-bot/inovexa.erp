@@ -650,7 +650,9 @@ export class DocumentsService {
     return this.get(actor.userId, id);
   }
 
+  /** Annule un document validé (stock rendu pour un bon de livraison / de réception) : droit `documents:cancel`. */
   async cancel(actor: Actor, id: number, reason?: string) {
+    this.permissions.assert(actor, 'documents:cancel');
     await this.ds.transaction(async (em) => {
       const doc = await em.getRepository(Document).findOne({ where: { id, userId: actor.userId }, lock: { mode: 'pessimistic_write' } });
       if (!doc) throw new NotFoundException('Document introuvable');

@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "*",
         // La règle la plus précise l'emporte : /auth/register reste explorable malgré l'interdiction de /auth/.
         allow: ["/", "/auth/register"],
-        disallow: ["/api/", "/dashboard/", "/admin/", "/transporteur/", "/subscription", "/reset-password", "/auth/"],
+        disallow: ["/api/", "/dashboard/", "/admin/", "/transporteur/", "/account", "/reset-password", "/auth/"],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

@@ -26,4 +26,12 @@ backups/
 
 /RAPPORT-FINAL.md
 
-/RAPPORT-FINAL.md
+# Sauvegardes et copies de bases de données : jamais dans le dépôt (elles contiennent des comptes et des données de clients)
+*.sql
+*.sql.gz
+*.dump
+*.db
+*.sqlite
+*.sqlite3
+# Rapports de session (peuvent contenir des adresses, des mots de passe de test, des chemins locaux)
+RAPPORT-*.md

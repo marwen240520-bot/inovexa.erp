@@ -40,7 +40,7 @@ export default function SectorSuggestionsPage() {
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    api<SuggestionsResponse>("/billing/suggestions", { query: { sector: sector || undefined } })
+    api<SuggestionsResponse>("/account/suggestions", { query: { sector: sector || undefined } })
       .then((res) => { if (alive) { setData(res); setError(null); setSelected(new Set()); setCategory("all"); } })
       .catch((e: Error) => { if (alive) setError(e.message || tx.auth.serverError); })
       .finally(() => { if (alive) setLoading(false); });

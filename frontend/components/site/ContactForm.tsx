@@ -1,6 +1,6 @@
 // components/site/ContactForm.tsx
 // Formulaire « Écrivez-nous » de la page Contact (question d'un visiteur avant ou après l'inscription ; il ne sert plus
-// à demander une démonstration : l'essai et le paiement se font en ligne).
+// à demander une démonstration : Inovexa ERP est gratuit et le compte se crée en ligne).
 // Le message part par le serveur (POST /public/contact : e-mail à l'équipe, « répondre » écrit au visiteur).
 // Quand le serveur ne peut pas l'envoyer (503 : e-mails non configurés, ou réseau coupé), le formulaire retombe sur
 // l'application e-mail du visiteur avec le message pré-rempli (contact@inovexa-erp.com), comme avant.

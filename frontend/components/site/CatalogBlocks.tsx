@@ -1,21 +1,25 @@
 // components/site/CatalogBlocks.tsx
-// Blocs des pages publiques tirés du catalogue réel de l'ERP (lib/catalog.ts) : modules, secteurs, contenu des
-// formules. Ils ne sont pas écrits à la main dans les pages : quand un module ou un secteur change dans le catalogue
-// (lui-même contrôlé contre le serveur par un test), les pages Produits et Tarifs suivent.
+// Blocs des pages publiques tirés du catalogue réel de l'ERP (lib/catalog.ts) : modules, secteurs, ERP gratuit. Ils ne
+// sont pas écrits à la main dans les pages : quand un module ou un secteur change dans le catalogue (lui-même contrôlé
+// contre le serveur par un test), la page Produits suit. Inovexa ERP est gratuit : aucune formule, aucun prix.
 // Composants serveur (aucun état).
 import React from "react";
 import Link from "next/link";
 import { ModuleIcon, ModuleLabel, type ModuleIconKey } from "@/components/site/ModuleIcon";
 import { SectorIcon } from "@/components/site/SectorIcon";
-import { ALL_MODULES, CATALOG_LANGS, DEFAULT_TRIAL_HOURS, MODULE_GROUPS, MODULE_INFO, PLANS, SECTORS, pick, planIncludes, trialLabel } from "@/lib/catalog";
+import { ALL_MODULES, CATALOG_LANGS, FREE_INCLUDED, FREE_TAGLINE, MODULE_GROUPS, MODULE_INFO, SECTORS, pick } from "@/lib/catalog";
 
-/** Chiffres clés calculés sur le catalogue : jamais saisis à la main. */
-export function CatalogStats({ lang, labels }: { lang: string; labels: { modules: string; sectors: string; languages: string; trial: string } }) {
+const FREE_VALUE = { fr: "Gratuit", en: "Free", es: "Gratis" };
+const FREE_LABEL = { fr: "100 % en ligne, sans carte bancaire", en: "100% online, no bank card", es: "100 % en línea, sin tarjeta" };
+const FREE_CTA = { fr: "Créer mon compte gratuit", en: "Create my free account", es: "Crear mi cuenta gratuita" };
+
+/** Chiffres clés calculés sur le catalogue : jamais saisis à la main. Le dernier dit que l'ERP est gratuit. */
+export function CatalogStats({ lang, labels }: { lang: string; labels: { modules: string; sectors: string; languages: string; free?: string } }) {
   const items = [
     { value: String(ALL_MODULES.length), label: labels.modules },
     { value: String(SECTORS.length), label: labels.sectors },
     { value: String(CATALOG_LANGS.length), label: labels.languages },
-    { value: trialLabel(DEFAULT_TRIAL_HOURS, lang), label: labels.trial },
+    { value: pick(FREE_VALUE, lang), label: labels.free || pick(FREE_LABEL, lang) },
   ];
   return (
     <dl className="st-stats">
@@ -85,53 +89,26 @@ export function SectorsBlock({ lang, labels }: { lang: string; labels: { modules
   );
 }
 
-/** Ce que comprend chaque formule, module par module. */
-export function PlanMatrixBlock({ lang, labels }: { lang: string; labels: { module: string; users: string; unlimited: string; included: string; notIncluded: string; note: string } }) {
+/**
+ * « ERP gratuit · 100 % en ligne » : ce que comprend l'ERP, sans formule ni prix, et le bouton pour créer son compte.
+ * Le titre est celui de la section qui l'accueille : le bloc ne le répète pas.
+ */
+export function FreeBlock({ lang }: { lang: string }) {
   return (
-    <>
-      <div className="st-table-wrap">
-        <table className="st-table st-matrix">
-          <thead>
-            <tr>
-              <th scope="col">{labels.module}</th>
-              {PLANS.map((plan) => <th key={plan.code} scope="col" className="st-matrix-plan">{plan.name}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">{labels.users}</th>
-              {PLANS.map((plan) => <td key={plan.code} className="st-matrix-cell"><strong>{plan.maxUsers === null ? labels.unlimited : plan.maxUsers}</strong></td>)}
-            </tr>
-            {MODULE_GROUPS.map((group) => (
-              <React.Fragment key={group.id}>
-                <tr className="st-matrix-group">
-                  <th scope="colgroup" colSpan={PLANS.length + 1}>{pick(group.label, lang)}</th>
-                </tr>
-                {group.modules.map((code) => (
-                  <tr key={code}>
-                    <th scope="row">{pick(MODULE_INFO[code].label, lang)}</th>
-                    {PLANS.map((plan) => {
-                      const on = code === "dashboard" || planIncludes(plan, code);
-                      return (
-                        <td key={plan.code} className={"st-matrix-cell" + (on ? " is-on" : " is-off")}>
-                          <span aria-hidden="true">{on ? "✓" : "—"}</span>
-                          <span className="st-sr">{on ? labels.included : labels.notIncluded}</span>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </React.Fragment>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="st-muted">{labels.note}</p>
-    </>
+    <div className="st-free" aria-label={pick(FREE_TAGLINE, lang)}>
+      <ul className="st-checks st-free-list">
+        {FREE_INCLUDED.map((item) => (
+          <li key={item.fr}><span aria-hidden="true">✓</span>{pick(item, lang)}</li>
+        ))}
+      </ul>
+      <p className="st-actions st-free-actions">
+        <Link href="/auth/register" className="st-btn">{pick(FREE_CTA, lang)}</Link>
+      </p>
+    </div>
   );
 }
 
-/** Étapes numérotées (comment se passe l'essai, comment payer…). */
+/** Étapes numérotées (comment démarrer…). */
 export function StepsBlock({ items }: { items: { title: string; text: string }[] }) {
   return (
     <ol className="st-steps">

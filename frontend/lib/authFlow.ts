@@ -35,8 +35,9 @@ export function codeResendDelay(resendInSeconds = 60): number {
 }
 
 /**
- * Enregistre la session renvoyée par l'API et donne la page d'arrivée : ERP, espace administrateur, abonnement — ou
- * l'écran de saisie du code quand l'adresse email reste à vérifier (le serveur vient alors d'envoyer un code).
+ * Enregistre la session renvoyée par l'API et donne la page d'arrivée : ERP, espace administrateur, page « Mon compte »
+ * (compte suspendu ou fermé) — ou l'écran de saisie du code quand l'adresse email reste à vérifier (le serveur vient alors
+ * d'envoyer un code).
  */
 export function finishSignIn(data: SignInResponse): string {
   saveSession({ access_token: data.access_token, user: data.user });
@@ -113,18 +114,4 @@ export function clearPendingSocial() {
 /** Corps de POST /auth/google ou /auth/apple pour un jeton d'identité. */
 export function socialBody(provider: SocialProvider, token: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
   return provider === "google" ? { credential: token, ...extra } : { identityToken: token, ...extra };
-}
-
-// ───────────── Formule choisie avant l'inscription ─────────────
-
-const PLAN_KEY = "inovexa_preferred_plan";
-
-/** Formule choisie sur la page Tarifs (« ?plan=business ») : proposée d'office sur la page Abonnement. */
-export function rememberPreferredPlan(code: string | null | undefined) {
-  if (!code || !/^[a-z0-9][a-z0-9_-]{1,38}$/.test(code)) return;
-  try { localStorage.setItem(PLAN_KEY, code); } catch { /* ignoré */ }
-}
-
-export function readPreferredPlan(): string | null {
-  try { return localStorage.getItem(PLAN_KEY); } catch { return null; }
 }

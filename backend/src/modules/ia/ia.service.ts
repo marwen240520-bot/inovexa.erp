@@ -1,6 +1,6 @@
 ﻿import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { Sale } from '../sales/entities/sale.entity';
 import { Purchase } from '../purchases/entities/purchase.entity';
 import { Product } from '../products/product.entity';
@@ -40,22 +40,28 @@ export class IaService {
     private iaChatRepository: Repository<IaChat>,
   ) {}
 
-  async getChatHistory(userId: number) {
-    return this.iaChatRepository.find({ where: { userId }, order: { createdAt: 'ASC' }, take: 50 });
+  /**
+   * Conversation de la PERSONNE connectée (`actorId`) dans sa société. `includeLegacy` (propriétaire seulement) : y joindre les
+   * messages enregistrés avant que la conversation ne devienne personnelle.
+   */
+  async getChatHistory(userId: number, actorId: number, includeLegacy = false) {
+    const where = includeLegacy ? [{ userId, actorId }, { userId, actorId: IsNull() }] : [{ userId, actorId }];
+    return this.iaChatRepository.find({ where, order: { createdAt: 'ASC' }, take: 50 });
   }
 
-  async saveChatMessage(userId: number, role: string, content: string) {
+  async saveChatMessage(userId: number, actorId: number, role: string, content: string) {
     if (!['user', 'assistant'].includes(String(role))) throw new BadRequestException('Rôle invalide (user ou assistant).');
     const text = String(content ?? '');
     if (!text.trim() || text.length > 20_000) throw new BadRequestException('Message vide ou trop long (20 000 caractères maximum).');
-    const message = this.iaChatRepository.create({ userId, role, content: text });
+    const message = this.iaChatRepository.create({ userId, actorId, role, content: text });
     return this.iaChatRepository.save(message);
   }
 
-  async getAlerts(userId: number) {
-    const products = await this.productRepository.find({ where: { userId } });
-    const orders = await this.orderRepository.find({ where: { userId } });
-    const invoices = await this.invoiceRepository.find({ where: { userId } });
+  /** `see` : ce que la personne connectée a le droit de lire — une alerte ne dit rien d'une donnée qui lui est fermée. */
+  async getAlerts(userId: number, see: { stock: boolean; orders: boolean; invoices: boolean } = { stock: true, orders: true, invoices: true }) {
+    const products = see.stock ? await this.productRepository.find({ where: { userId } }) : [];
+    const orders = see.orders ? await this.orderRepository.find({ where: { userId } }) : [];
+    const invoices = see.invoices ? await this.invoiceRepository.find({ where: { userId } }) : [];
 
     const alerts: any[] = [];
     // Seuil d'alerte propre à chaque produit ; les prestations (non stockées) ne comptent pas.

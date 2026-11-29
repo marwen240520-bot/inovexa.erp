@@ -1,4 +1,4 @@
-// Emails de compte (code de vérification, réinitialisation du mot de passe, changement d'adresse, test d'envoi),
+// Emails de compte (code de vérification, réinitialisation du mot de passe, changement d'adresse, invitation d'équipe, test d'envoi),
 // en français, anglais et espagnol. Chaque message existe en texte brut ET en HTML (tableaux + styles en ligne : c'est
 // ce que lisent tous les logiciels de messagerie). Aucune image externe : rien à bloquer, rien à charger.
 
@@ -34,7 +34,8 @@ const FOOTER: Record<MailLang, string> = {
   es: 'Recibe este mensaje porque se solicitó una acción en su cuenta de Inovexa ERP.',
 };
 
-export function layout(lang: MailLang, preheader: string, title: string, body: string): string {
+/** `footer` : remplace la mention de bas de page (par défaut : « une action a été demandée sur votre compte »). */
+export function layout(lang: MailLang, preheader: string, title: string, body: string, footer?: string): string {
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title></head>`
     + `<body style="margin:0;padding:0;background:#f4f3fb;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1f2433">`
     + `<span style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(preheader)}</span>`
@@ -42,7 +43,7 @@ export function layout(lang: MailLang, preheader: string, title: string, body: s
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e6e3f5">`
     + `<tr><td style="background:${ACCENT};padding:18px 28px;color:#ffffff;font-size:18px;font-weight:700;letter-spacing:0.4px">${BRAND}</td></tr>`
     + `<tr><td style="padding:28px 28px 22px;font-size:15px;line-height:1.6">${body}</td></tr>`
-    + `<tr><td style="padding:16px 28px 22px;border-top:1px solid #eeecf7;color:#7a7f93;font-size:12px;line-height:1.5">${escapeHtml(FOOTER[lang])}<br>${BRAND}</td></tr>`
+    + `<tr><td style="padding:16px 28px 22px;border-top:1px solid #eeecf7;color:#7a7f93;font-size:12px;line-height:1.5">${escapeHtml(footer ?? FOOTER[lang])}<br>${BRAND}</td></tr>`
     + `</table></td></tr></table></body></html>`;
 }
 
@@ -128,6 +129,77 @@ export function emailChangedMail(input: { lang: MailLang; name: string; newEmail
   const text = `${T.hello(input.name)}\n\n${T.body(input.newEmail)}\n${T.warn}\n\n${T.sign}`;
   const body = `<p style="margin:0 0 12px">${escapeHtml(T.hello(input.name))}</p><p style="margin:0 0 12px">${escapeHtml(T.body(input.newEmail))}</p><p style="margin:0;color:#b42318;font-weight:600">${escapeHtml(T.warn)}</p><p style="margin:18px 0 0">${escapeHtml(T.sign)}</p>`;
   return { subject: T.subject, text, html: layout(input.lang, T.subject, T.subject, body) };
+}
+
+// ───────────── Invitation à rejoindre l'équipe d'une société ─────────────
+
+/**
+ * Rend inoffensif un nom saisi par un client (société, personne) avant de l'imprimer dans un email envoyé à un TIERS :
+ * lettres, chiffres, espaces et un peu de ponctuation seulement, longueur bornée, et plus rien qui ressemble à une adresse
+ * de site (« evil.com » devient « evil. com », qu'aucune messagerie ne transforme en lien). L'email d'invitation ne
+ * peut donc pas servir à faire passer un message ou un lien choisi par celui qui invite.
+ */
+export function mailSafeLabel(value: unknown, max = 60): string {
+  return String(value ?? '')
+    .normalize('NFC')
+    .replace(/[^\p{L}\p{M}\p{N} &'’.,()\-]/gu, ' ')
+    .replace(/\.(?=[\p{L}\p{N}])/gu, '. ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max)
+    .trim();
+}
+
+const INVITE_TEXTS = {
+  fr: {
+    subject: (c: string) => `Invitation à rejoindre ${c} sur Inovexa ERP`,
+    hello: (n: string) => `Bonjour ${n},`,
+    body: (who: string, c: string) => `${who} vous invite à rejoindre l’espace de la société « ${c} » sur Inovexa ERP.`,
+    how: (d: number) => `Pour accepter, ouvrez le lien ci-dessous et choisissez votre mot de passe. Ce lien est valable ${d} jours et ne sert qu’une fois.`,
+    cta: 'Accepter l’invitation',
+    ignore: 'Si vous ne connaissez pas cette société ou n’attendiez pas cette invitation, ignorez ce message : aucun compte ne sera créé.',
+    sign: 'L’équipe Inovexa ERP',
+    footer: 'Vous recevez ce message parce qu’une société qui utilise Inovexa ERP a indiqué votre adresse pour vous inviter.',
+    someone: 'Un responsable', company: 'une société',
+  },
+  en: {
+    subject: (c: string) => `Invitation to join ${c} on Inovexa ERP`,
+    hello: (n: string) => `Hello ${n},`,
+    body: (who: string, c: string) => `${who} invites you to join the workspace of the company “${c}” on Inovexa ERP.`,
+    how: (d: number) => `To accept, open the link below and choose your password. This link is valid for ${d} days and can be used only once.`,
+    cta: 'Accept the invitation',
+    ignore: 'If you do not know this company or were not expecting this invitation, ignore this message: no account will be created.',
+    sign: 'The Inovexa ERP team',
+    footer: 'You are receiving this message because a company using Inovexa ERP entered your address to invite you.',
+    someone: 'A manager', company: 'a company',
+  },
+  es: {
+    subject: (c: string) => `Invitación para unirse a ${c} en Inovexa ERP`,
+    hello: (n: string) => `Hola ${n},`,
+    body: (who: string, c: string) => `${who} le invita a unirse al espacio de la empresa «${c}» en Inovexa ERP.`,
+    how: (d: number) => `Para aceptar, abra el enlace siguiente y elija su contraseña. Este enlace es válido durante ${d} días y solo se puede usar una vez.`,
+    cta: 'Aceptar la invitación',
+    ignore: 'Si no conoce esta empresa o no esperaba esta invitación, ignore este mensaje: no se creará ninguna cuenta.',
+    sign: 'El equipo de Inovexa ERP',
+    footer: 'Recibe este mensaje porque una empresa que utiliza Inovexa ERP indicó su dirección para invitarle.',
+    someone: 'Un responsable', company: 'una empresa',
+  },
+} as const;
+
+/**
+ * Invitation d'un collaborateur : qui invite, dans quelle société, le lien d'acceptation et sa durée de validité. Rien d'autre
+ * de ce que saisit celui qui invite n'y figure (ni rôle, ni message libre), et les trois noms imprimés passent par mailSafeLabel.
+ */
+export function teamInvitationMail(input: { lang: MailLang; name: string; companyName: string; inviterName: string; link: string; days: number }): RenderedMail {
+  const T = INVITE_TEXTS[input.lang];
+  const name = mailSafeLabel(input.name, 80);
+  const company = mailSafeLabel(input.companyName) || T.company;
+  const inviter = mailSafeLabel(input.inviterName) || T.someone;
+  const subject = T.subject(company);
+  const text = `${T.hello(name)}\n\n${T.body(inviter, company)}\n${T.how(input.days)}\n${input.link}\n\n${T.ignore}\n\n${T.sign}`;
+  const body = `<p style="margin:0 0 12px">${escapeHtml(T.hello(name))}</p><p style="margin:0 0 12px">${escapeHtml(T.body(inviter, company))}</p><p style="margin:0">${escapeHtml(T.how(input.days))}</p>${button(input.link, T.cta)}`
+    + `<p style="color:#667085;font-size:12px;word-break:break-all;margin:0 0 6px">${escapeHtml(input.link)}</p>${muted(escapeHtml(T.ignore))}<p style="margin:18px 0 0">${escapeHtml(T.sign)}</p>`;
+  return { subject, text, html: layout(input.lang, subject, subject, body, T.footer) };
 }
 
 // ───────────── Alertes de sécurité (mot de passe, double authentification) ─────────────

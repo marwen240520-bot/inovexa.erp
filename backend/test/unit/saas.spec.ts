@@ -1,165 +1,120 @@
 import { generateKeyPairSync, createSign, KeyObject } from 'crypto';
-import { blockMessage, effectiveModules, isAllowedWhenBlocked, modulesFromList, resolveAccess } from '../../src/modules/saas/account-access';
-import { addMonths } from '../../src/modules/saas/subscription.service';
+import { ACCOUNT_BLOCKED_CODE, blockMessage, effectiveModules, isAllowedWhenBlocked, modulesFromList, resolveAccess } from '../../src/modules/saas/account-access';
 import { isModuleEnabled, missingModuleFor } from '../../src/modules/auth/access.guard';
 import { googleVerifierDeps, resetGoogleKeyCache, verifyGoogleIdToken } from '../../src/modules/auth/google-verifier';
 import { appleVerifierDeps, resetAppleKeyCache, verifyAppleIdToken } from '../../src/modules/auth/apple-verifier';
 import { formatPhone, normalizePhone } from '../../src/common/phone';
 import { stripProtected } from '../../src/modules/saas/admin.guard';
-import { CATALOG_V1, CATALOG_V2, CATALOG_V3, CATALOG_VERSION, DEFAULT_PAYMENT_METHODS, DEFAULT_PLANS, DEFAULT_SECTORS, DEFAULT_SERVICE_OFFERS, LEGACY_PAYMENT_METHODS, PAYMENT_METHODS } from '../../src/modules/saas/saas-defaults';
+import { CATALOG_V1, CATALOG_V2, CATALOG_V3, CATALOG_VERSION, DEFAULT_SECTORS, DEFAULT_SERVICE_OFFERS } from '../../src/modules/saas/saas-defaults';
+import * as defaults from '../../src/modules/saas/saas-defaults';
 import { MODULE_KEYS } from '../../src/modules/saas/account-access';
 
 const NOW = new Date('2026-11-25T12:00:00Z');
 const hours = (n: number) => new Date(NOW.getTime() + n * 3_600_000);
-const owner = (over: Record<string, any> = {}) => ({ role: 'client', accountStatus: 'ACTIVE', expiryEnforced: true, signupSource: 'self', emailVerifiedAt: NOW, ...over });
+const owner = (over: Record<string, any> = {}) => ({ role: 'client', accountStatus: 'ACTIVE', signupSource: 'self', emailVerifiedAt: NOW, ...over });
 
-describe('resolveAccess — état du compte décidé par le serveur', () => {
-  it('essai en cours : ouvert, temps restant calculé avec l’horloge du serveur', () => {
-    const a = resolveAccess(owner({ accountStatus: 'TRIAL', trialEndsAt: hours(72) }), NOW);
-    expect(a).toMatchObject({ status: 'TRIAL', blocked: false, reason: null, remainingSeconds: 72 * 3600, persistExpired: false });
+describe('resolveAccess — Inovexa ERP est gratuit : rien n’expire', () => {
+  it('un compte ouvert le reste, sans échéance', () => {
+    expect(resolveAccess(owner())).toEqual({ status: 'ACTIVE', blocked: false, reason: null });
   });
 
-  it('essai : exactement 72 h — encore ouvert une seconde avant, fermé à l’échéance', () => {
-    const end = hours(72);
-    expect(resolveAccess(owner({ accountStatus: 'TRIAL', trialEndsAt: end }), new Date(end.getTime() - 1000)).blocked).toBe(false);
-    const after = resolveAccess(owner({ accountStatus: 'TRIAL', trialEndsAt: end }), end);
-    expect(after).toMatchObject({ status: 'EXPIRED', blocked: true, reason: 'TRIAL_EXPIRED', persistExpired: true, remainingSeconds: 0 });
+  it('anciens états de l’essai et de l’abonnement (TRIAL, EXPIRED) : le compte est ouvert, quelles que soient les dates', () => {
+    for (const legacy of [
+      { accountStatus: 'TRIAL', trialEndsAt: hours(-72) },
+      { accountStatus: 'TRIAL', trialEndsAt: null },
+      { accountStatus: 'EXPIRED', statusReason: 'TRIAL_EXPIRED', trialEndsAt: hours(-1) },
+      { accountStatus: 'EXPIRED', statusReason: 'SUBSCRIPTION_EXPIRED', subscriptionEnd: hours(-24 * 400) },
+      { accountStatus: 'ACTIVE', subscriptionEnd: hours(-1), expiryEnforced: true },
+    ]) {
+      expect(resolveAccess(owner(legacy))).toEqual({ status: 'ACTIVE', blocked: false, reason: null });
+    }
   });
 
-  it('essai sans date de fin : fermé (jamais d’essai illimité par accident)', () => {
-    expect(resolveAccess(owner({ accountStatus: 'TRIAL', trialEndsAt: null }), NOW)).toMatchObject({ blocked: true, reason: 'TRIAL_EXPIRED' });
+  it('suspendu ou fermé par l’administrateur : fermé', () => {
+    expect(resolveAccess(owner({ accountStatus: 'SUSPENDED' }))).toEqual({ status: 'SUSPENDED', blocked: true, reason: 'SUSPENDED' });
+    expect(resolveAccess(owner({ accountStatus: 'CANCELLED' }))).toEqual({ status: 'CANCELLED', blocked: true, reason: 'CANCELLED' });
   });
 
-  it('abonnement actif jusqu’à son échéance, puis expiré', () => {
-    expect(resolveAccess(owner({ subscriptionEnd: hours(24) }), NOW)).toMatchObject({ status: 'ACTIVE', blocked: false, remainingSeconds: 86_400 });
-    expect(resolveAccess(owner({ subscriptionEnd: hours(-1) }), NOW)).toMatchObject({ status: 'EXPIRED', blocked: true, reason: 'SUBSCRIPTION_EXPIRED', persistExpired: true });
-  });
-
-  it('compte antérieur au SaaS : la date dépassée ne bloque pas tant que l’échéance n’est pas appliquée', () => {
-    const a = resolveAccess(owner({ subscriptionEnd: hours(-24 * 400), expiryEnforced: false, signupSource: 'admin' }), NOW);
-    expect(a).toMatchObject({ status: 'ACTIVE', blocked: false, endsAt: null, remainingSeconds: null });
-  });
-
-  it('abonnement sans date de fin : actif sans limite', () => {
-    expect(resolveAccess(owner({ subscriptionEnd: null }), NOW)).toMatchObject({ status: 'ACTIVE', blocked: false, endsAt: null });
-  });
-
-  it('suspendu, résilié, expiré : fermés quelles que soient les dates', () => {
-    expect(resolveAccess(owner({ accountStatus: 'SUSPENDED', subscriptionEnd: hours(1000) }), NOW)).toMatchObject({ blocked: true, reason: 'SUSPENDED' });
-    expect(resolveAccess(owner({ accountStatus: 'CANCELLED', subscriptionEnd: hours(1000) }), NOW)).toMatchObject({ blocked: true, reason: 'CANCELLED' });
-    expect(resolveAccess(owner({ accountStatus: 'EXPIRED', statusReason: 'SUBSCRIPTION_EXPIRED' }), NOW)).toMatchObject({ blocked: true, reason: 'SUBSCRIPTION_EXPIRED' });
-    expect(resolveAccess(owner({ accountStatus: 'EXPIRED', statusReason: null, trialEndsAt: hours(100) }), NOW)).toMatchObject({ blocked: true, reason: 'TRIAL_EXPIRED' });
-  });
-
-  it('l’administrateur de la plateforme n’a pas d’abonnement', () => {
+  it('l’administrateur de la plateforme n’a pas de compte client', () => {
     for (const role of ['admin', 'super_admin']) {
-      expect(resolveAccess({ role, accountStatus: 'SUSPENDED', trialEndsAt: hours(-1) }, NOW)).toMatchObject({ status: 'ACTIVE', blocked: false });
+      expect(resolveAccess({ role, accountStatus: 'SUSPENDED' })).toEqual({ status: 'ACTIVE', blocked: false, reason: null });
     }
   });
 
   it('confirmation de l’adresse email exigée : bloque seulement les comptes inscrits seuls et non confirmés', () => {
     const opts = { requireEmailVerification: true };
-    expect(resolveAccess(owner({ accountStatus: 'TRIAL', trialEndsAt: hours(10), emailVerifiedAt: null }), NOW, opts)).toMatchObject({ status: 'TRIAL', blocked: true, reason: 'EMAIL_NOT_VERIFIED' });
-    expect(resolveAccess(owner({ accountStatus: 'TRIAL', trialEndsAt: hours(10) }), NOW, opts).blocked).toBe(false);
-    expect(resolveAccess(owner({ emailVerifiedAt: null, signupSource: 'admin' }), NOW, opts).blocked).toBe(false);
-    expect(resolveAccess(owner({ emailVerifiedAt: null, signupSource: 'google' }), NOW, opts).blocked).toBe(false);
+    expect(resolveAccess(owner({ emailVerifiedAt: null }), opts)).toEqual({ status: 'ACTIVE', blocked: true, reason: 'EMAIL_NOT_VERIFIED' });
+    expect(resolveAccess(owner({ accountStatus: 'TRIAL', emailVerifiedAt: null }), opts)).toMatchObject({ blocked: true, reason: 'EMAIL_NOT_VERIFIED' });
+    expect(resolveAccess(owner(), opts).blocked).toBe(false);
+    expect(resolveAccess(owner({ emailVerifiedAt: null, signupSource: 'admin' }), opts).blocked).toBe(false);
+    expect(resolveAccess(owner({ emailVerifiedAt: null, signupSource: 'google' }), opts).blocked).toBe(false);
     // Sans l'option, rien n'est bloqué
-    expect(resolveAccess(owner({ accountStatus: 'TRIAL', trialEndsAt: hours(10), emailVerifiedAt: null }), NOW).blocked).toBe(false);
+    expect(resolveAccess(owner({ emailVerifiedAt: null })).blocked).toBe(false);
+    // Une suspension passe avant l'adresse à confirmer
+    expect(resolveAccess(owner({ accountStatus: 'SUSPENDED', emailVerifiedAt: null }), opts).reason).toBe('SUSPENDED');
   });
 
-  it('un état inconnu est traité comme ACTIVE avec ses dates (pas de blocage ni d’ouverture hasardeuse)', () => {
-    expect(resolveAccess(owner({ accountStatus: 'N’IMPORTE', subscriptionEnd: hours(-1) }), NOW).blocked).toBe(true);
+  it('un état inconnu est traité comme un compte ouvert', () => {
+    expect(resolveAccess(owner({ accountStatus: 'N’IMPORTE' })).blocked).toBe(false);
   });
 
-  it('chaque motif de blocage a un message', () => {
-    for (const r of ['TRIAL_EXPIRED', 'SUBSCRIPTION_EXPIRED', 'SUSPENDED', 'CANCELLED', 'EMAIL_NOT_VERIFIED'] as const) expect(blockMessage(r).length).toBeGreaterThan(20);
+  it('chaque motif de fermeture a un message, et aucun ne parle de payer', () => {
+    for (const r of ['SUSPENDED', 'CANCELLED', 'EMAIL_NOT_VERIFIED'] as const) {
+      expect(blockMessage(r).length).toBeGreaterThan(20);
+      expect(blockMessage(r)).not.toMatch(/formule|abonnement|pay|essai/i);
+    }
+    expect(ACCOUNT_BLOCKED_CODE).toBe('ACCOUNT_BLOCKED');
   });
 });
 
-describe('isAllowedWhenBlocked — ce qu’un compte bloqué peut encore faire', () => {
-  it('abonnement, connexion et site public restent ouverts', () => {
-    expect(isAllowedWhenBlocked('GET', '/billing/subscription')).toBe(true);
-    expect(isAllowedWhenBlocked('POST', '/billing/payments')).toBe(true);
+describe('isAllowedWhenBlocked — ce qu’un compte fermé peut encore faire', () => {
+  it('connexion, état du compte et site public restent ouverts', () => {
+    expect(isAllowedWhenBlocked('GET', '/account')).toBe(true);
     expect(isAllowedWhenBlocked('GET', '/auth/me')).toBe(true);
-    expect(isAllowedWhenBlocked('GET', '/public/plans')).toBe(true);
+    expect(isAllowedWhenBlocked('POST', '/auth/verify-email-code')).toBe(true);
+    expect(isAllowedWhenBlocked('GET', '/public/config')).toBe(true);
     expect(isAllowedWhenBlocked('GET', '/users/profile')).toBe(true);
     expect(isAllowedWhenBlocked('GET', '/users/12/modules')).toBe(true);
   });
-  it('tout l’ERP est fermé, en lecture comme en écriture', () => {
-    for (const [m, p] of [['GET', '/products'], ['POST', '/sales'], ['GET', '/documents/3/pdf'], ['PATCH', '/users/profile'], ['POST', '/products/suggestions/import'], ['GET', '/billingx']] as const) {
+  it('tout l’ERP est fermé, en lecture comme en écriture — y compris le choix des modules', () => {
+    for (const [m, p] of [['GET', '/products'], ['POST', '/sales'], ['GET', '/documents/3/pdf'], ['PATCH', '/users/profile'], ['POST', '/products/suggestions/import'],
+      ['PUT', '/account/modules'], ['GET', '/account/suggestions'], ['GET', '/accountx'], ['GET', '/billing/subscription']] as const) {
       expect(isAllowedWhenBlocked(m, p)).toBe(false);
     }
   });
 });
 
-describe('modules de l’abonnement', () => {
+describe('modules : tous gratuits, choisis par le client', () => {
   it('modulesFromList : les modules de base sont toujours actifs', () => {
     const m = modulesFromList(['sales', 'pos']);
     expect(m).toMatchObject({ dashboard: true, profile: true, settings: true, sales: true, pos: true, logistics: false });
     expect(Object.keys(m).sort()).toEqual([...MODULE_KEYS].sort());
   });
 
-  it('le module Production n’existe plus : ni clé, ni secteur, ni formule', () => {
+  it('aucune formule ne limite les modules : la configuration du client est rendue telle quelle', () => {
+    const chosen = { sales: true, finance: true, hr: false };
+    expect(effectiveModules(chosen)).toBe(chosen);
+    expect(effectiveModules(undefined)).toEqual({});
+    expect(effectiveModules(null)).toEqual({});
+    // Un module activé par le client est ouvert à l'écriture, quel qu'il soit
+    const all = modulesFromList(MODULE_KEYS);
+    for (const path of ['stock', 'accounting', 'employees', 'ia', 'logistics', 'projects']) expect(missingModuleFor(effectiveModules(all), path)).toBeNull();
+  });
+
+  it('le module Production n’existe plus : ni clé, ni secteur', () => {
     expect(MODULE_KEYS as readonly string[]).not.toContain('production');
     expect(Object.keys(modulesFromList(['sales']))).not.toContain('production');
     for (const s of DEFAULT_SECTORS) expect(s.modules).not.toContain('production');
-    for (const p of DEFAULT_PLANS) expect(p.modules || []).not.toContain('production');
     // Aucun texte de départ ne promet encore des ordres de fabrication ou une nomenclature.
     const texts = [
       ...DEFAULT_SECTORS.flatMap((s) => [s.description, ...s.recommendations]),
-      ...DEFAULT_PLANS.flatMap((p) => [p.description, ...p.features]),
       ...DEFAULT_SERVICE_OFFERS.flatMap((o) => [o.name, o.description]),
     ];
     for (const t of texts) expect(t).not.toMatch(/ordres? de fabrication|nomenclature|production/i);
   });
 
-  describe('trois notions séparées : disponibles (formule), par défaut (secteur), activés (client)', () => {
-    const starter = new Set(DEFAULT_PLANS[0].modules as string[]);
-
-    it('sans limite de formule (essai, tous les modules) : la configuration du client est rendue telle quelle', () => {
-      const chosen = { sales: true, finance: true, hr: false };
-      expect(effectiveModules(chosen, null)).toBe(chosen);
-      expect(effectiveModules(undefined, null)).toEqual({});
-    });
-
-    it('formule limitée : activés ∩ disponibles, modules de base toujours ouverts', () => {
-      const m = effectiveModules(modulesFromList(['sales', 'finance', 'hr']), starter);
-      expect(m).toMatchObject({ dashboard: true, profile: true, settings: true, sales: true, finance: false, hr: false, stock: false });
-      expect(Object.keys(m).sort()).toEqual([...MODULE_KEYS].sort());
-    });
-
-    it('un module activé mais retiré de la formule se ferme, sans effacer le choix du client', () => {
-      const chosen = modulesFromList(['sales', 'stock']);
-      const afterEdit = new Set(['sales']); // l’administrateur retire le stock de la formule
-      expect(effectiveModules(chosen, afterEdit).stock).toBe(false);
-      expect(chosen.stock).toBe(true); // son choix est conservé…
-      expect(effectiveModules(chosen, new Set(['sales', 'stock'])).stock).toBe(true); // …et reprend effet si la formule le remet
-    });
-
-    it('un module disponible mais non activé reste fermé : disponible n’est pas activé', () => {
-      expect(effectiveModules(modulesFromList(['sales']), starter).stock).toBe(false);
-    });
-
-    it('compte jamais configuré sur une formule limitée : seules les modules de la formule sont ouverts', () => {
-      const m = effectiveModules({}, starter);
-      expect(m.stock).toBe(true);
-      expect(m.finance).toBe(false);
-      expect(m.ai).toBe(false);
-    });
-
-    it('le garde d’écriture suit l’intersection : écriture refusée sur un module retiré de la formule', () => {
-      const m = effectiveModules(modulesFromList(['sales', 'stock', 'products']), new Set(['sales']));
-      expect(missingModuleFor(m, 'stock')).toBe('stock');
-      expect(missingModuleFor(m, 'sales')).toBeNull();
-    });
-
-    it('la formule d’entrée met 12 modules à disposition ; Business et Enterprise les mettent tous à disposition', () => {
-      expect(DEFAULT_PLANS[0].modules).toHaveLength(12);
-      expect(DEFAULT_PLANS[1].modules).toBeNull();
-      expect(DEFAULT_PLANS[2].modules).toBeNull();
-      // Tous les modules sélectionnables : 19 une fois Production retiré (20 clés moins le tableau de bord, le profil et les paramètres + 2 modules de base…).
-      expect(MODULE_KEYS.filter((k) => !['dashboard', 'profile', 'settings'].includes(k))).toHaveLength(19);
-    });
+  it('19 modules sélectionnables (les modules de base sont toujours ouverts)', () => {
+    expect(MODULE_KEYS.filter((k) => !['dashboard', 'profile', 'settings'].includes(k))).toHaveLength(19);
   });
 
   it('isModuleEnabled suit les mêmes règles que la barre latérale', () => {
@@ -181,7 +136,7 @@ describe('modules de l’abonnement', () => {
     expect(missingModuleFor(restaurant, 'employees')).toBe('hr');
     expect(missingModuleFor(restaurant, 'accounting')).toBe('finance');
     // Ressources jamais filtrées
-    for (const path of ['company', 'team', 'users', 'billing', 'auth', 'upload', 'notifications']) expect(missingModuleFor(restaurant, path)).toBeNull();
+    for (const path of ['company', 'team', 'users', 'account', 'auth', 'upload', 'notifications']) expect(missingModuleFor(restaurant, path)).toBeNull();
   });
 
   it('chaque secteur par défaut n’utilise que des modules connus et a son catalogue de suggestions', () => {
@@ -203,31 +158,14 @@ describe('modules de l’abonnement', () => {
     for (const code of ['education', 'services']) expect(modulesOf(code)).not.toContain('stock');
   });
 
-  it('formules proposées : prix croissants, annuel = dix mensualités, modules connus', () => {
-    expect(DEFAULT_PLANS.map((p) => p.code)).toEqual(['starter', 'business', 'enterprise']);
-    let previous = 0;
-    for (const plan of DEFAULT_PLANS) {
-      expect(plan.priceMonthly).toBeGreaterThan(previous);
-      expect(plan.priceAnnual).toBe(plan.priceMonthly * 10);
-      previous = plan.priceMonthly;
-      for (const m of plan.modules || []) expect(MODULE_KEYS).toContain(m);
-      expect(plan.features.length).toBeGreaterThanOrEqual(5);
+  it('plus aucune formule ni aucun moyen de paiement dans le contenu de départ', () => {
+    for (const key of ['DEFAULT_PLANS', 'PAYMENT_METHODS', 'DEFAULT_PAYMENT_METHODS', 'LEGACY_PAYMENT_METHODS']) expect((defaults as Record<string, unknown>)[key]).toBeUndefined();
+    for (const catalog of [CATALOG_V1, CATALOG_V2, CATALOG_V3] as Array<Record<string, unknown>>) {
+      for (const key of ['plans', 'paymentMethods', 'offerPrices', 'currency', 'featureRenames']) expect(catalog[key]).toBeUndefined();
     }
-    expect(DEFAULT_PLANS.filter((p) => p.highlight).map((p) => p.code)).toEqual(['business']);
-    // La formule d'entrée ne comprend ni la comptabilité, ni la paie, ni l'assistant.
-    for (const m of ['finance', 'hr', 'ai']) expect(DEFAULT_PLANS[0].modules).not.toContain(m);
   });
 
-  it('moyens de paiement et prestations : valeurs connues, un secteur existant par prestation', () => {
-    for (const m of DEFAULT_PAYMENT_METHODS) expect(PAYMENT_METHODS).toContain(m);
-    expect(PAYMENT_METHODS).toEqual(expect.arrayContaining(['bank_transfer', 'd17', 'edinar', 'postal', 'cheque', 'cash', 'card']));
-    // « flouci » n'est plus un moyen proposé (ni dans la liste, ni par défaut) : c'est seulement un code connu de l'historique.
-    expect(LEGACY_PAYMENT_METHODS).toEqual(['flouci']);
-    for (const m of LEGACY_PAYMENT_METHODS) {
-      expect(PAYMENT_METHODS).not.toContain(m);
-      expect(DEFAULT_PAYMENT_METHODS).not.toContain(m);
-    }
-    expect(DEFAULT_PAYMENT_METHODS).toEqual(['bank_transfer', 'd17', 'cheque', 'cash']);
+  it('prestations : un secteur existant par prestation', () => {
     const codes = DEFAULT_SECTORS.map((s) => s.code);
     for (const o of DEFAULT_SERVICE_OFFERS) if (o.sectorCode) expect(codes).toContain(o.sectorCode);
   });
@@ -240,7 +178,6 @@ describe('modules de l’abonnement', () => {
       // Une mise à niveau n'enlève jamais un module à un secteur.
       for (const m of v1) expect(now).toContain(m);
     }
-    expect(Object.keys(CATALOG_V1.plans)).toEqual(DEFAULT_PLANS.map((p) => p.code));
 
     // La version 2 couvre les 15 secteurs ; les versions suivantes y ajoutent des modules sans en retirer, sauf Production.
     expect(Object.keys(CATALOG_V2.sectorModules).sort()).toEqual(DEFAULT_SECTORS.map((s) => s.code).sort());
@@ -254,16 +191,10 @@ describe('modules de l’abonnement', () => {
       expect(now.recommendations).not.toEqual(v3.recommendations);
       expect(now.recommendations.length).toBeGreaterThan(0);
     }
-    for (const [code, v3] of Object.entries(CATALOG_V3.plans)) {
-      const now = DEFAULT_PLANS.find((p) => p.code === code)!;
-      expect(now.features).not.toEqual(v3.features);
-    }
     for (const offer of CATALOG_V3.offers) {
       expect(DEFAULT_SERVICE_OFFERS.some((o) => o.name === offer.name)).toBe(false); // renommée
       expect(DEFAULT_SERVICE_OFFERS.some((o) => o.sectorCode === offer.sectorCode && o.category === 'setup')).toBe(true);
     }
-    expect(Object.keys(CATALOG_V2.plans)).toEqual(DEFAULT_PLANS.map((p) => p.code));
-    expect(CATALOG_V2.currency).toBe('TND');
   });
 
   it('modules Rendez-vous et Projets : connus du serveur et proposés aux secteurs qui en ont besoin', () => {
@@ -273,26 +204,11 @@ describe('modules de l’abonnement', () => {
     for (const code of ['construction', 'services', 'other']) expect(modulesOf(code)).toContain('projects');
     // Pas de rendez-vous imposés à un commerce de détail ou à une usine.
     for (const code of ['commerce', 'manufacturing', 'logistics']) expect(modulesOf(code)).not.toContain('appointments');
-    // Chaque nouveau module se coupe avec la formule comme les autres.
+    // Chaque nouveau module s'ouvre et se ferme comme les autres.
     expect(missingModuleFor(modulesFromList(['sales']), 'appointments')).toBe('appointments');
     expect(missingModuleFor(modulesFromList(['appointments']), 'appointments')).toBeNull();
     expect(missingModuleFor(modulesFromList(['sales']), 'projects')).toBe('projects');
     expect(missingModuleFor(modulesFromList(['projects', 'finance']), 'projects')).toBeNull();
-  });
-
-  it('prix de départ en dollars : formules publiées par défaut, annuel = dix mensualités, TVA en plus', () => {
-    expect(DEFAULT_PLANS.map((p) => [p.code, p.priceMonthly, p.priceAnnual])).toEqual([['starter', 15, 150], ['business', 29, 290], ['enterprise', 79, 790]]);
-    // Les prestations restent à un tarif en dollars cohérent avec les formules.
-    for (const offer of DEFAULT_SERVICE_OFFERS) if (offer.price !== null) expect(offer.price).toBeLessThan(200);
-  });
-});
-
-describe('addMonths', () => {
-  it('ajoute des mois calendaires sans déborder sur le mois suivant', () => {
-    expect(addMonths(new Date('2026-01-31T10:00:00Z'), 1).toISOString()).toBe('2026-02-28T10:00:00.000Z');
-    expect(addMonths(new Date('2026-11-25T10:00:00Z'), 1).toISOString()).toBe('2026-12-25T10:00:00.000Z');
-    expect(addMonths(new Date('2026-11-25T10:00:00Z'), 12).toISOString()).toBe('2027-11-25T10:00:00.000Z');
-    expect(addMonths(new Date('2028-02-29T00:00:00Z'), 12).toISOString()).toBe('2029-02-28T00:00:00.000Z');
   });
 });
 

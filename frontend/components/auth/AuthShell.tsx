@@ -43,8 +43,7 @@ const UI_FR = {
   loading: "Chargement…",
   sending: "Envoi…",
   saving: "Enregistrement…",
-  trialNeutral: "Essai gratuit, sans carte bancaire. Toutes vos données restent à vous.",
-  trialFor: "Essai gratuit de {duration}, sans carte bancaire. Toutes vos données restent à vous.",
+  freeNote: "ERP gratuit, 100 % en ligne, sans carte bancaire. Toutes vos données restent à vous.",
   googleUnavailable: "La connexion avec Google n’est pas disponible pour le moment.",
   googleTwoFactor: "Ce compte existe déjà et il est protégé par la double authentification. Connectez-vous pour continuer.",
   otherMethod: "Utiliser une autre méthode",
@@ -52,8 +51,8 @@ const UI_FR = {
   verifyHelp: "Connectez-vous : un code de vérification vous sera envoyé par email.",
   accountLabel: "Compte :",
   appleUnavailable: "La connexion avec Apple n’est pas disponible pour le moment.",
-  socialReady: "Compte {provider} reconnu : {email}. Complétez les informations de votre société pour démarrer l’essai gratuit.",
-  socialReadyNoEmail: "Compte {provider} reconnu. Complétez les informations de votre société pour démarrer l’essai gratuit.",
+  socialReady: "Compte {provider} reconnu : {email}. Complétez les informations de votre société pour ouvrir votre ERP gratuit.",
+  socialReadyNoEmail: "Compte {provider} reconnu. Complétez les informations de votre société pour ouvrir votre ERP gratuit.",
   socialExpired: "La validation {provider} a expiré : cliquez de nouveau sur le bouton.",
   continueWith: "Continuer avec {provider}",
   optionalMark: "(facultatif)",
@@ -64,7 +63,6 @@ const UI_FR = {
   secure: "Connexion sécurisée",
   emailPlaceholder: "exemple@societe.tn",
   checking: "Vérification de votre session…",
-  planChosen: "Formule choisie : {plan}. Vous la confirmerez à la fin de l’essai.",
 };
 
 export type AuthUi = typeof UI_FR;
@@ -96,8 +94,7 @@ const UI_EN: AuthUi = {
   loading: "Loading…",
   sending: "Sending…",
   saving: "Saving…",
-  trialNeutral: "Free trial, no bank card. Your data stays yours.",
-  trialFor: "{duration} free trial, no bank card. Your data stays yours.",
+  freeNote: "Free ERP, 100% online, no bank card. Your data stays yours.",
   googleUnavailable: "Google sign-in is not available right now.",
   googleTwoFactor: "This account already exists and is protected by two-factor authentication. Sign in to continue.",
   otherMethod: "Use another method",
@@ -105,8 +102,8 @@ const UI_EN: AuthUi = {
   verifyHelp: "Sign in: a verification code will be sent to you by email.",
   accountLabel: "Account:",
   appleUnavailable: "Apple sign-in is not available right now.",
-  socialReady: "{provider} account recognised: {email}. Complete your company details to start the free trial.",
-  socialReadyNoEmail: "{provider} account recognised. Complete your company details to start the free trial.",
+  socialReady: "{provider} account recognised: {email}. Complete your company details to open your free ERP.",
+  socialReadyNoEmail: "{provider} account recognised. Complete your company details to open your free ERP.",
   socialExpired: "The {provider} confirmation has expired: click the button again.",
   continueWith: "Continue with {provider}",
   optionalMark: "(optional)",
@@ -117,7 +114,6 @@ const UI_EN: AuthUi = {
   secure: "Secure sign-in",
   emailPlaceholder: "example@company.tn",
   checking: "Checking your session…",
-  planChosen: "Chosen plan: {plan}. You will confirm it at the end of the trial.",
 };
 
 const UI_ES: AuthUi = {
@@ -147,8 +143,7 @@ const UI_ES: AuthUi = {
   loading: "Cargando…",
   sending: "Enviando…",
   saving: "Guardando…",
-  trialNeutral: "Prueba gratuita, sin tarjeta bancaria. Sus datos siguen siendo suyos.",
-  trialFor: "Prueba gratuita de {duration}, sin tarjeta bancaria. Sus datos siguen siendo suyos.",
+  freeNote: "ERP gratuito, 100 % en línea, sin tarjeta bancaria. Sus datos siguen siendo suyos.",
   googleUnavailable: "El acceso con Google no está disponible por el momento.",
   googleTwoFactor: "Esta cuenta ya existe y está protegida con la autenticación en dos pasos. Inicie sesión para continuar.",
   otherMethod: "Usar otro método",
@@ -156,8 +151,8 @@ const UI_ES: AuthUi = {
   verifyHelp: "Inicie sesión: le enviaremos un código de verificación por correo.",
   accountLabel: "Cuenta:",
   appleUnavailable: "El acceso con Apple no está disponible por el momento.",
-  socialReady: "Cuenta de {provider} reconocida: {email}. Complete los datos de su empresa para empezar la prueba gratuita.",
-  socialReadyNoEmail: "Cuenta de {provider} reconocida. Complete los datos de su empresa para empezar la prueba gratuita.",
+  socialReady: "Cuenta de {provider} reconocida: {email}. Complete los datos de su empresa para abrir su ERP gratuito.",
+  socialReadyNoEmail: "Cuenta de {provider} reconocida. Complete los datos de su empresa para abrir su ERP gratuito.",
   socialExpired: "La validación de {provider} ha caducado: pulse de nuevo el botón.",
   continueWith: "Continuar con {provider}",
   optionalMark: "(opcional)",
@@ -168,7 +163,6 @@ const UI_ES: AuthUi = {
   secure: "Conexión segura",
   emailPlaceholder: "ejemplo@empresa.tn",
   checking: "Comprobando su sesión…",
-  planChosen: "Plan elegido: {plan}. Lo confirmará al final de la prueba.",
 };const AUTH_UI: Record<string, AuthUi> = { fr: UI_FR, en: UI_EN, es: UI_ES };
 
 // ─── Messages du serveur ───────────────────────────────────────────────────────

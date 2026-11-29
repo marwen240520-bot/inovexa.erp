@@ -9,6 +9,7 @@ import { Document } from '../documents/entities/document.entity';
 import { actorOf } from '../documents/documents.controller';
 import { PAYMENT_METHODS } from '../documents/entities/payment.entity';
 import { InvoicesService } from './invoices.service';
+import { PermissionsService } from '../auth/permissions.service';
 
 /**
  * Ancien module « Factures ». Depuis la fusion avec les documents commerciaux, la table `invoices` n'est plus
@@ -25,6 +26,7 @@ export class InvoicesController {
     private readonly payments: PaymentsService,
     private readonly legacyImport: LegacyImportService,
     @InjectDataSource() private readonly ds: DataSource,
+    private readonly permissions: PermissionsService,
   ) {}
 
   private gone(): never {
@@ -57,7 +59,8 @@ export class InvoicesController {
   @Post('import')
   @ApiOperation({ summary: 'Importe un historique de factures (Excel) puis le reprend dans Documents' })
   async importInvoices(@Request() req: any, @Body() body: { invoices: any[] }) {
-    const result = await this.invoicesService.importInvoices(req.user.userId, body?.invoices);
+    // Une ligne « payée » devient une facture soldée avec son règlement : réservé à qui a le droit d'encaisser.
+    const result = await this.invoicesService.importInvoices(req.user.userId, body?.invoices, { allowPaid: this.permissions.allows(req.user, 'documents:pay') });
     const migrated = await this.legacyImport.importAll(req.user.userId);
     return { ...result, migrated };
   }

@@ -19,10 +19,13 @@ export function publicProfile(user: User) {
   const {
     password: _password, twoFactorSecret: _twoFactorSecret, passwordResetHash: _passwordResetHash, passwordResetExpires: _passwordResetExpires,
     emailVerifyHash: _emailVerifyHash, emailVerifyExpires: _emailVerifyExpires, tokenVersion: _tokenVersion, googleSub,
-    trialReminderStage: _trialReminderStage, renewalReminderStage: _renewalReminderStage,
-    // Code de vérification par email (empreinte, échéance, compteurs), identifiants Apple et Paddle : internes au serveur.
+    // Colonnes historiques de l'essai gratuit et des abonnements, retirés : l'ERP est gratuit, elles ne disent plus rien.
+    trialReminderStage: _trialReminderStage, renewalReminderStage: _renewalReminderStage, trialStartedAt: _trialStartedAt, trialEndsAt: _trialEndsAt,
+    subscriptionStart: _subscriptionStart, subscriptionEnd: _subscriptionEnd, expiryEnforced: _expiryEnforced, planCode: _planCode,
+    billingCycle: _billingCycle, userLimit: _userLimit, paddleCustomerId: _paddleCustomerId,
+    // Code de vérification par email (empreinte, échéance, compteurs) et identifiant Apple : internes au serveur.
     emailCodeHash: _emailCodeHash, emailCodeExpires: _emailCodeExpires, emailCodeAttempts: _emailCodeAttempts, emailCodeSentAt: _emailCodeSentAt,
-    appleSub, paddleCustomerId: _paddleCustomerId,
+    appleSub,
     ...profile
   } = user as User & Record<string, any>;
   return { ...profile, googleLinked: !!googleSub, appleLinked: !!appleSub };

@@ -1,7 +1,8 @@
 // lib/saas.ts
-// Types et appels communs de la couche SaaS (formules, secteurs, abonnement). Voir docs/SAAS-API.md.
-//  - routes publiques  : publicGet("/public/plans")            — sans jeton
-//  - routes connectées : api("/billing/subscription") du kit   — jeton ajouté automatiquement
+// Types et appels communs de la couche SaaS (secteurs, compte, modules). Voir docs/SAAS-API.md.
+// Inovexa ERP est GRATUIT et 100 % en ligne : aucune formule, aucun paiement, aucun abonnement.
+//  - routes publiques  : publicGet("/public/config")  — sans jeton
+//  - routes connectées : api("/account") du kit        — jeton ajouté automatiquement
 import type { AccountState } from "@/lib/session";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001").replace(/\/+$/, "");
@@ -12,7 +13,7 @@ export const MODULE_KEYS = [
   "profile", "settings",
 ] as const;
 export type ModuleKey = (typeof MODULE_KEYS)[number];
-/** Toujours actifs, quel que soit l'abonnement. */
+/** Toujours actifs. */
 export const CORE_MODULES: readonly string[] = ["dashboard", "profile", "settings"];
 /** Modules proposés à l'activation (tous sauf ceux qui sont toujours ouverts). */
 export const SELECTABLE_MODULES: ModuleKey[] = MODULE_KEYS.filter((k) => !CORE_MODULES.includes(k));
@@ -25,20 +26,6 @@ export const MODULE_LABELS: Record<string, string> = {
   ai: "Assistant IA", reports: "Rapports",
   analytics: "Analyses", objectives: "Objectifs", profile: "Profil", settings: "Paramètres",
 };
-
-export interface Plan {
-  id: number; code: string; name: string; description: string | null;
-  /** Prix hors taxes ; null = sur devis. */
-  priceMonthly: number | null; priceAnnual: number | null;
-  /** null = illimité. */
-  maxUsers: number | null;
-  /** null = tous les modules. */
-  modules: string[] | null;
-  features: string[] | null;
-  isPublic: boolean; isActive: boolean; highlight: boolean; sortOrder: number;
-}
-
-export interface PlansResponse { currency: string; vatRate: number; trialHours?: number; plans: Plan[] }
 
 export interface Sector {
   id: number; code: string; name: string; nameEn: string | null; description: string | null;
@@ -64,118 +51,38 @@ export interface ServiceOffer {
 export interface SectorDetail { sector: Sector; categories: SectorCategory[]; items: SectorItem[]; serviceOffers: ServiceOffer[]; disclaimer: string }
 
 export interface PublicConfig {
-  trialHours: number; currency: string; vatRate: number; requireEmailVerification: boolean;
+  /** Toujours vrai : Inovexa ERP est gratuit, 100 % en ligne, sans essai à durée limitée ni paiement. */
+  free: true;
+  requireEmailVerification: boolean;
   supportEmail: string | null; supportPhone: string | null; supportWhatsapp: string | null;
   /** null = connexion Google non configurée sur le serveur : le bouton n'est pas affiché. */
   googleClientId: string | null;
   /** Identifiant de service Apple ; null = « Continuer avec Apple » non configuré : le bouton n'est pas affiché. */
   appleClientId?: string | null;
-  /** Moyens de paiement proposés aux clients (codes : card — et bank_transfer, cheque… si le hors-ligne est activé). */
-  paymentMethods?: string[];
-  /** true : le paiement en ligne (Paddle) est actif sur le serveur. */
-  onlinePayment?: boolean;
   modules: string[];
 }
 
-export interface SubscriptionPayment {
-  id: number; userId: number; planCode: string; planName: string; billingCycle: "monthly" | "annual"; periodMonths: number;
-  amountHT: number; vatRate: number; amountTTC: number; currency: string; method: string;
-  /** paddle (paiement en ligne), manual (hors ligne) ; flouci ou konnect pour les paiements d'avant le passage à Paddle. */
-  provider: string;
-  /** Historique : montant réellement débité, en dinars, par l'ancien prestataire de paiement ; null pour les autres paiements. */
-  chargedAmount?: number | null; chargedCurrency?: string | null;
-  reference: string | null; note: string | null; status: "pending" | "validated" | "rejected" | "cancelled" | "initiated" | "expired" | "refunded"; rejectReason: string | null;
-  declaredBy: "client" | "admin"; validatedAt: string | null; periodStart: string | null; periodEnd: string | null; receiptNumber: string | null; createdAt: string;
-}
-
-export interface SubscriptionView {
+/** GET /account : état du compte (gratuit), société, équipe, modules ouverts, contacts du support. */
+export interface AccountView {
   account: AccountState;
   company: { name: string | null; email: string };
-  plan: Plan | null;
-  users: { used: number; limit: number | null };
+  users: { used: number };
   modules: Record<string, boolean>;
-  /** Paiement HORS LIGNE déclaré, en attente de validation par l'administrateur (seulement si le hors-ligne est activé). */
-  pendingPayment: SubscriptionPayment | null;
-  /** Paiement par carte encore ouvert chez Paddle : à reprendre plutôt que d'en ouvrir un autre. */
-  checkout?: CheckoutSession | null;
-  payment: {
-    currency: string; vatRate: number;
-    /**
-     * Paiement en ligne (Paddle) : l'accès s'ouvre tout seul dès que Paddle confirme l'encaissement au serveur. Les prix
-     * sont hors taxes, dans la devise des formules ; la taxe du pays du client est ajoutée par Paddle.
-     */
-    online?: {
-      enabled: boolean; provider: string; test: boolean; methods: string[];
-      /** Jeton côté client — public par nature — et environnement ; null tant que le paiement en ligne n'est pas actif. */
-      paddle?: { clientToken: string | null; environment: string; taxMode: string } | null;
-    };
-    onlinePayment: boolean;
-    /** true : l'administrateur accepte aussi les paiements hors ligne (virement, chèque…), qu'il valide lui-même. */
-    manual?: boolean;
-    instructions: string | null; methods: string[];
-    link?: string | null;
-  };
-  /** Renouvellement automatique par Paddle (null si ce compte n'a jamais eu d'abonnement Paddle). */
-  renewal?: RenewalState | null;
-  /** false : le serveur n'envoie pas d'emails (SMTP non configuré) — inutile de proposer « renvoyer le code ». */
+  /** false : le serveur n'envoie pas d'emails (SMTP non configuré) — inutile de proposer « saisir mon code ». */
   emailEnabled?: boolean;
   support: { email: string | null; phone: string | null; whatsapp: string | null };
-  /** false pour un membre d'équipe : seul le propriétaire gère l'abonnement. */
+  /** false pour un membre d'équipe : seul le propriétaire modifie le secteur et les modules. */
   canManage: boolean;
 }
 
-/** État de l'abonnement chez Paddle, tel que le serveur le tient à jour à partir des notifications signées. */
-export interface RenewalState {
-  /** active | trialing | past_due | paused | canceled */
-  status: string;
-  planCode: string | null; billingCycle: string | null;
-  nextBilledAt: string | null; currentPeriodEnd: string | null;
-  /** cancel | pause | resume programmé, et sa date. */
-  scheduledAction: string | null; scheduledAt: string | null; canceledAt: string | null;
-  /** true : le renouvellement automatique est en cours (un autre paiement ferait prélever deux fois). */
-  live: boolean;
-  /** true : l'espace client de Paddle peut être ouvert (moyen de paiement, factures). */
-  portal: boolean;
-}
-
-/** Paiement en ligne ouvert chez Paddle (POST /billing/checkout, ou « checkout » de GET /billing/subscription). */
-export interface CheckoutSession {
-  id: number; payUrl: string | null; expiresAt: string; amountTTC: number; currency: string; planCode?: string; billingCycle?: string; resumed?: boolean;
-  /** Toujours « paddle ». */
-  provider?: string;
-  /** Transaction créée par le serveur (txn_…), à passer à la fenêtre de paiement de Paddle. */
-  transactionId?: string | null;
-  amountHT?: number;
-}
-
-/** Réponse de POST /billing/checkout/:id/verify : l'état de ce paiement tel que le serveur l'a enregistré. */
-export interface CheckoutResult {
-  status: "paid" | "pending" | "expired" | "unknown";
-  payment: { id: number; status: string; planName: string; billingCycle: string; amountTTC: number; currency: string; receiptNumber: string | null; periodEnd: string | null } | null;
-  account: AccountState;
-}
-
 /**
- * GET /billing/modules : secteur et modules de la société, choisis par le client lui-même. Trois notions séparées :
- * included = DISPONIBLE (la formule le met à disposition), recommended = PAR DÉFAUT (le secteur l'ouvre au départ),
- * activated = ACTIVÉ (le client l'a ouvert) ; enabled = réellement utilisable (activé ET disponible).
+ * GET /account/modules : secteur et modules de la société, choisis par le client lui-même. Tous les modules sont gratuits :
+ * recommended = PAR DÉFAUT (le secteur l'ouvre au départ), enabled = ACTIVÉ (le client l'a ouvert).
  */
 export interface ModulesView {
   sector: string | null;
-  plan: { code: string; name: string; allModules: boolean } | null;
-  trial: boolean;
-  modules: Array<{ key: string; enabled: boolean; activated?: boolean; included: boolean; recommended: boolean }>;
+  modules: Array<{ key: string; enabled: boolean; recommended: boolean }>;
   sectors: Array<{ code: string; name: string; nameEn: string | null; modules: string[] }>;
-}
-
-export interface Receipt {
-  receiptNumber: string; issuedAt: string; planName: string; billingCycle: string; periodStart: string; periodEnd: string;
-  amountHT: number; vatRate: number; vatAmount: number; amountTTC: number; currency: string; method: string; reference: string | null;
-  /** Historique : montant réellement débité, en dinars, par l'ancien prestataire de paiement ; null sinon. */
-  charged?: { amount: number; currency: string } | null;
-  /** Identité légale de l’éditeur (réglages de la plateforme) ; null tant que l’administrateur ne l’a pas renseignée. */
-  issuer?: { name: string; taxId: string | null; address: string | null; registry: string | null; email: string | null; phone: string | null } | null;
-  customer: { name: string; taxId: string | null; address: string | null; email: string | null }; notice: string;
 }
 
 // ───────────── Serveur qui redémarre : on patiente au lieu d'afficher une erreur ─────────────
@@ -183,8 +90,8 @@ export interface Receipt {
 /** Réponses d'un hébergeur dont le serveur redémarre ou se réveille : la requête n'a pas été traitée, on peut la refaire. */
 const WAKING = new Set([502, 503, 504]);
 /**
- * Une réponse 502/503/504 en JSON vient de NOTRE application (« paiement indisponible », « prestataire injoignable »…) :
- * c'est une vraie réponse, à afficher telle quelle. Seule la page d'erreur de l'hébergeur (HTML) signale un redémarrage.
+ * Une réponse 502/503/504 en JSON vient de NOTRE application (« emails indisponibles »…) : c'est une vraie réponse, à
+ * afficher telle quelle. Seule la page d'erreur de l'hébergeur (HTML) signale un redémarrage.
  */
 const isWaking = (res: Response) => WAKING.has(res.status) && !(res.headers.get("content-type") || "").includes("application/json");
 /** Attentes successives avant de réessayer (≈ 45 s au total : le temps de réveil d'un serveur en veille). */
@@ -277,13 +184,6 @@ export function formatMoney(amount: number | null | undefined, lang = "fr", curr
   return withSymbol(value, currency, lang);
 }
 
-/** Prix d'une formule : sans décimales inutiles (« 29 $ », « 34,51 $ »). */
-export function formatPrice(amount: number | null | undefined, lang = "fr", currency = "USD"): string {
-  const n = Number(amount) || 0;
-  if (Number.isInteger(n)) return withSymbol(new Intl.NumberFormat(INTL[lang] || INTL.fr, { numberingSystem: "latn" } as Intl.NumberFormatOptions).format(n), currency, lang);
-  return formatMoney(n, lang, currency);
-}
-
 /** Date et heure à l'heure de Tunis, dans la langue de l'interface. */
 export function formatDateTime(value: string | Date | null | undefined, lang = "fr", withTime = true): string {
   if (!value) return "—";
@@ -293,14 +193,6 @@ export function formatDateTime(value: string | Date | null | undefined, lang = "
     // Heure sur 24 h (« 14:30 ») : c'est l'usage en Tunisie ; sans cela « fr-TN » affiche « 2:30 PM ».
     dateStyle: "medium", ...(withTime ? { timeStyle: "short", hourCycle: "h23" } : {}), timeZone: "Africa/Tunis", numberingSystem: "latn",
   } as Intl.DateTimeFormatOptions).format(d);
-}
-
-/** Heure seule (« 14:30 »), à l'heure de Tunis. */
-export function formatTime(value: string | Date | null | undefined, lang = "fr"): string {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat(INTL[lang] || INTL.fr, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Africa/Tunis", numberingSystem: "latn" } as Intl.DateTimeFormatOptions).format(d);
 }
 
 /** « +216 22 535 181 » pour un numéro tunisien enregistré au format international. */
@@ -315,9 +207,3 @@ export function sectorName(sector: Pick<Sector, "name" | "nameEn">, lang = "fr")
   if ((lang === "en" || lang === "es") && sector.nameEn) return sector.nameEn;
   return sector.name;
 }
-
-/** Prix TTC à partir d'un prix HT et du taux de TVA de la plateforme (au centime ; au millime pour le dinar). */
-export const withVat = (amountHT: number, vatRate: number, currency = "USD") => {
-  const unit = currency === "TND" ? 1000 : 100;
-  return Math.round(amountHT * (1 + (Number(vatRate) || 0) / 100) * unit) / unit;
-};

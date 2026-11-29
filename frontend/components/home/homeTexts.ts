@@ -1,6 +1,7 @@
 // components/home/homeTexts.ts
 // Textes de la page d'accueil en français, anglais et espagnol.
-// {trial} est remplacé par la durée de l'essai gratuit (« 3 jours »), {n} par un nombre.
+// Inovexa ERP est GRATUIT et 100 % en ligne : aucun essai à durée limitée, aucune formule, aucun prix.
+// {n} est remplacé par un nombre.
 
 export type HomeLang = "fr" | "en" | "es";
 
@@ -8,21 +9,19 @@ export interface HomeText {
   badge: string;
   title: string;
   subtitle: string;
-  trialCta: string;
+  startCta: string;
   loginCta: string;
   dashboardCta: string;
-  pricingCta: string;
+  productsCta: string;
   trust: string[];
-  header: { home: string; products: string; pricing: string; blog: string; about: string; contact: string; trial: string; login: string; language: string };
+  header: { home: string; products: string; blog: string; about: string; contact: string; start: string; login: string; language: string };
   testimonials: { eyebrow: string; title: string; label: string; items: { quote: string; name: string; role: string }[] };
   why: { eyebrow: string; title: string; lead: string; ai: { title: string; badge: string; desc: string }; features: { title: string; desc: string }[] };
   modules: { eyebrow: string; title: string; lead: string; cta: string };
   sectors: { eyebrow: string; title: string; lead: string; count: string; cta: string };
   steps: { eyebrow: string; title: string; items: { title: string; desc: string }[] };
-  pricing: {
-    eyebrow: string; title: string; lead: string; perMonth: string; exclTax: string; users: string; unlimited: string; popular: string;
-    choose: string; annual: string; onQuote: string; cta: string; twoMonths: string;
-  };
+  /** Section « ERP gratuit · 100 % en ligne » (la liste de ce qui est inclus vient de lib/catalog.ts › FREE_INCLUDED). */
+  free: { eyebrow: string; title: string; lead: string; cta: string };
   final: { title: string; lead: string; primary: string; secondary: string };
   footer: { tagline: string; product: string; company: string; account: string; contact: string; signup: string; rights: string; partOf: string; privacy: string; terms: string };
   orbitLabel: string;
@@ -31,15 +30,15 @@ export interface HomeText {
 
 export const HOME_TEXTS: Record<HomeLang, HomeText> = {
   fr: {
-    badge: "ERP international · 100 % en ligne · IA intégrée",
+    badge: "ERP gratuit · 100 % en ligne · IA intégrée",
     title: "L'avenir de la gestion d'entreprise commence ici.",
-    subtitle: "Ventes, stock, factures, comptabilité, paie et caisse dans une seule application. Inovexa ERP s'adapte à votre secteur dès l'inscription.",
-    trialCta: "Essayer gratuitement {trial}",
+    subtitle: "Ventes, stock, factures, comptabilité, paie et caisse dans une seule application, gratuite et 100 % en ligne. Inovexa ERP s'adapte à votre secteur dès l'inscription.",
+    startCta: "Créer mon compte gratuit",
     loginCta: "Se connecter",
     dashboardCta: "Accéder à mon espace",
-    pricingCta: "Voir les tarifs",
-    trust: ["{trial} d’essai, sans carte bancaire", "Rien à installer", "Votre devise, votre TVA, votre pays"],
-    header: { home: "Accueil", products: "Produits", pricing: "Tarifs", blog: "Blog", about: "À propos", contact: "Contact", trial: "Essai gratuit", login: "Se connecter", language: "Choisir la langue" },
+    productsCta: "Découvrir les modules",
+    trust: ["Gratuit, sans carte bancaire", "Rien à installer", "Votre devise, votre TVA, votre pays"],
+    header: { home: "Accueil", products: "Produits", blog: "Blog", about: "À propos", contact: "Contact", start: "Commencer gratuitement", login: "Se connecter", language: "Choisir la langue" },
     testimonials: {
       eyebrow: "Témoignages",
       title: "Ils utilisent Inovexa ERP au quotidien",
@@ -68,7 +67,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
     modules: {
       eyebrow: "{n} modules",
       title: "Tout ce dont votre entreprise a besoin",
-      lead: "Activez seulement les modules utiles à votre activité : ils partagent les mêmes données.",
+      lead: "Tous les modules sont gratuits : activez ceux qui sont utiles à votre activité, ils partagent les mêmes données.",
       cta: "Découvrir tous les modules",
     },
     sectors: {
@@ -83,41 +82,40 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       title: "Opérationnel en quelques minutes",
       items: [
         { title: "Créez votre compte", desc: "Avec votre email, Google ou Apple. Indiquez votre société et votre secteur." },
-        { title: "Essayez {trial} gratuitement", desc: "Tous les modules de votre secteur sont ouverts. Aucune carte bancaire n'est demandée." },
-        { title: "Choisissez votre formule", desc: "Payez en ligne par carte bancaire. Abonnement renouvelé automatiquement, résiliable à tout moment." },
+        { title: "Choisissez vos modules", desc: "Les modules de votre secteur sont activés d'office. Vous en ajoutez ou en retirez quand vous voulez : tous sont gratuits." },
+        { title: "Travaillez en ligne", desc: "Tout fonctionne dans votre navigateur : rien à installer, aucune carte bancaire, aucun abonnement." },
       ],
     },
-    pricing: {
-      eyebrow: "Tarifs",
-      title: "Des prix clairs, en dollars",
-      lead: "Prix en dollars, hors taxes, par société. Paiement en ligne par carte bancaire.", twoMonths: "Deux mois offerts avec l'abonnement annuel.",
-      perMonth: "/ mois", exclTax: "HT", users: "Jusqu’à {n} utilisateurs", unlimited: "Utilisateurs illimités", popular: "Recommandée",
-      choose: "Commencer l'essai gratuit", annual: "ou {price} HT par an", onQuote: "Sur devis", cta: "Comparer les formules en détail",
+    free: {
+      eyebrow: "Gratuit",
+      title: "ERP gratuit · 100 % en ligne",
+      lead: "Inovexa ERP est gratuit : tous les modules, sans formule, sans abonnement et sans carte bancaire. Vous créez votre compte et vous travaillez.",
+      cta: "Créer mon compte gratuit",
     },
     final: {
-      title: "Prêt à essayer Inovexa ERP ?",
-      lead: "Créez votre compte en deux minutes : {trial} d'essai gratuit, sans engagement.",
-      primary: "Démarrer l'essai gratuit",
-      secondary: "Voir les tarifs",
+      title: "Prêt à démarrer avec Inovexa ERP ?",
+      lead: "Créez votre compte en deux minutes : l'ERP est gratuit, 100 % en ligne, sans engagement.",
+      primary: "Créer mon compte gratuit",
+      secondary: "Découvrir les modules",
     },
     footer: {
-      tagline: "ERP en ligne conçu à Tunis pour les entreprises qui grandissent.",
-      product: "Produit", company: "Société", account: "Compte", contact: "Contact", signup: "Créer un compte",
+      tagline: "ERP gratuit et 100 % en ligne, conçu à Tunis pour les entreprises qui grandissent.",
+      product: "Produit", company: "Société", account: "Compte", contact: "Contact", signup: "Créer un compte gratuit",
       rights: "Tous droits réservés.", partOf: "Fait partie de", privacy: "Confidentialité", terms: "Conditions",
     },
     orbitLabel: "Modules d'Inovexa ERP",
     shipments: "Expéditions",
   },
   en: {
-    badge: "International ERP · 100% online · built-in AI",
+    badge: "Free ERP · 100% online · built-in AI",
     title: "The future of business management starts here.",
-    subtitle: "Sales, stock, invoices, accounting, payroll and checkout in one application. Inovexa ERP adapts to your sector from sign-up.",
-    trialCta: "Try it free for {trial}",
+    subtitle: "Sales, stock, invoices, accounting, payroll and checkout in one application, free and 100% online. Inovexa ERP adapts to your sector from sign-up.",
+    startCta: "Create my free account",
     loginCta: "Sign in",
     dashboardCta: "Open my workspace",
-    pricingCta: "View pricing",
-    trust: ["{trial} free trial, no bank card", "Nothing to install", "Your currency, your VAT, your country"],
-    header: { home: "Home", products: "Products", pricing: "Pricing", blog: "Blog", about: "About", contact: "Contact", trial: "Free trial", login: "Sign in", language: "Choose language" },
+    productsCta: "Explore the modules",
+    trust: ["Free, no bank card", "Nothing to install", "Your currency, your VAT, your country"],
+    header: { home: "Home", products: "Products", blog: "Blog", about: "About", contact: "Contact", start: "Get started free", login: "Sign in", language: "Choose language" },
     testimonials: {
       eyebrow: "Testimonials",
       title: "They use Inovexa ERP every day",
@@ -146,7 +144,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
     modules: {
       eyebrow: "{n} modules",
       title: "Everything your business needs",
-      lead: "Switch on only the modules your business uses: they all share the same data.",
+      lead: "Every module is free: switch on the ones your business uses, they all share the same data.",
       cta: "Explore all modules",
     },
     sectors: {
@@ -161,41 +159,40 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       title: "Up and running in minutes",
       items: [
         { title: "Create your account", desc: "With your email, Google or Apple. Enter your company and your sector." },
-        { title: "Try it free for {trial}", desc: "Every module of your sector is open. No bank card is asked." },
-        { title: "Choose your plan", desc: "Pay online by bank card. Your subscription renews automatically and can be cancelled at any time." },
+        { title: "Choose your modules", desc: "Your sector's modules are switched on for you. Add or remove modules whenever you like: they are all free." },
+        { title: "Work online", desc: "Everything runs in your browser: nothing to install, no bank card, no subscription." },
       ],
     },
-    pricing: {
-      eyebrow: "Pricing",
-      title: "Clear prices, in US dollars",
-      lead: "Prices in US dollars, excluding tax, per company. Pay online by bank card.", twoMonths: "Two months free with the yearly plan.",
-      perMonth: "/ month", exclTax: "excl. tax", users: "Up to {n} users", unlimited: "Unlimited users", popular: "Recommended",
-      choose: "Start the free trial", annual: "or {price} excl. tax per year", onQuote: "On quote", cta: "Compare plans in detail",
+    free: {
+      eyebrow: "Free",
+      title: "Free ERP · 100% online",
+      lead: "Inovexa ERP is free: every module, with no plan, no subscription and no bank card. You create your account and get to work.",
+      cta: "Create my free account",
     },
     final: {
-      title: "Ready to try Inovexa ERP?",
-      lead: "Create your account in two minutes: {trial} free trial, no commitment.",
-      primary: "Start the free trial",
-      secondary: "See pricing",
+      title: "Ready to get started with Inovexa ERP?",
+      lead: "Create your account in two minutes: the ERP is free, 100% online, with no commitment.",
+      primary: "Create my free account",
+      secondary: "Explore the modules",
     },
     footer: {
-      tagline: "Online ERP built in Tunis for growing businesses.",
-      product: "Product", company: "Company", account: "Account", contact: "Contact", signup: "Create an account",
+      tagline: "Free, 100% online ERP built in Tunis for growing businesses.",
+      product: "Product", company: "Company", account: "Account", contact: "Contact", signup: "Create a free account",
       rights: "All rights reserved.", partOf: "Part of", privacy: "Privacy", terms: "Terms",
     },
     orbitLabel: "Inovexa ERP modules",
     shipments: "Shipments",
   },
   es: {
-    badge: "ERP internacional · 100 % en línea · IA integrada",
+    badge: "ERP gratuito · 100 % en línea · IA integrada",
     title: "El futuro de la gestión empresarial comienza aquí.",
-    subtitle: "Ventas, stock, facturas, contabilidad, nóminas y caja en una sola aplicación. Inovexa ERP se adapta a su sector desde el registro.",
-    trialCta: "Probar gratis {trial}",
+    subtitle: "Ventas, stock, facturas, contabilidad, nóminas y caja en una sola aplicación, gratuita y 100 % en línea. Inovexa ERP se adapta a su sector desde el registro.",
+    startCta: "Crear mi cuenta gratuita",
     loginCta: "Iniciar sesión",
     dashboardCta: "Abrir mi espacio",
-    pricingCta: "Ver precios",
-    trust: ["{trial} de prueba, sin tarjeta bancaria", "Nada que instalar", "Su moneda, su IVA, su país"],
-    header: { home: "Inicio", products: "Productos", pricing: "Precios", blog: "Blog", about: "Nosotros", contact: "Contacto", trial: "Prueba gratis", login: "Iniciar sesión", language: "Elegir idioma" },
+    productsCta: "Descubrir los módulos",
+    trust: ["Gratis, sin tarjeta bancaria", "Nada que instalar", "Su moneda, su IVA, su país"],
+    header: { home: "Inicio", products: "Productos", blog: "Blog", about: "Nosotros", contact: "Contacto", start: "Empezar gratis", login: "Iniciar sesión", language: "Elegir idioma" },
     testimonials: {
       eyebrow: "Testimonios",
       title: "Lo usan cada día en su empresa",
@@ -224,7 +221,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
     modules: {
       eyebrow: "{n} módulos",
       title: "Todo lo que su empresa necesita",
-      lead: "Active solo los módulos útiles para su actividad: comparten los mismos datos.",
+      lead: "Todos los módulos son gratuitos: active los útiles para su actividad, comparten los mismos datos.",
       cta: "Descubrir todos los módulos",
     },
     sectors: {
@@ -239,26 +236,25 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       title: "Operativo en unos minutos",
       items: [
         { title: "Cree su cuenta", desc: "Con su correo, Google o Apple. Indique su empresa y su sector." },
-        { title: "Pruebe gratis {trial}", desc: "Todos los módulos de su sector están abiertos. No se pide tarjeta bancaria." },
-        { title: "Elija su plan", desc: "Pague en línea con tarjeta bancaria. La suscripción se renueva automáticamente y puede cancelarse cuando quiera." },
+        { title: "Elija sus módulos", desc: "Los módulos de su sector se activan por defecto. Añada o quite módulos cuando quiera: todos son gratuitos." },
+        { title: "Trabaje en línea", desc: "Todo funciona en su navegador: nada que instalar, sin tarjeta bancaria, sin suscripción." },
       ],
     },
-    pricing: {
-      eyebrow: "Precios",
-      title: "Precios claros, en dólares",
-      lead: "Precios en dólares, sin impuestos, por empresa. Pago en línea con tarjeta bancaria.", twoMonths: "Dos meses gratis con el plan anual.",
-      perMonth: "/ mes", exclTax: "sin IVA", users: "Hasta {n} usuarios", unlimited: "Usuarios ilimitados", popular: "Recomendado",
-      choose: "Empezar la prueba gratuita", annual: "o {price} sin IVA al año", onQuote: "A consultar", cta: "Comparar los planes en detalle",
+    free: {
+      eyebrow: "Gratis",
+      title: "ERP gratuito · 100 % en línea",
+      lead: "Inovexa ERP es gratuito: todos los módulos, sin planes, sin suscripción y sin tarjeta bancaria. Crea su cuenta y empieza a trabajar.",
+      cta: "Crear mi cuenta gratuita",
     },
     final: {
-      title: "¿Listo para probar Inovexa ERP?",
-      lead: "Cree su cuenta en dos minutos: {trial} de prueba gratuita, sin compromiso.",
-      primary: "Empezar la prueba gratuita",
-      secondary: "Ver precios",
+      title: "¿Listo para empezar con Inovexa ERP?",
+      lead: "Cree su cuenta en dos minutos: el ERP es gratuito, 100 % en línea, sin compromiso.",
+      primary: "Crear mi cuenta gratuita",
+      secondary: "Descubrir los módulos",
     },
     footer: {
-      tagline: "ERP en línea creado en Túnez para las empresas que crecen.",
-      product: "Producto", company: "Empresa", account: "Cuenta", contact: "Contacto", signup: "Crear una cuenta",
+      tagline: "ERP gratuito y 100 % en línea, creado en Túnez para las empresas que crecen.",
+      product: "Producto", company: "Empresa", account: "Cuenta", contact: "Contacto", signup: "Crear una cuenta gratuita",
       rights: "Todos los derechos reservados.", partOf: "Forma parte de", privacy: "Privacidad", terms: "Condiciones",
     },
     orbitLabel: "Módulos de Inovexa ERP",

@@ -12,6 +12,7 @@ import { AccountingService } from '../accounting/accounting.service';
 import { CompanyService } from '../company/company.service';
 import { SequenceService } from '../../common/sequences/sequence.service';
 import { MailService } from '../../common/mail/mail.service';
+import { PermissionsService } from '../auth/permissions.service';
 import { Interaction } from '../crm/entities/interaction.entity';
 import { BankAccount } from '../finance/entities/bank-account.entity';
 import { BankStatementLine } from '../accounting/entities/bank-statement-line.entity';
@@ -31,11 +32,17 @@ export class PaymentsService {
     private readonly accounting: AccountingService,
     private readonly mirror: LegacyMirrorService,
     private readonly mail: MailService,
+    private readonly permissions: PermissionsService,
   ) {}
 
   // ═════════════════════════════ Règlements ═════════════════════════════
 
+  /**
+   * Enregistre un règlement. Droit `documents:pay` exigé ICI aussi (le garde global l'exige déjà sur la route) : la caisse,
+   * l'ancien module Factures ou tout autre appelant interne ne peuvent pas encaisser à la place d'un membre non autorisé.
+   */
   async addPayment(actor: Actor, documentId: number, dto: PaymentDto) {
+    this.permissions.assert(actor, 'documents:pay');
     if (dto.method === 'credit_note') throw new BadRequestException('Pour imputer un avoir, utilisez « Imputer un avoir ».');
     return this.ds.transaction(async (em) => {
       const doc = await em.getRepository(Document).findOne({ where: { id: documentId, userId: actor.userId }, lock: { mode: 'pessimistic_write' } });
@@ -68,7 +75,9 @@ export class PaymentsService {
     });
   }
 
+  /** Annule un règlement enregistré (contre-passation) : droit `documents:void_payment`, distinct de celui d'encaisser. */
   async voidPayment(actor: Actor, paymentId: number, reason: string) {
+    this.permissions.assert(actor, 'documents:void_payment');
     return this.ds.transaction(async (em) => {
       const payment = await em.getRepository(Payment).findOne({ where: { id: paymentId, userId: actor.userId }, lock: { mode: 'pessimistic_write' } });
       if (!payment) throw new NotFoundException('Règlement introuvable');
@@ -92,6 +101,8 @@ export class PaymentsService {
 
   /** Impute (tout ou partie d')un avoir sur une facture du même tiers : simple lettrage, sans mouvement de trésorerie. */
   async applyCreditNote(actor: Actor, creditId: number, dto: ApplyCreditDto) {
+    // Imputer un avoir solde une facture : même droit qu'un règlement.
+    this.permissions.assert(actor, 'documents:pay');
     return this.ds.transaction(async (em) => {
       const [first, second] = [creditId, dto.invoiceId].sort((a, b) => a - b);
       const locked = new Map<number, Document>();

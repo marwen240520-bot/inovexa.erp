@@ -29,9 +29,11 @@ export class User {
   @Column({ type: 'json', nullable: true, default: {} })
   modules: Record<string, boolean>;
 
+  /** Historique : début de l'ancien abonnement (l'ERP est gratuit, plus rien ne le lit). */
   @Column({ type: 'timestamp', nullable: true })
   subscriptionStart: Date;
 
+  /** Historique : fin de l'ancien abonnement (l'ERP est gratuit, plus rien ne le lit). */
   @Column({ type: 'timestamp', nullable: true })
   subscriptionEnd: Date;
 
@@ -69,24 +71,28 @@ export class User {
 
   // ───────────── SaaS : état du compte (valable pour le PROPRIÉTAIRE ; un membre d'équipe suit son propriétaire) ─────────────
 
-  /** TRIAL | ACTIVE | EXPIRED | SUSPENDED | CANCELLED — voir modules/saas/account-access.ts. */
+  /**
+   * ACTIVE | SUSPENDED | CANCELLED — voir modules/saas/account-access.ts. TRIAL et EXPIRED sont d'anciennes valeurs (essai
+   * gratuit et abonnement, retirés) : un compte qui les porte encore est ouvert, comme ACTIVE.
+   */
   @Column({ type: 'varchar', length: 12, default: 'ACTIVE' })
   accountStatus: string;
 
-  /** Motif du dernier changement d'état (TRIAL_EXPIRED, SUBSCRIPTION_EXPIRED, texte saisi par l'administrateur…). */
+  /** Motif du dernier changement d'état (texte saisi par l'administrateur à la suspension ou à la fermeture). */
   @Column({ type: 'varchar', length: 200, nullable: true })
   statusReason: string | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   statusChangedAt: Date | null;
 
+  /** Historique : ancien essai gratuit (plus rien ne le lit). */
   @Column({ type: 'timestamptz', nullable: true })
   trialStartedAt: Date | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   trialEndsAt: Date | null;
 
-  /** false = compte antérieur au SaaS : la date de fin d'abonnement est affichée mais ne bloque pas l'accès. */
+  /** Historique : échéance des anciens abonnements (plus rien ne la lit : rien n'expire). */
   @Column({ default: true })
   expiryEnforced: boolean;
 
@@ -94,18 +100,19 @@ export class User {
   @Column({ type: 'varchar', length: 40, nullable: true })
   sector: string | null;
 
+  /** Historique : ancienne formule d'abonnement (plus rien ne la lit). */
   @Column({ type: 'varchar', length: 40, nullable: true })
   planCode: string | null;
 
-  /** monthly | annual */
+  /** Historique : périodicité de l'ancien abonnement. */
   @Column({ type: 'varchar', length: 10, nullable: true })
   billingCycle: string | null;
 
-  /** Nombre maximal d'utilisateurs (propriétaire compris) ; null = pas de limite. */
+  /** Historique : limite d'utilisateurs des anciennes formules (plus appliquée : utilisateurs illimités). */
   @Column({ type: 'int', nullable: true })
   userLimit: number | null;
 
-  /** Client Paddle de ce compte (ctm_…), créé par le serveur au premier paiement par Paddle. */
+  /** Historique : client de l'ancien prestataire de paiement. */
   @Column({ type: 'varchar', length: 40, nullable: true })
   paddleCustomerId: string | null;
 
@@ -151,7 +158,7 @@ export class User {
   @Column({ type: 'varchar', length: 64, nullable: true })
   appleSub: string | null;
 
-  /** Rappels déjà envoyés (0 = aucun) : évite d'envoyer deux fois le même email. */
+  /** Historique : rappels de fin d'essai et d'échéance déjà envoyés (plus aucun n'est envoyé). */
   @Column({ type: 'int', default: 0 })
   trialReminderStage: number;
 
