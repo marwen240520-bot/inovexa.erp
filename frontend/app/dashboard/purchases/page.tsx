@@ -334,7 +334,7 @@ export default function PurchasesPage() {
     fetchPurchases();
     fetchSuppliers();
     fetchProducts();
-    setTimeout(() => setAnimateCards(true), 100);
+    setTimeout(() => setAnimateCards(true), 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -665,7 +665,7 @@ export default function PurchasesPage() {
           {/* -- Header -- */}
           <div style={{
             marginBottom: sectionMargin,
-            animation: "fadeInDown 0.5s ease",
+            animation: "fadeInDown 0.15s ease",
           }}>
             <div style={{
               display: "flex",
@@ -741,7 +741,7 @@ export default function PurchasesPage() {
               border: `1px solid ${messageType === "success" ? theme.accent : "#ef4444"}`,
               color: messageType === "success" ? theme.accent : "#f87171",
               padding: "12px 16px", borderRadius: "12px", marginBottom: "20px",
-              textAlign: "center", animation: "fadeInUp 0.3s ease",
+              textAlign: "center", animation: "fadeInUp 0.15s ease",
               fontSize: isMobile ? "12px" : "14px",
               display: "flex", alignItems: "center", justifyContent: "center", gap: "8px"
             }}>
@@ -770,7 +770,7 @@ export default function PurchasesPage() {
                   borderRadius: cardRadius,
                   padding: isMobile ? "12px 8px" : "18px 16px",
                   border: `1px solid ${card.border}`,
-                  animation: `cardPop 0.45s ease ${0.05 + idx * 0.07}s both`,
+                  animation: `cardPop 0.15s ease both`,
                   display: "flex",
                   flexDirection: "column",
                   alignItems: isMobile ? "center" : "flex-start",
@@ -842,7 +842,7 @@ export default function PurchasesPage() {
           </div>
 
           {/* -- Filters -- */}
-          <div style={{ marginBottom: "20px", animation: "fadeInUp 0.5s ease 0.4s", opacity: animateCards ? 1 : 0 }}>
+          <div style={{ marginBottom: "20px", animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0 }}>
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "14px", flexDirection: isMobile ? "column" : "row" }}>
 
               <div style={{ flex: 2, position: "relative", width: isMobile ? "100%" : "auto" }}>
@@ -957,7 +957,7 @@ export default function PurchasesPage() {
             padding: isMobile ? "12px" : "16px",
             border: `1px solid ${theme.border}`,
             overflowX: "auto",
-            animation: "fadeInUp 0.5s ease 0.5s",
+            animation: "fadeInUp 0.15s ease",
             opacity: animateCards ? 1 : 0
           }}>
             <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>

@@ -361,7 +361,7 @@ export default function TransporteurProfileApp() {
     }
     fetchUserData();
     fetchStats();
-    setTimeout(() => setAnimateCards(true), 100);
+    setTimeout(() => setAnimateCards(true), 0);
     setLoading(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -444,7 +444,7 @@ export default function TransporteurProfileApp() {
       `}</style>
 
       {/* Header */}
-      <div style={{ marginBottom: isMobile ? "20px" : "28px", animation: animateCards ? "fadeInDown 0.5s ease" : "none" }}>
+      <div style={{ marginBottom: isMobile ? "20px" : "28px", animation: animateCards ? "fadeInDown 0.15s ease" : "none" }}>
         <h1 style={{ color: "var(--theme-text)", fontSize: isMobile ? "20px" : "24px", margin: 0, display: "flex", alignItems: "center", gap: "10px" }}>
           <span style={{ color: "#667eea" }}><Icons.User size={isMobile ? 22 : 26} /></span>
           {getTranslation("profile.title")}

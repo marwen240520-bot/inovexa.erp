@@ -245,7 +245,7 @@ export default function ProductsPage() {
     const token = localStorage.getItem("token");
     if (!token) router.push("/auth/login");
     loadInitialData();
-    setTimeout(() => setAnimateCards(true), 100);
+    setTimeout(() => setAnimateCards(true), 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -534,7 +534,7 @@ export default function ProductsPage() {
           <style>{animations}</style>
 
           {/* Header */}
-          <div style={{ marginBottom: sectionMargin, animation: "fadeInDown 0.5s ease", opacity: animateCards ? 1 : 0 }}>
+          <div style={{ marginBottom: sectionMargin, animation: "fadeInDown 0.15s ease", opacity: animateCards ? 1 : 0 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: isMobile ? "flex-start" : "center", flexDirection: isMobile ? "column" : "row", gap: isMobile ? "12px" : "16px" }}>
               <div>
                 <h1 style={{ color: theme.text, fontSize: headerTitleSize, display: "flex", alignItems: "center", gap: "10px" }}>
@@ -577,7 +577,7 @@ export default function ProductsPage() {
           {/* Message */}
           {message && (
             <FlashHolder>
-            <div role={messageType === "error" ? "alert" : "status"} style={{ background: messageType === "success" ? `${theme.accent}15` : "rgba(239,68,68,0.1)", border: `1px solid ${messageType === "success" ? theme.accent : "#ef4444"}`, color: messageType === "success" ? theme.accent : "#f87171", padding: "10px", borderRadius: "10px", marginBottom: "16px", textAlign: "center", animation: "fadeInUp 0.3s ease", fontSize: isMobile ? "11px" : "14px", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
+            <div role={messageType === "error" ? "alert" : "status"} style={{ background: messageType === "success" ? `${theme.accent}15` : "rgba(239,68,68,0.1)", border: `1px solid ${messageType === "success" ? theme.accent : "#ef4444"}`, color: messageType === "success" ? theme.accent : "#f87171", padding: "10px", borderRadius: "10px", marginBottom: "16px", textAlign: "center", animation: "fadeInUp 0.15s ease", fontSize: isMobile ? "11px" : "14px", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
               {messageType === "success" ? <IconCheck size={14} /> : <IconX size={14} />}
               {message}
             </div>
@@ -587,7 +587,7 @@ export default function ProductsPage() {
           {/* Stats */}
           <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${isMobile ? "140px" : "200px"}, 1fr))`, gap: gridGap, marginBottom: sectionMargin }}>
             {statsCards.map((card, idx) => (
-              <div key={idx} style={{ background: theme.surface, borderRadius: cardRadius, padding: cardPadding, textAlign: "center", border: `1px solid ${theme.border}`, animation: `fadeInUp 0.5s ease ${0.05 + idx * 0.05}s`, opacity: animateCards ? 1 : 0, transition: "transform 0.2s", cursor: "pointer" }}
+              <div key={idx} style={{ background: theme.surface, borderRadius: cardRadius, padding: cardPadding, textAlign: "center", border: `1px solid ${theme.border}`, animation: `fadeInUp 0.15s ease`, opacity: animateCards ? 1 : 0, transition: "transform 0.2s", cursor: "pointer" }}
                 onMouseEnter={(e) => e.currentTarget.style.transform = "translateY(-2px)"}
                 onMouseLeave={(e) => e.currentTarget.style.transform = "translateY(0)"}>
                 <div style={{ display: "flex", justifyContent: "center", marginBottom: "6px", color: card.color }}>
@@ -600,7 +600,7 @@ export default function ProductsPage() {
           </div>
 
           {/* Filtres */}
-          <div style={{ marginBottom: "16px", animation: "fadeInUp 0.5s ease 0.4s", opacity: animateCards ? 1 : 0 }}>
+          <div style={{ marginBottom: "16px", animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0 }}>
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "12px", flexDirection: isMobile ? "column" : "row" }}>
               <div style={{ flex: 2, position: "relative", display: "flex", alignItems: "center" }}>
                 <span style={{ position: "absolute", left: "10px", color: theme.textSecondary, display: "flex" }}><IconSearch size={14} /></span>
@@ -634,7 +634,7 @@ export default function ProductsPage() {
 
           {/* Vue Liste */}
           {viewMode === "list" && (
-            <div style={{ background: isMobile ? "transparent" : theme.surface, borderRadius: cardRadius, padding: isMobile ? "0" : "16px", border: isMobile ? "none" : `1px solid ${theme.border}`, overflowX: isMobile ? "visible" : "auto", animation: "fadeInUp 0.5s ease 0.5s", opacity: animateCards ? 1 : 0 }}>
+            <div style={{ background: isMobile ? "transparent" : theme.surface, borderRadius: cardRadius, padding: isMobile ? "0" : "16px", border: isMobile ? "none" : `1px solid ${theme.border}`, overflowX: isMobile ? "visible" : "auto", animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0 }}>
               {isMobile ? (
                 /* Mobile : une carte par produit — le nom s'affiche en entier et les actions restent visibles */
                 <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -758,11 +758,11 @@ export default function ProductsPage() {
 
           {/* Vue Grille */}
           {viewMode === "grid" && (
-            <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${gridMinWidth}, 1fr))`, gap: gridGap, animation: "fadeInUp 0.5s ease 0.5s", opacity: animateCards ? 1 : 0 }}>
+            <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${gridMinWidth}, 1fr))`, gap: gridGap, animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0 }}>
               {filteredProducts.map((p, idx) => {
                 const statusColor = getStatusColor(p);
                 return (
-                  <div key={p.id} style={{ background: theme.surface, borderRadius: cardRadius, padding: "12px", border: `1px solid ${statusColor}40`, transition: "transform 0.2s, box-shadow 0.2s", animation: `fadeInUp 0.3s ease ${idx * 0.05}s` }}
+                  <div key={p.id} style={{ background: theme.surface, borderRadius: cardRadius, padding: "12px", border: `1px solid ${statusColor}40`, transition: "transform 0.2s, box-shadow 0.2s", animation: `fadeInUp 0.15s ease` }}
                     onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = "0 8px 20px rgba(0,0,0,0.2)"; }}
                     onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "none"; }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>

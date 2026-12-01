@@ -157,7 +157,7 @@ export default function SettingsPage() {
     setSettings({ language: savedLanguage, dateFormat: savedDateFormat });
     setAiChatButton(readAiChatButton());
     setLoading(false);
-    setTimeout(() => setAnimateCards(true), 100);
+    setTimeout(() => setAnimateCards(true), 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -270,7 +270,7 @@ export default function SettingsPage() {
           {/* Header */}
           <div style={{
             marginBottom: sectionMargin,
-            animation: "fadeInDown 0.5s ease",
+            animation: "fadeInDown 0.15s ease",
             opacity: animateCards ? 1 : 0,
             transform: animateCards ? "translateY(0)" : "translateY(-20px)"
           }}>
@@ -297,7 +297,7 @@ export default function SettingsPage() {
               alignItems: "center",
               justifyContent: "center",
               gap: "8px",
-              animation: "fadeInUp 0.3s ease",
+              animation: "fadeInUp 0.15s ease",
               fontSize: isMobile ? "12px" : "14px"
             }}>
               {messageType === "success"
@@ -318,7 +318,7 @@ export default function SettingsPage() {
             marginBottom: sectionMargin,
             opacity: animateCards ? 1 : 0,
             transition: "transform 0.3s, box-shadow 0.3s",
-            animation: "fadeInUp 0.5s ease 0.1s both"
+            animation: "fadeInUp 0.15s ease both"
           }}
             onMouseEnter={(e) => !isMobile && (e.currentTarget.style.transform = "translateY(-3px)")}
             onMouseLeave={(e) => !isMobile && (e.currentTarget.style.transform = "translateY(0)")}
@@ -369,7 +369,7 @@ export default function SettingsPage() {
             marginBottom: sectionMargin,
             opacity: animateCards ? 1 : 0,
             transition: "transform 0.3s, box-shadow 0.3s",
-            animation: "fadeInUp 0.5s ease 0.2s both"
+            animation: "fadeInUp 0.15s ease both"
           }}
             onMouseEnter={(e) => !isMobile && (e.currentTarget.style.transform = "translateY(-3px)")}
             onMouseLeave={(e) => !isMobile && (e.currentTarget.style.transform = "translateY(0)")}
@@ -399,7 +399,7 @@ export default function SettingsPage() {
             marginBottom: sectionMargin,
             opacity: animateCards ? 1 : 0,
             transition: "transform 0.3s, box-shadow 0.3s",
-            animation: "fadeInUp 0.5s ease 0.3s both"
+            animation: "fadeInUp 0.15s ease both"
           }}
             onMouseEnter={(e) => !isMobile && (e.currentTarget.style.transform = "translateY(-3px)")}
             onMouseLeave={(e) => !isMobile && (e.currentTarget.style.transform = "translateY(0)")}
@@ -428,7 +428,7 @@ export default function SettingsPage() {
             marginBottom: sectionMargin,
             opacity: animateCards ? 1 : 0,
             transition: "transform 0.3s, box-shadow 0.3s",
-            animation: "fadeInUp 0.5s ease 0.35s both"
+            animation: "fadeInUp 0.15s ease both"
           }}
             onMouseEnter={(e) => !isMobile && (e.currentTarget.style.transform = "translateY(-3px)")}
             onMouseLeave={(e) => !isMobile && (e.currentTarget.style.transform = "translateY(0)")}
@@ -484,7 +484,7 @@ export default function SettingsPage() {
             gap: isMobile ? "12px" : "16px",
             marginBottom: sectionMargin,
             opacity: animateCards ? 1 : 0,
-            animation: "fadeInUp 0.5s ease 0.4s both",
+            animation: "fadeInUp 0.15s ease both",
             flexDirection: isMobile ? "column" : "row"
           }}>
             <button
@@ -555,7 +555,7 @@ export default function SettingsPage() {
               fontWeight: "bold", 
               cursor: "pointer", 
               transition: "all 0.2s ease", 
-              animation: "fadeInUp 0.5s ease 0.45s both", 
+              animation: "fadeInUp 0.15s ease both", 
               opacity: animateCards ? 1 : 0, 
               fontSize: isMobile ? "14px" : "16px", 
               display: "flex", 

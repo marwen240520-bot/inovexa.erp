@@ -318,7 +318,7 @@ export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
     if (!token) router.push("/auth/login");
     fetchShipments();
     fetchTransporteurs();
-    setTimeout(() => setAnimateCards(true), 100);
+    setTimeout(() => setAnimateCards(true), 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -742,7 +742,7 @@ export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
           {/* Header */}
           <div style={{
             marginBottom: sectionMargin,
-            animation: "fadeInDown 0.5s ease",
+            animation: "fadeInDown 0.15s ease",
             opacity: animateCards ? 1 : 0
           }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: isMobile ? "flex-start" : "center", flexDirection: isMobile ? "column" : "row", flexWrap: "wrap", gap: isMobile ? "12px" : "16px" }}>
@@ -799,7 +799,7 @@ export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
               display: "flex",
               alignItems: "center",
               gap: "8px",
-              animation: "fadeInUp 0.3s ease",
+              animation: "fadeInUp 0.15s ease",
               fontSize: isMobile ? "11px" : "14px"
             }}>
               {messageType === "success" ? <IconCheck size={14} color={theme.accent} /> : <IconAlertCircle size={14} color="#f87171" />}
@@ -824,7 +824,7 @@ export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
                 padding: isMobile ? "10px 8px" : "14px 12px",
                 textAlign: "center",
                 border: `1px solid ${theme.border}`,
-                animation: `fadeInUp 0.5s ease ${0.03 + idx * 0.02}s`,
+                animation: `fadeInUp 0.15s ease`,
                 opacity: animateCards ? 1 : 0,
                 transition: "transform 0.2s, box-shadow 0.2s",
                 cursor: "pointer"

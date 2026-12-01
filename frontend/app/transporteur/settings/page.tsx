@@ -157,7 +157,7 @@ export default function TransporteurSettingsPage() {
       dateFormat: savedDateFormat
     });
     setLoading(false);
-    setTimeout(() => setAnimateCards(true), 100);
+    setTimeout(() => setAnimateCards(true), 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language]);
 
@@ -289,7 +289,7 @@ export default function TransporteurSettingsPage() {
       {/* Header */}
       <div style={{ 
         marginBottom: isMobile ? "16px" : "22px", 
-        animation: animateCards ? "fadeInDown 0.5s ease" : "none", 
+        animation: animateCards ? "fadeInDown 0.15s ease" : "none", 
         opacity: animateCards ? 1 : 0 
       }}>
         <h1 style={{ color: "var(--theme-text)", fontSize: titleFontSize, marginBottom: "7px", display: "flex", alignItems: "center", gap: "10px" }}>
@@ -310,7 +310,7 @@ export default function TransporteurSettingsPage() {
           borderRadius: "11px", 
           marginBottom: "16px", 
           textAlign: "center", 
-          animation: "fadeInUp 0.3s ease", 
+          animation: "fadeInUp 0.15s ease", 
           fontSize: fontSizeSmall, 
           display: "flex", 
           alignItems: "center", 
@@ -325,7 +325,7 @@ export default function TransporteurSettingsPage() {
 
       {/* Section Langue */}
       <div
-        style={{ ...sectionStyle, animation: animateCards ? "fadeInUp 0.5s ease 0.1s" : "none" }}
+        style={{ ...sectionStyle, animation: animateCards ? "fadeInUp 0.15s ease" : "none" }}
         onMouseEnter={(e) => { if (!isMobile) e.currentTarget.style.transform = "translateY(-3px)"; }}
         onMouseLeave={(e) => { if (!isMobile) e.currentTarget.style.transform = "translateY(0)"; }}
       >
@@ -369,7 +369,7 @@ export default function TransporteurSettingsPage() {
 
       {/* Section Format de date */}
       <div
-        style={{ ...sectionStyle, animation: animateCards ? "fadeInUp 0.5s ease 0.2s" : "none" }}
+        style={{ ...sectionStyle, animation: animateCards ? "fadeInUp 0.15s ease" : "none" }}
         onMouseEnter={(e) => { if (!isMobile) e.currentTarget.style.transform = "translateY(-3px)"; }}
         onMouseLeave={(e) => { if (!isMobile) e.currentTarget.style.transform = "translateY(0)"; }}
       >
@@ -394,7 +394,7 @@ export default function TransporteurSettingsPage() {
 
       {/* Section Mot de passe avec ancien mot de passe */}
       <div
-        style={{ ...sectionStyle, animation: animateCards ? "fadeInUp 0.5s ease 0.3s" : "none" }}
+        style={{ ...sectionStyle, animation: animateCards ? "fadeInUp 0.15s ease" : "none" }}
         onMouseEnter={(e) => { if (!isMobile) e.currentTarget.style.transform = "translateY(-3px)"; }}
         onMouseLeave={(e) => { if (!isMobile) e.currentTarget.style.transform = "translateY(0)"; }}
       >
@@ -440,7 +440,7 @@ export default function TransporteurSettingsPage() {
       <div style={{ 
         display: "flex", 
         gap: "14px", 
-        animation: animateCards ? "fadeInUp 0.5s ease 0.4s" : "none", 
+        animation: animateCards ? "fadeInUp 0.15s ease" : "none", 
         opacity: animateCards ? 1 : 0,
         marginBottom: isMobile ? "20px" : "0"
       }}>

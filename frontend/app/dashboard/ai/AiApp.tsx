@@ -268,7 +268,7 @@ export default function AiApp() {
   }, [router]);
 
   useEffect(() => {
-    setTimeout(() => setAnimateCards(true), 100);
+    setTimeout(() => setAnimateCards(true), 0);
   }, [stats]);
 
   const refreshData = async () => {
@@ -893,7 +893,7 @@ export default function AiApp() {
           {!(isMobile && activeTab === "chat") && (
           <div style={{ 
             marginBottom: responsive.gapLarge, 
-            animation: "fadeInDown 0.4s ease", 
+            animation: "fadeInDown 0.15s ease", 
             opacity: animateCards ? 1 : 0,
             display: "flex",
             justifyContent: "space-between",
@@ -995,7 +995,7 @@ export default function AiApp() {
             {kpiCards.map((card, idx) => (
               <div 
                 key={idx} 
-                style={{ background: theme.surface, borderRadius: responsive.cardRadius, padding: responsive.cardPadding, border: `1px solid ${theme.border}`, animation: `fadeInUp 0.4s ease ${0.1 + idx * 0.05}s`, transition: "transform 0.2s, box-shadow 0.2s", cursor: "pointer" }}
+                style={{ background: theme.surface, borderRadius: responsive.cardRadius, padding: responsive.cardPadding, border: `1px solid ${theme.border}`, animation: `fadeInUp 0.15s ease`, transition: "transform 0.2s, box-shadow 0.2s", cursor: "pointer" }}
                 onMouseEnter={e => { if (!isMobile) { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = "0 8px 20px rgba(0,0,0,0.15)"; } }}
                 onMouseLeave={e => { if (!isMobile) { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "none"; } }}
               >
@@ -1078,7 +1078,7 @@ export default function AiApp() {
                   { label: t.projectedRevenue, value: formatCurrency(getForecastData()[0] || 0), color: "#10b981", icon: IconRevenue, sub: isMobile ? t.nextMonthShort : t.nextMonthLong },
                   { label: t.projectedProfit, value: formatCurrency((getForecastData()[0] || 0) * 0.35), color: "#f59e0b", icon: IconProfit, sub: isMobile ? t.estimateShort : t.estimateMargin }
                 ].map((card, idx) => (
-                  <div key={idx} style={{ background: theme.surface, borderRadius: responsive.cardRadius, padding: responsive.cardPadding, textAlign: "center", border: `1px solid ${theme.border}`, transition: "transform 0.2s, box-shadow 0.2s", animation: `fadeInUp 0.4s ease ${0.1 + idx * 0.1}s` }}>
+                  <div key={idx} style={{ background: theme.surface, borderRadius: responsive.cardRadius, padding: responsive.cardPadding, textAlign: "center", border: `1px solid ${theme.border}`, transition: "transform 0.2s, box-shadow 0.2s", animation: `fadeInUp 0.15s ease` }}>
                     <div style={{ display: "flex", justifyContent: "center", marginBottom: "8px", color: card.color }}><card.icon size={isMobile ? 24 : 28} /></div>
                     <div style={{ fontSize: isMobile ? "10px" : "11px", color: theme.textSecondary }}>{card.label}</div>
                     <div style={{ fontSize: isMobile ? "18px" : "22px", color: card.color, fontWeight: "bold" }}>{card.value}</div>

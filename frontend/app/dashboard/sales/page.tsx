@@ -315,7 +315,7 @@ export default function SalesPage() {
     fetchSales();
     fetchProducts();
     fetchClients();
-    setTimeout(() => setAnimateCards(true), 100);
+    setTimeout(() => setAnimateCards(true), 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -725,7 +725,7 @@ export default function SalesPage() {
             marginBottom: sectionMargin,
             flexDirection: isMobile ? "column" : "row",
             gap: isMobile ? "14px" : "16px",
-            animation: "fadeInDown 0.5s ease",
+            animation: "fadeInDown 0.15s ease",
           }}>
             <div>
               <h1 style={{ color: theme.text, fontSize: isMobile ? "20px" : "28px", display: "flex", alignItems: "center", gap: "10px", margin: 0 }}>
@@ -798,7 +798,7 @@ export default function SalesPage() {
               borderRadius: "12px",
               marginBottom: "20px",
               textAlign: "center",
-              animation: "fadeInUp 0.3s ease",
+              animation: "fadeInUp 0.15s ease",
               fontSize: isMobile ? "12px" : "14px",
             }}>
               {message}
@@ -821,7 +821,7 @@ export default function SalesPage() {
                   borderRadius: cardRadius,
                   padding: isMobile ? "14px 10px" : "20px",
                   border: `1px solid ${theme.border}`,
-                  animation: `cardPop 0.45s ease ${0.05 + idx * 0.08}s both`,
+                  animation: `cardPop 0.15s ease both`,
                   display: "flex",
                   flexDirection: isMobile ? "column" : "row",
                   alignItems: "center",
@@ -868,7 +868,7 @@ export default function SalesPage() {
           </div>
 
           {/* -- Filters -- */}
-          <div style={{ marginBottom: "20px", animation: "fadeInUp 0.5s ease 0.4s", opacity: animateCards ? 1 : 0 }}>
+          <div style={{ marginBottom: "20px", animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0 }}>
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "14px", flexDirection: isMobile ? "column" : "row" }}>
               <div style={{ flex: 2, position: "relative", width: isMobile ? "100%" : "auto" }}>
                 <IconSearch size={15} color={theme.textSecondary} style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
@@ -925,7 +925,7 @@ export default function SalesPage() {
           </div>
 
           {/* -- Table -- */}
-          <div style={{ background: theme.surface, borderRadius: cardRadius, padding: isMobile ? "12px" : "16px", border: `1px solid ${theme.border}`, overflowX: "auto", animation: "fadeInUp 0.5s ease 0.5s", opacity: animateCards ? 1 : 0 }}>
+          <div style={{ background: theme.surface, borderRadius: cardRadius, padding: isMobile ? "12px" : "16px", border: `1px solid ${theme.border}`, overflowX: "auto", animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0 }}>
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", minWidth: isMobile ? "620px" : "100%" }}>
                 <thead>

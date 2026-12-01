@@ -368,7 +368,7 @@ export default function StockPage() {
     const token = localStorage.getItem("token");
     if (!token) router.push("/auth/login");
     fetchAllData();
-    setTimeout(() => setAnimateCards(true), 100);
+    setTimeout(() => setAnimateCards(true), 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPeriod]);
 
@@ -652,7 +652,7 @@ export default function StockPage() {
           <div style={{ padding: isMobile ? "12px 12px 0" : "0" }}>
 
             {/* Header */}
-            <div style={{ marginBottom: sectionMargin, animation: "fadeInDown 0.5s ease", opacity: animateCards ? 1 : 0 }}>
+            <div style={{ marginBottom: sectionMargin, animation: "fadeInDown 0.15s ease", opacity: animateCards ? 1 : 0 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
                 <div>
                   <h1 style={{ color: theme.text, fontSize: headerTitleSize, fontWeight: 600, display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
@@ -742,7 +742,7 @@ export default function StockPage() {
 
             {/* Info Banner */}
             {showInfo && (
-              <div style={{ background: `${theme.primary}10`, border: `1px solid ${theme.primary}30`, borderRadius: "10px", padding: "10px 12px", marginBottom: sectionMargin, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px", animation: "fadeInUp 0.5s ease" }}>
+              <div style={{ background: `${theme.primary}10`, border: `1px solid ${theme.primary}30`, borderRadius: "10px", padding: "10px 12px", marginBottom: sectionMargin, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px", animation: "fadeInUp 0.15s ease" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", flex: 1 }}>
                   <IconBox size={16} color={theme.primary} />
                   <span style={{ color: theme.text, fontSize: isMobile ? "12px" : "13px" }}>{t.infoMessage}</span>
@@ -754,7 +754,7 @@ export default function StockPage() {
             )}
 
             {/* Period selector */}
-            <div style={{ marginBottom: sectionMargin, display: "flex", gap: "6px", flexWrap: "nowrap", overflowX: "auto", paddingBottom: "4px", animation: "fadeInUp 0.5s ease 0.1s", opacity: animateCards ? 1 : 0, scrollbarWidth: "none" }}>
+            <div style={{ marginBottom: sectionMargin, display: "flex", gap: "6px", flexWrap: "nowrap", overflowX: "auto", paddingBottom: "4px", animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0, scrollbarWidth: "none" }}>
               {periodButtons.map(period => (
                 <button key={period.value} onClick={() => setSelectedPeriod(period.value as any)} style={{
                   padding: isMobile ? "6px 12px" : "8px 20px",
@@ -775,7 +775,7 @@ export default function StockPage() {
                 <div key={idx} className="card-hover" style={{
                   background: theme.surface, borderRadius: cardRadius, padding: cardPadding,
                   textAlign: "center", border: `1px solid ${theme.border}`,
-                  animation: `fadeInUp 0.5s ease ${0.1 + idx * 0.08}s`,
+                  animation: `fadeInUp 0.15s ease`,
                   opacity: animateCards ? 1 : 0,
                   ...(isMobile && idx === statsCards.length - 1 && statsCards.length % 2 !== 0 ? { gridColumn: "span 2" } : {})
                 }}>
@@ -1030,7 +1030,7 @@ export default function StockPage() {
               width: isMobile ? "100%" : "100%", maxWidth: isMobile ? "100%" : "600px",
               maxHeight: isMobile ? "85vh" : "80vh",
               overflow: "hidden", display: "flex", flexDirection: "column",
-              animation: isMobile ? "slideUp 0.3s ease" : "fadeInUp 0.3s ease"
+              animation: isMobile ? "slideUp 0.3s ease" : "fadeInUp 0.15s ease"
             }}
           >
             {/* Handle bar (mobile) */}

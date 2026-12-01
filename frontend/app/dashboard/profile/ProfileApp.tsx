@@ -446,7 +446,7 @@ export default function ProfileApp() {
         }
       }
       await fetchUserStats();
-      setTimeout(() => setAnimateCards(true), 100);
+      setTimeout(() => setAnimateCards(true), 0);
     };
     initPage();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -761,7 +761,7 @@ export default function ProfileApp() {
           {/* Header */}
           <div style={{ 
             marginBottom: isMobile ? "24px" : "32px", 
-            animation: "fadeInDown 0.5s ease", 
+            animation: "fadeInDown 0.15s ease", 
             opacity: animateCards ? 1 : 0,
             display: "flex",
             justifyContent: "space-between",
@@ -818,7 +818,7 @@ export default function ProfileApp() {
                   minWidth: isMobile ? "calc(100% + 20px)" : "210px", 
                   zIndex: 100, 
                   boxShadow: "0 10px 30px rgba(17,24,39,0.18)", 
-                  animation: "fadeInUp 0.2s ease",
+                  animation: "fadeInUp 0.15s ease",
                   maxHeight: "400px",
                   overflowY: "auto"
                 }}>
@@ -862,7 +862,7 @@ export default function ProfileApp() {
           </div>
 
           {/* Avatar section */}
-          <div style={{ marginBottom: isMobile ? "24px" : "32px", animation: "fadeInDown 0.5s ease", opacity: animateCards ? 1 : 0 }}>
+          <div style={{ marginBottom: isMobile ? "24px" : "32px", animation: "fadeInDown 0.15s ease", opacity: animateCards ? 1 : 0 }}>
             <div style={{ display: "flex", alignItems: isMobile ? "center" : "center", gap: isMobile ? "20px" : "24px", flexWrap: "wrap", flexDirection: isMobile ? "column" : "row" }}>
               
               {/* Avatar avec upload et suppression */}
@@ -1026,7 +1026,7 @@ export default function ProfileApp() {
               borderRadius: "12px", 
               marginBottom: "20px", 
               textAlign: "center", 
-              animation: "fadeInUp 0.3s ease", 
+              animation: "fadeInUp 0.15s ease", 
               display: "flex", 
               alignItems: "center", 
               justifyContent: "center", 
@@ -1046,7 +1046,7 @@ export default function ProfileApp() {
               borderRadius: "20px", 
               padding: responsive.cardPadding, 
               border: `1px solid ${currentTheme.border}`, 
-              animation: "fadeInUp 0.3s ease" 
+              animation: "fadeInUp 0.15s ease" 
             }}>
               {[
                 { label: t("common.name") || "Nom complet", key: "name", type: "text" },
@@ -1120,7 +1120,7 @@ export default function ProfileApp() {
               borderRadius: "20px", 
               padding: responsive.cardPadding, 
               border: `1px solid ${currentTheme.border}`, 
-              animation: "fadeInUp 0.3s ease" 
+              animation: "fadeInUp 0.15s ease" 
             }}>
               <div style={{ marginBottom: "20px" }}>
                 <label style={{ color: currentTheme.textSecondary, display: "block", marginBottom: "8px", fontSize: isMobile ? "13px" : "14px" }}>
@@ -1251,7 +1251,7 @@ export default function ProfileApp() {
               borderRadius: "20px", 
               padding: responsive.cardPadding, 
               border: `1px solid ${currentTheme.border}`, 
-              animation: "fadeInUp 0.3s ease" 
+              animation: "fadeInUp 0.15s ease" 
             }}>
               <h3 style={{ color: currentTheme.text, marginBottom: "20px", fontSize: isMobile ? "16px" : "18px", display: "flex", alignItems: "center", gap: "8px" }}>
                 <Icons.BarChart2 /> {profileT.profile.personalStats || "Statistiques personnelles"}

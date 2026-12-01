@@ -658,7 +658,7 @@ function KpiCard({ Icon, label, value, color, sub, isMobile, theme, animDelay }:
         padding: isMobile ? "14px" : "20px",
         border: `1px solid ${theme.border}`,
         transition: "transform 0.2s, box-shadow 0.2s",
-        animation: `fadeInUp 0.5s ease ${animDelay}s both`,
+        animation: `fadeInUp 0.15s ease both`,
         cursor: "default"
       }}
       onMouseEnter={!isMobile ? e => { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = "0 8px 24px rgba(0,0,0,0.12)"; } : undefined}
@@ -728,7 +728,7 @@ export default function AnalyticsApp() {
     const token = localStorage.getItem("token");
     if (!token) router.push("/auth/login");
     fetchAnalytics();
-    setTimeout(() => setAnimateCards(true), 100);
+    setTimeout(() => setAnimateCards(true), 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period]);
 
@@ -1066,7 +1066,7 @@ export default function AnalyticsApp() {
             flexDirection: isMobile ? "column" : "row",
             marginBottom: isMobile ? "20px" : "32px",
             gap: isMobile ? "16px" : "0",
-            animation: "fadeInUp 0.5s ease both"
+            animation: "fadeInUp 0.15s ease both"
           }}>
             <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
               <div style={{
@@ -1172,7 +1172,7 @@ export default function AnalyticsApp() {
           </div>
 
           {/* Sales Evolution Chart */}
-          <div style={{ marginBottom: "32px", animation: "fadeInUp 0.5s ease 0.25s both" }}>
+          <div style={{ marginBottom: "32px", animation: "fadeInUp 0.15s ease both" }}>
             <div style={{ background: theme.surface, borderRadius: "16px", padding: isMobile ? "16px" : "20px", border: `1px solid ${theme.border}` }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "10px" }}>
                 <h3 style={{ color: theme.text, fontSize: isMobile ? "14px" : "16px", display: "flex", alignItems: "center", gap: "8px" }}>

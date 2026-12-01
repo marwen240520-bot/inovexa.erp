@@ -1072,7 +1072,7 @@ export default function DashboardPage() {
               padding-bottom: 1px;
               line-height: 1.4;
             }
-            .profile-menu { animation: fadeInDown 0.2s ease; background: ${theme.surface}; border: 1px solid ${theme.border}; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+            .profile-menu { animation: fadeInDown 0.15s ease; background: ${theme.surface}; border: 1px solid ${theme.border}; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
             .period-selector { transition: all 0.2s ease; -webkit-tap-highlight-color: transparent; }
             .period-selector:active { transform: scale(0.95); }
             @media (max-width: 768px) { 
@@ -1111,7 +1111,7 @@ export default function DashboardPage() {
           `}</style>
 
           {/* Header — barre de recherche déplacée à droite */}
-          <div style={{ marginBottom: responsive.sectionMargin, animation: "fadeInDown 0.5s ease", opacity: animateCards ? 1 : 0 }}>
+          <div style={{ marginBottom: responsive.sectionMargin, animation: "fadeInDown 0.15s ease", opacity: animateCards ? 1 : 0 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
               {/* Partie gauche : salutation + date */}
               <div style={{ flex: isMobile ? "1 1 auto" : "0 1 auto", minWidth: isMobile ? "180px" : "auto" }}>
@@ -1171,7 +1171,7 @@ export default function DashboardPage() {
           {/* 5 Cartes KPI */}
           <div className="kpi-grid kpi-main" style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : `repeat(auto-fit, minmax(${isMobile ? "140px" : "200px"}, 1fr))`, gap: responsive.gridGap, marginBottom: responsive.sectionMargin }}>
             {kpiCards.map((card, idx) => (
-              <div key={idx} className="card-hover" style={{ padding: responsive.cardPadding, background: theme.surface, border: `1px solid ${theme.border}`, borderRadius: responsive.cardRadius, animation: `fadeInUp 0.5s ease ${idx * 0.1}s`, opacity: animateCards ? 1 : 0 }} onMouseEnter={() => setHoveredCard(idx)} onMouseLeave={() => setHoveredCard(null)} onClick={() => router.push(card.link)}>
+              <div key={idx} className="card-hover" style={{ padding: responsive.cardPadding, background: theme.surface, border: `1px solid ${theme.border}`, borderRadius: responsive.cardRadius, animation: `fadeInUp 0.15s ease`, opacity: animateCards ? 1 : 0 }} onMouseEnter={() => setHoveredCard(idx)} onMouseLeave={() => setHoveredCard(null)} onClick={() => router.push(card.link)}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
                   <span style={{ fontSize: responsive.kpiLabelSize, color: theme.textSecondary, textTransform: "uppercase", letterSpacing: "0.5px" }}>{card.label}</span>
                   <span style={{ transition: "transform 0.3s ease", transform: hoveredCard === idx ? "scale(1.1) rotate(5deg)" : "scale(1)", display: "inline-flex" }}>
@@ -1194,7 +1194,7 @@ export default function DashboardPage() {
           {/* 5 Cartes secondaires */}
           <div className="kpi-grid" style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : `repeat(auto-fit, minmax(${isMobile ? "100px" : "140px"}, 1fr))`, gap: isMobile ? "8px" : responsive.gridGap, marginBottom: responsive.sectionMargin }}>
             {secondaryCards.map((card, idx) => (
-              <div key={idx} className="card-hover" onClick={() => router.push(card.link)} role="link" title={card.label} style={{ padding: responsive.secondaryCardPadding, textAlign: "center", animation: `fadeInUp 0.5s ease ${0.4 + idx * 0.05}s`, opacity: animateCards ? 1 : 0 }}>
+              <div key={idx} className="card-hover" onClick={() => router.push(card.link)} role="link" title={card.label} style={{ padding: responsive.secondaryCardPadding, textAlign: "center", animation: `fadeInUp 0.15s ease`, opacity: animateCards ? 1 : 0 }}>
                 <div style={{ display: "flex", justifyContent: "center", marginBottom: "4px" }}>
                   <Icon name={card.icon} size={responsive.kpiIconSize} color={card.color} />
                 </div>

@@ -357,7 +357,7 @@ export default function HRPage() {
     if (!token) router.push("/auth/login");
     fetchEmployees();
     fetchDepartments();
-    setTimeout(() => setAnimateCards(true), 100);
+    setTimeout(() => setAnimateCards(true), 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -638,7 +638,7 @@ export default function HRPage() {
           <style>{animations}</style>
 
           {/* -- Header -- */}
-          <div style={{ marginBottom: sectionMargin, animation: "fadeInDown 0.5s ease" }}>
+          <div style={{ marginBottom: sectionMargin, animation: "fadeInDown 0.15s ease" }}>
             <div style={{
               display: "flex",
               justifyContent: "space-between",
@@ -728,7 +728,7 @@ export default function HRPage() {
               border: `1px solid ${messageType === "success" ? theme.accent : "#ef4444"}`,
               color: messageType === "success" ? theme.accent : "#f87171",
               padding: "12px 16px", borderRadius: "12px", marginBottom: "20px", textAlign: "center",
-              animation: "fadeInUp 0.3s ease", fontSize: isMobile ? "12px" : "14px",
+              animation: "fadeInUp 0.15s ease", fontSize: isMobile ? "12px" : "14px",
               display: "flex", alignItems: "center", justifyContent: "center", gap: "8px"
             }}>
               {messageType === "success" ? <IconCheckCircle size={16} color={theme.accent} /> : <IconXCircle size={16} color="#f87171" />}
@@ -752,7 +752,7 @@ export default function HRPage() {
                   borderRadius: cardRadius,
                   padding: isMobile ? "12px 8px" : "18px 16px",
                   border: `1px solid ${card.border}`,
-                  animation: `cardPop 0.45s ease ${0.05 + idx * 0.07}s both`,
+                  animation: `cardPop 0.15s ease both`,
                   display: "flex",
                   flexDirection: "column",
                   alignItems: isMobile ? "center" : "flex-start",
@@ -813,7 +813,7 @@ export default function HRPage() {
               display: "grid",
               gridTemplateColumns: isMobile ? "1fr" : (departmentData.length > 4 ? "repeat(2, 1fr)" : "1fr 1fr"),
               gap: "20px", marginBottom: sectionMargin,
-              animation: "fadeInUp 0.5s ease 0.35s", opacity: animateCards ? 1 : 0
+              animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0
             }}>
               <div style={{ background: theme.surface, borderRadius: cardRadius, padding: "20px", border: `1px solid ${theme.border}` }}>
                 <h3 style={{ color: theme.text, marginBottom: "16px", fontSize: isMobile ? "14px" : "16px", display: "flex", alignItems: "center", gap: "8px" }}>
@@ -851,7 +851,7 @@ export default function HRPage() {
           )}
 
           {/* -- Filters -- */}
-          <div style={{ marginBottom: "20px", animation: "fadeInUp 0.5s ease 0.4s", opacity: animateCards ? 1 : 0 }}>
+          <div style={{ marginBottom: "20px", animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0 }}>
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "14px", flexDirection: isMobile ? "column" : "row" }}>
               <div style={{ flex: 2, position: "relative", width: isMobile ? "100%" : "auto" }}>
                 <IconSearch size={15} color={theme.textSecondary} style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
@@ -914,7 +914,7 @@ export default function HRPage() {
             <div style={{
               background: theme.surface, borderRadius: cardRadius, padding: isMobile ? "12px" : "16px",
               border: `1px solid ${theme.border}`, overflowX: "auto",
-              animation: "fadeInUp 0.5s ease 0.5s", opacity: animateCards ? 1 : 0
+              animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0
             }}>
               <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", minWidth: isMobile ? "700px" : "100%" }}>
@@ -1027,7 +1027,7 @@ export default function HRPage() {
               display: "grid",
               gridTemplateColumns: `repeat(auto-fill, minmax(${gridMinWidth}, 1fr))`,
               gap: "16px",
-              animation: "fadeInUp 0.5s ease 0.5s",
+              animation: "fadeInUp 0.15s ease",
               opacity: animateCards ? 1 : 0
             }}>
               {filteredEmployees.map((emp, idx) => (
@@ -1037,7 +1037,7 @@ export default function HRPage() {
                     background: theme.surface, borderRadius: cardRadius, padding: "16px",
                     border: `1px solid ${getStatusDotColor(emp.status, theme)}40`,
                     transition: "transform 0.3s, box-shadow 0.3s",
-                    animation: `fadeInUp 0.3s ease ${idx * 0.05}s`
+                    animation: `fadeInUp 0.15s ease`
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-5px)"; e.currentTarget.style.boxShadow = "0 10px 30px rgba(0,0,0,0.3)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "none"; }}

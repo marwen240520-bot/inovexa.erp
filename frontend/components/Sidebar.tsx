@@ -566,6 +566,62 @@ function storeModules(userId: string | number, modules: Record<string, boolean>)
 }
 
 
+// Entrées du menu principal d'un client (leur répartition en sections : NAV_GROUPS).
+// Exportées pour la recherche (Ctrl K, components/GlobalSearch.tsx), qui propose aussi d'aller directement à une page.
+export const CLIENT_MODULES: NavItem[] = [
+  { id: "dashboard",  path: "/dashboard",            label: "common.dashboard",  iconKey: "dashboard" },
+  { id: "products",   path: "/dashboard/products",   label: "common.products",   iconKey: "products" },
+  { id: "suggestions", gate: "products", path: "/dashboard/products/suggestions", label: "nav.suggestions", iconKey: "objectives" },
+  { id: "categories", path: "/dashboard/categories", label: "common.categories", iconKey: "categories" },
+  { id: "stock",      path: "/dashboard/stock",      label: "common.stock",      iconKey: "stock" },
+  { id: "sales",      path: "/dashboard/sales",      label: "common.sales",      iconKey: "sales" },
+  { id: "purchases",  path: "/dashboard/purchases",  label: "common.purchases",  iconKey: "purchases" },
+  { id: "pos",        path: "/dashboard/pos",        label: "common.pos",        iconKey: "pos" },
+  { id: "pos-sessions", gate: "pos", path: "/dashboard/pos/sessions", label: "nav.posSessions", iconKey: "pos" },
+  { id: "orders",     path: "/dashboard/orders",     label: "common.orders",     iconKey: "orders" },
+  { id: "clients",    path: "/dashboard/clients",    label: "common.clients",    iconKey: "clients", also: ["/dashboard/crm"] },
+  { id: "suppliers",  path: "/dashboard/suppliers",  label: "common.suppliers",  iconKey: "suppliers" },
+  { id: "documents",  gate: "invoices", path: "/dashboard/documents", label: "nav.documents", iconKey: "invoices" },
+  { id: "hr",         path: "/dashboard/hr",         label: "common.hr",         iconKey: "hr" },
+  { id: "finance",    path: "/dashboard/finance",    label: "common.finance",    iconKey: "finance" },
+  { id: "accounting", gate: "finance", path: "/dashboard/accounting", label: "nav.accounting", iconKey: "finance" },
+  { id: "logistics",  path: "/dashboard/logistics",  label: "common.logistics",  iconKey: "logistics" },
+  { id: "appointments", path: "/dashboard/appointments", label: "common.appointments", iconKey: "appointments" },
+  { id: "projects",   path: "/dashboard/projects",   label: "common.projects",   iconKey: "projects" },
+  { id: "ai",         path: "/dashboard/ai",         label: "common.ai",         iconKey: "ai" },
+  { id: "reports",    path: "/dashboard/reports",    label: "common.reports",    iconKey: "reports" },
+  { id: "business-reports", gate: "reports", path: "/dashboard/reports/business", label: "nav.businessReports", iconKey: "reports" },
+  { id: "analytics",  path: "/dashboard/analytics",  label: "common.analytics",  iconKey: "analytics" },
+  { id: "objectives", path: "/dashboard/objectives", label: "common.objectives", iconKey: "objectives" },
+  { id: "profile",    path: "/dashboard/profile",    label: "common.profile",    iconKey: "profile" },
+  { id: "modules",    gate: "profile", path: "/dashboard/modules", label: "nav.modules", iconKey: "adminModules" },
+  { id: "settings",   path: "/dashboard/settings",   label: "common.settings",   iconKey: "settings", also: ["/dashboard/company"] },
+];
+
+const CORE_MODULES = ["dashboard", "profile", "settings"];
+/** Le module est-il activé pour le compte ? Modules encore inconnus : tout est affiché. */
+export function isModuleEnabled(modules: Record<string, boolean> | null | undefined, id: string): boolean {
+  if (CORE_MODULES.includes(id)) return true;
+  if (!modules || Object.keys(modules).length === 0) return true;
+  if (id === "objectives") return modules.objectives !== false;
+  if (id === "pos") return modules.pos !== undefined ? modules.pos === true : (modules.sales === true || modules.purchases === true);
+  return modules[id] === true;
+}
+
+/** Libellé d'une entrée du menu dans la langue de l'interface. */
+export function navLabel(key: string, language: string, t: (key: string) => string, sector?: string | null): string {
+  // Rendez-vous et Projets portent le nom du métier : « Réservations » au restaurant, « Chantiers » dans le bâtiment…
+  const bySector = key === "common.appointments" ? moduleLabel("appointments", sector, language) : key === "common.projects" ? moduleLabel("projects", sector, language) : null;
+  if (bySector) return bySector;
+  if (EXTRA_LABELS[key]) return EXTRA_LABELS[key][language] || EXTRA_LABELS[key].fr;
+  try {
+    const v = t(key);
+    return v === key ? key.split(".").pop() ?? key : v;
+  } catch {
+    return key.split(".").pop() ?? key;
+  }
+}
+
 export function getCachedModules(): Record<string, boolean> | null {
   return sidebarCachedModules;
 }
@@ -592,6 +648,9 @@ export default function Sidebar() {
   // « Tous les modules » cliqué dans le menu d'un module : adresse de la page où on l'a cliqué.
   // Le menu principal reste affiché sur cette page ; la page suivante rouvre le menu de son module.
   const [allModulesAt, setAllModulesAt] = useState<string | null>(null);
+  // Page cliquée pas encore affichée : le menu l'allume tout de suite (retour immédiat au clic).
+  // Valable tant que l'adresse est celle du départ ; abandonnée au bout de 8 s si la page n'arrive pas.
+  const [pendingNav, setPendingNav] = useState<{ from: string; to: string } | null>(null);
   // Pages réservées à une fonction locale (paie : Tunisie uniquement).
   const { features } = useCompanyProfile();
 
@@ -608,8 +667,18 @@ export default function Sidebar() {
   useEffect(() => {
     if (mobileMoreOpen) document.body.style.overflow = "hidden";
     else document.body.style.overflow = "";
-    return () => { document.body.style.overflow = ""; };
+    // Volet ouvert : le bouton flottant de l'assistant IA se cache (il couvrait les dernières entrées du volet).
+    if (mobileMoreOpen) document.body.dataset.mobileMenu = "open";
+    else delete document.body.dataset.mobileMenu;
+    return () => { document.body.style.overflow = ""; delete document.body.dataset.mobileMenu; };
   }, [mobileMoreOpen]);
+
+  // La page cliquée n'est jamais arrivée (réseau coupé…) : le menu revient à la page affichée.
+  useEffect(() => {
+    if (!pendingNav) return;
+    const id = window.setTimeout(() => setPendingNav(null), 8000);
+    return () => window.clearTimeout(id);
+  }, [pendingNav]);
 
   const normalizeModules = (data: any): Record<string, boolean> | null => {
     if (!data) return null;
@@ -671,46 +740,11 @@ export default function Sidebar() {
     setLoading(false);
   };
 
-  const CORE_MODULES = ["dashboard", "profile", "settings"];
-  const isModuleActive = (id: string) => {
-    if (CORE_MODULES.includes(id)) return true;
-    if (!userModules || Object.keys(userModules).length === 0) return true;
-    if (id === "objectives") return userModules.objectives !== false;
-    if (id === "pos") return userModules.pos !== undefined ? userModules.pos === true : (userModules.sales === true || userModules.purchases === true);
-    return userModules[id] === true;
-  };
+  const isModuleActive = (id: string) => isModuleEnabled(userModules, id);
 
   const role = user?.role;
 
-  const allModules: NavItem[] = [
-    { id: "dashboard",  path: "/dashboard",            label: "common.dashboard",  iconKey: "dashboard" },
-    { id: "products",   path: "/dashboard/products",   label: "common.products",   iconKey: "products" },
-    { id: "suggestions", gate: "products", path: "/dashboard/products/suggestions", label: "nav.suggestions", iconKey: "objectives" },
-    { id: "categories", path: "/dashboard/categories", label: "common.categories", iconKey: "categories" },
-    { id: "stock",      path: "/dashboard/stock",      label: "common.stock",      iconKey: "stock" },
-    { id: "sales",      path: "/dashboard/sales",      label: "common.sales",      iconKey: "sales" },
-    { id: "purchases",  path: "/dashboard/purchases",  label: "common.purchases",  iconKey: "purchases" },
-    { id: "pos",        path: "/dashboard/pos",        label: "common.pos",        iconKey: "pos" },
-    { id: "pos-sessions", gate: "pos", path: "/dashboard/pos/sessions", label: "nav.posSessions", iconKey: "pos" },
-    { id: "orders",     path: "/dashboard/orders",     label: "common.orders",     iconKey: "orders" },
-    { id: "clients",    path: "/dashboard/clients",    label: "common.clients",    iconKey: "clients", also: ["/dashboard/crm"] },
-    { id: "suppliers",  path: "/dashboard/suppliers",  label: "common.suppliers",  iconKey: "suppliers" },
-    { id: "documents",  gate: "invoices", path: "/dashboard/documents", label: "nav.documents", iconKey: "invoices" },
-    { id: "hr",         path: "/dashboard/hr",         label: "common.hr",         iconKey: "hr" },
-    { id: "finance",    path: "/dashboard/finance",    label: "common.finance",    iconKey: "finance" },
-    { id: "accounting", gate: "finance", path: "/dashboard/accounting", label: "nav.accounting", iconKey: "finance" },
-    { id: "logistics",  path: "/dashboard/logistics",  label: "common.logistics",  iconKey: "logistics" },
-    { id: "appointments", path: "/dashboard/appointments", label: "common.appointments", iconKey: "appointments" },
-    { id: "projects",   path: "/dashboard/projects",   label: "common.projects",   iconKey: "projects" },
-    { id: "ai",         path: "/dashboard/ai",         label: "common.ai",         iconKey: "ai" },
-    { id: "reports",    path: "/dashboard/reports",    label: "common.reports",    iconKey: "reports" },
-    { id: "business-reports", gate: "reports", path: "/dashboard/reports/business", label: "nav.businessReports", iconKey: "reports" },
-    { id: "analytics",  path: "/dashboard/analytics",  label: "common.analytics",  iconKey: "analytics" },
-    { id: "objectives", path: "/dashboard/objectives", label: "common.objectives", iconKey: "objectives" },
-    { id: "profile",    path: "/dashboard/profile",    label: "common.profile",    iconKey: "profile" },
-    { id: "modules",    gate: "profile", path: "/dashboard/modules", label: "nav.modules", iconKey: "adminModules" },
-    { id: "settings",   path: "/dashboard/settings",   label: "common.settings",   iconKey: "settings", also: ["/dashboard/company"] },
-  ];
+  const allModules = CLIENT_MODULES;
 
   const clientMenuItems = allModules.filter(m => isModuleActive(m.gate ?? m.id));
 
@@ -738,8 +772,10 @@ export default function Sidebar() {
   // Ordre d'affichage réel (sections comprises) : sert à la barre du bas mobile et au lien actif.
   const menuItems: NavItem[] = [...sections.top, ...sections.groups.flatMap((g) => g.items)];
 
+  // Adresse que le menu considère ouverte : la page cliquée dès le clic, sinon la page affichée.
+  const currentPath = pendingNav && pendingNav.from === pathname ? pendingNav.to : pathname;
   const pathMatches = (path: string) =>
-    pathname === path || (path !== "/dashboard" && path !== "/admin" && !!pathname && pathname.startsWith(path + "/"));
+    currentPath === path || (path !== "/dashboard" && path !== "/admin" && !!currentPath && currentPath.startsWith(path + "/"));
   // Le lien le plus précis gagne : /dashboard/hr/payroll n'allume pas aussi « Ressources humaines ».
   const isActivePath = (path: string, also?: string[]) =>
     (pathMatches(path) && !menuItems.some((m) => m.path.length > path.length && pathMatches(m.path))) ||
@@ -750,14 +786,14 @@ export default function Sidebar() {
   // Module ouvert qui a plusieurs pages (les anciens onglets, voir lib/moduleNav.ts) : la barre latérale
   // affiche ses pages au lieu de tous les modules. Le module doit être dans le menu du compte.
   const openModule = (() => {
-    const menu = findModuleMenu(pathname);
+    const menu = findModuleMenu(currentPath);
     if (!menu) return null;
     const entry = roleMenuItems.find((m) => m.id === menu.id);
     if (!entry) return null;
     const pages = visiblePages(menu, features);
     return pages.length > 1 ? { entry, pages } : null;
   })();
-  const showModuleMenu = !!openModule && allModulesAt !== pathname;
+  const showModuleMenu = !!openModule && allModulesAt !== currentPath;
   // Flèche › du menu principal : le module ouvre son propre menu.
   const hasPages = (id: string) => {
     const menu = moduleMenuById(id);
@@ -805,6 +841,8 @@ export default function Sidebar() {
     if (!token) { e.preventDefault(); router.push("/auth/login"); return; }
     // Un module choisi dans le menu principal rouvre toujours son menu, même s'il mène à la page déjà ouverte.
     setAllModulesAt(null);
+    // Retour immédiat : la page cliquée s'allume avant même d'être affichée.
+    setPendingNav(_path !== pathname ? { from: pathname, to: _path } : null);
     if (isMobile) setMobileMoreOpen(false);
   };
 
@@ -827,18 +865,7 @@ export default function Sidebar() {
     }
   };
 
-  const getLabel = (key: string) => {
-    // Rendez-vous et Projets portent le nom du métier : « Réservations » au restaurant, « Chantiers » dans le bâtiment…
-    const bySector = key === "common.appointments" ? moduleLabel("appointments", user?.sector, language) : key === "common.projects" ? moduleLabel("projects", user?.sector, language) : null;
-    if (bySector) return bySector;
-    if (EXTRA_LABELS[key]) return EXTRA_LABELS[key][language] || EXTRA_LABELS[key].fr;
-    try {
-      const v = t(key);
-      return v === key ? key.split(".").pop() ?? key : v;
-    } catch {
-      return key.split(".").pop() ?? key;
-    }
-  };
+  const getLabel = (key: string) => navLabel(key, language, t, user?.sector);
 
   const defaultStyles: ThemeColors = {
     background: "#f3f4f6",
@@ -1320,14 +1347,14 @@ export default function Sidebar() {
     if (!openModule) return null;
     const { entry, pages } = openModule;
     const label = getLabel(entry.label);
-    const current = activePageKey(pages, pathname);
+    const current = activePageKey(pages, currentPath);
     const backHovered = hoveredItem === "nav:all-modules";
     return (
       <div>
         <button
           type="button"
           className="ix-nav-group-btn"
-          onClick={() => setAllModulesAt(pathname)}
+          onClick={() => setAllModulesAt(currentPath)}
           onMouseEnter={() => handleMouseEnter("nav:all-modules")}
           onMouseLeave={handleMouseLeave}
           style={{
@@ -1487,6 +1514,8 @@ export default function Sidebar() {
         @media (prefers-reduced-motion: reduce) {
           .ix-nav-group-body, .ix-nav-group-body[data-open="false"] { transition: none; }
         }
+        /* Volet du menu mobile ouvert : le bouton flottant de l'assistant IA ne le couvre plus. */
+        body[data-mobile-menu="open"] .ixa-fab { display: none !important; }
       ` }} />
       {navigationError && (
         <div onClick={() => setNavigationError(null)} style={styles.errorToast}>

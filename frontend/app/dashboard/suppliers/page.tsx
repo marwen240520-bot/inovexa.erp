@@ -298,7 +298,7 @@ export default function SuppliersPage() {
     const token = localStorage.getItem("token");
     if (!token) router.push("/auth/login");
     fetchSuppliers();
-    setTimeout(() => setAnimateCards(true), 100);
+    setTimeout(() => setAnimateCards(true), 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -587,7 +587,7 @@ export default function SuppliersPage() {
           {/* -- Header -- */}
           <div style={{
             marginBottom: sectionMargin,
-            animation: "fadeInDown 0.5s ease",
+            animation: "fadeInDown 0.15s ease",
             opacity: animateCards ? 1 : 0,
             transform: animateCards ? "translateY(0)" : "translateY(-20px)"
           }}>
@@ -666,7 +666,7 @@ export default function SuppliersPage() {
               border: `1px solid ${messageType === "success" ? theme.accent : "#ef4444"}`,
               color: messageType === "success" ? theme.accent : "#f87171",
               padding: "12px", borderRadius: "12px", marginBottom: "20px",
-              textAlign: "center", animation: "fadeInUp 0.3s ease",
+              textAlign: "center", animation: "fadeInUp 0.15s ease",
               fontSize: isMobile ? "12px" : "14px",
               display: "flex", alignItems: "center", justifyContent: "center", gap: "8px"
             }}>
@@ -690,7 +690,7 @@ export default function SuppliersPage() {
                 style={{
                   background: theme.surface, borderRadius: cardRadius, padding: cardPadding,
                   textAlign: "center", border: `1px solid ${theme.border}`,
-                  animation: `fadeInUp 0.5s ease ${0.1 + idx * 0.1}s`,
+                  animation: `fadeInUp 0.15s ease`,
                   opacity: animateCards ? 1 : 0,
                   transition: "transform 0.3s", cursor: "pointer"
                 }}
@@ -705,7 +705,7 @@ export default function SuppliersPage() {
           </div>
 
           {/* -- Filters -- */}
-          <div style={{ marginBottom: "20px", animation: "fadeInUp 0.5s ease 0.4s", opacity: animateCards ? 1 : 0 }}>
+          <div style={{ marginBottom: "20px", animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0 }}>
             <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginBottom: "16px", flexDirection: isMobile ? "column" : "row" }}>
               <div style={{ flex: 2, position: "relative", width: isMobile ? "100%" : "auto" }}>
                 <IconSearch size={15} color={theme.textSecondary} style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
@@ -760,7 +760,7 @@ export default function SuppliersPage() {
             <div style={{
               background: theme.surface, borderRadius: cardRadius, padding: "16px",
               border: `1px solid ${theme.border}`, overflowX: "auto",
-              animation: "fadeInUp 0.5s ease 0.5s", opacity: animateCards ? 1 : 0
+              animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0
             }}>
               <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", minWidth: isMobile ? "650px" : "100%" }}>
@@ -896,7 +896,7 @@ export default function SuppliersPage() {
               display: "grid",
               gridTemplateColumns: `repeat(auto-fill, minmax(${gridMinWidth}, 1fr))`,
               gap: gridGap,
-              animation: "fadeInUp 0.5s ease 0.5s",
+              animation: "fadeInUp 0.15s ease",
               opacity: animateCards ? 1 : 0
             }}>
               {filteredSuppliers.map((supplier, idx) => (
@@ -908,7 +908,7 @@ export default function SuppliersPage() {
                     padding: isMobile ? "12px" : "16px",
                     border: `1px solid ${supplier.status === "active" ? theme.accent : theme.border}`,
                     transition: "transform 0.3s, box-shadow 0.3s",
-                    animation: `fadeInUp 0.3s ease ${idx * 0.05}s`,
+                    animation: `fadeInUp 0.15s ease`,
                     display: "flex", flexDirection: "column"
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-5px)"; e.currentTarget.style.boxShadow = "0 10px 30px rgba(0,0,0,0.3)"; }}

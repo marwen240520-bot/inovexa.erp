@@ -227,7 +227,7 @@ export default function CategoriesPage() {
     if (!token) router.push("/auth/login");
     fetchCategories();
     fetchAllProducts();
-    setTimeout(() => setAnimateCards(true), 100);
+    setTimeout(() => setAnimateCards(true), 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -373,7 +373,7 @@ export default function CategoriesPage() {
           <style>{animations}</style>
 
           {/* -- Header -- */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: sectionMargin, flexWrap: "wrap", gap: "16px", animation: "fadeInDown 0.5s ease", opacity: animateCards ? 1 : 0, transform: animateCards ? "translateY(0)" : "translateY(-20px)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: sectionMargin, flexWrap: "wrap", gap: "16px", animation: "fadeInDown 0.15s ease", opacity: animateCards ? 1 : 0, transform: animateCards ? "translateY(0)" : "translateY(-20px)" }}>
             <div>
               <h1 style={{ color: theme.text, fontSize: headerTitleSize, display: "flex", alignItems: "center", gap: "10px" }}>
                 <IconTag size={isMobile ? 22 : 28} />
@@ -417,7 +417,7 @@ export default function CategoriesPage() {
           {/* -- Message -- */}
           {message && (
             <FlashHolder>
-            <div role={messageType === "error" ? "alert" : "status"} style={{ background: messageType === "success" ? `${theme.accent}15` : "rgba(239,68,68,0.1)", border: `1px solid ${messageType === "success" ? theme.accent : "#ef4444"}`, color: messageType === "success" ? theme.accent : "#f87171", padding: "12px", borderRadius: "12px", marginBottom: "20px", textAlign: "center", animation: "fadeInUp 0.3s ease", fontSize: isMobile ? "12px" : "14px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+            <div role={messageType === "error" ? "alert" : "status"} style={{ background: messageType === "success" ? `${theme.accent}15` : "rgba(239,68,68,0.1)", border: `1px solid ${messageType === "success" ? theme.accent : "#ef4444"}`, color: messageType === "success" ? theme.accent : "#f87171", padding: "12px", borderRadius: "12px", marginBottom: "20px", textAlign: "center", animation: "fadeInUp 0.15s ease", fontSize: isMobile ? "12px" : "14px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
               {messageType === "success" ? <IconCheck size={16} /> : <IconAlertTriangle size={16} />}
               {message}
             </div>
@@ -425,7 +425,7 @@ export default function CategoriesPage() {
           )}
 
           {/* -- Recherche -- */}
-          <div style={{ marginBottom: "20px", animation: "fadeInUp 0.5s ease 0.2s", opacity: animateCards ? 1 : 0 }}>
+          <div style={{ marginBottom: "20px", animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0 }}>
             <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
               <span style={{ position: "absolute", left: "12px", color: theme.textSecondary, display: "flex" }}>
                 <IconSearch size={16} />
@@ -443,7 +443,7 @@ export default function CategoriesPage() {
           </div>
 
           {/* -- Stats -- */}
-          <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${isMobile ? "150px" : "200px"}, 1fr))`, gap: "16px", marginBottom: "24px", animation: "fadeInUp 0.5s ease 0.3s", opacity: animateCards ? 1 : 0 }}>
+          <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${isMobile ? "150px" : "200px"}, 1fr))`, gap: "16px", marginBottom: "24px", animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0 }}>
             {[
               { Icon: IconFolder, value: categories.length,          color: theme.primary, label: t("categories.totalCategories") },
               { Icon: IconTag,    value: activeCategories,           color: theme.accent,  label: t("categories.activeCategories") },
@@ -461,7 +461,7 @@ export default function CategoriesPage() {
 
           {/* -- Vue Liste -- */}
           {viewMode === "list" && (
-            <div style={{ background: theme.surface, borderRadius: cardRadius, padding: "16px", border: `1px solid ${theme.border}`, overflowX: "auto", animation: "fadeInUp 0.5s ease 0.5s", opacity: animateCards ? 1 : 0 }}>
+            <div style={{ background: theme.surface, borderRadius: cardRadius, padding: "16px", border: `1px solid ${theme.border}`, overflowX: "auto", animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0 }}>
               <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", minWidth: isMobile ? "500px" : "100%" }}>
                   <thead>
@@ -521,7 +521,7 @@ export default function CategoriesPage() {
               {filteredCategories.map((c, idx) => {
                 const hasProducts = (c.productCount || 0) > 0;
                 return (
-                  <div key={c.id} style={{ background: theme.surface, borderRadius: cardRadius, padding: cardPadding, border: `1px solid ${hasProducts ? `${theme.primary}40` : theme.border}`, transition: "transform 0.2s, box-shadow 0.2s", animation: `fadeInUp 0.3s ease ${idx * 0.05}s`, cursor: "pointer" }} onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-5px)"; e.currentTarget.style.boxShadow = "0 10px 30px rgba(0,0,0,0.3)"; }} onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "none"; }}>
+                  <div key={c.id} style={{ background: theme.surface, borderRadius: cardRadius, padding: cardPadding, border: `1px solid ${hasProducts ? `${theme.primary}40` : theme.border}`, transition: "transform 0.2s, box-shadow 0.2s", animation: `fadeInUp 0.15s ease`, cursor: "pointer" }} onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-5px)"; e.currentTarget.style.boxShadow = "0 10px 30px rgba(0,0,0,0.3)"; }} onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "none"; }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
                       <div style={{ color: theme.primary }}><IconTag size={isMobile ? 32 : 40} /></div>
                       {hasProducts && (
@@ -595,7 +595,7 @@ export default function CategoriesPage() {
 
           {/* -- Empty state -- */}
           {filteredCategories.length === 0 && viewMode === "grid" && (
-            <div style={{ background: theme.surface, borderRadius: "20px", padding: "40px", textAlign: "center", border: `1px solid ${theme.border}`, animation: "fadeInUp 0.3s ease" }}>
+            <div style={{ background: theme.surface, borderRadius: "20px", padding: "40px", textAlign: "center", border: `1px solid ${theme.border}`, animation: "fadeInUp 0.15s ease" }}>
               <div style={{ display: "flex", justifyContent: "center", marginBottom: "16px", color: theme.textSecondary }}><IconTag size={isMobile ? 36 : 48} /></div>
               <p style={{ color: theme.textSecondary, marginBottom: "20px", fontSize: isMobile ? "12px" : "14px" }}>
                 {searchTerm ? t("common.noResults") : t("categories.noCategories")}

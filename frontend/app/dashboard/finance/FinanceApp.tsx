@@ -767,7 +767,7 @@ const KpiCard = ({ icon, label, value, detail, accentColor, index, theme, isMobi
         padding: "20px 16px",
         textAlign: "center",
         border: `1px solid ${hovered ? accentColor + "60" : theme.border}`,
-        animation: `fadeInUp 0.45s ease ${0.04 + index * 0.04}s both`,
+        animation: `fadeInUp 0.15s ease both`,
         transition: "transform 0.25s, box-shadow 0.25s, border-color 0.25s",
         transform: hovered ? "translateY(-6px)" : "translateY(0)",
         boxShadow: hovered ? `0 16px 40px ${accentColor}22` : "none",
@@ -2066,7 +2066,7 @@ export default function FinanceApp() {
           {/* HEADER */}
           <div style={{
             marginBottom: isMobile ? "0" : "28px",
-            animation: "fadeInDown 0.5s ease",
+            animation: "fadeInDown 0.15s ease",
             ...(isMobile ? { position: "sticky", top: 0, zIndex: 100 } : {})
           }}>
             <div style={{
@@ -2210,7 +2210,7 @@ export default function FinanceApp() {
 
           {/* TABLEAU DE BORD */}
           {activeTab === "dashboard" && (
-            <div style={{ animation: "fadeInUp 0.35s ease" }}>
+            <div style={{ animation: "fadeInUp 0.15s ease" }}>
               {ledger && ledger.documents && (
                 <SectionCard title={<><Icon.Scale /> {extra.realFigures} {selectedYear} — {extra.realFiguresSuffix}</>} theme={theme} style={{ marginBottom: "20px" }}>
                   <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : "repeat(4, 1fr)", gap: "14px" }}>
@@ -2304,7 +2304,7 @@ export default function FinanceApp() {
 
           {/* COMPTE DE RéSULTAT */}
           {activeTab === "income" && (
-            <div style={{ animation: "fadeInUp 0.35s ease" }}>
+            <div style={{ animation: "fadeInUp 0.15s ease" }}>
               <SectionCard theme={theme} style={{ marginBottom: "20px" }}>
                 <h3 style={{ color: theme.text, marginBottom: "20px", fontSize: isMobile ? "15px" : "17px", fontWeight: "700", display: "flex", alignItems: "center", gap: "8px" }}>
                   <Icon.Income /> {t.income}
@@ -2345,7 +2345,7 @@ export default function FinanceApp() {
 
           {/* BILAN COMPTABLE */}
           {activeTab === "balance" && (
-            <div style={{ animation: "fadeInUp 0.35s ease" }}>
+            <div style={{ animation: "fadeInUp 0.15s ease" }}>
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(2, 1fr)", gap: "20px", marginBottom: "20px" }}>
                 <SectionCard theme={theme}>
                   <h3 style={{ color: theme.text, marginBottom: "16px", fontSize: isMobile ? "14px" : "16px", fontWeight: "700", display: "flex", alignItems: "center", gap: "8px" }}>
@@ -2396,7 +2396,7 @@ export default function FinanceApp() {
 
           {/* TRéSORERIE */}
           {activeTab === "cashflow" && (
-            <div style={{ animation: "fadeInUp 0.35s ease" }}>
+            <div style={{ animation: "fadeInUp 0.15s ease" }}>
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: "16px", marginBottom: "20px" }}>
                 {[
                   { icon: <Icon.Bank />, label: tCommon.currentBalance, value: formatCurrency(stats.cashBalance), color: stats.cashBalance >= 0 ? theme.accent : "#ef4444" },
@@ -2434,7 +2434,7 @@ export default function FinanceApp() {
 
           {/* ANALYSE DéPENSES */}
           {activeTab === "expenses" && (
-            <div style={{ animation: "fadeInUp 0.35s ease" }}>
+            <div style={{ animation: "fadeInUp 0.15s ease" }}>
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: "14px", marginBottom: "20px" }}>
                 {[
                   { icon: <Icon.Expense />, label: t.operationalExpenses, value: formatCurrency(stats.operationalExpenses), color: "#3b82f6" },
@@ -2533,7 +2533,7 @@ export default function FinanceApp() {
 
           {/* GESTION CLIENTS */}
           {activeTab === "invoices" && (
-            <div style={{ animation: "fadeInUp 0.35s ease" }}>
+            <div style={{ animation: "fadeInUp 0.15s ease" }}>
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: "14px", marginBottom: "20px" }}>
                 {[
                   { icon: <Icon.Receivable />, label: t.accountsReceivable, value: formatCurrency(stats.accountsReceivable), color: theme.accent },
@@ -2598,7 +2598,7 @@ export default function FinanceApp() {
 
           {/* BUDGET & PRÉVISIONS */}
           {activeTab === "budget" && (
-            <div style={{ animation: "fadeInUp 0.35s ease" }}>
+            <div style={{ animation: "fadeInUp 0.15s ease" }}>
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: "14px", marginBottom: "20px" }}>
                 {budgetVsActual.map((item, i) => (
                   <div key={i} style={{ background: theme.surface, borderRadius: "18px", padding: "16px", border: `1px solid ${theme.border}` }}>
@@ -2674,7 +2674,7 @@ export default function FinanceApp() {
 
           {/* RATIOS & KPIs */}
           {activeTab === "ratios" && (
-            <div style={{ animation: "fadeInUp 0.35s ease" }}>
+            <div style={{ animation: "fadeInUp 0.15s ease" }}>
               <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${isMobile ? "130px" : "180px"}, 1fr))`, gap: "14px", marginBottom: "20px" }}>
                 {financialRatios.map((r, i) => (
                   <div key={i} style={{ background: theme.surface, borderRadius: "18px", padding: "16px", textAlign: "center", border: `1px solid ${r.status === "good" ? "#10b98130" : r.status === "warning" ? "#f59e0b30" : "#ef444430"}` }}>

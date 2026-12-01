@@ -440,7 +440,7 @@ export default function ReportsApp() {
         <div style={{ maxWidth: "1400px", margin: "0 auto" }}>
 
           {/* ── Header ── */}
-          <div style={{ marginBottom: responsive.gapLarge, animation: "fadeInDown 0.5s ease" }}>
+          <div style={{ marginBottom: responsive.gapLarge, animation: "fadeInDown 0.15s ease" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
               <div>
                 <h1 style={{ color: theme.text, fontSize: responsive.titleSize, margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
@@ -491,7 +491,7 @@ export default function ReportsApp() {
               background: `${messageColor}18`, border: `1px solid ${messageColor}50`,
               color: messageColor, padding: "12px 16px", borderRadius: "12px",
               marginBottom: "16px", display: "flex", alignItems: "center", gap: "10px",
-              animation: "fadeInUp 0.3s ease", fontSize: isMobile ? "13px" : "14px",
+              animation: "fadeInUp 0.15s ease", fontSize: isMobile ? "13px" : "14px",
             }}>
               <MessageIcon size={16} color={messageColor} />
               {message}
@@ -501,7 +501,7 @@ export default function ReportsApp() {
 
           {/* ── Generate Tab ── */}
           {activeTab === "generate" && (
-            <div style={{ animation: "fadeInUp 0.4s ease" }}>
+            <div style={{ animation: "fadeInUp 0.15s ease" }}>
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: responsive.gapMedium }}>
 
                 {/* ── Config Card ── */}
@@ -604,7 +604,7 @@ export default function ReportsApp() {
                     </button>
 
                     {(!isMobile || showDates) && (
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", animation: isMobile ? "fadeInDown 0.2s ease" : undefined }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", animation: isMobile ? "fadeInDown 0.15s ease" : undefined }}>
                         <div>
                           <label style={{ fontSize: "10px", color: theme.textSecondary, display: "block", marginBottom: "4px" }}>
                             {language === "fr" ? "Début" : "Start"}
@@ -720,7 +720,7 @@ export default function ReportsApp() {
             <div style={{
               background: theme.surface, borderRadius: responsive.cardRadius,
               padding: responsive.cardPadding, border: `1px solid ${theme.border}`,
-              animation: "fadeInUp 0.4s ease",
+              animation: "fadeInUp 0.15s ease",
             }}>
               <h2 style={{ color: theme.text, fontSize: isMobile ? "16px" : "20px", marginBottom: "18px", display: "flex", alignItems: "center", gap: "8px" }}>
                 <IconFolder size={isMobile ? 16 : 20} color={theme.primary} />

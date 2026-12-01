@@ -7,6 +7,7 @@ import React, { CSSProperties, ReactNode, useCallback, useEffect, useRef, useSta
 import { useRouter } from "next/navigation";
 import { fetchWithRetry } from "@/lib/saas";
 import { currencyLabel, formatAmount, formatMoney, getCompanyProfile } from "@/lib/company-profile";
+import { SkeletonRows } from "@/components/ui/PageSkeleton";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001").replace(/\/+$/, "");
 
@@ -326,8 +327,9 @@ export function Stat({ label, value, tone, sub }: { label: string; value: ReactN
   );
 }
 
+/** Chargement d'une liste ou d'un écran : lignes squelette à la place du texte « Chargement… ». */
 export function Loading() {
-  return <div style={{ padding: 28, textAlign: "center", color: "var(--theme-text-secondary)" }}>Chargement…</div>;
+  return <SkeletonRows />;
 }
 
 export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {

@@ -263,7 +263,7 @@ export default function OrdersPage() {
     fetchOrders();
     fetchClients();
     fetchProducts();
-    setTimeout(() => setAnimateCards(true), 100);
+    setTimeout(() => setAnimateCards(true), 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -552,7 +552,7 @@ export default function OrdersPage() {
           {/* -- Header -- */}
           <div style={{
             marginBottom: sectionMargin,
-            animation: "fadeInDown 0.5s ease",
+            animation: "fadeInDown 0.15s ease",
             opacity: animateCards ? 1 : 0,
             transform: animateCards ? "translateY(0)" : "translateY(-20px)"
           }}>
@@ -608,7 +608,7 @@ export default function OrdersPage() {
               borderRadius: "12px",
               marginBottom: "20px",
               textAlign: "center",
-              animation: "fadeInUp 0.3s ease",
+              animation: "fadeInUp 0.15s ease",
               fontSize: isMobile ? "13px" : "14px",
               display: "flex",
               alignItems: "center",
@@ -640,7 +640,7 @@ export default function OrdersPage() {
                   padding: cardPadding,
                   textAlign: "center",
                   border: `1px solid ${theme.border}`,
-                  animation: `fadeInUp 0.5s ease ${0.1 + idx * 0.05}s`,
+                  animation: `fadeInUp 0.15s ease`,
                   opacity: animateCards ? 1 : 0,
                   transition: "transform 0.3s, box-shadow 0.3s",
                   cursor: "pointer",
@@ -675,7 +675,7 @@ export default function OrdersPage() {
           </div>
 
           {/* -- Filtres -- */}
-          <div style={{ marginBottom: "20px", animation: `fadeInUp 0.5s ease 0.4s`, opacity: animateCards ? 1 : 0 }}>
+          <div style={{ marginBottom: "20px", animation: `fadeInUp 0.15s ease`, opacity: animateCards ? 1 : 0 }}>
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "14px", flexDirection: isMobile ? "column" : "row" }}>
 
               <div style={{ flex: 2, position: "relative", display: "flex", alignItems: "center", width: isMobile ? "100%" : "auto" }}>
@@ -775,7 +775,7 @@ export default function OrdersPage() {
             padding: isMobile ? "12px 8px" : "16px",
             border: `1px solid ${theme.border}`,
             overflowX: "auto",
-            animation: `fadeInUp 0.5s ease 0.5s`,
+            animation: `fadeInUp 0.15s ease`,
             opacity: animateCards ? 1 : 0,
             boxShadow: isMobile ? "0 2px 12px rgba(0,0,0,0.15)" : "none"
           }}>

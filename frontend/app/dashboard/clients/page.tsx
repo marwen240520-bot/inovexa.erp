@@ -263,7 +263,7 @@ export default function ClientsPage() {
     const token = localStorage.getItem("token");
     if (!token) router.push("/auth/login");
     fetchClients();
-    setTimeout(() => setAnimateCards(true), 100);
+    setTimeout(() => setAnimateCards(true), 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -592,7 +592,7 @@ export default function ClientsPage() {
           {/* -- Header : titre à gauche, actions à droite (comme Fournisseurs / Achats) -- */}
           <div style={{
             marginBottom: sectionMargin,
-            animation: "fadeInDown 0.5s ease",
+            animation: "fadeInDown 0.15s ease",
             opacity: animateCards ? 1 : 0,
             transform: animateCards ? "translateY(0)" : "translateY(-20px)",
             display: "flex",
@@ -698,7 +698,7 @@ export default function ClientsPage() {
               borderRadius: "12px",
               marginBottom: "16px",
               textAlign: "center",
-              animation: "fadeInUp 0.3s ease",
+              animation: "fadeInUp 0.15s ease",
               fontSize: isMobile ? "12px" : "14px",
               display: "flex",
               alignItems: "center",
@@ -730,7 +730,7 @@ export default function ClientsPage() {
                   borderRadius: cardRadius,
                   padding: cardPadding,
                   border: `1px solid ${theme.border}`,
-                  animation: `fadeInUp 0.5s ease ${0.1 + idx * 0.1}s`,
+                  animation: `fadeInUp 0.15s ease`,
                   opacity: animateCards ? 1 : 0,
                   transition: "transform 0.3s",
                   display: "flex",
@@ -754,7 +754,7 @@ export default function ClientsPage() {
           </div>
 
           {/* -- Filters -- */}
-          <div style={{ marginBottom: "16px", animation: "fadeInUp 0.5s ease 0.4s", opacity: animateCards ? 1 : 0 }}>
+          <div style={{ marginBottom: "16px", animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0 }}>
             {/* Search */}
             <div style={{ position: "relative", marginBottom: "12px" }}>
               <IconSearch
@@ -829,7 +829,7 @@ export default function ClientsPage() {
               padding: isMobile ? "10px" : "16px",
               border: `1px solid ${theme.border}`,
               overflowX: "auto",
-              animation: "fadeInUp 0.5s ease 0.5s",
+              animation: "fadeInUp 0.15s ease",
               opacity: animateCards ? 1 : 0,
             }}>
               <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
@@ -980,7 +980,7 @@ export default function ClientsPage() {
                 ? "repeat(1, minmax(0, 1fr))"
                 : "repeat(auto-fill, minmax(320px, 1fr))",
               gap: gridGap,
-              animation: "fadeInUp 0.5s ease 0.5s",
+              animation: "fadeInUp 0.15s ease",
               opacity: animateCards ? 1 : 0,
             }}>
               {filteredClients.map((client, idx) => (
@@ -992,7 +992,7 @@ export default function ClientsPage() {
                     padding: "14px",
                     border: `1px solid ${client.status === "active" ? theme.accent : theme.border}`,
                     transition: "transform 0.3s, box-shadow 0.3s",
-                    animation: `fadeInUp 0.3s ease ${idx * 0.04}s`,
+                    animation: `fadeInUp 0.15s ease`,
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.transform = "translateY(-4px)";

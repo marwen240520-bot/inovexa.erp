@@ -33,6 +33,7 @@ const CSS = `
 .ix-skel__row { display: grid; grid-template-columns: 36px 2.2fr 1fr 1fr 0.8fr; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--theme-border, #e5e7eb); }
 .ix-skel__row:first-child { border-top: none; }
 .ix-skel__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ix-skel-rows { position: relative; padding: 4px 16px 8px; }
 @media (max-width: 767px) {
   .ix-skel { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   .ix-skel__row { grid-template-columns: 28px 2fr 1fr; }
@@ -142,6 +143,30 @@ export default function PageSkeleton({ rows = 6, kpis = 4 }: { rows?: number; kp
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Squelette compact d'une liste ou d'un tableau, à l'intérieur d'une carte : il remplace « Chargement… »
+ * (composant Loading du kit, components/erp/kit.tsx). La carte garde sa place : rien ne saute à l'arrivée des données.
+ */
+export function SkeletonRows({ rows = 5 }: { rows?: number }) {
+  const { language } = useLanguage();
+  const label = language === "en" ? "Loading…" : language === "es" ? "Cargando…" : "Chargement…";
+  return (
+    <div className="ix-skel-rows" aria-busy="true" aria-live="polite">
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <span className="ix-skel__sr">{label}</span>
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="ix-skel__row">
+          <Bone w={28} h={28} r={8} />
+          <Bone w={`${78 - (i % 3) * 12}%`} h={12} />
+          <Bone w="70%" h={12} />
+          <Bone w="55%" h={12} />
+          <Bone w="80%" h={22} r={999} />
+        </div>
+      ))}
     </div>
   );
 }

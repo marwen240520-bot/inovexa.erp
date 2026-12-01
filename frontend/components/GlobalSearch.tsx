@@ -2,10 +2,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { getCachedModules } from "@/components/Sidebar";
-import { formatMoney } from "@/lib/company-profile";
+import { CLIENT_MODULES, getCachedModules, isModuleEnabled, navLabel } from "@/components/Sidebar";
+import { formatMoney, useCompanyProfile } from "@/lib/company-profile";
+import { moduleMenuById, pickLabel, visiblePages } from "@/lib/moduleNav";
 
 type SearchType =
+  | "pages"
   | "clients" | "suppliers" | "products" | "categories" | "invoices"
   | "sales" | "purchases" | "orders" | "employees" | "shipments";
 
@@ -22,6 +24,7 @@ const API = process.env.NEXT_PUBLIC_API_URL;
 
 /** Module (menu) correspondant à chaque type de résultat : on masque les modules non activés pour le client */
 const MODULE_OF: Record<SearchType, string> = {
+  pages: "dashboard",
   clients: "clients", suppliers: "suppliers", products: "products", categories: "categories",
   invoices: "invoices", sales: "sales", purchases: "purchases", orders: "orders", employees: "hr", shipments: "logistics",
 };
@@ -31,7 +34,7 @@ const TEXTS: Record<string, any> = {
     micNetwork: "Service de reconnaissance vocale injoignable : vérifiez la connexion internet", micNoSpeech: "Rien entendu : réessayez en parlant plus près du micro", micNoDevice: "Aucun micro détecté sur cet appareil", micOther: "Reconnaissance vocale indisponible sur ce navigateur",
     voice: "Recherche vocale", listening: "À l’écoute… parlez maintenant", micDenied: "Micro refusé : autorisez-le dans le navigateur",
     placeholder: "Rechercher dans votre espace…",
-    hint: "Clients, produits, factures, ventes, employés…",
+    hint: "Pages, clients, produits, factures, ventes, employés…",
     searching: "Recherche en cours…",
     none: "Aucun résultat pour",
     tooShort: "Saisissez au moins 2 caractères",
@@ -39,13 +42,13 @@ const TEXTS: Record<string, any> = {
     errAuth: "Session expirée : reconnectez-vous pour rechercher.",
     errNetwork: "Impossible de joindre le serveur. Vérifiez votre connexion internet.",
     clear: "Effacer la recherche",
-    groups: { clients: "Clients", suppliers: "Fournisseurs", products: "Produits", categories: "Catégories", invoices: "Factures", sales: "Ventes", purchases: "Achats", orders: "Commandes", employees: "Employés", shipments: "Expéditions" },
+    groups: { pages: "Pages", clients: "Clients", suppliers: "Fournisseurs", products: "Produits", categories: "Catégories", invoices: "Factures", sales: "Ventes", purchases: "Achats", orders: "Commandes", employees: "Employés", shipments: "Expéditions" },
   },
   en: {
     micNetwork: "Speech service unreachable: check your internet connection", micNoSpeech: "Nothing heard: try again closer to the microphone", micNoDevice: "No microphone found on this device", micOther: "Voice recognition is unavailable in this browser",
     voice: "Voice search", listening: "Listening… speak now", micDenied: "Microphone blocked: allow it in your browser",
     placeholder: "Search your workspace…",
-    hint: "Clients, products, invoices, sales, employees…",
+    hint: "Pages, clients, products, invoices, sales, employees…",
     searching: "Searching…",
     none: "No results for",
     tooShort: "Type at least 2 characters",
@@ -53,13 +56,13 @@ const TEXTS: Record<string, any> = {
     errAuth: "Session expired: please sign in again to search.",
     errNetwork: "Cannot reach the server. Check your internet connection.",
     clear: "Clear search",
-    groups: { clients: "Clients", suppliers: "Suppliers", products: "Products", categories: "Categories", invoices: "Invoices", sales: "Sales", purchases: "Purchases", orders: "Orders", employees: "Employees", shipments: "Shipments" },
+    groups: { pages: "Pages", clients: "Clients", suppliers: "Suppliers", products: "Products", categories: "Categories", invoices: "Invoices", sales: "Sales", purchases: "Purchases", orders: "Orders", employees: "Employees", shipments: "Shipments" },
   },
   es: {
     micNetwork: "Servicio de voz no disponible: compruebe la conexión a internet", micNoSpeech: "No se oyó nada: inténtelo de nuevo más cerca del micrófono", micNoDevice: "No se detectó ningún micrófono", micOther: "El reconocimiento de voz no está disponible en este navegador",
     voice: "Búsqueda por voz", listening: "Escuchando… hable ahora", micDenied: "Micrófono bloqueado: permítalo en el navegador",
     placeholder: "Buscar en su espacio…",
-    hint: "Clientes, productos, facturas, ventas, empleados…",
+    hint: "Páginas, clientes, productos, facturas, ventas, empleados…",
     searching: "Buscando…",
     none: "Sin resultados para",
     tooShort: "Escriba al menos 2 caracteres",
@@ -67,7 +70,7 @@ const TEXTS: Record<string, any> = {
     errAuth: "Sesión caducada: vuelva a iniciar sesión para buscar.",
     errNetwork: "No se puede conectar con el servidor. Compruebe su conexión.",
     clear: "Borrar búsqueda",
-    groups: { clients: "Clientes", suppliers: "Proveedores", products: "Productos", categories: "Categorías", invoices: "Facturas", sales: "Ventas", purchases: "Compras", orders: "Pedidos", employees: "Empleados", shipments: "Envíos" },
+    groups: { pages: "Páginas", clients: "Clientes", suppliers: "Proveedores", products: "Productos", categories: "Categorías", invoices: "Facturas", sales: "Ventas", purchases: "Compras", orders: "Pedidos", employees: "Empleados", shipments: "Envíos" },
   },
 };
 
@@ -92,6 +95,8 @@ const LOCAL_SOURCES: Record<SearchType, {
     orders: { url: "orders", path: "/dashboard/orders", fields: ["productName", "clientName"], title: (r) => r.productName || `Commande #${r.id}`, subtitle: (r) => join(r.clientName, money(r.total), r.status) },
     employees: { url: "employees", path: "/dashboard/hr", fields: ["name", "email", "position", "department", "phone"], title: (r) => r.name, subtitle: (r) => join(r.position, r.department, r.email) },
     shipments: { url: "", path: "/dashboard/logistics", fields: [], title: () => "", subtitle: () => "" },
+    // Les pages sont cherchées dans le menu (voir pageHits), pas dans les données.
+    pages: { url: "", path: "/dashboard", fields: [], title: () => "", subtitle: () => "" },
   };
 })();
 
@@ -130,9 +135,10 @@ function searchLocalLists(data: Partial<Record<SearchType, any[]>>, query: strin
   return hits;
 }
 
-const GROUP_ORDER: SearchType[] = ["clients", "suppliers", "products", "invoices", "sales", "purchases", "orders", "employees", "shipments", "categories"];
+const GROUP_ORDER: SearchType[] = ["pages", "clients", "suppliers", "products", "invoices", "sales", "purchases", "orders", "employees", "shipments", "categories"];
 
 const GROUP_COLOR: Record<SearchType, string> = {
+  pages: "#4f46e5",
   clients: "#6366f1", suppliers: "#0ea5e9", products: "#f59e0b", categories: "#a855f7", invoices: "#10b981",
   sales: "#22c55e", purchases: "#ef4444", orders: "#f97316", employees: "#ec4899", shipments: "#14b8a6",
 };
@@ -159,8 +165,9 @@ function Highlight({ text, query }: { text: string; query: string }) {
 
 export default function GlobalSearch({ isMobile = false }: { isMobile?: boolean }) {
   const router = useRouter();
-  const { language, locale } = useLanguage();
+  const { language, locale, t: translate } = useLanguage();
   const t = TEXTS[language] || TEXTS.fr;
+  const { features } = useCompanyProfile();
 
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -216,6 +223,46 @@ export default function GlobalSearch({ isMobile = false }: { isMobile?: boolean 
   const abortRef = useRef<AbortController | null>(null);
 
   const trimmed = query.trim();
+
+  // Pages du menu (Ctrl K mène directement à une page) : modules du compte et pages de chaque module (lib/moduleNav.ts),
+  // dans la langue de l'interface. Trouvées tout de suite, sans attendre la recherche dans les données.
+  const pageHits = useMemo<Hit[]>(() => {
+    if (trimmed.length < 2) return [];
+    const q = normalizeText(trimmed);
+    const modules = getCachedModules();
+    let sector: string | null = null;
+    try { sector = JSON.parse(localStorage.getItem("user") || "null")?.sector ?? null; } catch { /* hors navigateur */ }
+    const entries: Array<{ title: string; subtitle: string; href: string }> = [];
+    for (const item of CLIENT_MODULES) {
+      if (!isModuleEnabled(modules, item.gate ?? item.id)) continue;
+      const moduleName = navLabel(item.label, language, translate, sector);
+      entries.push({ title: moduleName, subtitle: "", href: item.path });
+      const menu = moduleMenuById(item.id);
+      const pages = menu ? visiblePages(menu, features) : [];
+      if (pages.length > 1) pages.forEach((p) => entries.push({ title: pickLabel(p.label, language), subtitle: moduleName, href: p.href }));
+    }
+    // Le titre qui commence par le texte d'abord, puis le titre qui le contient, puis le nom du module.
+    const rank = (e: { title: string; subtitle: string }) => {
+      const title = normalizeText(e.title);
+      if (title.startsWith(q)) return 0;
+      if (title.includes(q)) return 1;
+      return normalizeText(e.subtitle).includes(q) ? 2 : -1;
+    };
+    const seen = new Set<string>();
+    const found: Hit[] = [];
+    entries
+      .map((e) => ({ e, r: rank(e) }))
+      .filter((x) => x.r >= 0)
+      .sort((a, b) => a.r - b.r)
+      .forEach(({ e }) => {
+        if (seen.has(e.href) || found.length >= 6) return;
+        seen.add(e.href);
+        found.push({ type: "pages", id: found.length, title: e.title, subtitle: e.subtitle, path: e.href, href: e.href });
+      });
+    return found;
+  }, [trimmed, language, translate, features]);
+  // Pages d'abord, puis les données trouvées (clients, produits, factures…).
+  const allHits = useMemo(() => [...pageHits, ...hits], [pageHits, hits]);
 
   // Recherche différée (250 ms) et annulation de la requête précédente
   useEffect(() => {
@@ -316,21 +363,21 @@ export default function GlobalSearch({ isMobile = false }: { isMobile?: boolean 
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") { setOpen(false); inputRef.current?.blur(); return; }
-    if (!hits.length) return;
-    if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((a) => (a + 1) % hits.length); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => (a - 1 + hits.length) % hits.length); }
-    else if (e.key === "Enter") { e.preventDefault(); go(hits[active]); }
+    if (!allHits.length) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((a) => (a + 1) % allHits.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => (a - 1 + allHits.length) % allHits.length); }
+    else if (e.key === "Enter") { e.preventDefault(); go(allHits[Math.min(active, allHits.length - 1)]); }
   };
 
   // Regroupement par type en conservant l'index global (navigation au clavier)
   const groups = useMemo(() => {
     const map = new Map<SearchType, Array<{ hit: Hit; index: number }>>();
-    hits.forEach((hit, index) => {
+    allHits.forEach((hit, index) => {
       if (!map.has(hit.type)) map.set(hit.type, []);
       map.get(hit.type)!.push({ hit, index });
     });
     return Array.from(map.entries());
-  }, [hits]);
+  }, [allHits]);
 
   const showPanel = open && trimmed.length > 0;
 
@@ -352,7 +399,7 @@ export default function GlobalSearch({ isMobile = false }: { isMobile?: boolean 
           autoComplete="off"
           value={query}
           placeholder={t.placeholder}
-          onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
+          onChange={(e) => { setQuery(e.target.value); setOpen(true); setActive(0); }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
           style={{
@@ -437,11 +484,11 @@ export default function GlobalSearch({ isMobile = false }: { isMobile?: boolean 
         >
           {trimmed.length < 2 ? (
             <div style={{ padding: "14px 16px", fontSize: 13, color: "var(--theme-text-secondary)" }}>{t.tooShort}</div>
-          ) : loading && hits.length === 0 ? (
+          ) : loading && allHits.length === 0 ? (
             <div style={{ padding: "14px 16px", fontSize: 13, color: "var(--theme-text-secondary)" }}>{t.searching}</div>
-          ) : error ? (
+          ) : error && allHits.length === 0 ? (
             <div style={{ padding: "14px 16px", fontSize: 13, color: "#ef4444" }}>{error}</div>
-          ) : hits.length === 0 && searched === trimmed ? (
+          ) : allHits.length === 0 && searched === trimmed ? (
             <div style={{ padding: "16px", fontSize: 14 }}>
               {t.none} « <strong>{trimmed}</strong> »
               <div style={{ marginTop: 4, fontSize: 12, color: "var(--theme-text-secondary)" }}>{t.hint}</div>
@@ -470,17 +517,20 @@ export default function GlobalSearch({ isMobile = false }: { isMobile?: boolean 
                     }}
                   >
                     <div style={{ fontSize: 14, fontWeight: 600, color: "var(--theme-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      <Highlight text={hit.title} query={searched} />
+                      <Highlight text={hit.title} query={hit.type === "pages" ? trimmed : searched} />
                     </div>
                     {hit.subtitle && (
                       <div style={{ fontSize: 12, color: "var(--theme-text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        <Highlight text={hit.subtitle} query={searched} />
+                        <Highlight text={hit.subtitle} query={hit.type === "pages" ? trimmed : searched} />
                       </div>
                     )}
                   </div>
                 ))}
               </div>
             ))
+          )}
+          {error && allHits.length > 0 && trimmed.length >= 2 && (
+            <div style={{ padding: "10px 16px 4px", fontSize: 12, color: "#ef4444" }}>{error}</div>
           )}
           <div style={{ height: 6 }} />
         </div>
