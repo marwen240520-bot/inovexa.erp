@@ -35,6 +35,7 @@ const EXTRA_LABELS: Record<string, Record<string, string>> = {
   "nav.businessReports": { fr: "Rapports de gestion", en: "Management reports", es: "Informes de gestión" },
   "nav.posSessions": { fr: "Sessions de caisse", en: "Cash sessions", es: "Sesiones de caja" },
   "nav.modules": { fr: "Modules et secteur", en: "Modules and sector", es: "Módulos y sector" },
+  "nav.guides": { fr: "Guides et aide", en: "Guides & help", es: "Guías y ayuda" },
   "nav.suggestions": { fr: "Suggestions secteur", en: "Sector suggestions", es: "Sugerencias del sector" },
   // Menu d'un module à plusieurs pages (voir lib/moduleNav.ts)
   "nav.allModules": { fr: "Tous les modules", en: "All modules", es: "Todos los módulos" },
@@ -212,6 +213,13 @@ const ICONS: Record<string, React.ReactElement> = {
     <Icon>
       <circle cx="12" cy="12" r="3"/>
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </Icon>
+  ),
+  guides: (
+    <Icon>
+      <circle cx="12" cy="12" r="10"/>
+      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+      <line x1="12" y1="17" x2="12.01" y2="17"/>
     </Icon>
   ),
   adminClients: (
@@ -508,7 +516,7 @@ const NAV_GROUPS: Array<{ id: string; label: string; items: string[] }> = [
   { id: "inventory",   label: "nav.groups.inventory",   items: ["products", "suggestions", "categories", "stock", "logistics"] },
   { id: "finance",     label: "nav.groups.finance",     items: ["finance", "accounting", "hr"] },
   { id: "insights",    label: "nav.groups.insights",    items: ["projects", "reports", "business-reports", "analytics", "objectives", "ai"] },
-  { id: "account",     label: "nav.groups.account",     items: ["profile", "modules", "settings"] },
+  { id: "account",     label: "nav.groups.account",     items: ["profile", "modules", "guides", "settings"] },
 ];
 
 /** Répartit les entrées visibles : d'abord celles hors section, puis les sections non vides. */
@@ -595,6 +603,8 @@ export const CLIENT_MODULES: NavItem[] = [
   { id: "objectives", path: "/dashboard/objectives", label: "common.objectives", iconKey: "objectives" },
   { id: "profile",    path: "/dashboard/profile",    label: "common.profile",    iconKey: "profile" },
   { id: "modules",    gate: "profile", path: "/dashboard/modules", label: "nav.modules", iconKey: "adminModules" },
+  // Guides pas à pas et visite guidée : toujours ouverts (comme le tableau de bord).
+  { id: "guides",     gate: "dashboard", path: "/dashboard/guides", label: "nav.guides", iconKey: "guides" },
   { id: "settings",   path: "/dashboard/settings",   label: "common.settings",   iconKey: "settings", also: ["/dashboard/company"] },
 ];
 

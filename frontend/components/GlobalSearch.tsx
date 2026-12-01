@@ -5,9 +5,11 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { CLIENT_MODULES, getCachedModules, isModuleEnabled, navLabel } from "@/components/Sidebar";
 import { formatMoney, useCompanyProfile } from "@/lib/company-profile";
 import { moduleMenuById, pickLabel, visiblePages } from "@/lib/moduleNav";
+import { useOnboardingTexts } from "@/lib/onboardingTexts";
+import { GUIDE_ORDER, guideAvailable, guideHref } from "@/components/onboarding/shared";
 
 type SearchType =
-  | "pages"
+  | "pages" | "guides"
   | "clients" | "suppliers" | "products" | "categories" | "invoices"
   | "sales" | "purchases" | "orders" | "employees" | "shipments";
 
@@ -25,6 +27,7 @@ const API = process.env.NEXT_PUBLIC_API_URL;
 /** Module (menu) correspondant à chaque type de résultat : on masque les modules non activés pour le client */
 const MODULE_OF: Record<SearchType, string> = {
   pages: "dashboard",
+  guides: "dashboard",
   clients: "clients", suppliers: "suppliers", products: "products", categories: "categories",
   invoices: "invoices", sales: "sales", purchases: "purchases", orders: "orders", employees: "hr", shipments: "logistics",
 };
@@ -34,7 +37,7 @@ const TEXTS: Record<string, any> = {
     micNetwork: "Service de reconnaissance vocale injoignable : vérifiez la connexion internet", micNoSpeech: "Rien entendu : réessayez en parlant plus près du micro", micNoDevice: "Aucun micro détecté sur cet appareil", micOther: "Reconnaissance vocale indisponible sur ce navigateur",
     voice: "Recherche vocale", listening: "À l’écoute… parlez maintenant", micDenied: "Micro refusé : autorisez-le dans le navigateur",
     placeholder: "Rechercher dans votre espace…",
-    hint: "Pages, clients, produits, factures, ventes, employés…",
+    hint: "Pages, guides, clients, produits, factures, ventes, employés…",
     searching: "Recherche en cours…",
     none: "Aucun résultat pour",
     tooShort: "Saisissez au moins 2 caractères",
@@ -42,13 +45,13 @@ const TEXTS: Record<string, any> = {
     errAuth: "Session expirée : reconnectez-vous pour rechercher.",
     errNetwork: "Impossible de joindre le serveur. Vérifiez votre connexion internet.",
     clear: "Effacer la recherche",
-    groups: { pages: "Pages", clients: "Clients", suppliers: "Fournisseurs", products: "Produits", categories: "Catégories", invoices: "Factures", sales: "Ventes", purchases: "Achats", orders: "Commandes", employees: "Employés", shipments: "Expéditions" },
+    groups: { pages: "Pages", guides: "Guides", clients: "Clients", suppliers: "Fournisseurs", products: "Produits", categories: "Catégories", invoices: "Factures", sales: "Ventes", purchases: "Achats", orders: "Commandes", employees: "Employés", shipments: "Expéditions" },
   },
   en: {
     micNetwork: "Speech service unreachable: check your internet connection", micNoSpeech: "Nothing heard: try again closer to the microphone", micNoDevice: "No microphone found on this device", micOther: "Voice recognition is unavailable in this browser",
     voice: "Voice search", listening: "Listening… speak now", micDenied: "Microphone blocked: allow it in your browser",
     placeholder: "Search your workspace…",
-    hint: "Pages, clients, products, invoices, sales, employees…",
+    hint: "Pages, guides, clients, products, invoices, sales, employees…",
     searching: "Searching…",
     none: "No results for",
     tooShort: "Type at least 2 characters",
@@ -56,13 +59,13 @@ const TEXTS: Record<string, any> = {
     errAuth: "Session expired: please sign in again to search.",
     errNetwork: "Cannot reach the server. Check your internet connection.",
     clear: "Clear search",
-    groups: { pages: "Pages", clients: "Clients", suppliers: "Suppliers", products: "Products", categories: "Categories", invoices: "Invoices", sales: "Sales", purchases: "Purchases", orders: "Orders", employees: "Employees", shipments: "Shipments" },
+    groups: { pages: "Pages", guides: "Guides", clients: "Clients", suppliers: "Suppliers", products: "Products", categories: "Categories", invoices: "Invoices", sales: "Sales", purchases: "Purchases", orders: "Orders", employees: "Employees", shipments: "Shipments" },
   },
   es: {
     micNetwork: "Servicio de voz no disponible: compruebe la conexión a internet", micNoSpeech: "No se oyó nada: inténtelo de nuevo más cerca del micrófono", micNoDevice: "No se detectó ningún micrófono", micOther: "El reconocimiento de voz no está disponible en este navegador",
     voice: "Búsqueda por voz", listening: "Escuchando… hable ahora", micDenied: "Micrófono bloqueado: permítalo en el navegador",
     placeholder: "Buscar en su espacio…",
-    hint: "Páginas, clientes, productos, facturas, ventas, empleados…",
+    hint: "Páginas, guías, clientes, productos, facturas, ventas, empleados…",
     searching: "Buscando…",
     none: "Sin resultados para",
     tooShort: "Escriba al menos 2 caracteres",
@@ -70,7 +73,7 @@ const TEXTS: Record<string, any> = {
     errAuth: "Sesión caducada: vuelva a iniciar sesión para buscar.",
     errNetwork: "No se puede conectar con el servidor. Compruebe su conexión.",
     clear: "Borrar búsqueda",
-    groups: { pages: "Páginas", clients: "Clientes", suppliers: "Proveedores", products: "Productos", categories: "Categorías", invoices: "Facturas", sales: "Ventas", purchases: "Compras", orders: "Pedidos", employees: "Empleados", shipments: "Envíos" },
+    groups: { pages: "Páginas", guides: "Guías", clients: "Clientes", suppliers: "Proveedores", products: "Productos", categories: "Categorías", invoices: "Facturas", sales: "Ventas", purchases: "Compras", orders: "Pedidos", employees: "Empleados", shipments: "Envíos" },
   },
 };
 
@@ -97,6 +100,8 @@ const LOCAL_SOURCES: Record<SearchType, {
     shipments: { url: "", path: "/dashboard/logistics", fields: [], title: () => "", subtitle: () => "" },
     // Les pages sont cherchées dans le menu (voir pageHits), pas dans les données.
     pages: { url: "", path: "/dashboard", fields: [], title: () => "", subtitle: () => "" },
+    // Les guides pas à pas sont cherchés dans leurs textes (voir guideHits).
+    guides: { url: "", path: "/dashboard/guides", fields: [], title: () => "", subtitle: () => "" },
   };
 })();
 
@@ -135,10 +140,11 @@ function searchLocalLists(data: Partial<Record<SearchType, any[]>>, query: strin
   return hits;
 }
 
-const GROUP_ORDER: SearchType[] = ["pages", "clients", "suppliers", "products", "invoices", "sales", "purchases", "orders", "employees", "shipments", "categories"];
+const GROUP_ORDER: SearchType[] = ["pages", "guides", "clients", "suppliers", "products", "invoices", "sales", "purchases", "orders", "employees", "shipments", "categories"];
 
 const GROUP_COLOR: Record<SearchType, string> = {
   pages: "#4f46e5",
+  guides: "#7c3aed",
   clients: "#6366f1", suppliers: "#0ea5e9", products: "#f59e0b", categories: "#a855f7", invoices: "#10b981",
   sales: "#22c55e", purchases: "#ef4444", orders: "#f97316", employees: "#ec4899", shipments: "#14b8a6",
 };
@@ -168,6 +174,7 @@ export default function GlobalSearch({ isMobile = false }: { isMobile?: boolean 
   const { language, locale, t: translate } = useLanguage();
   const t = TEXTS[language] || TEXTS.fr;
   const { features } = useCompanyProfile();
+  const onboardingTexts = useOnboardingTexts();
 
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -261,8 +268,27 @@ export default function GlobalSearch({ isMobile = false }: { isMobile?: boolean 
       });
     return found;
   }, [trimmed, language, translate, features]);
-  // Pages d'abord, puis les données trouvées (clients, produits, factures…).
-  const allHits = useMemo(() => [...pageHits, ...hits], [pageHits, hits]);
+  // Guides pas à pas (page « Guides et aide ») : ceux des modules du compte, le titre avant le résumé.
+  const guideHits = useMemo<Hit[]>(() => {
+    if (trimmed.length < 2) return [];
+    const q = normalizeText(trimmed);
+    const modules = getCachedModules();
+    let owner = true;
+    try { owner = JSON.parse(localStorage.getItem("user") || "null")?.isTeamMember !== true; } catch { /* hors navigateur */ }
+    return GUIDE_ORDER
+      .filter((key) => guideAvailable(key, modules, owner))
+      .map((key) => {
+        const g = onboardingTexts.guides.items[key];
+        const rank = normalizeText(g.title).includes(q) ? 0 : normalizeText(g.summary).includes(q) ? 1 : -1;
+        return { key, g, rank };
+      })
+      .filter((x) => x.rank >= 0)
+      .sort((a, b) => a.rank - b.rank)
+      .slice(0, 3)
+      .map(({ key, g }, i) => ({ type: "guides" as const, id: i, title: g.title, subtitle: g.summary, path: "/dashboard/guides", href: guideHref(key) }));
+  }, [trimmed, onboardingTexts]);
+  // Pages d'abord, puis les guides, puis les données trouvées (clients, produits, factures…).
+  const allHits = useMemo(() => [...pageHits, ...guideHits, ...hits], [pageHits, guideHits, hits]);
 
   // Recherche différée (250 ms) et annulation de la requête précédente
   useEffect(() => {
@@ -517,11 +543,11 @@ export default function GlobalSearch({ isMobile = false }: { isMobile?: boolean 
                     }}
                   >
                     <div style={{ fontSize: 14, fontWeight: 600, color: "var(--theme-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      <Highlight text={hit.title} query={hit.type === "pages" ? trimmed : searched} />
+                      <Highlight text={hit.title} query={hit.type === "pages" || hit.type === "guides" ? trimmed : searched} />
                     </div>
                     {hit.subtitle && (
                       <div style={{ fontSize: 12, color: "var(--theme-text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        <Highlight text={hit.subtitle} query={hit.type === "pages" ? trimmed : searched} />
+                        <Highlight text={hit.subtitle} query={hit.type === "pages" || hit.type === "guides" ? trimmed : searched} />
                       </div>
                     )}
                   </div>

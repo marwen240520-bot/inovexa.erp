@@ -8,6 +8,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import GlobalSearch from "@/components/GlobalSearch";
 import NotificationBell from "@/components/erp/NotificationBell";
+import GettingStarted from "@/components/onboarding/GettingStarted";
 import Spinner from "@/components/ui/Spinner";
 import type { TooltipItem } from "chart.js";
 import { Line, Doughnut } from "@/components/charts/LazyCharts";
@@ -1167,6 +1168,9 @@ export default function DashboardPage() {
               </div>
             </div>
           </div>
+
+          {/* Guide de démarrage d'un nouveau compte (propriétaire) : étapes cochées d'après les données, masquable */}
+          <GettingStarted isMobile={isMobile} />
 
           {/* 5 Cartes KPI */}
           <div className="kpi-grid kpi-main" style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : `repeat(auto-fit, minmax(${isMobile ? "140px" : "200px"}, 1fr))`, gap: responsive.gridGap, marginBottom: responsive.sectionMargin }}>

@@ -100,6 +100,7 @@ const TITLES: Array<[string, Titles]> = [
   ["/dashboard/objectives", { fr: "Objectifs", en: "Goals", es: "Objetivos" }],
   ["/dashboard/profile", { fr: "Mon profil", en: "My profile", es: "Mi perfil" }],
   ["/dashboard/modules", { fr: "Modules et secteur", en: "Modules and sector", es: "Módulos y sector" }],
+  ["/dashboard/guides", { fr: "Guides et aide", en: "Guides & help", es: "Guías y ayuda" }],
   ["/dashboard/company", { fr: "Fiche société", en: "Company profile", es: "Ficha de la empresa" }],
   ["/dashboard/settings", { fr: "Paramètres", en: "Settings", es: "Configuración" }],
   ["/dashboard", { fr: "Tableau de bord", en: "Dashboard", es: "Panel" }],

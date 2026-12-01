@@ -8,6 +8,7 @@ import { initCompanyProfile, refreshCompanyProfile, useCompanyProfile } from "@/
 import FloatingAssistant from "@/components/assistant/FloatingAssistant";
 import AccountBar from "@/components/account/AccountBar";
 import A11yAutoLabels from "@/components/ui/A11yAutoLabels";
+import OnboardingLayer from "@/components/onboarding/OnboardingLayer";
 
 export default function DashboardLayout({
   children,
@@ -83,6 +84,8 @@ export default function DashboardLayout({
       >
         {/* État du compte : rappel de vérification de l'email, au besoin. ERP gratuit : rien n'est affiché quand tout est en ordre. */}
         <AccountBar />
+        {/* Accueil des nouveaux clients : visite guidée à la première ouverture, astuce à la première visite de chaque page. */}
+        <OnboardingLayer />
         {/* Le contenu attend le profil de la société ; si sa devise change (Paramètres › Société), il se reconstruit avec la nouvelle. */}
         <AppShellProvider>{profileReady ? <Fragment key={`${profile.currency}:${profile.countryCode}`}>{children}</Fragment> : <PageSkeleton />}</AppShellProvider>
       </main>

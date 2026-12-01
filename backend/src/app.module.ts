@@ -17,6 +17,7 @@ import { AccountingModule } from './modules/accounting/accounting.module';
 import { HrModule } from './modules/hr/hr.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { BusinessReportsModule } from './modules/business-reports/business-reports.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -85,6 +86,7 @@ import { SaasModule } from './modules/saas/saas.module';
     HrModule,
     CrmModule,
     NotificationsModule,
+    OnboardingModule,
     BusinessReportsModule,
     PosModule,
     ObjectivesModule,

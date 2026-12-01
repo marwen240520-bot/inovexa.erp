@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "./kit";
+import { NOTIFICATIONS_CHANGED_EVENT } from "@/lib/onboarding";
 
 interface Item { id: number; type: string; severity: "info" | "warning" | "critical"; title: string; body: string | null; link: string | null; readAt: string | null; createdAt: string; }
 interface Payload { unread: number; critical: number; items: Item[]; }
@@ -56,7 +57,9 @@ export default function NotificationBell({ isMobile, size }: { isMobile: boolean
     const tick = () => { if (document.visibilityState === "visible") load(); };
     const id = window.setInterval(tick, POLL_MS);
     document.addEventListener("visibilitychange", tick);
-    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", tick); };
+    // Messages de bienvenue déposés à la première ouverture (components/onboarding) : relus tout de suite.
+    window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, tick);
+    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", tick); window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, tick); };
   }, [allowed, load]);
 
   useEffect(() => {
