@@ -37,76 +37,70 @@ const fr = {
   tour: {
     label: "Visite guidée",
     progress: "{n} sur {total}",
-    progressLabel: "Étape {n} sur {total}",
+    close: "Fermer la visite",
     previous: "Retour",
     next: "Suivant",
     skip: "Passer la visite",
-    startOwner: "Commencer la configuration",
-    startMember: "Commencer",
-    seeGuides: "Voir les guides",
-    caption: "Aperçu avec des données d’exemple",
-    slides: {
-      welcome: {
-        title: "Bienvenue, {name}",
-        titleNoName: "Bienvenue sur Inovexa ERP",
-        text: "L’espace de {company} est prêt. Voici, en une minute, ce qu’Inovexa ERP fait pour vous au quotidien.",
-        textNoCompany: "Votre espace est prêt. Voici, en une minute, ce qu’Inovexa ERP fait pour vous au quotidien.",
-        points: [
-          "Tous les modules sont gratuits, avec des utilisateurs illimités.",
-          "Les modules utiles à votre activité sont déjà ouverts ; vous en ajoutez quand vous voulez.",
-          "Alertes et messages arrivent dans la cloche du tableau de bord.",
-        ],
+    start: "Commencer la visite",
+    starting: "Ouverture du tableau de bord…",
+    duration: "{n} étapes, environ une minute",
+    finishOwner: "Commencer la configuration",
+    finish: "Terminer la visite",
+    caption: "Exemple avec des données fictives",
+    welcome: {
+      title: "Bienvenue, {name}",
+      titleNoName: "Bienvenue sur Inovexa ERP",
+      text: "L’espace de {company} est prêt. Faisons le tour de votre ERP : le menu, vos pièces, la recherche et l’aide.",
+      textNoCompany: "Votre espace est prêt. Faisons le tour de votre ERP : le menu, vos pièces, la recherche et l’aide.",
+      points: [
+        "Tous les modules sont gratuits, avec des utilisateurs illimités.",
+        "Les modules utiles à votre activité sont déjà ouverts ; vous en ajoutez quand vous voulez.",
+      ],
+      pointsMember: [
+        "Les modules ouverts par votre société sont dans le menu.",
+        "Les guides pas à pas restent disponibles dans « Guides et aide ».",
+      ],
+    },
+    // Une étape = un élément de l'écran mis en avant. Titre court, une ou deux phrases.
+    steps: {
+      menu: {
+        title: "Vos modules, rangés par rubrique",
+        text: "Commercial, Stock, Finance… Seuls les modules ouverts pour votre société apparaissent. La flèche\u00a0› signale un module à plusieurs pages.",
       },
-      navigation: {
-        title: "Chaque module a ses pages",
-        text: "Ouvrez un module : la barre latérale affiche ses pages. « Tous les modules », en haut, ramène au menu principal.",
-        points: [
-          "La recherche du tableau de bord (Ctrl K) trouve une page, un client ou une facture.",
-          "« Guides et aide », dans la rubrique Compte, explique chaque module pas à pas.",
-        ],
+      menuMobile: {
+        title: "Votre menu, en bas de l’écran",
+        text: "La barre mène aux écrans principaux. « Plus » ouvre le menu complet, avec tous vos modules.",
       },
       sales: {
         title: "Du devis à la facture, sans ressaisie",
-        text: "Un devis se convertit en bon de livraison puis en facture : chaque pièce reprend la précédente, quantités restantes comprises.",
-        points: [
-          "Le numéro légal est attribué à la validation, sans trou.",
-          "Une pièce validée ne se modifie plus : une erreur se corrige par un avoir.",
-        ],
-        pointTN: "TVA, timbre fiscal et retenue à la source sont calculés automatiquement.",
-        pointOther: "La TVA est calculée automatiquement sur chaque ligne.",
+        text: "Un devis se convertit en bon de livraison, puis en facture. Le numéro légal et la TVA sont calculés pour vous.",
+        textTN: "Un devis se convertit en bon de livraison, puis en facture. Numéro légal, TVA et timbre fiscal sont calculés pour vous.",
       },
       stock: {
         title: "Un stock qui se tient à jour",
-        text: "Livraisons, réceptions et ventes en caisse mettent les quantités à jour, dépôt par dépôt, sans saisie de votre part.",
-        points: [
-          "Lots et dates de péremption suivis.",
-          "Valorisation au coût moyen pondéré.",
-          "Une alerte avant la rupture, selon le seuil que vous fixez.",
-        ],
+        text: "Livraisons, réceptions et ventes en caisse mettent les quantités à jour. Une alerte vous prévient avant la rupture.",
       },
       finance: {
         title: "Une comptabilité qui se remplit seule",
-        text: "Factures, règlements, dépenses et clôtures de caisse génèrent leurs écritures. Balance, résultat et déclaration de TVA sont prêts quand vous en avez besoin.",
-        points: [
-          "Rapprochement bancaire par import de relevé.",
-          "Plan comptable et paramètres de paie à faire valider par votre expert-comptable.",
-        ],
-        pointPayroll: "Bulletins de paie tunisiens : CNSS et IRPP calculés.",
+        text: "Chaque facture, règlement ou dépense génère son écriture. Balance, résultat et TVA sont prêts quand vous en avez besoin.",
       },
-      ai: {
+      guides: {
+        title: "Un guide pour chaque module",
+        text: "Les guides pas à pas et cette visite restent ici, à tout moment.",
+        textMobile: "Dans le menu « Plus », « Guides et aide » réunit les guides pas à pas et cette visite.",
+      },
+      search: {
+        title: "Tout retrouver en quelques lettres",
+        text: "Cliquez dans la recherche ou appuyez sur Ctrl K : une page, un client, une facture ou un guide. À côté, la cloche réunit alertes et messages.",
+        textMobile: "Une page, un client, une facture ou un guide : tapez quelques lettres. À côté, la cloche réunit alertes et messages.",
+      },
+      assistant: {
         title: "Vos chiffres, en posant la question",
-        text: "L’assistant IA lit les données de votre société et répond en langage naturel, graphique à l’appui.",
-        points: [
-          "« Quels clients dois-je relancer ? »",
-          "« Quel produit rapporte le plus ? »",
-          "Disponible sur chaque page, en bas à droite.",
-        ],
+        text: "L’assistant IA lit les données de votre société et répond en langage naturel, sur chaque page.",
       },
-      start: {
-        titleOwner: "Prêt à configurer votre espace",
-        textOwner: "Le guide de démarrage vous attend sur le tableau de bord. Chaque étape se coche toute seule dès qu’elle est faite.",
-        titleMember: "Votre espace est prêt",
-        textMember: "Les modules ouverts par votre société sont dans le menu. Les guides pas à pas sont dans « Guides et aide ».",
+      checklist: {
+        title: "Par où commencer",
+        text: "Votre guide de démarrage : {n} étapes pour configurer l’essentiel. Chacune se coche dès qu’elle est faite.",
       },
     },
     demo: {
@@ -122,12 +116,7 @@ const fr = {
       invoiceTitle: "Facture",
       client: "Client : {name}",
       clientName: "Café du Port",
-      designation: "Désignation",
-      qty: "Qté",
-      unitPrice: "P.U. HT",
-      amount: "Montant HT",
       line: "Huile d’olive extra vierge 1 L",
-      subtotal: "Total HT",
       vat: "TVA {rate} %",
       stamp: "Timbre fiscal",
       total: "Net à payer",
@@ -135,8 +124,6 @@ const fr = {
       product: "Café moulu 250 g",
       warehouse: "Dépôt central",
       low: "Stock bas",
-      date: "Date",
-      movement: "Mouvement",
       moves: [
         ["Réception", "BR-{y}-00012", "+24"],
         ["Livraison", "BL-{y}-00031", "−12"],
@@ -144,7 +131,6 @@ const fr = {
       ] as Array<[string, string, string]>,
       onHand: "En stock",
       threshold: "seuil {n}",
-      alert: "Stock bas : Café moulu 250 g, 4 restants pour un seuil de 10.",
       journal: "Journal des ventes",
       entryFor: "Facture {number}, Café du Port",
       account: "Compte",
@@ -156,8 +142,6 @@ const fr = {
       assistant: "Assistant IA",
       question: "Quel est mon chiffre d’affaires ce mois-ci ?",
       answer: "{amount} HT ce mois-ci, en hausse de 18 % sur le mois dernier. Meilleur client : Café du Port ({best}).",
-      checklistTitle: "Bien démarrer",
-      checklistProgress: "{done} sur {total}",
     },
   },
   checklist: {
@@ -480,76 +464,69 @@ const en: OnboardingTexts = {
   tour: {
     label: "Guided tour",
     progress: "{n} of {total}",
-    progressLabel: "Step {n} of {total}",
+    close: "Close the tour",
     previous: "Back",
     next: "Next",
     skip: "Skip the tour",
-    startOwner: "Start setting up",
-    startMember: "Get started",
-    seeGuides: "See the guides",
-    caption: "Preview with sample data",
-    slides: {
-      welcome: {
-        title: "Welcome, {name}",
-        titleNoName: "Welcome to Inovexa ERP",
-        text: "The workspace for {company} is ready. Here is, in one minute, what Inovexa ERP does for you every day.",
-        textNoCompany: "Your workspace is ready. Here is, in one minute, what Inovexa ERP does for you every day.",
-        points: [
-          "Every module is free, with unlimited users.",
-          "The modules your business needs are already open; add more whenever you like.",
-          "Alerts and messages arrive in the bell on your dashboard.",
-        ],
+    start: "Start the tour",
+    starting: "Opening the dashboard…",
+    duration: "{n} steps, about one minute",
+    finishOwner: "Start setting up",
+    finish: "Finish the tour",
+    caption: "Example with sample data",
+    welcome: {
+      title: "Welcome, {name}",
+      titleNoName: "Welcome to Inovexa ERP",
+      text: "The workspace for {company} is ready. Let’s take a quick tour of your ERP: the menu, your documents, search and help.",
+      textNoCompany: "Your workspace is ready. Let’s take a quick tour of your ERP: the menu, your documents, search and help.",
+      points: [
+        "Every module is free, with unlimited users.",
+        "The modules your business needs are already open; add more whenever you like.",
+      ],
+      pointsMember: [
+        "The modules opened by your company are in the menu.",
+        "Step-by-step guides remain available in “Guides & help”.",
+      ],
+    },
+    steps: {
+      menu: {
+        title: "Your modules, grouped by section",
+        text: "Sales, Inventory, Finance… Only the modules open for your company appear. The\u00a0› arrow marks a module with several pages.",
       },
-      navigation: {
-        title: "Every module has its own pages",
-        text: "Open a module and the sidebar shows its pages. “All modules”, at the top, takes you back to the main menu.",
-        points: [
-          "The dashboard search (Ctrl K) finds a page, a client or an invoice.",
-          "“Guides & help”, in the Account section, explains every module step by step.",
-        ],
+      menuMobile: {
+        title: "Your menu, at the bottom of the screen",
+        text: "The bar leads to the main screens. “More” opens the full menu, with all your modules.",
       },
       sales: {
         title: "From quote to invoice, without re-typing",
-        text: "A quote converts into a delivery note, then an invoice: each document carries the previous one over, remaining quantities included.",
-        points: [
-          "The legal number is assigned on validation, with no gaps.",
-          "A validated document is locked: mistakes are fixed with a credit note.",
-        ],
-        pointTN: "VAT, stamp duty and withholding tax are calculated automatically.",
-        pointOther: "VAT is calculated automatically on every line.",
+        text: "A quote converts into a delivery note, then an invoice. The legal number and VAT are calculated for you.",
+        textTN: "A quote converts into a delivery note, then an invoice. Legal number, VAT and stamp duty are calculated for you.",
       },
       stock: {
         title: "Inventory that keeps itself up to date",
-        text: "Deliveries, receipts and checkout sales update quantities warehouse by warehouse, with nothing to type.",
-        points: [
-          "Lots and expiry dates are tracked.",
-          "Valuation at weighted average cost.",
-          "An alert before you run out, at the threshold you set.",
-        ],
+        text: "Deliveries, receipts and checkout sales update the quantities. An alert warns you before you run out.",
       },
       finance: {
         title: "Accounting that fills itself in",
-        text: "Invoices, payments, expenses and cash closings generate their journal entries. Trial balance, income statement and VAT return are ready when you need them.",
-        points: [
-          "Bank reconciliation by importing your statement.",
-          "Have the chart of accounts and payroll settings validated by your accountant.",
-        ],
-        pointPayroll: "Tunisian payslips: social security (CNSS) and income tax (IRPP) calculated.",
+        text: "Every invoice, payment or expense generates its journal entry. Trial balance, income statement and VAT are ready when you need them.",
       },
-      ai: {
+      guides: {
+        title: "A guide for every module",
+        text: "The step-by-step guides and this tour stay here, anytime.",
+        textMobile: "In the “More” menu, “Guides & help” gathers the step-by-step guides and this tour.",
+      },
+      search: {
+        title: "Find anything in a few letters",
+        text: "Click the search box or press Ctrl K: a page, a client, an invoice or a guide. Next to it, the bell gathers alerts and messages.",
+        textMobile: "A page, a client, an invoice or a guide: type a few letters. Next to it, the bell gathers alerts and messages.",
+      },
+      assistant: {
         title: "Your numbers, just by asking",
-        text: "The AI assistant reads your company’s data and answers in plain language, with a chart when useful.",
-        points: [
-          "“Which clients should I follow up?”",
-          "“Which product earns the most?”",
-          "Available on every page, at the bottom right.",
-        ],
+        text: "The AI assistant reads your company’s data and answers in plain language, on every page.",
       },
-      start: {
-        titleOwner: "Ready to set up your workspace",
-        textOwner: "The getting-started guide is waiting on your dashboard. Each step ticks itself as soon as it is done.",
-        titleMember: "Your workspace is ready",
-        textMember: "The modules opened by your company are in the menu. Step-by-step guides are in “Guides & help”.",
+      checklist: {
+        title: "Where to start",
+        text: "Your getting-started guide: {n} steps to set up the essentials. Each one ticks itself as soon as it is done.",
       },
     },
     demo: {
@@ -565,12 +542,7 @@ const en: OnboardingTexts = {
       invoiceTitle: "Invoice",
       client: "Client: {name}",
       clientName: "Café du Port",
-      designation: "Description",
-      qty: "Qty",
-      unitPrice: "Unit price",
-      amount: "Amount",
       line: "Extra virgin olive oil 1 L",
-      subtotal: "Total excl. tax",
       vat: "VAT {rate}%",
       stamp: "Stamp duty",
       total: "Amount due",
@@ -578,8 +550,6 @@ const en: OnboardingTexts = {
       product: "Ground coffee 250 g",
       warehouse: "Main warehouse",
       low: "Low stock",
-      date: "Date",
-      movement: "Movement",
       moves: [
         ["Receipt", "BR-{y}-00012", "+24"],
         ["Delivery", "BL-{y}-00031", "−12"],
@@ -587,7 +557,6 @@ const en: OnboardingTexts = {
       ],
       onHand: "On hand",
       threshold: "threshold {n}",
-      alert: "Low stock: Ground coffee 250 g, 4 left for a threshold of 10.",
       journal: "Sales journal",
       entryFor: "Invoice {number}, Café du Port",
       account: "Account",
@@ -599,8 +568,6 @@ const en: OnboardingTexts = {
       assistant: "AI assistant",
       question: "What is my revenue this month?",
       answer: "{amount} excl. tax this month, up 18% on last month. Best client: Café du Port ({best}).",
-      checklistTitle: "Get started",
-      checklistProgress: "{done} of {total}",
     },
   },
   checklist: {
@@ -921,76 +888,69 @@ const es: OnboardingTexts = {
   tour: {
     label: "Visita guiada",
     progress: "{n} de {total}",
-    progressLabel: "Paso {n} de {total}",
+    close: "Cerrar la visita",
     previous: "Atrás",
     next: "Siguiente",
     skip: "Saltar la visita",
-    startOwner: "Empezar la configuración",
-    startMember: "Empezar",
-    seeGuides: "Ver las guías",
-    caption: "Vista previa con datos de ejemplo",
-    slides: {
-      welcome: {
-        title: "Le damos la bienvenida, {name}",
-        titleNoName: "Le damos la bienvenida a Inovexa ERP",
-        text: "El espacio de {company} está listo. En un minuto, esto es lo que Inovexa ERP hace por usted cada día.",
-        textNoCompany: "Su espacio está listo. En un minuto, esto es lo que Inovexa ERP hace por usted cada día.",
-        points: [
-          "Todos los módulos son gratuitos, con usuarios ilimitados.",
-          "Los módulos útiles para su actividad ya están abiertos; puede añadir otros cuando quiera.",
-          "Las alertas y los mensajes llegan a la campana del panel.",
-        ],
+    start: "Empezar la visita",
+    starting: "Abriendo el panel…",
+    duration: "{n} pasos, alrededor de un minuto",
+    finishOwner: "Empezar la configuración",
+    finish: "Terminar la visita",
+    caption: "Ejemplo con datos ficticios",
+    welcome: {
+      title: "Le damos la bienvenida, {name}",
+      titleNoName: "Le damos la bienvenida a Inovexa ERP",
+      text: "El espacio de {company} está listo. Demos una vuelta por su ERP: el menú, sus documentos, la búsqueda y la ayuda.",
+      textNoCompany: "Su espacio está listo. Demos una vuelta por su ERP: el menú, sus documentos, la búsqueda y la ayuda.",
+      points: [
+        "Todos los módulos son gratuitos, con usuarios ilimitados.",
+        "Los módulos útiles para su actividad ya están abiertos; puede añadir otros cuando quiera.",
+      ],
+      pointsMember: [
+        "Los módulos abiertos por su empresa están en el menú.",
+        "Las guías paso a paso siguen disponibles en «Guías y ayuda».",
+      ],
+    },
+    steps: {
+      menu: {
+        title: "Sus módulos, ordenados por sección",
+        text: "Comercial, Inventario, Finanzas… Solo aparecen los módulos abiertos para su empresa. La flecha\u00a0› indica un módulo con varias páginas.",
       },
-      navigation: {
-        title: "Cada módulo tiene sus páginas",
-        text: "Abra un módulo: la barra lateral muestra sus páginas. «Todos los módulos», arriba, vuelve al menú principal.",
-        points: [
-          "La búsqueda del panel (Ctrl K) encuentra una página, un cliente o una factura.",
-          "«Guías y ayuda», en la sección Cuenta, explica cada módulo paso a paso.",
-        ],
+      menuMobile: {
+        title: "Su menú, en la parte inferior",
+        text: "La barra lleva a las pantallas principales. «Más» abre el menú completo, con todos sus módulos.",
       },
       sales: {
         title: "Del presupuesto a la factura, sin volver a teclear",
-        text: "Un presupuesto se convierte en albarán y luego en factura: cada documento retoma el anterior, cantidades pendientes incluidas.",
-        points: [
-          "El número legal se asigna al validar, sin huecos.",
-          "Un documento validado queda bloqueado: un error se corrige con una nota de crédito.",
-        ],
-        pointTN: "IVA, timbre fiscal y retención en la fuente se calculan automáticamente.",
-        pointOther: "El IVA se calcula automáticamente en cada línea.",
+        text: "Un presupuesto se convierte en albarán y luego en factura. El número legal y el IVA se calculan por usted.",
+        textTN: "Un presupuesto se convierte en albarán y luego en factura. El número legal, el IVA y el timbre fiscal se calculan por usted.",
       },
       stock: {
         title: "Un inventario que se mantiene al día",
-        text: "Albaranes, recepciones y ventas en caja actualizan las cantidades almacén por almacén, sin que tenga que escribir nada.",
-        points: [
-          "Lotes y fechas de caducidad controlados.",
-          "Valoración al coste medio ponderado.",
-          "Una alerta antes de la rotura de stock, según el umbral que fije.",
-        ],
+        text: "Albaranes, recepciones y ventas en caja actualizan las cantidades. Una alerta le avisa antes de la rotura de stock.",
       },
       finance: {
         title: "Una contabilidad que se rellena sola",
-        text: "Facturas, cobros, gastos y cierres de caja generan sus asientos. Balance, resultados y declaración de IVA están listos cuando los necesite.",
-        points: [
-          "Conciliación bancaria importando el extracto.",
-          "Plan contable y parámetros de nómina, a validar por su asesor contable.",
-        ],
-        pointPayroll: "Nóminas tunecinas: seguridad social (CNSS) e impuesto sobre la renta (IRPP) calculados.",
+        text: "Cada factura, cobro o gasto genera su asiento. Balance, resultados e IVA están listos cuando los necesite.",
       },
-      ai: {
+      guides: {
+        title: "Una guía para cada módulo",
+        text: "Las guías paso a paso y esta visita siguen aquí, en todo momento.",
+        textMobile: "En el menú «Más», «Guías y ayuda» reúne las guías paso a paso y esta visita.",
+      },
+      search: {
+        title: "Encuéntrelo todo con unas letras",
+        text: "Haga clic en la búsqueda o pulse Ctrl K: una página, un cliente, una factura o una guía. Al lado, la campana reúne alertas y mensajes.",
+        textMobile: "Una página, un cliente, una factura o una guía: escriba unas letras. Al lado, la campana reúne alertas y mensajes.",
+      },
+      assistant: {
         title: "Sus cifras, con solo preguntar",
-        text: "El asistente IA lee los datos de su empresa y responde en lenguaje natural, con un gráfico cuando es útil.",
-        points: [
-          "«¿A qué clientes debo reclamar?»",
-          "«¿Qué producto deja más margen?»",
-          "Disponible en cada página, abajo a la derecha.",
-        ],
+        text: "El asistente IA lee los datos de su empresa y responde en lenguaje natural, en cada página.",
       },
-      start: {
-        titleOwner: "Listo para configurar su espacio",
-        textOwner: "La guía de inicio le espera en el panel. Cada paso se marca solo en cuanto está hecho.",
-        titleMember: "Su espacio está listo",
-        textMember: "Los módulos abiertos por su empresa están en el menú. Las guías paso a paso están en «Guías y ayuda».",
+      checklist: {
+        title: "Por dónde empezar",
+        text: "Su guía de inicio: {n} pasos para configurar lo esencial. Cada uno se marca en cuanto está hecho.",
       },
     },
     demo: {
@@ -1006,21 +966,14 @@ const es: OnboardingTexts = {
       invoiceTitle: "Factura",
       client: "Cliente: {name}",
       clientName: "Café du Port",
-      designation: "Descripción",
-      qty: "Cant.",
-      unitPrice: "Precio unit.",
-      amount: "Importe",
       line: "Aceite de oliva virgen extra 1 L",
-      subtotal: "Total sin IVA",
-      vat: "IVA {rate} %",
+      vat: "IVA {rate}\u00a0%",
       stamp: "Timbre fiscal",
       total: "Importe a pagar",
       paidStamp: "Pagada",
       product: "Café molido 250 g",
       warehouse: "Almacén central",
       low: "Stock bajo",
-      date: "Fecha",
-      movement: "Movimiento",
       moves: [
         ["Recepción", "BR-{y}-00012", "+24"],
         ["Albarán", "BL-{y}-00031", "−12"],
@@ -1028,7 +981,6 @@ const es: OnboardingTexts = {
       ],
       onHand: "En stock",
       threshold: "umbral {n}",
-      alert: "Stock bajo: Café molido 250 g, quedan 4 para un umbral de 10.",
       journal: "Diario de ventas",
       entryFor: "Factura {number}, Café du Port",
       account: "Cuenta",
@@ -1039,9 +991,7 @@ const es: OnboardingTexts = {
       accounts: { clients: "Clientes", sales: "Ventas de mercaderías", vat: "IVA repercutido", stamp: "Timbre fiscal" },
       assistant: "Asistente IA",
       question: "¿Cuál es mi facturación este mes?",
-      answer: "{amount} sin IVA este mes, un 18 % más que el mes anterior. Mejor cliente: Café du Port ({best}).",
-      checklistTitle: "Empezar bien",
-      checklistProgress: "{done} de {total}",
+      answer: "{amount} sin IVA este mes, un 18\u00a0% más que el mes anterior. Mejor cliente: Café du Port ({best}).",
     },
   },
   checklist: {
@@ -1355,13 +1305,14 @@ const es: OnboardingTexts = {
 };
 
 /**
- * Typographie française : espace insécable avant « ? ! ; : » et à l'intérieur des guillemets, pour qu'un signe ne passe
+ * Typographie française : espace insécable avant « ? ! ; : % » et à l'intérieur des guillemets, pour qu'un signe ne passe
  * jamais seul en début de ligne (« Où trouver mes alertes ? » ne se coupe pas avant le « ? »).
  */
 function frenchSpacing<T>(value: T): T {
   if (typeof value === "string") {
     return value
       .replace(/ ([?!;])/g, "\u202f$1")
+      .replace(/ %/g, "\u00a0%")
       .replace(/ :/g, "\u00a0:")
       .replace(/« /g, "«\u00a0")
       .replace(/ »/g, "\u00a0»") as T;

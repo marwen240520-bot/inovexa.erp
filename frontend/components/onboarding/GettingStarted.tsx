@@ -67,7 +67,7 @@ export default function GettingStarted({ isMobile = false }: { isMobile?: boolea
   const listId = `${uid}-steps`;
 
   return (
-    <section className="ix-gs" aria-labelledby={`${uid}-title`} style={{ marginBottom: isMobile ? 16 : 24 }}>
+    <section className="ix-gs" data-tour="checklist" aria-labelledby={`${uid}-title`} style={{ marginBottom: isMobile ? 16 : 24 }}>
       <style dangerouslySetInnerHTML={{ __html: GS_CSS }} />
 
       <header className="ix-gs-head">

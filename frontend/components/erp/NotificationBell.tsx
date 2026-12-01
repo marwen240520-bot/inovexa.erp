@@ -96,7 +96,7 @@ export default function NotificationBell({ isMobile, size }: { isMobile: boolean
     : { position: "absolute", right: 0, top: btnSize + 8, width: 400, maxHeight: "80vh" };
 
   return (
-    <div ref={box} style={{ position: "relative", flexShrink: 0 }}>
+    <div ref={box} data-tour="bell" style={{ position: "relative", flexShrink: 0 }}>
       <button
         type="button"
         aria-label={unread ? `Alertes : ${unread} non lue(s)` : "Alertes"}

@@ -1,13 +1,14 @@
 "use client";
 // components/onboarding/OnboardingLayer.tsx
 // Posé une seule fois dans le layout du tableau de bord (app/dashboard/layout.tsx) :
-//  - ouvre la visite guidée à la PREMIÈRE ouverture de l'ERP (et quand on demande à la revoir) ;
+//  - ouvre la visite guidée à la PREMIÈRE ouverture de l'ERP (et quand on demande à la revoir) : un écran d'accueil,
+//    puis la visite de l'interface réelle, élément par élément (WelcomeTour.tsx) ;
 //  - affiche, à la première visite d'une page, une astuce courte avec un lien vers son guide pas à pas ;
 //  - coche l'étape « assistant IA » du guide de démarrage dès la première conversation avec l'assistant.
 // Tout est réglé par le serveur (GET /onboarding) : sans réponse, rien ne s'affiche.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { OPEN_TOUR_EVENT, hasAiConversation, updateOnboarding, useAccountModules, useOnboarding } from "@/lib/onboarding";
 import { useOnboardingTexts } from "@/lib/onboardingTexts";
 import WelcomeTour from "./WelcomeTour";
@@ -21,30 +22,29 @@ export default function OnboardingLayer() {
   const modules = useAccountModules();
   const tx = useOnboardingTexts();
   const pathname = usePathname();
-  const router = useRouter();
-  const [tourOpen, setTourOpen] = useState(false);
+  // Visite ouverte : `intro` à la première ouverture (elle commence par l'écran d'accueil), sinon elle est revue.
+  const [tour, setTour] = useState<{ intro: boolean } | null>(null);
   const autoOpened = useRef(false);
 
   // Première ouverture : la visite s'ouvre une fois, d'elle-même.
   useEffect(() => {
     if (view?.enabled && view.showWelcome && !autoOpened.current) {
       autoOpened.current = true;
-      setTourOpen(true);
+      setTour({ intro: true });
     }
   }, [view?.enabled, view?.showWelcome]);
 
-  // « Revoir la visite guidée » (guide de démarrage, page Guides et aide).
+  // « Revoir la visite guidée » (guide de démarrage, page Guides et aide) : elle reprend à la première étape.
   useEffect(() => {
-    const open = () => setTourOpen(true);
+    const open = () => setTour((current) => current ?? { intro: false });
     window.addEventListener(OPEN_TOUR_EVENT, open);
     return () => window.removeEventListener(OPEN_TOUR_EVENT, open);
   }, []);
 
-  const closeTour = useCallback((goToGuides: boolean) => {
-    setTourOpen(false);
+  const closeTour = useCallback(() => {
+    setTour(null);
     if (view?.showWelcome) void updateOnboarding({ welcomeSeen: true });
-    if (goToGuides) router.push("/dashboard/guides");
-  }, [router, view?.showWelcome]);
+  }, [view?.showWelcome]);
 
   // Étape « assistant IA » : les conversations sont gardées par le navigateur, on regarde s'il y en a une.
   const aiPending = !!view?.checklist?.steps.some((s) => s.key === "ai" && !s.done);
@@ -65,7 +65,10 @@ export default function OnboardingLayer() {
   if (!view?.enabled) return null;
 
   const tip = tipForPath(pathname);
-  const showTip = !!tip && view.tips.enabled && !view.tips.seen.includes(tip) && !tourOpen && !view.showWelcome;
+  const showTip = !!tip && view.tips.enabled && !view.tips.seen.includes(tip) && !tour && !view.showWelcome;
+  // Guide de démarrage présenté en fin de visite : celui du propriétaire, tant qu'il est affiché et qu'il reste à faire.
+  const checklist = view.isOwner ? view.checklist : null;
+  const checklistSteps = checklist && !checklist.hidden && !checklist.completed ? checklist.total : 0;
 
   return (
     <>
@@ -86,7 +89,7 @@ export default function OnboardingLayer() {
           </button>
         </aside>
       )}
-      {tourOpen && <WelcomeTour name={view.name} isOwner={view.isOwner} modules={modules} onClose={closeTour} />}
+      {tour && <WelcomeTour name={view.name} isOwner={view.isOwner} modules={modules} intro={tour.intro} checklistSteps={checklistSteps} onClose={closeTour} />}
     </>
   );
 }

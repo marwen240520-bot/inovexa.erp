@@ -408,7 +408,7 @@ export default function GlobalSearch({ isMobile = false }: { isMobile?: boolean 
   const showPanel = open && trimmed.length > 0;
 
   return (
-    <div ref={boxRef} style={{ position: "relative", width: "100%", maxWidth: isMobile ? "100%" : 560 }}>
+    <div ref={boxRef} data-tour="search" style={{ position: "relative", width: "100%", maxWidth: isMobile ? "100%" : 560 }}>
       <div style={{ position: "relative" }}>
         <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "var(--theme-text-secondary)", display: "flex", pointerEvents: "none" }}>
           <SearchIcon />
