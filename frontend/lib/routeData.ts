@@ -34,11 +34,12 @@ const ROUTE_ENDPOINTS: Record<string, string[]> = {
   "/dashboard/profile": ["/users/profile", "/sales", "/orders", "/clients"],
 };
 
-// Onglets d'un écran qui a une adresse par onglet : ils lisent les mêmes données que la page d'entrée du module.
+// Pages d'un module à plusieurs pages (les anciens onglets) : elles lisent les mêmes données que la page d'entrée du module.
 const ROUTE_ALIASES: Array<[RegExp, string]> = [
   [/^\/dashboard\/finance\/(income|expenses|cashflow|balance|budget|ratios|invoices)$/, "/dashboard/finance"],
   [/^\/dashboard\/profile\/(security|activity)$/, "/dashboard/profile"],
   [/^\/dashboard\/stock\/(warehouses|movements|lots|counts|alerts|rotation|valuation)$/, "/dashboard/stock/levels"],
+  [/^\/dashboard\/analytics\/(sales|products|clients|orders|invoices|employees|logistics)$/, "/dashboard/analytics"],
 ];
 
 function readAuth(): { token: string | null; userId: string | null } {

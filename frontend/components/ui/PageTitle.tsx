@@ -15,7 +15,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 type Titles = { fr: string; en: string; es: string };
 
 const TITLES: Array<[string, Titles]> = [
-  // Onglets qui ont leur propre adresse : listés avant leur module (la première correspondance l'emporte).
+  // Pages d'un module à plusieurs pages (les anciens onglets) : listées avant leur module (la première correspondance l'emporte).
   ["/dashboard/finance/income", { fr: "Finance – Revenus", en: "Finance – Income", es: "Finanzas – Ingresos" }],
   ["/dashboard/finance/expenses", { fr: "Finance – Dépenses", en: "Finance – Expenses", es: "Finanzas – Gastos" }],
   ["/dashboard/finance/cashflow", { fr: "Finance – Trésorerie", en: "Finance – Cash flow", es: "Finanzas – Tesorería" }],
@@ -52,7 +52,25 @@ const TITLES: Array<[string, Titles]> = [
   ["/dashboard/logistics/shipments", { fr: "Logistique – Expéditions", en: "Logistics – Shipments", es: "Logística – Envíos" }],
   ["/dashboard/logistics/carriers", { fr: "Logistique – Transporteurs", en: "Logistics – Carriers", es: "Logística – Transportistas" }],
   ["/dashboard/logistics/analytics", { fr: "Logistique – Analyses", en: "Logistics – Analytics", es: "Logística – Análisis" }],
+  ["/dashboard/documents/payments/clients", { fr: "Règlements – Créances clients", en: "Payments – Customer receivables", es: "Pagos – Cuentas por cobrar" }],
+  ["/dashboard/documents/payments/suppliers", { fr: "Règlements – Dettes fournisseurs", en: "Payments – Supplier payables", es: "Pagos – Cuentas por pagar" }],
   ["/dashboard/documents/payments", { fr: "Paiements", en: "Payments", es: "Pagos" }],
+  ["/dashboard/documents/quotes", { fr: "Devis", en: "Quotes", es: "Presupuestos" }],
+  ["/dashboard/documents/delivery-notes", { fr: "Bons de livraison", en: "Delivery notes", es: "Albaranes" }],
+  ["/dashboard/documents/credit-notes", { fr: "Avoirs", en: "Credit notes", es: "Notas de crédito" }],
+  ["/dashboard/documents/supplier-invoices", { fr: "Factures fournisseurs", en: "Supplier invoices", es: "Facturas de proveedores" }],
+  ["/dashboard/documents/purchase-orders", { fr: "Bons de commande", en: "Purchase orders", es: "Órdenes de compra" }],
+  ["/dashboard/documents/goods-receipts", { fr: "Réceptions", en: "Goods receipts", es: "Recepciones" }],
+  ["/dashboard/documents/supplier-credit-notes", { fr: "Avoirs fournisseurs", en: "Supplier credit notes", es: "Notas de crédito de proveedores" }],
+  ["/dashboard/analytics/sales", { fr: "Analyses – Ventes", en: "Analytics – Sales", es: "Analítica – Ventas" }],
+  ["/dashboard/analytics/products", { fr: "Analyses – Produits", en: "Analytics – Products", es: "Analítica – Productos" }],
+  ["/dashboard/analytics/clients", { fr: "Analyses – Clients", en: "Analytics – Clients", es: "Analítica – Clientes" }],
+  ["/dashboard/analytics/orders", { fr: "Analyses – Commandes", en: "Analytics – Orders", es: "Analítica – Pedidos" }],
+  ["/dashboard/analytics/invoices", { fr: "Analyses – Factures", en: "Analytics – Invoices", es: "Analítica – Facturas" }],
+  ["/dashboard/analytics/employees", { fr: "Analyses – Ressources humaines", en: "Analytics – Human resources", es: "Analítica – Recursos humanos" }],
+  ["/dashboard/analytics/logistics", { fr: "Analyses – Logistique", en: "Analytics – Logistics", es: "Analítica – Logística" }],
+  ["/dashboard/reports/business/margins", { fr: "Rapports de gestion – Marges", en: "Management reports – Margins", es: "Informes de gestión – Márgenes" }],
+  ["/dashboard/reports/business/stock", { fr: "Rapports de gestion – Valorisation du stock", en: "Management reports – Stock valuation", es: "Informes de gestión – Valoración del stock" }],
   ["/transporteur/profile/stats", { fr: "Statistiques", en: "Statistics", es: "Estadísticas" }],
   ["/transporteur/dashboard", { fr: "Tableau de bord", en: "Dashboard", es: "Panel" }],
   ["/dashboard/products/suggestions", { fr: "Suggestions secteur", en: "Sector suggestions", es: "Sugerencias del sector" }],

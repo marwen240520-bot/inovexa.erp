@@ -205,7 +205,7 @@ const animations = `
 
 // ── Main Component ─────────────────────────────────────────────────────────────
 
-/** Adresse de chaque onglet. /dashboard/reports (sans suite) ouvre « Générer ». */
+/** Adresse de chaque page (ouverte depuis la barre latérale, voir lib/moduleNav.ts). /dashboard/reports (sans suite) ouvre « Générer ». */
 const REPORT_TAB_PATHS = {
   generate: "/dashboard/reports/generate",
   saved: "/dashboard/reports/saved",
@@ -227,7 +227,7 @@ export default function ReportsApp() {
   const [generating, setGenerating] = useState(false);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("success");
-  const [activeTab, setActiveTab] = useRouteTab(REPORT_TAB_PATHS, "generate");
+  const [activeTab] = useRouteTab(REPORT_TAB_PATHS, "generate");
   const [savedReports, setSavedReports] = useState<any[]>([]);
   const [hoveredReport, setHoveredReport] = useState<number | null>(null);
   const [hoveredType, setHoveredType] = useState<string | null>(null);
@@ -498,38 +498,6 @@ export default function ReportsApp() {
             </div>
             </FlashHolder>
           )}
-
-          {/* ── Tabs ── */}
-          <div style={{
-            display: "flex", gap: "4px", marginBottom: "20px",
-            borderBottom: `1px solid ${theme.border}`,
-            overflowX: "auto", WebkitOverflowScrolling: "touch",
-          }} className="hide-scrollbar">
-            {[
-              { id: "generate", label: t("reports.generate"), Icon: IconBarChart },
-              { id: "saved",    label: t("reports.savedReports"), Icon: IconFolder },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                className="tab-btn"
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  padding: isMobile ? "10px 18px" : "12px 24px",
-                  background: activeTab === tab.id ? theme.primary : "transparent",
-                  border: "none", borderRadius: "10px 10px 0 0",
-                  color: activeTab === tab.id ? "white" : theme.textSecondary,
-                  cursor: "pointer", transition: "all 0.2s",
-                  display: "flex", alignItems: "center", gap: "6px",
-                  whiteSpace: "nowrap", fontSize: isMobile ? "12px" : "14px",
-                  fontWeight: activeTab === tab.id ? "600" : "400",
-                  WebkitTapHighlightColor: "transparent",
-                }}
-              >
-                <tab.Icon size={isMobile ? 13 : 15} color={activeTab === tab.id ? "white" : theme.textSecondary} />
-                {tab.label}
-              </button>
-            ))}
-          </div>
 
           {/* ── Generate Tab ── */}
           {activeTab === "generate" && (

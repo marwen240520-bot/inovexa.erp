@@ -1,6 +1,5 @@
 "use client";
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -256,8 +255,9 @@ interface Transporteur {
 export type LogisticsTab = "shipments" | "carriers" | "analytics";
 
 /**
- * Écran Logistique. L'onglet affiché vient de l'adresse de la page (un onglet = une page) : il se partage par un lien,
- * le bouton « précédent » du navigateur revient à l'onglet d'avant, et chaque page peut être mise en favori.
+ * Écran Logistique. La partie affichée vient de l'adresse de la page (Envois, Transporteurs, Analyses : une page chacune,
+ * ouverte depuis la barre latérale, voir lib/moduleNav.ts) : elle se partage par un lien, le bouton « précédent » du
+ * navigateur revient à la page d'avant, et chaque page peut être mise en favori.
  */
 export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
   const router = useRouter();
@@ -835,45 +835,6 @@ export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
               </div>
             ))}
           </div>
-
-          {/* Tabs */}
-          <nav aria-label={t("common.logistics")} style={{
-            display: "flex",
-            gap: "2px",
-            marginBottom: "20px",
-            borderBottom: `1px solid ${theme.border}`,
-            flexWrap: "wrap"
-          }}>
-            {[
-              { key: "shipments", icon: <IconPackage size={isMobile ? 13 : 15} />, label: t("logistics.shipments") },
-              { key: "carriers", icon: <IconTruck size={isMobile ? 13 : 15} />, label: t("logistics.carriers") },
-              { key: "analytics", icon: <IconBarChart size={isMobile ? 13 : 15} />, label: t("logistics.analytics") }
-            ].map(item => (
-              <Link
-                key={item.key}
-                href={`/dashboard/logistics/${item.key}`}
-                aria-current={activeTab === item.key ? "page" : undefined}
-                style={{
-                  padding: isMobile ? "8px 12px" : "10px 20px",
-                  background: activeTab === item.key ? theme.primary : "transparent",
-                  border: "none",
-                  borderRadius: "8px 8px 0 0",
-                  color: activeTab === item.key ? "white" : theme.textSecondary,
-                  cursor: "pointer",
-                  fontSize: isMobile ? "11px" : "14px",
-                  fontWeight: activeTab === item.key ? 600 : 400,
-                  textDecoration: "none",
-                  transition: "all 0.2s",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "5px"
-                }}
-              >
-                {item.icon}
-                {item.label}
-              </Link>
-            ))}
-          </nav>
 
           {/* Tab 1: Shipments */}
           {activeTab === "shipments" && (

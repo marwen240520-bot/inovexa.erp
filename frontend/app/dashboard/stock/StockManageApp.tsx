@@ -1,14 +1,16 @@
 "use client";
 /**
  * Gestion du stock : niveaux par dépôt, dépôts, mouvements, lots, inventaires, alertes, rotation, valorisation,
- * avec les opérations d'ajustement et de transfert. L'onglet vient de l'adresse (/dashboard/stock/levels, /warehouses…) ;
- * l'écran est monté par layout.tsx et reste en place d'un onglet à l'autre (dépôts et produits chargés une seule fois).
+ * avec les opérations d'ajustement et de transfert. Chaque page a son adresse (/dashboard/stock/levels, /warehouses…) et
+ * s'ouvre depuis la barre latérale (pages du module, voir lib/moduleNav.ts) ; l'écran est monté par layout.tsx et reste
+ * en place d'une page à l'autre (dépôts et produits chargés une seule fois).
  */
 import React, { useCallback, useMemo, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { api, Btn, ErrorBox, Page, useLoad, useNotice, useRequireAuth } from "@/components/erp/kit";
-import StockNav, { STOCK_TAB_PATHS } from "@/components/stock/StockNav";
+import { STOCK_TAB_PATHS } from "@/components/stock/StockNav";
 import { useRouteTab } from "@/lib/useRouteTab";
+import { moduleMenuById, pickLabel } from "@/lib/moduleNav";
 import { makeTr } from "@/components/stock/i18n";
 import type { StockProduct, Warehouse } from "@/components/stock/shared";
 import { AdjustModal, TransferModal } from "@/components/stock/Modals";
@@ -43,19 +45,22 @@ export default function StockManageApp() {
     valuation: tr("Valeur du stock au coût moyen pondéré et contrôle de cohérence.", "Stock value at weighted average cost, and consistency check.", "Valor del stock a costo medio ponderado y control de coherencia."),
   };
 
+  // Titre : la page ouverte, sous le nom du module (comme dans la barre latérale).
+  const pageLabel = moduleMenuById("stock")?.pages.find((p) => p.key === tab)?.label;
+
   const common: TabProps = { tr, warehouses, products, notify, refresh, bump };
   const done = (message: string) => { setAdjust(null); setTransfer(false); notify(message); bump(); };
 
   return (
     <Page
-      title={tr("Stock", "Stock", "Stock")}
+      eyebrow={tr("Inventaire", "Inventory", "Inventario")}
+      title={pageLabel ? pickLabel(pageLabel, language) : tr("Stock", "Stock", "Stock")}
       subtitle={subtitles[tab]}
       actions={<>
         <Btn onClick={() => setAdjust({})} disabled={wh.loading && !wh.data}>{tr("Ajustement", "Adjustment", "Ajuste")}</Btn>
         <Btn onClick={() => setTransfer(true)} disabled={wh.loading && !wh.data}>{tr("Transfert", "Transfer", "Transferencia")}</Btn>
       </>}
     >
-      <StockNav />
       {notice}
       {wh.error && <ErrorBox message={wh.error} onRetry={wh.reload} />}
       {tab === "levels" && <LevelsTab {...common} onAdjust={(productId) => setAdjust({ productId })} />}

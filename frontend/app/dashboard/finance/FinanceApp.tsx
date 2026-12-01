@@ -985,7 +985,8 @@ const FilterBar = ({ t, theme, isMobile, selectedPeriod, setSelectedPeriod, sele
   );
 };
 
-/** Adresse de chaque onglet : /dashboard/finance (vue d'ensemble), /dashboard/finance/income, etc. */
+/** Adresse de chaque page (ouverte depuis la barre latérale, voir lib/moduleNav.ts) : /dashboard/finance (vue d'ensemble),
+ * /dashboard/finance/income, etc. */
 const FINANCE_TAB_PATHS = {
   dashboard: "/dashboard/finance",
   income: "/dashboard/finance/income",
@@ -1020,8 +1021,8 @@ export default function FinanceApp() {
   const chartHeightSmall = isMobile ? "150px" : "180px";
 
   const [loading, setLoading] = useState(true);
-  // L'onglet vient de l'adresse : chaque onglet a sa page (le menu latéral y mène directement).
-  const [activeTab, setActiveTab] = useRouteTab(FINANCE_TAB_PATHS, "dashboard");
+  // La page vient de l'adresse : chaque ancien onglet est une page du module, ouverte depuis la barre latérale.
+  const [activeTab] = useRouteTab(FINANCE_TAB_PATHS, "dashboard");
   const [selectedPeriod, setSelectedPeriod] = useState("month");
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
@@ -2033,17 +2034,6 @@ export default function FinanceApp() {
     { icon: <Icon.ROI />, label: t.roi, value: `${stats.roi.toFixed(1)}%`, accentColor: "#06b6d4", detail: `${t.currentRatio}: ${stats.currentRatio.toFixed(2)}` }
   ];
 
-  const tabsList = [
-    { id: "dashboard", label: t.dashboard, icon: <Icon.Dashboard /> },
-    { id: "income", label: t.income, icon: <Icon.Income /> },
-    { id: "balance", label: t.balance, icon: <Icon.Balance /> },
-    { id: "cashflow", label: t.cashflow, icon: <Icon.Cashflow /> },
-    { id: "expenses", label: t.expenses, icon: <Icon.Expense /> },
-    { id: "invoices", label: t.invoices, icon: <Icon.Invoice /> },
-    { id: "budget", label: t.budget, icon: <Icon.Budget /> },
-    { id: "ratios", label: t.ratios, icon: <Icon.Ratios /> }
-  ];
-
   // FIX: Loading state with sidebar
   if (loading) {
     return <Spinner fullScreen />;
@@ -2215,28 +2205,6 @@ export default function FinanceApp() {
           <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${isMobile ? "150px" : "190px"}, 1fr))`, gap: cardGap, marginBottom: "28px" }}>
             {kpiCards.map((card, idx) => (
               <KpiCard key={idx} {...card} index={idx} theme={theme} isMobile={isMobile} />
-            ))}
-          </div>
-
-          {/* TABS */}
-          <div style={{ display: "flex", gap: "2px", marginBottom: "24px", borderBottom: `2px solid ${theme.border}`, overflowX: "auto", paddingBottom: "0", WebkitOverflowScrolling: "touch" }}>
-            {tabsList.map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  padding: isMobile ? "8px 12px" : "11px 20px", background: "transparent", border: "none",
-                  borderBottom: activeTab === tab.id ? `2px solid ${theme.primary}` : "2px solid transparent",
-                  marginBottom: "-2px",
-                  color: activeTab === tab.id ? theme.primary : theme.textSecondary,
-                  cursor: "pointer", transition: "all 0.2s", fontWeight: activeTab === tab.id ? "600" : "500",
-                  fontSize: isMobile ? "10px" : "13px", display: "flex", alignItems: "center", gap: "5px",
-                  whiteSpace: "nowrap"
-                }}
-              >
-                <span style={{ opacity: activeTab === tab.id ? 1 : 0.6 }}>{tab.icon}</span>
-                {tab.label}
-              </button>
             ))}
           </div>
 

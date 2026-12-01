@@ -6,7 +6,6 @@ import { useAppSettings } from "@/hooks/useAppSettings";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useTheme } from "@/contexts/ThemeContext";
 import Spinner from "@/components/ui/Spinner";
-import StockNav from "@/components/stock/StockNav";
 import { useDialog } from "@/components/ui/useDialog";
 import { makeTr, reasonLabel } from "@/components/stock/i18n";
 
@@ -671,8 +670,6 @@ export default function StockPage() {
                 )}
               </div>
             </div>
-
-            <StockNav />
 
             {/* -- Recherche / filtre (mobile) : dans le flux, sous le titre, comme les autres pages -- */}
           {isMobile && (

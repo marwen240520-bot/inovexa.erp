@@ -166,11 +166,18 @@ export const inputStyle: CSSProperties = {
   color: "var(--theme-text)", fontSize: 14, outline: "none", minWidth: 0,
 };
 
-export function Page({ title, subtitle, actions, children }: { title: string; subtitle?: string; actions?: ReactNode; children: ReactNode }) {
+/**
+ * Écran du tableau de bord. `eyebrow` : nom du module au-dessus du titre, pour les pages d'un module qui en a plusieurs
+ * (le titre est alors celui de la page : « Comptabilité » au-dessus de « Balance »).
+ */
+export function Page({ title, eyebrow, subtitle, actions, children }: { title: string; eyebrow?: string; subtitle?: string; actions?: ReactNode; children: ReactNode }) {
   return (
     <div style={{ padding: "clamp(14px, 3vw, 28px)", paddingBottom: 96, maxWidth: 1280, margin: "0 auto", color: "var(--theme-text)" }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 18 }}>
         <div style={{ minWidth: 0 }}>
+          {eyebrow && (
+            <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--theme-primary-text, var(--theme-primary, #4f46e5))", marginBottom: 2 }}>{eyebrow}</div>
+          )}
           <h1 style={{ margin: 0, fontSize: "clamp(20px, 3vw, 26px)", fontWeight: 700 }}>{title}</h1>
           {subtitle && <p style={{ margin: "4px 0 0", color: "var(--theme-text-secondary)", fontSize: 14 }}>{subtitle}</p>}
         </div>

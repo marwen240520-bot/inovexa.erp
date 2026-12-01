@@ -23,7 +23,6 @@ const Icon = ({ children, size = 16, style = {} }: { children: React.ReactNode; 
 
 const IconHome = ({ size = 16 }: { size?: number }) => (<Icon size={size}><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></Icon>);
 const IconDashboard = ({ size = 16 }: { size?: number }) => (<Icon size={size}><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></Icon>);
-const IconChat = ({ size = 16 }: { size?: number }) => (<Icon size={size}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></Icon>);
 const IconPredictions = ({ size = 16 }: { size?: number }) => (<Icon size={size}><path d="M2 20L12 4L22 20" /><path d="M6 14H18" /><path d="M12 8V14" /></Icon>);
 const IconRecommendations = ({ size = 16 }: { size?: number }) => (<Icon size={size}><path d="M12 2a10 10 0 1 0 10 10" /><path d="M12 6v6l4 2" /><path d="M16 21.94A10 10 0 0 0 22 12" /></Icon>);
 const IconAnalytics = ({ size = 16 }: { size?: number }) => (<Icon size={size}><path d="M21 12a9 9 0 1 1-9-9" /><path d="M12 3v9h9" /></Icon>);
@@ -169,7 +168,8 @@ const translations = {
   },
 };
 
-/** Adresse de chaque onglet : /dashboard/ai (tableau de bord IA), /dashboard/ai/chat, /forecasts, /recommendations, /analytics. */
+/** Adresse de chaque page (ouverte depuis la barre latérale, voir lib/moduleNav.ts) : /dashboard/ai (tableau de bord IA),
+ * /dashboard/ai/chat, /forecasts, /recommendations, /analytics. */
 const AI_TAB_PATHS = {
   dashboard: "/dashboard/ai",
   chat: "/dashboard/ai/chat",
@@ -856,14 +856,6 @@ export default function AiApp() {
     { Icon: IconPackage, label: t.products, value: stats?.products?.total || 0, color: "#10b981", growth: 0 }
   ];
 
-  const tabs = [
-    { id: "dashboard", label: t.dashboard, Icon: IconDashboard },
-    { id: "chat", label: t.chat, Icon: IconChat },
-    { id: "forecasts", label: t.forecasts, Icon: IconPredictions },
-    { id: "recommendations", label: t.recommendations, Icon: IconRecommendations },
-    { id: "analytics", label: t.analytics, Icon: IconAnalytics }
-  ];
-
   // FIX: Loading state with sidebar
   if (loading) {
     return <Spinner fullScreen />;
@@ -1021,35 +1013,6 @@ export default function AiApp() {
             ))}
           </div>
           )}
-
-          {/* Tabs - scrollable horizontal sur mobile */}
-          <div style={{ display: "flex", gap: "2px", marginBottom: responsive.gapMedium, borderBottom: `1px solid ${theme.border}`, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", msOverflowStyle: "none" }} className="hide-scrollbar">
-            {tabs.map(tab => (
-              <button 
-                key={tab.id} 
-                onClick={() => setActiveTab(tab.id)} 
-                style={{ 
-                  padding: isMobile ? "10px 14px" : "8px 16px", 
-                  background: activeTab === tab.id ? theme.primary : "transparent", 
-                  border: "none", 
-                  borderRadius: "10px 10px 0 0", 
-                  color: activeTab === tab.id ? "white" : theme.textSecondary, 
-                  cursor: "pointer", 
-                  transition: "all 0.2s", 
-                  fontSize: isMobile ? "12px" : "12px", 
-                  display: "flex", 
-                  alignItems: "center", 
-                  gap: "6px", 
-                  whiteSpace: "nowrap", 
-                  flexShrink: 0,
-                  fontWeight: activeTab === tab.id ? "600" : "400",
-                  WebkitTapHighlightColor: "transparent"
-                }}
-              >
-                <tab.Icon size={isMobile ? 14 : 14} /> {tab.label}
-              </button>
-            ))}
-          </div>
 
           {/* Dashboard Tab */}
           {activeTab === "dashboard" && (

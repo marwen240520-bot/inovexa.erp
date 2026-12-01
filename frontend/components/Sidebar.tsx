@@ -1,14 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { useState, useEffect, useRef, CSSProperties } from "react";
+import { Fragment, useState, useEffect, useRef, CSSProperties } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useDeviceHint } from "@/contexts/DeviceContext";
 import { MODULES_CHANGED_EVENT, SESSION_CLEARED_EVENT, clearSession, isPlatformAdmin } from "@/lib/session";
 import { moduleLabel } from "@/lib/sectorLabels";
-import { FREE_TAGLINE } from "@/lib/catalog";
 import { prefetchRouteData } from "@/lib/routeData";
+import { useCompanyProfile } from "@/lib/company-profile";
+import { activePageKey, findModuleMenu, moduleMenuById, pickLabel, visiblePages, type ModulePage } from "@/lib/moduleNav";
 
 // ─── SVG Icon Library ─────────────────────────────────────────────────────────
 const Icon = ({ d, children }: { d?: string; children?: React.ReactNode }) => (
@@ -34,9 +35,11 @@ const EXTRA_LABELS: Record<string, Record<string, string>> = {
   "nav.businessReports": { fr: "Rapports de gestion", en: "Management reports", es: "Informes de gestión" },
   "nav.posSessions": { fr: "Sessions de caisse", en: "Cash sessions", es: "Sesiones de caja" },
   "nav.modules": { fr: "Modules et secteur", en: "Modules and sector", es: "Módulos y sector" },
-  // Inovexa ERP est gratuit : la mention s'affiche sous le logo pour les clients.
-  "brand.free": FREE_TAGLINE,
   "nav.suggestions": { fr: "Suggestions secteur", en: "Sector suggestions", es: "Sugerencias del sector" },
+  // Menu d'un module à plusieurs pages (voir lib/moduleNav.ts)
+  "nav.allModules": { fr: "Tous les modules", en: "All modules", es: "Todos los módulos" },
+  "nav.pages": { fr: "Pages", en: "Pages", es: "Páginas" },
+  "nav.pageCount": { fr: "{n} pages", en: "{n} pages", es: "{n} páginas" },
   // Espace de l'administrateur de la plateforme
   "admin.overview": { fr: "Tableau de bord", en: "Overview", es: "Panel" },
   "admin.accounts": { fr: "Comptes clients", en: "Customer accounts", es: "Cuentas de clientes" },
@@ -254,6 +257,203 @@ const ICONS: Record<string, React.ReactElement> = {
       <polyline points="6 9 12 15 18 9"/>
     </svg>
   ),
+  chevronRight: (
+    <svg
+      width="14" height="14" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      style={{ flexShrink: 0 }}
+    >
+      <polyline points="9 18 15 12 9 6"/>
+    </svg>
+  ),
+  back: (
+    <Icon d="M19 12H5M12 19l-7-7 7-7"/>
+  ),
+  list: (
+    <Icon d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+  ),
+};
+
+// Icônes des pages d'un module (clé `icon` dans lib/moduleNav.ts).
+const PAGE_ICONS: Record<string, React.ReactElement> = {
+  overview: ICONS.dashboard,
+  levels: ICONS.stock,
+  warehouse: ICONS.suppliers,
+  users: ICONS.clients,
+  user: ICONS.profile,
+  package: ICONS.products,
+  truck: ICONS.logistics,
+  delivery: ICONS.logistics,
+  order: ICONS.orders,
+  invoice: ICONS.invoices,
+  sales: ICONS.sales,
+  target: ICONS.objectives,
+  activity: ICONS.analytics,
+  sliders: (
+    <Icon d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>
+  ),
+  quote: (
+    <Icon>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <path d="M9 17l1-3 5-5 2 2-5 5z"/>
+    </Icon>
+  ),
+  fileText: (
+    <Icon>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+    </Icon>
+  ),
+  creditNote: (
+    <Icon>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <line x1="9" y1="15" x2="15" y2="15"/>
+    </Icon>
+  ),
+  receipt: (
+    <Icon>
+      <path d="M22 12h-6l-2 3h-4l-2-3H2"/>
+      <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+    </Icon>
+  ),
+  journal: (
+    <Icon>
+      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+    </Icon>
+  ),
+  receivables: (
+    <Icon>
+      <circle cx="12" cy="12" r="10"/>
+      <polyline points="8 12 12 16 16 12"/><line x1="12" y1="8" x2="12" y2="16"/>
+    </Icon>
+  ),
+  payables: (
+    <Icon>
+      <circle cx="12" cy="12" r="10"/>
+      <polyline points="16 12 12 8 8 12"/><line x1="12" y1="16" x2="12" y2="8"/>
+    </Icon>
+  ),
+  profileCard: (
+    <Icon>
+      <rect x="2" y="5" width="20" height="14" rx="2"/>
+      <circle cx="8" cy="11" r="2"/>
+      <path d="M5 16c.6-1.4 1.7-2 3-2s2.4.6 3 2"/>
+      <line x1="14" y1="10" x2="19" y2="10"/><line x1="14" y1="14" x2="18" y2="14"/>
+    </Icon>
+  ),
+  bell: (
+    <Icon>
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+    </Icon>
+  ),
+  tag: (
+    <Icon>
+      <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+      <line x1="7" y1="7" x2="7.01" y2="7"/>
+    </Icon>
+  ),
+  movements: (
+    <Icon d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/>
+  ),
+  calendar: (
+    <Icon>
+      <rect x="3" y="4.5" width="18" height="17" rx="2"/>
+      <line x1="16" y1="2.5" x2="16" y2="6.5"/><line x1="8" y1="2.5" x2="8" y2="6.5"/>
+      <line x1="3" y1="10" x2="21" y2="10"/>
+    </Icon>
+  ),
+  count: (
+    <Icon>
+      <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+      <rect x="9" y="3" width="6" height="4" rx="1"/>
+      <polyline points="9 14 11 16 15 12"/>
+    </Icon>
+  ),
+  alert: (
+    <Icon>
+      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+      <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+    </Icon>
+  ),
+  rotation: (
+    <Icon d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+  ),
+  pie: (
+    <Icon>
+      <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>
+      <path d="M22 12A10 10 0 0 0 12 2v10z"/>
+    </Icon>
+  ),
+  chart: (
+    <Icon d="M12 20V10M18 20V4M6 20v-4"/>
+  ),
+  layers: (
+    <Icon d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+  ),
+  trendingDown: (
+    <Icon d="M23 18l-9.5-9.5-5 5L1 6M17 18h6v-6"/>
+  ),
+  trendingUp: (
+    <Icon d="M23 6l-9.5 9.5-5-5L1 18M17 6h6v6"/>
+  ),
+  percent: (
+    <Icon>
+      <line x1="19" y1="5" x2="5" y2="19"/>
+      <circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>
+    </Icon>
+  ),
+  scale: (
+    <Icon d="M12 3v18M7 21h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>
+  ),
+  bank: (
+    <Icon d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>
+  ),
+  payslip: (
+    <Icon>
+      <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/>
+      <line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/>
+    </Icon>
+  ),
+  folder: (
+    <Icon d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+  ),
+  globe: (
+    <Icon>
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="2" y1="12" x2="22" y2="12"/>
+      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+    </Icon>
+  ),
+  briefcase: (
+    <Icon>
+      <rect x="2" y="7" width="20" height="14" rx="2"/>
+      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+    </Icon>
+  ),
+  chat: (
+    <Icon d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+  ),
+  bulb: (
+    <Icon d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2z"/>
+  ),
+  shield: (
+    <Icon d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+  ),
+  clock: (
+    <Icon>
+      <circle cx="12" cy="12" r="10"/>
+      <polyline points="12 6 12 12 16 14"/>
+    </Icon>
+  ),
+  building: (
+    <Icon d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1"/>
+  ),
 };
 
 interface User {
@@ -389,6 +589,11 @@ export default function Sidebar() {
   const hoverTimer = useRef<number | null>(null);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => sidebarOpenGroups);
+  // « Tous les modules » cliqué dans le menu d'un module : adresse de la page où on l'a cliqué.
+  // Le menu principal reste affiché sur cette page ; la page suivante rouvre le menu de son module.
+  const [allModulesAt, setAllModulesAt] = useState<string | null>(null);
+  // Pages réservées à une fonction locale (paie : Tunisie uniquement).
+  const { features } = useCompanyProfile();
 
   useEffect(() => { setMounted(true); }, []);
   useEffect(() => { setLocalTheme(theme); }, [theme, themeId]);
@@ -542,6 +747,23 @@ export default function Sidebar() {
 
   const activeGroupId = sections.groups.find((g) => g.items.some((m) => isActivePath(m.path, m.also)))?.id ?? null;
 
+  // Module ouvert qui a plusieurs pages (les anciens onglets, voir lib/moduleNav.ts) : la barre latérale
+  // affiche ses pages au lieu de tous les modules. Le module doit être dans le menu du compte.
+  const openModule = (() => {
+    const menu = findModuleMenu(pathname);
+    if (!menu) return null;
+    const entry = roleMenuItems.find((m) => m.id === menu.id);
+    if (!entry) return null;
+    const pages = visiblePages(menu, features);
+    return pages.length > 1 ? { entry, pages } : null;
+  })();
+  const showModuleMenu = !!openModule && allModulesAt !== pathname;
+  // Flèche › du menu principal : le module ouvre son propre menu.
+  const hasPages = (id: string) => {
+    const menu = moduleMenuById(id);
+    return !!menu && visiblePages(menu, features).length > 1;
+  };
+
   // La section de la page ouverte s'ouvre d'elle-même (au chargement et à chaque changement de page).
   useEffect(() => {
     if (!activeGroupId) return;
@@ -581,6 +803,8 @@ export default function Sidebar() {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     const token = localStorage.getItem("token");
     if (!token) { e.preventDefault(); router.push("/auth/login"); return; }
+    // Un module choisi dans le menu principal rouvre toujours son menu, même s'il mène à la page déjà ouverte.
+    setAllModulesAt(null);
     if (isMobile) setMobileMoreOpen(false);
   };
 
@@ -858,6 +1082,65 @@ export default function Sidebar() {
     activeIndicator: {
       display: "none",
     },
+    // Menu d'un module : « Tous les modules », en-tête du module, titres de section
+    allModulesBtn: {
+      display: "flex",
+      alignItems: "center",
+      gap: "8px",
+      width: "100%",
+      minHeight: "42px",
+      padding: "0 12px",
+      marginBottom: "14px",
+      boxSizing: "border-box",
+      background: ct.background,
+      border: `1px solid ${ct.border}`,
+      borderRadius: "10px",
+      cursor: "pointer",
+      textAlign: "start",
+      fontSize: "14px",
+      fontWeight: 500,
+      transition: "color 0.2s ease, border-color 0.2s ease",
+      fontFamily: FONT_STACK,
+    },
+    moduleHeader: {
+      display: "flex",
+      alignItems: "center",
+      gap: "10px",
+      padding: "0 6px 12px",
+    },
+    moduleIcon: {
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      width: "36px",
+      height: "36px",
+      borderRadius: "10px",
+      flexShrink: 0,
+    },
+    moduleTitle: {
+      fontSize: "17px",
+      fontWeight: 600,
+      lineHeight: 1.2,
+      whiteSpace: "nowrap",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      fontFamily: FONT_STACK,
+    },
+    moduleCount: {
+      fontSize: "12px",
+      marginTop: "1px",
+      fontFamily: FONT_STACK,
+    },
+    moduleSection: {
+      padding: "14px 12px 6px",
+      paddingInlineStart: "14px",
+      fontSize: "11px",
+      fontWeight: 600,
+      letterSpacing: "0.08em",
+      textTransform: "uppercase" as const,
+      lineHeight: 1.2,
+      fontFamily: FONT_STACK,
+    },
     divider: { height: 0, margin: "12px 0" },
     logoutBtn: {
       display: "flex",
@@ -968,7 +1251,112 @@ export default function Sidebar() {
       >
         <span style={{ display: "flex", flexShrink: 0 }}>{icon}</span>
         <span style={styles.navLabel}>{label}</span>
+        {hasPages(item.id) && (
+          <span aria-hidden="true" style={{ display: "flex", flexShrink: 0, marginInlineStart: "auto", opacity: 0.6 }}>{ICONS.chevronRight}</span>
+        )}
       </Link>
+    );
+  };
+
+  // ─── Menu d'un module à plusieurs pages ────────────────────────────────────
+  const activeGradient = `linear-gradient(135deg, ${ct.primary}1a 0%, ${ct.primary}0d 100%)`;
+  const pageIcon = (key: string) => PAGE_ICONS[key] ?? ICONS.dashboard;
+
+  const renderPageItem = (page: ModulePage, active: boolean) => {
+    const isHovered = hoveredItem === page.href;
+    const style: CSSProperties = active
+      ? { ...styles.navItem, background: activeGradient, color: ct.primary }
+      : isHovered
+        ? { ...styles.navItem, background: `${ct.primary}0f`, color: ct.primary, transform: hoverShift }
+        : { ...styles.navItem, background: "transparent", color: navText };
+    return (
+      <Link
+        href={page.href}
+        prefetch={false}
+        aria-current={active ? "page" : undefined}
+        className="ix-nav-link"
+        onClick={(e) => onNavClick(e, page.href)}
+        onMouseEnter={() => { handleMouseEnter(page.href); hoverPrefetch(page.href); }}
+        onFocus={() => prefetch(page.href)}
+        onTouchStart={() => prefetch(page.href)}
+        onMouseLeave={() => { handleMouseLeave(); cancelHoverPrefetch(); }}
+        style={style}
+      >
+        <span style={{ display: "flex", flexShrink: 0 }}>{pageIcon(page.icon)}</span>
+        <span style={{ ...styles.navLabel, fontWeight: active ? 500 : 300 }}>{pickLabel(page.label, language)}</span>
+      </Link>
+    );
+  };
+
+  const renderMobilePageItem = (page: ModulePage, active: boolean) => (
+    <Link
+      href={page.href}
+      prefetch={false}
+      aria-current={active ? "page" : undefined}
+      className="ix-nav-link"
+      onClick={(e) => onNavClick(e, page.href)}
+      onTouchStart={() => prefetch(page.href)}
+      onFocus={() => prefetch(page.href)}
+      style={{
+        textDecoration: "none",
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+        padding: "12px 14px",
+        marginBottom: "4px",
+        borderRadius: "12px",
+        background: active ? activeGradient : "transparent",
+        color: active ? ct.primary : navText,
+        cursor: "pointer",
+        fontFamily: FONT_STACK,
+      }}
+    >
+      <span style={{ display: "flex", flexShrink: 0 }}>{pageIcon(page.icon)}</span>
+      <span style={{ fontSize: "15px", fontWeight: active ? 600 : 400, fontFamily: FONT_STACK }}>{pickLabel(page.label, language)}</span>
+    </Link>
+  );
+
+  const renderModuleMenu = (mobile: boolean) => {
+    if (!openModule) return null;
+    const { entry, pages } = openModule;
+    const label = getLabel(entry.label);
+    const current = activePageKey(pages, pathname);
+    const backHovered = hoveredItem === "nav:all-modules";
+    return (
+      <div>
+        <button
+          type="button"
+          className="ix-nav-group-btn"
+          onClick={() => setAllModulesAt(pathname)}
+          onMouseEnter={() => handleMouseEnter("nav:all-modules")}
+          onMouseLeave={handleMouseLeave}
+          style={{
+            ...styles.allModulesBtn,
+            color: backHovered ? ct.primary : groupText,
+            borderColor: backHovered ? `${ct.primary}66` : ct.border,
+          }}
+        >
+          <span style={{ display: "flex", flexShrink: 0 }}>{ICONS.back}</span>
+          <span>{getLabel("nav.allModules")}</span>
+        </button>
+        <div style={styles.moduleHeader}>
+          <span aria-hidden="true" style={{ ...styles.moduleIcon, background: `${ct.primary}1a`, color: ct.primary }}>
+            {ICONS[entry.iconKey] ?? ICONS.dashboard}
+          </span>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ ...styles.moduleTitle, color: brandText }}>{label}</div>
+            <div style={{ ...styles.moduleCount, color: groupText }}>{getLabel("nav.pageCount").replace("{n}", String(pages.length))}</div>
+          </div>
+        </div>
+        <div role="group" aria-label={label}>
+          {pages.map((page) => (
+            <Fragment key={page.key}>
+              {page.section && <div style={{ ...styles.moduleSection, color: groupText }}>{pickLabel(page.section, language)}</div>}
+              {mobile ? renderMobilePageItem(page, page.key === current) : renderPageItem(page, page.key === current)}
+            </Fragment>
+          ))}
+        </div>
+      </div>
     );
   };
 
@@ -1054,6 +1442,9 @@ export default function Sidebar() {
       >
         <span style={{ display: "flex", flexShrink: 0 }}>{icon}</span>
         <span style={{ fontSize: "15px", fontWeight: isActive ? 600 : 400, fontFamily: FONT_STACK }}>{label}</span>
+        {hasPages(item.id) && (
+          <span aria-hidden="true" style={{ display: "flex", flexShrink: 0, marginInlineStart: "auto", opacity: 0.6 }}>{ICONS.chevronRight}</span>
+        )}
       </Link>
     );
   };
@@ -1116,7 +1507,7 @@ export default function Sidebar() {
               <div style={styles.mobileMoreOverlay} onClick={() => setMobileMoreOpen(false)} />
               <div style={styles.mobileMoreDrawer}>
                 <div style={styles.mobileMoreHeader}>
-                  <span style={styles.mobileMoreTitle}>{getLabel("common.menu")}</span>
+                  <span style={styles.mobileMoreTitle}>{getLabel(showModuleMenu ? "nav.pages" : "common.menu")}</span>
                   <button
                     type="button"
                     aria-label={getLabel("common.close")}
@@ -1126,16 +1517,20 @@ export default function Sidebar() {
                     {ICONS.close}
                   </button>
                 </div>
-                {mobileMoreTop.map((item) => renderMobileMoreItem(item))}
-                {mobileMoreGroups.map((group) => {
-                  const label = getLabel(group.label);
-                  return (
-                    <div key={group.id} role="group" aria-label={label}>
-                      <div style={styles.mobileGroupTitle} aria-hidden="true">{label}</div>
-                      {group.items.map((item) => renderMobileMoreItem(item))}
-                    </div>
-                  );
-                })}
+                {showModuleMenu ? renderModuleMenu(true) : (
+                  <>
+                    {mobileMoreTop.map((item) => renderMobileMoreItem(item))}
+                    {mobileMoreGroups.map((group) => {
+                      const label = getLabel(group.label);
+                      return (
+                        <div key={group.id} role="group" aria-label={label}>
+                          <div style={styles.mobileGroupTitle} aria-hidden="true">{label}</div>
+                          {group.items.map((item) => renderMobileMoreItem(item))}
+                        </div>
+                      );
+                    })}
+                  </>
+                )}
                 <div style={styles.divider} />
                 <div
                   onClick={logout}
@@ -1199,35 +1594,36 @@ export default function Sidebar() {
               );
             })}
 
-            {mobileMoreItems.length > 0 && (
+            {(mobileMoreItems.length > 0 || showModuleMenu) && (
               <button
                 type="button"
                 aria-expanded={mobileMoreOpen}
                 onClick={() => setMobileMoreOpen((p) => !p)}
                 style={{
                   ...(styles.mobileNavBtn as CSSProperties),
-                  color: mobileMoreOpen ? ct.primary : navText,
+                  color: mobileMoreOpen || showModuleMenu ? ct.primary : navText,
                 }}
               >
                 <div style={{
                   display: "flex", alignItems: "center", justifyContent: "center",
                   width: "36px", height: "28px", borderRadius: "10px",
-                  background: mobileMoreOpen ? `${ct.primary}18` : "transparent",
+                  background: mobileMoreOpen || showModuleMenu ? `${ct.primary}18` : "transparent",
                   transition: "all 0.2s",
                 }}>
-                  {mobileMoreOpen ? ICONS.close : ICONS.menu}
+                  {mobileMoreOpen ? ICONS.close : showModuleMenu ? ICONS.list : ICONS.menu}
                 </div>
                 <span style={{
                   ...(styles.mobileNavLabel as CSSProperties),
-                  color: mobileMoreOpen ? ct.primary : navText,
-                  fontWeight: mobileMoreOpen ? 600 : 400,
+                  color: mobileMoreOpen || showModuleMenu ? ct.primary : navText,
+                  fontWeight: mobileMoreOpen || showModuleMenu ? 600 : 400,
                 }}>
-                  {getLabel("common.more")}
+                  {/* Dans un module à plusieurs pages, le bouton ouvre les pages du module. */}
+                  {getLabel(showModuleMenu ? "nav.pages" : "common.more")}
                 </span>
               </button>
             )}
 
-            {mobileMoreItems.length === 0 && (
+            {mobileMoreItems.length === 0 && !showModuleMenu && (
               <button
                 onClick={logout}
                 style={{ ...(styles.mobileNavBtn as CSSProperties), color: "#f87171" }}
@@ -1279,30 +1675,33 @@ export default function Sidebar() {
                 <div style={{ ...styles.logoTitle, textAlign: "left" }} lang="en">
                   INOVEXA <span style={styles.logoErp}>ERP</span>
                 </div>
-                <div style={{
-                  ...styles.logoRole,
-                  color: role === "admin" ? "#d97706" : role === "transporteur" ? "#10b981" : ct.primary,
-                }}>
-                  {role === "admin" && (
-                    <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                    </svg>
-                  )}
-                  {role === "admin"
-                    ? getLabel("admin.title")
-                    : role === "transporteur"
-                    ? getLabel("profile.transporter")
-                    : getLabel("brand.free")}
-                </div>
+                {/* Sous le logo : le rôle pour l'administrateur et le transporteur, rien pour les clients. */}
+                {(role === "admin" || role === "transporteur") && (
+                  <div style={{
+                    ...styles.logoRole,
+                    color: role === "admin" ? "#d97706" : "#10b981",
+                  }}>
+                    {role === "admin" && (
+                      <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                      </svg>
+                    )}
+                    {role === "admin" ? getLabel("admin.title") : getLabel("profile.transporter")}
+                  </div>
+                )}
               </div>
             </div>
           </div>
 
           <div style={styles.headerDivider} aria-hidden="true" />
 
-          <nav style={styles.nav} aria-label={getLabel("common.menu")}>
-            {sections.top.map((item) => renderNavItem(item))}
-            {sections.groups.map((group) => renderGroup(group))}
+          <nav style={styles.nav} aria-label={showModuleMenu && openModule ? getLabel(openModule.entry.label) : getLabel("common.menu")}>
+            {showModuleMenu ? renderModuleMenu(false) : (
+              <>
+                {sections.top.map((item) => renderNavItem(item))}
+                {sections.groups.map((group) => renderGroup(group))}
+              </>
+            )}
             <div style={styles.divider} />
             <div
               onClick={logout}

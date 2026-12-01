@@ -1,7 +1,6 @@
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import ModuleNav, { CLIENT_TABS } from "@/components/erp/ModuleNav";
 import { useRouteTab } from "@/lib/useRouteTab";
 import {
   api, Badge, Btn, Card, currencyUnit, Empty, ErrorBox, Field, fmtDate, inputStyle, Loading, Modal, money, moneyDT, Notice, num, Page, Row, Stat, StatusBadge, TableWrap, td, th,
@@ -27,14 +26,16 @@ const toNum = (v: unknown): number | null => {
   return Number.isFinite(n) ? n : NaN;
 };
 
+const TITLE: Record<Tab, string> = { overview: "Fiche 360°", followups: "À relancer", prices: "Listes de prix" };
 const SUBTITLE: Record<Tab, string> = {
   overview: "Fiche 360° : encours, retards, conditions commerciales et historique des échanges",
   followups: "Échanges à suivre et relances à faire",
   prices: "Tarifs spécifiques par liste de prix",
 };
 
-// Le CRM fait partie du module Clients : Fiche 360°, À relancer et Listes de prix ont chacun leur adresse
-// (/dashboard/clients/overview, /followups, /prices). L'ancienne adresse /dashboard/crm redirige ici.
+// Le CRM fait partie du module Clients : Fiche 360°, À relancer et Listes de prix sont des pages du module, chacune à son
+// adresse (/dashboard/clients/overview, /followups, /prices), ouvertes depuis la barre latérale (voir lib/moduleNav.ts).
+// L'ancienne adresse /dashboard/crm redirige ici.
 export const CRM_TAB_PATHS = {
   overview: "/dashboard/clients/overview",
   followups: "/dashboard/clients/followups",
@@ -47,8 +48,7 @@ export default function CrmApp() {
   const [tab] = useRouteTab(CRM_TAB_PATHS, "overview");
   const [notice, notify] = useNotice();
   return (
-    <Page title="Clients" subtitle={SUBTITLE[tab]}>
-      <ModuleNav tabs={CLIENT_TABS} label="Clients" />
+    <Page eyebrow="Clients" title={TITLE[tab]} subtitle={SUBTITLE[tab]}>
       {notice}
       {tab === "overview" && <Overview notify={notify} />}
       {tab === "followups" && <FollowUps />}

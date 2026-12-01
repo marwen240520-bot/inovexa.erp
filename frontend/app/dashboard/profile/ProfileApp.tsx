@@ -311,7 +311,8 @@ const Icons = {
 
 const API_URL = `${process.env.NEXT_PUBLIC_API_URL}`;
 
-/** Adresse de chaque onglet : /dashboard/profile (infos), /dashboard/profile/security, /dashboard/profile/activity. */
+/** Adresse de chaque page (ouverte depuis la barre latérale, voir lib/moduleNav.ts) : /dashboard/profile (infos),
+ * /dashboard/profile/security, /dashboard/profile/activity. */
 const PROFILE_TAB_PATHS = {
   info: "/dashboard/profile",
   security: "/dashboard/profile/security",
@@ -330,7 +331,7 @@ export default function ProfileApp() {
 
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useRouteTab(PROFILE_TAB_PATHS, "info");
+  const [activeTab] = useRouteTab(PROFILE_TAB_PATHS, "info");
   const [form, setForm] = useState({ name: "", email: "", phone: "", companyName: "" });
   const [emailPassword, setEmailPassword] = useState("");
   const [passwordForm, setPasswordForm] = useState({ oldPassword: "", newPassword: "", confirmPassword: "" });
@@ -1037,45 +1038,6 @@ export default function ProfileApp() {
             </div>
             </FlashHolder>
           )}
-
-          {/* Tabs */}
-          <div style={{ 
-            display: "flex", 
-            gap: "8px", 
-            marginBottom: "24px", 
-            borderBottom: `1px solid ${currentTheme.border}`, 
-            overflowX: "auto", 
-            animation: `fadeInUp 0.5s ease 0.3s`, 
-            opacity: animateCards ? 1 : 0 
-          }}>
-            {[
-              { id: "info", label: profileT.profile.personalInfo || "Informations", Icon: Icons.FileText },
-              { id: "security", label: profileT.profile.security || "Sécurité", Icon: Icons.ShieldLock },
-              { id: "activity", label: profileT.profile.activity || "Activité", Icon: Icons.BarChart2 },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                style={{ 
-                  padding: isMobile ? "10px 16px" : "12px 20px", 
-                  background: activeTab === tab.id ? currentTheme.primary : "transparent", 
-                  border: "none", 
-                  borderRadius: "12px 12px 0 0", 
-                  color: activeTab === tab.id ? "white" : currentTheme.textSecondary, 
-                  cursor: "pointer", 
-                  transition: "all 0.2s", 
-                  display: "flex", 
-                  alignItems: "center", 
-                  gap: "7px", 
-                  fontSize: isMobile ? "12px" : "14px", 
-                  whiteSpace: "nowrap" 
-                }}
-              >
-                <tab.Icon /> {!isMobile && tab.label}
-                {isMobile && (tab.id === "info" ? "Info" : tab.id === "security" ? "Sécurité" : "Activité")}
-              </button>
-            ))}
-          </div>
 
           {/* Tab: Info */}
           {activeTab === "info" && (

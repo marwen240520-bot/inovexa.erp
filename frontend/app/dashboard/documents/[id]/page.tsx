@@ -7,6 +7,7 @@ import {
   todayISO, useLoad, useNotice, useRequireAuth, Notice,
 } from "@/components/erp/kit";
 import { useCompanyProfile } from "@/lib/company-profile";
+import { documentListPath } from "@/lib/moduleNav";
 
 const METHODS: Record<string, string> = { cash: "Espèces", card: "Carte", transfer: "Virement", check: "Chèque", draft: "Traite", mobile: "Mobile", credit_note: "Avoir", other: "Autre" };
 const TYPE_LABEL: Record<string, string> = {
@@ -85,7 +86,7 @@ export default function DocumentDetail() {
       subtitle={`${d.partyName}${d.partyTaxId ? ` · ${profile.countryCode === "TN" ? "MF" : "ID fiscal"} ${d.partyTaxId}` : ""}`}
       actions={
         <>
-          <Btn onClick={() => router.push("/dashboard/documents")}>← Liste</Btn>
+          <Btn onClick={() => router.push(documentListPath(d.type))}>← Liste</Btn>
           {a.edit && <Link href={`/dashboard/documents/${d.id}/edit`}><Btn>Modifier</Btn></Link>}
           {a.validate && <Btn variant="primary" busy={busy === "validate"} onClick={() => run("validate", () => api(`/documents/${d.id}/validate`, { method: "POST" }), "Document validé : numéro attribué, pièce figée.")}>Valider</Btn>}
           {a.decide && <Btn variant="success" busy={busy === "accept"} onClick={() => run("accept", () => api(`/documents/${d.id}/accept`, { method: "POST" }), "Devis accepté.")}>Devis accepté</Btn>}
@@ -103,7 +104,7 @@ export default function DocumentDetail() {
 
           <Btn busy={busy === "dup"} onClick={() => run("dup", () => api(`/documents/${d.id}/duplicate`, { method: "POST" }), "Copie créée en brouillon.", (r) => router.push(`/dashboard/documents/${r.id}`))}>Dupliquer</Btn>
           {a.cancel && <Btn variant="danger" onClick={() => { setReason(""); setModal("cancel"); }}>Annuler</Btn>}
-          {a.delete && <Btn variant="danger" busy={busy === "del"} onClick={() => { if (confirm("Supprimer ce brouillon ?")) run("del", () => api(`/documents/${d.id}`, { method: "DELETE" }), "Brouillon supprimé.", () => router.push("/dashboard/documents")); }}>Supprimer</Btn>}
+          {a.delete && <Btn variant="danger" busy={busy === "del"} onClick={() => { if (confirm("Supprimer ce brouillon ?")) run("del", () => api(`/documents/${d.id}`, { method: "DELETE" }), "Brouillon supprimé.", () => router.push(documentListPath(d.type))); }}>Supprimer</Btn>}
         </>
       }
     >

@@ -1,6 +1,5 @@
 "use client";
-import { useState, useEffect, Suspense } from "react";
-import ModuleNav, { HR_TABS } from "@/components/erp/ModuleNav";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAppSettings } from "@/hooks/useAppSettings";
@@ -720,9 +719,6 @@ export default function HRPage() {
               </div>
             </div>
           </div>
-
-          {/* -- Sous-navigation du module RH (employés, paie, congés) -- */}
-          <Suspense fallback={null}><ModuleNav tabs={HR_TABS} label="Ressources humaines" /></Suspense>
 
           {/* -- Message -- */}
           {message && (

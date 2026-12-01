@@ -242,7 +242,8 @@ const FormField = ({
   );
 };
 
-/** Adresse de chaque onglet : /transporteur/profile (infos) et /transporteur/profile/stats (statistiques). */
+/** Adresse de chaque page (toutes deux dans la barre latérale de l'espace transporteur) : /transporteur/profile (infos)
+ * et /transporteur/profile/stats (statistiques). */
 const CARRIER_PROFILE_TAB_PATHS = {
   info: "/transporteur/profile",
   stats: "/transporteur/profile/stats",
@@ -261,7 +262,7 @@ export default function TransporteurProfileApp() {
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("success");
   const [stats, setStats] = useState<Stats>({ total: 0, delivered: 0, pending: 0, inTransit: 0 });
-  const [activeTab, setActiveTab] = useRouteTab(CARRIER_PROFILE_TAB_PATHS, "info");
+  const [activeTab] = useRouteTab(CARRIER_PROFILE_TAB_PATHS, "info");
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -422,11 +423,6 @@ export default function TransporteurProfileApp() {
   const successRate = stats.total > 0 ? ((stats.delivered / stats.total) * 100).toFixed(0) : "0";
   const performanceScore = stats.delivered > 0 ? Math.min(5, (stats.delivered / Math.max(stats.total, 1)) * 5).toFixed(1) : "0";
 
-  const tabs = [
-    { id: "info", label: getTranslation("profile.personalInfo"), Icon: Icons.FileText },
-    { id: "stats", label: getTranslation("profile.detailedStats"), Icon: Icons.BarChart2 },
-  ];
-
   if (loading) {
     return <Spinner fullScreen />;
   }
@@ -551,46 +547,9 @@ export default function TransporteurProfileApp() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div style={{
-        display: "flex",
-        gap: "4px",
-        borderBottom: "1px solid var(--theme-surface-hover)",
-        background: "#0e0e0e",
-        padding: "0 8px",
-        overflowX: isMobile ? "auto" : "visible",
-        marginTop: isMobile ? "16px" : "22px",
-      }}>
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            className="tab-btn"
-            onClick={() => setActiveTab(tab.id)}
-            style={{
-              padding: isMobile ? "11px 16px" : "12px 22px",
-              background: activeTab === tab.id ? "var(--theme-surface)" : "transparent",
-              border: "none",
-              borderBottom: activeTab === tab.id ? "2px solid #667eea" : "2px solid transparent",
-              borderRadius: "8px 8px 0 0",
-              color: activeTab === tab.id ? "#667eea" : "#555",
-              cursor: "pointer",
-              fontSize: isMobile ? "11px" : "13px",
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              flexShrink: 0,
-              transition: "color 0.2s, border-color 0.2s",
-              fontWeight: activeTab === tab.id ? 500 : 400,
-            }}
-          >
-            <tab.Icon size={isMobile ? 12 : 13} /> {tab.label}
-          </button>
-        ))}
-      </div>
-
       {/* Tab: Informations */}
       {activeTab === "info" && (
-        <div style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-surface-hover)", borderTop: "none", borderRadius: "0 0 18px 18px", padding: isMobile ? "20px" : "28px" }}>
+        <div style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-surface-hover)", borderRadius: "18px", marginTop: isMobile ? "16px" : "22px", padding: isMobile ? "20px" : "28px" }}>
 
           {/* Bannière modifications non enregistrées */}
           {hasChanges && (
@@ -744,7 +703,7 @@ export default function TransporteurProfileApp() {
 
       {/* Tab: Statistiques */}
       {activeTab === "stats" && (
-        <div style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-surface-hover)", borderTop: "none", borderRadius: "0 0 18px 18px", padding: isMobile ? "20px" : "28px" }}>
+        <div style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-surface-hover)", borderRadius: "18px", marginTop: isMobile ? "16px" : "22px", padding: isMobile ? "20px" : "28px" }}>
 
           <div style={{
             display: "grid",

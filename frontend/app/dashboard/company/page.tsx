@@ -1,6 +1,5 @@
 "use client";
-import React, { Suspense, useEffect, useMemo, useState } from "react";
-import ModuleNav, { SETTINGS_TABS } from "@/components/erp/ModuleNav";
+import React, { useEffect, useMemo, useState } from "react";
 import { api, Btn, Card, ErrorBox, Field, inputStyle, Loading, Notice, Page, Row, useLoad, useNotice, useRequireAuth } from "@/components/erp/kit";
 import { applyCompanyProfile, currencyLabel } from "@/lib/company-profile";
 import { countryOptions, currencyOptions, defaultCurrencyFor } from "@/lib/countries";
@@ -64,8 +63,8 @@ export default function CompanyPage() {
     setNewRate("");
   }, [company.data]);
 
-  if (company.loading && !form) return <Page title="Paramètres"><Loading /></Page>;
-  if (!form) return <Page title="Paramètres">{company.error && <ErrorBox message={company.error} onRetry={company.reload} />}</Page>;
+  if (company.loading && !form) return <Page eyebrow="Paramètres" title="Société & fiscalité"><Loading /></Page>;
+  if (!form) return <Page eyebrow="Paramètres" title="Société & fiscalité">{company.error && <ErrorBox message={company.error} onRetry={company.reload} />}</Page>;
 
   const orig = company.data || {};
   const country: string = form.countryCode || "TN";
@@ -129,9 +128,8 @@ export default function CompanyPage() {
 
   const gaps: string[] = company.data?.legalGaps || [];
   return (
-    <Page title="Paramètres" subtitle="Société et fiscalité : ces informations figurent sur vos factures et sont obligatoires pour les valider"
+    <Page eyebrow="Paramètres" title="Société & fiscalité" subtitle="Ces informations figurent sur vos factures et sont obligatoires pour les valider"
       actions={<Btn variant="primary" busy={saving} onClick={save}>Enregistrer</Btn>}>
-      <Suspense fallback={null}><ModuleNav tabs={SETTINGS_TABS} label="Paramètres" /></Suspense>
       {notice}
       {gaps.length > 0 && <Notice>Mentions légales manquantes pour valider une facture : <strong>{gaps.join(", ")}</strong>.</Notice>}
 

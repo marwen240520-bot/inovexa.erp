@@ -1,6 +1,5 @@
 "use client";
 import React, { useState } from "react";
-import ModuleNav, { HR_TABS } from "@/components/erp/ModuleNav";
 import { useRouteTab } from "@/lib/useRouteTab";
 import {
   api, Badge, Btn, Card, Empty, ErrorBox, Field, fetchFile, fmtDate, inputStyle, Loading, Modal, money, moneyDT, Notice, num, Page, Row, Stat, TableWrap, td, th,
@@ -14,10 +13,12 @@ const LEAVE_STATUS: Record<string, [string, "amber" | "green" | "red" | "gray"]>
 const SLIP_STATUS: Record<string, [string, "amber" | "blue" | "green"]> = { draft: ["Brouillon", "amber"], validated: ["Validé", "blue"], paid: ["Payé", "green"] };
 const MONTHS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 
+const TITLE: Record<Tab, string> = { payroll: "Bulletins de paie", leaves: "Congés", settings: "Paramètres de paie" };
 const SUBTITLE: Record<Tab, string> = { payroll: "Bulletins de paie mensuels", leaves: "Demandes et soldes de congés", settings: "Paramètres de paie (taux, barème, cotisations)" };
 
-// Paie et congés : chaque onglet a son adresse (/dashboard/hr/payroll, /dashboard/hr/payroll/settings, /dashboard/hr/leaves),
-// comme les sous-pages du menu. Les anciennes adresses /dashboard/hr/payroll?tab=… redirigent (voir payroll/page.tsx).
+// Paie et congés : chaque page a son adresse (/dashboard/hr/payroll, /dashboard/hr/payroll/settings, /dashboard/hr/leaves),
+// et s'ouvre depuis la barre latérale (pages du module, voir lib/moduleNav.ts).
+// Les anciennes adresses /dashboard/hr/payroll?tab=… redirigent (voir payroll/page.tsx).
 export const HR_TAB_PATHS = {
   payroll: "/dashboard/hr/payroll",
   settings: "/dashboard/hr/payroll/settings",
@@ -33,8 +34,7 @@ export default function PayrollApp() {
   const tab: Tab = !canPay ? "leaves" : routeTab;
   const [notice, notify] = useNotice();
   return (
-    <Page title="Ressources humaines" subtitle={SUBTITLE[tab]}>
-      <ModuleNav tabs={HR_TABS} label="Ressources humaines" />
+    <Page eyebrow="Ressources humaines" title={TITLE[tab]} subtitle={SUBTITLE[tab]}>
       {notice}
       {!canPay && routeTab !== "leaves" && <Notice>La paie suit les lois de chaque pays et n’est pas encore disponible pour le pays de votre société (aujourd’hui : Tunisie, avec CNSS et IRPP). Les employés et les congés restent gérés ici.</Notice>}
       {tab === "payroll" && <Payslips notify={notify} />}

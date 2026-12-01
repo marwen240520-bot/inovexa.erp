@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import {
-  api, Badge, Btn, Card, Empty, ErrorBox, Field, fetchFile, fmtDate, inputStyle, Loading, Modal, money, moneyDT, Notice, num, Page, Row, Stat, TableWrap, Tabs, td, th,
+  api, Badge, Btn, Card, Empty, ErrorBox, Field, fetchFile, fmtDate, inputStyle, Loading, Modal, money, moneyDT, Notice, num, Page, Row, Stat, TableWrap, td, th,
   todayISO, useLoad, useNotice, useRequireAuth,
 } from "@/components/erp/kit";
 import { useCompanyProfile } from "@/lib/company-profile";
@@ -10,7 +10,7 @@ import { useRouteTab } from "@/lib/useRouteTab";
 type Tab = "journal" | "balance" | "result" | "vat" | "bank";
 const yearStart = () => `${new Date().getFullYear()}-01-01`;
 
-/** Adresse de chaque onglet. /dashboard/accounting (sans suite) ouvre le journal. */
+/** Adresse de chaque page (ouverte depuis la barre latérale, voir lib/moduleNav.ts). /dashboard/accounting (sans suite) ouvre le journal. */
 const ACCOUNTING_TAB_PATHS: Record<Tab, string> = {
   journal: "/dashboard/accounting/journal",
   balance: "/dashboard/accounting/balance",
@@ -19,10 +19,13 @@ const ACCOUNTING_TAB_PATHS: Record<Tab, string> = {
   bank: "/dashboard/accounting/bank",
 };
 
+/** Titre de chaque page, sous « Comptabilité ». */
+const TITLE: Record<Tab, string> = { journal: "Journal", balance: "Balance", result: "Résultat", vat: "TVA", bank: "Rapprochement bancaire" };
+
 export default function AccountingApp() {
   useRequireAuth();
   const profile = useCompanyProfile();
-  const [tab, setTab] = useRouteTab(ACCOUNTING_TAB_PATHS, "journal");
+  const [tab] = useRouteTab(ACCOUNTING_TAB_PATHS, "journal");
   const [from, setFrom] = useState(yearStart());
   const [to, setTo] = useState(todayISO());
   const [notice, notify] = useNotice();
@@ -32,7 +35,8 @@ export default function AccountingApp() {
 
   return (
     <Page
-      title="Comptabilité"
+      eyebrow="Comptabilité"
+      title={TITLE[tab]}
       subtitle={`Écritures générées automatiquement par les ventes, achats, règlements${profile.features.payroll ? " et la paie" : ""} — plan comptable indicatif à valider avec votre comptable`}
       actions={
         <>
@@ -42,7 +46,6 @@ export default function AccountingApp() {
       }
     >
       {notice}
-      <Tabs<Tab> value={tab} onChange={setTab} tabs={[["journal", "Journal"], ["balance", "Balance"], ["result", "Résultat"], ["vat", "TVA"], ["bank", "Rapprochement bancaire"]]} />
       {tab !== "bank" && (
         <Card>
           <Row>
