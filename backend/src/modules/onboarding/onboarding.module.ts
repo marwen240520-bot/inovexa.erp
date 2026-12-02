@@ -8,6 +8,7 @@ import {
   Checklist, CompanyFacts, OnboardingState, StepKey, applyPatch, buildChecklist, cleanPatch, newlyReached, pendingSteps, pickLang, readState,
   welcomeMessages,
 } from './onboarding';
+import type { AuthedRequest } from '../../common/authed-request';
 
 /** Ce que reçoit le navigateur (GET et PATCH /onboarding). */
 export interface OnboardingView {
@@ -163,13 +164,13 @@ export class OnboardingController {
 
   @Get()
   @ApiOperation({ summary: 'Accueil de la personne connectée : visite guidée à afficher, guide de démarrage (étapes cochées d’après les données), astuces de page. À la première ouverture du propriétaire, dépose les messages de bienvenue dans la cloche (lang = langue de l’écran).' })
-  view(@Request() req: any, @Query('lang') lang?: string) {
+  view(@Request() req: AuthedRequest, @Query('lang') lang?: string) {
     return this.svc.view(req.user, lang);
   }
 
   @Patch()
   @ApiOperation({ summary: 'Visite vue (welcomeSeen), guide de démarrage masqué ou réaffiché (checklistHidden), étape passée ou reprise (check / uncheck), première conversation avec l’assistant IA (aiUsed), astuce lue (tipSeen), astuces désactivées (tipsOff) ou réaffichées (tipsReset)' })
-  update(@Request() req: any, @Body() body: any, @Query('lang') lang?: string) {
+  update(@Request() req: AuthedRequest, @Body() body: any, @Query('lang') lang?: string) {
     return this.svc.update(req.user, body, lang);
   }
 }

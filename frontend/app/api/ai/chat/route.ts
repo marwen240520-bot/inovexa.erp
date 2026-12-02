@@ -40,6 +40,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
+import { effectiveAuthorization } from "@/lib/cookieAuth";
 import { detectReplyLang, ReplyLang } from "@/lib/assistant/localAssistant";
 import { periodFromIso, Period } from "@/lib/assistant/period";
 import {
@@ -944,7 +945,8 @@ export async function POST(req: NextRequest) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) return NextResponse.json({ error: "not_configured" }, { status: 503 });
 
-  const authorization = req.headers.get("authorization");
+  // Session par cookie HttpOnly : le navigateur n'envoie qu'une valeur factice, le vrai jeton est lu dans le cookie.
+  const authorization = effectiveAuthorization(req.headers.get("authorization"), req.headers.get("cookie"));
   const session = await verifySession(authorization);
   if (session === "missing" || session === "invalid") return NextResponse.json({ error: "unauthorized", reason: session }, { status: 401 });
   if (session === "blocked") return NextResponse.json({ error: "account_blocked", code: "ACCOUNT_BLOCKED" }, { status: 403 });

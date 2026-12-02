@@ -18,18 +18,22 @@ import { allowedOrigins } from './common/origins';
 import { trustProxyHops } from './common/security/proxy';
 import { securityChecks, securitySummary } from './common/security/security-report';
 import { collectSecurityFacts } from './common/security/security-facts';
+import { csrfGuard, extractToken } from './common/security/session-cookie';
 import { JsonLogger, PRODUCTION_LOG_LEVELS } from './common/json-logger';
+import { initSentry, reportError } from './common/observability/sentry';
 
 async function bootstrap() {
+  initSentry(); // inerte sans SENTRY_DSN
   const production = process.env.NODE_ENV === 'production';
   const app = await NestFactory.create<NestExpressApplication>(AppModule, production ? { logger: new JsonLogger('Inovexa', { logLevels: PRODUCTION_LOG_LEVELS }) } : {});
 
   // Une erreur non rattrapée ne doit jamais disparaître en silence : elle est journalisée (et reprise par Sentry si vous l'ajoutez).
-  process.on('unhandledRejection', (reason) => console.error('unhandledRejection', reason));
+  process.on('unhandledRejection', (reason) => { console.error('unhandledRejection', reason); reportError(reason, { source: 'unhandledRejection' }); });
 
   // Derrière un reverse-proxy (Render, Railway, Vercel…) : l'adresse IP réelle vient de X-Forwarded-For.
   // Un seul relais par défaut ; TRUST_PROXY=2 derrière un CDN supplémentaire, TRUST_PROXY=0 sans relais (voir common/security/proxy.ts).
   app.set('trust proxy', trustProxyHops());
+  app.enableShutdownHooks(); // arrêt propre : la file de tâches termine ce qu'elle a en cours
 
   // Express 5 lit les paramètres d'URL en mode « simple » : on garde le mode « extended » d'Express 4
   // (ex. ?filtre[statut]=payee → { filtre: { statut: 'payee' } } et ?ids[]=1&ids[]=2 → { ids: ['1', '2'] }).
@@ -67,10 +71,10 @@ async function bootstrap() {
   // lire des corps de 50 Mo au serveur (mémoire et processeur) sur des routes qu'il n'a même pas le droit d'appeler.
   const sessions = app.get(JwtService, { strict: false });
   const hasValidSession = (req: Request): boolean => {
-    const header = String(req.headers.authorization || '');
-    if (!/^Bearer\s+\S+$/i.test(header)) return false;
+    const token = extractToken(req);
+    if (!token) return false;
     try {
-      sessions.verify(header.replace(/^Bearer\s+/i, ''));
+      sessions.verify(token);
       return true;
     } catch {
       return false;
@@ -91,6 +95,9 @@ async function bootstrap() {
     if (req.body === undefined) req.body = {};
     next();
   });
+
+  // Anti-CSRF des requêtes qui n'ont que le cookie de session (sans effet tant que AUTH_COOKIE n'est pas activé).
+  app.use(csrfGuard);
 
   app.enableCors({
     origin: allowedOrigins(),

@@ -1,4 +1,5 @@
 import { generateKeyPairSync, createSign } from 'crypto';
+import { LoginThrottleService } from '../../src/common/security/login-throttle.service';
 import { AuthService } from '../../src/modules/auth/auth.service';
 import { googleVerifierDeps, resetGoogleKeyCache } from '../../src/modules/auth/google-verifier';
 
@@ -50,6 +51,7 @@ function build(env: { google?: boolean } = { google: true }) {
       sectorModules: async () => ({ dashboard: true, sales: true }),
     } as any,
     { getOrCreate: async () => ({}), update: async () => ({}) } as any,
+    new LoginThrottleService(),
   );
   return { service, users, audit };
 }

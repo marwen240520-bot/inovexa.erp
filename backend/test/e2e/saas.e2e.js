@@ -378,15 +378,15 @@ const signup = (over = {}) => ({ name: 'Sami Trabelsi', companyName: 'Société'
   r = await call('PUT', '/account/modules', { token: viewerToken, body: { modules: ['sales'] } });
   check('seul le propriétaire choisit les modules (403)', r.status === 403, r);
 
-  // ═════════════════════════ Routes autrefois ouvertes sans connexion ═════════════════════════
-  console.log('— Routes autrefois anonymes');
+  // ═════════════════════════ Modules squelettes supprimés ═════════════════════════
+  console.log('— Anciennes routes sans données (customers, export, search) supprimées');
   for (const path of ['/customers', '/export', '/search']) {
     r = await call('GET', path);
-    check(`${path} sans connexion : 401`, r.status === 401, r);
+    check(`${path} sans connexion : 404 (la route n'existe plus)`, r.status === 404, r);
     r = await call('POST', path, { body: { name: 'x' } });
-    check(`POST ${path} sans connexion : 401`, r.status === 401, r);
+    check(`POST ${path} sans connexion : 404`, r.status === 404, r);
     r = await call('GET', path, { token: A.token });
-    check(`${path} avec un compte client : 403`, r.status === 403, r);
+    check(`${path} avec un compte client : 404`, r.status === 404, r);
   }
 
   // ═════════════════════════ Administrateur ═════════════════════════

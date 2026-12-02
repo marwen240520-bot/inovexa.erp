@@ -9,6 +9,7 @@ import { DocumentsModule } from '../documents/documents.module';
 import { PaymentsService } from '../documents/payments.service';
 import { StockModule } from '../stock/stock.module';
 import { StockReportsService } from '../stock/stock-reports.service';
+import type { AuthedRequest } from '../../common/authed-request';
 
 const num = (v: any) => Number(v) || 0;
 const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
@@ -217,19 +218,19 @@ export class BusinessReportsController {
 
   @Get('sales')
   @ApiOperation({ summary: 'Chiffre d’affaires net (factures − avoirs) : totaux, par mois, top produits et clients' })
-  sales(@Request() req: any, @Query('from') from?: string, @Query('to') to?: string) {
+  sales(@Request() req: AuthedRequest, @Query('from') from?: string, @Query('to') to?: string) {
     return this.service.salesSummary(req.user.userId, this.service.period(from, to));
   }
 
   @Get('margins')
   @ApiOperation({ summary: 'Marge brute par produit (défaut) ou par client' })
-  margins(@Request() req: any, @Query('from') from?: string, @Query('to') to?: string, @Query('by') by?: string) {
+  margins(@Request() req: AuthedRequest, @Query('from') from?: string, @Query('to') to?: string, @Query('by') by?: string) {
     return this.service.margins(req.user.userId, this.service.period(from, to), by === 'client' ? 'client' : 'product');
   }
 
   @Get('export/:kind')
   @ApiOperation({ summary: 'Export Excel : sales, margins, aging-clients, aging-suppliers, stock-valuation' })
-  async export(@Request() req: any, @Param('kind') kind: string, @Query() q: any, @Res() res: Response) {
+  async export(@Request() req: AuthedRequest, @Param('kind') kind: string, @Query() q: any, @Res() res: Response) {
     const { buffer, filename } = await this.service.exportXlsx(req.user.userId, kind, { from: q.from, to: q.to, asOf: q.asOf });
     res.set({
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

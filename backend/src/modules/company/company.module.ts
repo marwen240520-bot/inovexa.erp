@@ -9,6 +9,7 @@ import { WITHHOLDING_PRESETS, vatRatesFor } from '../../common/fiscal';
 import { localFeatures } from '../../common/countries';
 import { SequenceService } from '../../common/sequences/sequence.service';
 import { NumberSequence } from '../../common/sequences/number-sequence.entity';
+import type { AuthedRequest } from '../../common/authed-request';
 
 @ApiTags('Société')
 @ApiBearerAuth()
@@ -19,27 +20,27 @@ export class CompanyController {
 
   @Get()
   @ApiOperation({ summary: 'Fiche société (mentions légales, TVA, timbre, numérotation)' })
-  async get(@Request() req: any) {
+  async get(@Request() req: AuthedRequest) {
     const company = await this.company.getOrCreate(req.user.userId);
     return { ...company, legalGaps: this.company.legalGaps(company), profile: this.company.profile(company) };
   }
 
   @Get('profile')
   @ApiOperation({ summary: 'Pays, devise (et ses décimales), taux de TVA et fonctions locales de la société : l’interface s’y adapte' })
-  async profile(@Request() req: any) {
+  async profile(@Request() req: AuthedRequest) {
     return this.company.profile(await this.company.getOrCreate(req.user.userId));
   }
 
   @Put()
   @ApiOperation({ summary: 'Met à jour la fiche société' })
-  async update(@Request() req: any, @Body() body: any) {
+  async update(@Request() req: AuthedRequest, @Body() body: any) {
     const company = await this.company.update(req.user.userId, body);
     return { ...company, legalGaps: this.company.legalGaps(company), profile: this.company.profile(company) };
   }
 
   @Get('fiscal-options')
   @ApiOperation({ summary: 'Taux de TVA de la société, retenues à la source (Tunisie) et préfixes de numérotation proposés' })
-  async options(@Request() req: any) {
+  async options(@Request() req: AuthedRequest) {
     const company = await this.company.getOrCreate(req.user.userId);
     return {
       vatRates: vatRatesFor(company),

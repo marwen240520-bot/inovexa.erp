@@ -7,6 +7,7 @@ import { Notification } from './notification.entity';
 import { MailService } from '../../common/mail/mail.service';
 import { CompanyService } from '../company/company.service';
 import { PermissionHolder, PermissionsService } from '../auth/permissions.service';
+import type { AuthedRequest } from '../../common/authed-request';
 
 const REFRESH_EVERY_MS = 5 * 60_000;
 
@@ -175,18 +176,18 @@ export class NotificationsController {
   constructor(private readonly svc: NotificationsService, private readonly permissions: PermissionsService) {}
 
   /** Types d'alertes que la personne connectée a le droit de voir (null = tous). */
-  private types(req: any) { return visibleAlertTypes(this.permissions, req.user); }
+  private types(req: AuthedRequest) { return visibleAlertTypes(this.permissions, req.user); }
 
   @Get() @ApiOperation({ summary: 'Alertes (stock, retards, devis, péremption) ; générées à la demande' })
-  list(@Request() req: any, @Query('unread') unread?: string, @Query('limit') limit?: string) {
+  list(@Request() req: AuthedRequest, @Query('unread') unread?: string, @Query('limit') limit?: string) {
     return this.svc.list(req.user.userId, { unread: unread === '1' || unread === 'true', limit: Number(limit) || undefined, types: this.types(req) });
   }
 
-  @Post('refresh') refresh(@Request() req: any) { return this.svc.refresh(req.user.userId, true); }
-  @Post('read-all') readAll(@Request() req: any) { return this.svc.markAllRead(req.user.userId, this.types(req)); }
+  @Post('refresh') refresh(@Request() req: AuthedRequest) { return this.svc.refresh(req.user.userId, true); }
+  @Post('read-all') readAll(@Request() req: AuthedRequest) { return this.svc.markAllRead(req.user.userId, this.types(req)); }
   @Post('digest') @ApiOperation({ summary: 'Envoie par email le récapitulatif des alertes importantes' })
-  digest(@Request() req: any) { return this.svc.sendDigest(req.user.userId, this.types(req)); }
-  @Post(':id/read') read(@Request() req: any, @Param('id', ParseIntPipe) id: number) { return this.svc.markRead(req.user.userId, id, this.types(req)); }
+  digest(@Request() req: AuthedRequest) { return this.svc.sendDigest(req.user.userId, this.types(req)); }
+  @Post(':id/read') read(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) { return this.svc.markRead(req.user.userId, id, this.types(req)); }
 }
 
 @Module({

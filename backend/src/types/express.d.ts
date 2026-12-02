@@ -1,13 +1,10 @@
-﻿// Type definitions for request user
+// Personne connectée (req.user) : voir common/authed-request.ts
+import type { AuthUser } from '../common/authed-request';
+
 declare global {
   namespace Express {
     interface Request {
-      user: {
-        userId: number;
-        id: number;
-        email: string;
-        role: string;
-      };
+      user: AuthUser;
     }
   }
 }

@@ -16,8 +16,9 @@ import { CompanyService } from '../company/company.service';
 import {
   ApplyCreditDto, CancelDto, ConvertDto, CreateDocumentDto, InstallmentsDto, PaymentDto, RemindDto, SendDto, UpdateDocumentDto, VoidPaymentDto,
 } from './documents.dto';
+import type { AuthedRequest } from '../../common/authed-request';
 
-export const actorOf = (req: any): Actor => ({
+export const actorOf = (req: AuthedRequest): Actor => ({
   userId: req.user.userId,
   actorId: req.user.actorId ?? req.user.userId,
   role: req.user.role,
@@ -44,7 +45,7 @@ export class DocumentsController {
 
   @Get('meta')
   @ApiOperation({ summary: 'Types de documents, moyens de paiement, taux de TVA et de retenue' })
-  async meta(@Request() req: any) {
+  async meta(@Request() req: AuthedRequest) {
     const company = await this.company.getOrCreate(req.user.userId);
     const features = localFeatures(company.countryCode);
     return {
@@ -58,26 +59,26 @@ export class DocumentsController {
 
   @Get('payments')
   @ApiOperation({ summary: 'Journal des règlements' })
-  listPayments(@Request() req: any, @Query() q: any) {
+  listPayments(@Request() req: AuthedRequest, @Query() q: any) {
     return this.payments.listPayments(req.user.userId, { documentId: int(q.documentId), partyType: q.partyType, from: q.from, to: q.to, method: q.method, limit: int(q.limit) });
   }
 
   @Post('payments/:paymentId/void')
   @ApiOperation({ summary: 'Annule un règlement (contre-passation comptable)' })
-  voidPayment(@Request() req: any, @Param('paymentId', ParseIntPipe) paymentId: number, @Body() body: VoidPaymentDto) {
+  voidPayment(@Request() req: AuthedRequest, @Param('paymentId', ParseIntPipe) paymentId: number, @Body() body: VoidPaymentDto) {
     return this.payments.voidPayment(actorOf(req), paymentId, body.reason);
   }
 
   @Get('reports/aging')
   @ApiOperation({ summary: 'Balance âgée des créances clients (side=client) ou des dettes fournisseurs (side=supplier)' })
-  aging(@Request() req: any, @Query('side') side: string, @Query('asOf') asOf?: string) {
+  aging(@Request() req: AuthedRequest, @Query('side') side: string, @Query('asOf') asOf?: string) {
     if (side !== 'client' && side !== 'supplier') throw new BadRequestException('side doit valoir client ou supplier.');
     return this.payments.aging(req.user.userId, side, asOf);
   }
 
   @Get('reports/statement')
   @ApiOperation({ summary: 'Relevé de compte d’un client ou fournisseur' })
-  statement(@Request() req: any, @Query('partyType') partyType: string, @Query('partyId') partyId: string) {
+  statement(@Request() req: AuthedRequest, @Query('partyType') partyType: string, @Query('partyId') partyId: string) {
     if (partyType !== 'client' && partyType !== 'supplier') throw new BadRequestException('partyType doit valoir client ou supplier.');
     const id = int(partyId);
     if (!id) throw new BadRequestException('partyId requis.');
@@ -88,7 +89,7 @@ export class DocumentsController {
 
   @Get()
   @ApiOperation({ summary: 'Liste filtrée des documents (type, statut, tiers, période, retard, recherche)' })
-  list(@Request() req: any, @Query() q: any) {
+  list(@Request() req: AuthedRequest, @Query() q: any) {
     return this.docs.list(req.user.userId, {
       type: q.type, status: q.status, paymentStatus: q.paymentStatus, partyId: int(q.partyId), from: q.from, to: q.to,
       search: q.search, overdue: q.overdue === 'true' || q.overdue === '1', limit: int(q.limit), offset: int(q.offset),
@@ -97,81 +98,81 @@ export class DocumentsController {
 
   @Post('import-legacy')
   @ApiOperation({ summary: 'Reprend les factures de l’ancien module (sans documentId) comme documents validés ; idempotent' })
-  importLegacy(@Request() req: any) {
+  importLegacy(@Request() req: AuthedRequest) {
     return this.legacyImport.importAll(req.user.userId);
   }
 
   @Post()
   @ApiOperation({ summary: 'Crée un brouillon' })
-  create(@Request() req: any, @Body() body: CreateDocumentDto) {
+  create(@Request() req: AuthedRequest, @Body() body: CreateDocumentDto) {
     return this.docs.create(actorOf(req), body);
   }
 
   @Get(':id')
-  get(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  get(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     return this.docs.get(req.user.userId, id);
   }
 
   @Put(':id')
   @ApiOperation({ summary: 'Modifie un brouillon (un document validé est figé)' })
-  update(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: UpdateDocumentDto) {
+  update(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: UpdateDocumentDto) {
     return this.docs.update(actorOf(req), id, body);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Supprime un brouillon' })
-  remove(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  remove(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     return this.docs.remove(actorOf(req), id);
   }
 
   @Post(':id/validate')
   @ApiOperation({ summary: 'Valide : numéro légal, stock, comptabilité — le document est figé' })
-  validate(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  validate(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     return this.docs.validate(actorOf(req), id);
   }
 
   @Post(':id/convert')
   @ApiOperation({ summary: 'Convertit en un autre document (devis → BL / facture, BL → facture, facture → avoir…)' })
-  convert(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: ConvertDto) {
+  convert(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: ConvertDto) {
     return this.docs.convert(actorOf(req), id, body);
   }
 
   @Post(':id/duplicate')
-  duplicate(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  duplicate(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     return this.docs.duplicate(actorOf(req), id);
   }
 
   @Post(':id/cancel')
   @ApiOperation({ summary: 'Annule un devis, bon de commande, de livraison ou de réception (une facture se corrige par un avoir)' })
-  cancel(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: CancelDto) {
+  cancel(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: CancelDto) {
     return this.docs.cancel(actorOf(req), id, body?.reason);
   }
 
   @Post(':id/accept')
-  accept(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  accept(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     return this.docs.decideQuote(actorOf(req), id, 'accepted');
   }
 
   @Post(':id/reject')
-  reject(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  reject(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     return this.docs.decideQuote(actorOf(req), id, 'rejected');
   }
 
   @Post(':id/send')
   @ApiOperation({ summary: 'Envoie le document en PDF par email' })
-  send(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: SendDto) {
+  send(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: SendDto) {
     return this.docs.send(actorOf(req), id, body || {});
   }
 
   @Put(':id/ttn')
   @ApiOperation({ summary: 'Enregistre la référence El Fatoora (TTN) attestant la certification ; référence vide = non certifiée' })
-  setTtn(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: { reference?: string | null; validatedAt?: string | null }) {
+  setTtn(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: { reference?: string | null; validatedAt?: string | null }) {
     return this.docs.setTtnReference(actorOf(req), id, body?.reference, body?.validatedAt);
   }
 
   @Get(':id/teif')
   @ApiOperation({ summary: 'Facture électronique TEIF 1.8.8 (El Fatoora / TTN), non signée ; ?check=1 renvoie seulement les manques' })
-  async teif(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Query('check') check: string, @Res() res: Response) {
+  async teif(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Query('check') check: string, @Res() res: Response) {
     const out = await this.docs.renderTeif(req.user.userId, id);
     if (check === '1') { res.json({ ok: out.problems.length === 0, problems: out.problems, filename: out.filename }); return; }
     const xml = out.xml();
@@ -185,7 +186,7 @@ export class DocumentsController {
 
   @Get(':id/pdf')
   @ApiOperation({ summary: 'Télécharge le PDF (mentions légales, TVA par taux, timbre, retenue, montant en lettres)' })
-  async pdf(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Query('download') download: string, @Res() res: Response) {
+  async pdf(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Query('download') download: string, @Res() res: Response) {
     const { buffer, filename } = await this.docs.renderPdf(req.user.userId, id);
     res.set({
       'Content-Type': 'application/pdf',
@@ -198,7 +199,7 @@ export class DocumentsController {
 
   @Get(':id/einvoice')
   @ApiOperation({ summary: 'Données structurées pour la facturation électronique (non certifié TTN)' })
-  einvoice(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  einvoice(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     return this.docs.einvoice(req.user.userId, id);
   }
 
@@ -206,25 +207,25 @@ export class DocumentsController {
 
   @Post(':id/payments')
   @ApiOperation({ summary: 'Enregistre un règlement (acompte, partiel ou solde)' })
-  pay(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: PaymentDto) {
+  pay(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: PaymentDto) {
     return this.payments.addPayment(actorOf(req), id, body);
   }
 
   @Post(':id/installments')
   @ApiOperation({ summary: 'Définit l’échéancier de paiement' })
-  installments(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: InstallmentsDto) {
+  installments(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: InstallmentsDto) {
     return this.docs.setInstallments(actorOf(req), id, body.installments);
   }
 
   @Post(':id/apply')
   @ApiOperation({ summary: 'Impute un avoir (id dans l’URL) sur une facture du même tiers' })
-  apply(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: ApplyCreditDto) {
+  apply(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: ApplyCreditDto) {
     return this.payments.applyCreditNote(actorOf(req), id, body);
   }
 
   @Post(':id/remind')
   @ApiOperation({ summary: 'Relance une facture impayée (email + historique CRM)' })
-  remind(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: RemindDto) {
+  remind(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: RemindDto) {
     return this.payments.remind(actorOf(req), id, body || {});
   }
 }

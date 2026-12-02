@@ -8,5 +8,5 @@ module.exports = {
   testTimeout: 30000,
   // Plancher de couverture (cliquet) : à relever à chaque amélioration, jamais à baisser.
   // Visé : 70 % global, 90 % sur la fiscalité, la paie et la comptabilité.
-  coverageThreshold: { global: { statements: 55, branches: 38, functions: 40, lines: 55 } },
+  coverageThreshold: { global: { statements: 63, branches: 47, functions: 52, lines: 64 } },
 };

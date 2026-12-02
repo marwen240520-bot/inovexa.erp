@@ -3,6 +3,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { PurchasesService } from './purchases.service';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import type { AuthedRequest } from '../../common/authed-request';
 @ApiTags('Achats (historique)')
 @ApiBearerAuth()
 @Controller('purchases')
@@ -11,33 +12,33 @@ export class PurchasesController {
   constructor(private readonly purchasesService: PurchasesService) {}
 
   @Get()
-  async findAll(@Request() req: any, @Query('period') period?: string) {
+  async findAll(@Request() req: AuthedRequest, @Query('period') period?: string) {
     return this.purchasesService.findAll(req.user.userId, period);
   }
 
   @Get(':id')
-  async findOne(@Param('id') id: string, @Request() req: any) {
+  async findOne(@Param('id') id: string, @Request() req: AuthedRequest) {
     return this.purchasesService.findOne(parseInt(id), req.user.userId);
   }
 
   // ⚠️ Route d'import : le front appelle POST /purchases/import
   @Post('import')
-  async importPurchases(@Request() req: any, @Body() body: { purchases: any[] }) {
+  async importPurchases(@Request() req: AuthedRequest, @Body() body: { purchases: any[] }) {
     return this.purchasesService.importPurchases(req.user.userId, body?.purchases);
   }
 
   @Post()
-  async create(@Request() req: any, @Body() body: any) {
+  async create(@Request() req: AuthedRequest, @Body() body: any) {
     return this.purchasesService.create(req.user.userId, body);
   }
 
   @Patch(':id/status')
-  async updateStatus(@Param('id') id: string, @Request() req: any, @Body() body: any) {
+  async updateStatus(@Param('id') id: string, @Request() req: AuthedRequest, @Body() body: any) {
     return this.purchasesService.updateStatus(parseInt(id), req.user.userId, body.status);
   }
 
   @Delete(':id')
-  async delete(@Param('id') id: string, @Request() req: any) {
+  async delete(@Param('id') id: string, @Request() req: AuthedRequest) {
     return this.purchasesService.delete(parseInt(id), req.user.userId);
   }
 }

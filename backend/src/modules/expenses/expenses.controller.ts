@@ -4,6 +4,7 @@ import { ExpensesService } from './expenses.service';
 import { ExpenseDto } from '../finance/finance.dto';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import type { AuthedRequest } from '../../common/authed-request';
 @ApiTags('Dépenses')
 @ApiBearerAuth()
 @Controller('expenses')
@@ -12,17 +13,17 @@ export class ExpensesController {
   constructor(private readonly expensesService: ExpensesService) {}
 
   @Get()
-  async findAll(@Request() req: any) {
+  async findAll(@Request() req: AuthedRequest) {
     return this.expensesService.findAll(req.user.userId);
   }
 
   @Post()
-  async create(@Request() req: any, @Body() body: ExpenseDto) {
+  async create(@Request() req: AuthedRequest, @Body() body: ExpenseDto) {
     return this.expensesService.create(req.user.userId, body);
   }
 
   @Delete(':id')
-  async delete(@Param('id', ParseIntPipe) id: number, @Request() req: any) {
+  async delete(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest) {
     return this.expensesService.delete(id, req.user.userId);
   }
 }

@@ -5,6 +5,13 @@
 - Lint à 0 erreur en CI ; fichier parasite supprimé ; Vitest côté interface ; seuil de couverture ; journaux JSON ; image interface « standalone ».
 - Tests : 198 unitaires backend, 27 interface ; 9 suites e2e sur PostgreSQL réel.
 
+## Fait depuis (décembre 2026)
+- Limiteur de connexion partagé (table `auth_attempts`).
+- Session par cookie HttpOnly + anti-CSRF (désactivée par défaut — `docs/SESSION-COOKIE.md`) ; reste : recette navigateur.
+- RLS : mécanisme + 19 tables (`docs/RLS.md`) ; reste : documents, comptabilité, stock, ventes/achats (~25 tables).
+- Jetons de rafraîchissement rotatifs avec détection de réutilisation (`docs/SESSION-COOKIE.md`).
+- Modules squelettes supprimés ; plafond d'avertissements ESLint en CI.
+
 ## À faire (par ordre de priorité) — non inclus car risqué sans environnement de recette
 1. **Jeton en cookie `HttpOnly`** (+ refresh rotatif, CSRF) : touche toute la couche d'appels de l'interface (`localStorage.getItem("token")` dans ~15 fichiers). À faire en une branche dédiée avec Playwright.
 2. **Row-Level Security PostgreSQL** sur `userId` : exige `SET LOCAL app.user_id` par requête ; à introduire table par table avec le test d'isolation (`isolation.e2e.js`).

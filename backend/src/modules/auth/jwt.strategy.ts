@@ -1,11 +1,13 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
-import { ExtractJwt, Strategy } from 'passport-jwt';
+import { Strategy } from 'passport-jwt';
+import { extractToken } from '../../common/security/session-cookie';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../users/entities/user.entity';
 import { SaasSettingsService } from '../saas/saas-settings.service';
 import { effectiveModules, resolveAccess } from '../saas/account-access';
+import type { AuthedRequest } from '../../common/authed-request';
 
 /**
  * Clé de signature des sessions.
@@ -34,7 +36,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private settings: SaasSettingsService,
   ) {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      // Jeton « Bearer » ou, si AUTH_COOKIE=true, cookie de session HttpOnly.
+      jwtFromRequest: (req: AuthedRequest) => extractToken(req),
       ignoreExpiration: false,
       secretOrKey: JWT_SECRET,
     });

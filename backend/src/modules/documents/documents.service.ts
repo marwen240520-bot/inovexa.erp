@@ -6,6 +6,8 @@ import { DocumentLine } from './entities/document-line.entity';
 import { Payment } from './entities/payment.entity';
 import { DocumentInstallment } from './entities/document-installment.entity';
 import { DOC_META } from './documents.types';
+import { checkCreditLimits, creditLimitWarning } from './documents.credit';
+import { partyOfDoc, resolveParty, type PartyInfo } from './documents.parties';
 import { ConvertDto, CreateDocumentDto, DocLineDto, InstallmentDto, SendDto, UpdateDocumentDto } from './documents.dto';
 import { Company } from '../company/company.entity';
 import { CompanyService } from '../company/company.service';
@@ -43,20 +45,6 @@ export interface Actor {
   isTeamMember: boolean;
   permissions?: string[];
   email?: string;
-}
-
-interface PartyInfo {
-  id: number | null;
-  name: string;
-  taxId: string | null;
-  address: string | null;
-  email: string | null;
-  phone: string | null;
-  discountPct: number;
-  withholdingRate: number;
-  paymentTermsDays: number | null;
-  priceListId: number | null;
-  creditLimit: number | null;
 }
 
 /** Ligne en entrée du calcul : une ligne saisie, ou issue d'une conversion (avec coût et ligne d'origine). */
@@ -200,7 +188,7 @@ export class DocumentsService {
       credited = await this.loadCreditable(em, actor.userId, type, dto.creditedDocumentId);
     }
 
-    const party = await this.resolveParty(em, actor.userId, meta.party, dto, credited || extra.copyParty || undefined, company.countryCode);
+    const party = await resolveParty(em, actor.userId, meta.party, dto, credited || extra.copyParty || undefined, company.countryCode);
     if (dto.warehouseId) await this.assertWarehouse(em, actor.userId, dto.warehouseId);
     const issueDate = dto.issueDate || today();
     const inputs: InputLine[] = extra.lines || dto.lines;
@@ -252,7 +240,7 @@ export class DocumentsService {
       let party: PartyInfo;
       if (partyChanged) {
         if (doc.creditedDocumentId && dto.partyId !== undefined && dto.partyId !== doc.partyId) throw new BadRequestException('Le tiers d’un avoir est celui de la facture d’origine.');
-        party = await this.resolveParty(em, actor.userId, meta.party, { partyId: dto.partyId ?? undefined, ...dto } as any, doc, company.countryCode);
+        party = await resolveParty(em, actor.userId, meta.party, { partyId: dto.partyId ?? undefined, ...dto } as any, doc, company.countryCode);
         doc.partyId = party.id;
         doc.partyName = party.name;
         doc.partyTaxId = party.taxId;
@@ -260,7 +248,7 @@ export class DocumentsService {
         doc.partyEmail = party.email;
         doc.partyPhone = party.phone;
       } else {
-        party = await this.partyOfDoc(em, actor.userId, doc);
+        party = await partyOfDoc(em, actor.userId, doc);
       }
 
       if (dto.warehouseId !== undefined) {
@@ -375,14 +363,14 @@ export class DocumentsService {
       }
 
       // ── Avoir : ne pas dépasser la facture d'origine ──
-      if (meta.isCredit) await this.checkCreditLimits(em, doc, lines);
+      if (meta.isCredit) await checkCreditLimits(em, doc, lines);
 
       // ── Quantités restant à traiter sur les documents d'origine ──
       const touched = await this.consumeSources(em, actor.userId, lines, +1);
 
       // ── Plafond d'encours client (avertissement) ──
       if (doc.type === 'invoice' && doc.partyId) {
-        const w = await this.creditLimitWarning(em, actor.userId, doc);
+        const w = await creditLimitWarning(em, actor.userId, doc);
         if (w) warnings.push(w);
       }
 
@@ -421,34 +409,6 @@ export class DocumentsService {
     });
     const result = await this.get(actor.userId, id);
     return { ...result, warnings };
-  }
-
-  private async checkCreditLimits(em: EntityManager, doc: Document, lines: DocumentLine[]) {
-    const credited = await em.getRepository(Document).findOne({ where: { id: doc.creditedDocumentId!, userId: doc.userId } });
-    if (!credited || !credited.lockedAt) throw new BadRequestException('La facture d’origine de cet avoir est introuvable ou non validée.');
-    if (doc.issueDate < credited.issueDate) throw new BadRequestException(`La date de l’avoir ne peut pas précéder celle de la facture (${credited.issueDate}).`);
-    const [row] = await em.query(
-      `SELECT COALESCE(SUM("totalTTC"),0) AS total FROM "documents" WHERE "userId" = $1 AND "creditedDocumentId" = $2 AND "lockedAt" IS NOT NULL AND "status" <> 'cancelled' AND "id" <> $3`,
-      [doc.userId, credited.id, doc.id],
-    );
-    const already = Number(row.total);
-    if (round(already + doc.totalTTC, 3) - credited.totalTTC > EPS) {
-      throw new BadRequestException(`Avoirs cumulés (${round(already + doc.totalTTC, 3)}) supérieurs au montant TTC de la facture ${credited.number} (${credited.totalTTC}).`);
-    }
-    const unlinked = lines.filter((l) => !l.sourceLineId);
-    if (unlinked.length && lines.some((l) => l.sourceLineId)) throw new BadRequestException('Un avoir ne peut pas mélanger des lignes issues de la facture et des lignes libres.');
-  }
-
-  private async creditLimitWarning(em: EntityManager, userId: number, doc: Document): Promise<string | null> {
-    const client = await em.getRepository(Client).findOne({ where: { id: doc.partyId!, userId } });
-    if (!client || client.creditLimit === null || client.creditLimit === undefined) return null;
-    const [row] = await em.query(
-      `SELECT COALESCE(SUM(CASE WHEN "type" = 'credit_note' THEN -"balanceDue" ELSE "balanceDue" END),0) AS due
-         FROM "documents" WHERE "userId" = $1 AND "partyType" = 'client' AND "partyId" = $2 AND "type" IN ('invoice','credit_note') AND "lockedAt" IS NOT NULL AND "paymentStatus" IN ('unpaid','partial')`,
-      [userId, doc.partyId],
-    );
-    const exposure = round(Number(row.due) + doc.netToPay, 3);
-    return exposure > client.creditLimit + EPS ? `Plafond d’encours dépassé pour ${client.name} : ${exposure} DT dus pour une limite de ${client.creditLimit} DT.` : null;
   }
 
   /**
@@ -817,60 +777,6 @@ export class DocumentsService {
       expiryDate: l.expiryDate ?? undefined, warehouseId: l.warehouseId ?? undefined, returnToStock: l.returnToStock,
       sourceLineId: l.sourceLineId ?? undefined, unitCost: l.unitCost,
     };
-  }
-
-  private async partyOfDoc(em: EntityManager, userId: number, doc: Document): Promise<PartyInfo> {
-    if (doc.partyId) {
-      const p = await this.loadParty(em, userId, doc.partyType, doc.partyId);
-      if (p) return { ...p, name: doc.partyName, taxId: doc.partyTaxId, address: doc.partyAddress, email: doc.partyEmail, phone: doc.partyPhone };
-    }
-    return { id: doc.partyId, name: doc.partyName, taxId: doc.partyTaxId, address: doc.partyAddress, email: doc.partyEmail, phone: doc.partyPhone, discountPct: 0, withholdingRate: 0, paymentTermsDays: null, priceListId: null, creditLimit: null };
-  }
-
-  private async loadParty(em: EntityManager, userId: number, type: 'client' | 'supplier', id: number): Promise<PartyInfo | null> {
-    if (type === 'client') {
-      const c = await em.getRepository(Client).findOne({ where: { id, userId } });
-      if (!c) return null;
-      return { id: c.id, name: c.name, taxId: c.taxId, address: c.address || null, email: c.email || null, phone: c.phone || null, discountPct: c.discountPct || 0, withholdingRate: c.withholdingRate || 0, paymentTermsDays: c.paymentTermsDays, priceListId: c.priceListId, creditLimit: c.creditLimit };
-    }
-    const s = await em.getRepository(Supplier).findOne({ where: { id, userId } });
-    if (!s) return null;
-    return { id: s.id, name: s.name, taxId: s.taxId, address: s.address || null, email: s.email || null, phone: s.phone || null, discountPct: 0, withholdingRate: s.withholdingRate || 0, paymentTermsDays: s.paymentTermsDays, priceListId: null, creditLimit: null };
-  }
-
-  private async resolveParty(
-    em: EntityManager,
-    userId: number,
-    type: 'client' | 'supplier',
-    dto: { partyId?: number; partyName?: string; partyTaxId?: string; partyAddress?: string; partyEmail?: string; partyPhone?: string },
-    fallback?: Document,
-    companyCountry?: string,
-  ): Promise<PartyInfo> {
-    let party: PartyInfo | null = null;
-    const partyId = dto.partyId ?? fallback?.partyId ?? undefined;
-    if (partyId) {
-      party = await this.loadParty(em, userId, type, partyId);
-      if (!party) throw new BadRequestException(type === 'client' ? 'Client introuvable.' : 'Fournisseur introuvable.');
-    } else {
-      const name = (dto.partyName ?? fallback?.partyName ?? '').trim();
-      if (!name) throw new BadRequestException(type === 'client' ? 'Sélectionnez un client ou saisissez son nom.' : 'Sélectionnez un fournisseur ou saisissez son nom.');
-      party = { id: null, name, taxId: null, address: null, email: null, phone: null, discountPct: 0, withholdingRate: 0, paymentTermsDays: null, priceListId: null, creditLimit: null };
-    }
-    // Les champs saisis sur le document l'emportent sur la fiche (adresse de livraison particulière, par ex.)
-    const fb = !dto.partyId && fallback && !dto.partyName ? fallback : null;
-    const pick = <K extends 'taxId' | 'address' | 'email' | 'phone'>(key: K, value: string | undefined, fbValue: string | null | undefined) =>
-      value !== undefined ? value || null : party![key] ?? (fb ? fbValue ?? null : null);
-    if (!partyId && dto.partyName) party.name = dto.partyName.trim();
-    party.taxId = pick('taxId', dto.partyTaxId, fb?.partyTaxId);
-    party.address = pick('address', dto.partyAddress, fb?.partyAddress);
-    party.email = pick('email', dto.partyEmail, fb?.partyEmail);
-    party.phone = pick('phone', dto.partyPhone, fb?.partyPhone);
-    if (party.taxId) {
-      const check = validateTaxId(party.taxId, { country: companyCountry, party: true });
-      if (!check.valid) throw new BadRequestException(check.message);
-      party.taxId = check.normalized || null;
-    }
-    return party;
   }
 
   private async saveLines(em: EntityManager, documentId: number, lines: Array<Partial<DocumentLine>>) {

@@ -36,7 +36,19 @@ for suite in test/e2e/*.e2e.js; do
   EXTRA=()
   case "$(basename "$suite")" in
     saas.e2e.js|modules.e2e.js|contact.e2e.js|team-invitations.e2e.js) EXTRA=("${MAIL[@]}") ;;
+    cookie-session.e2e.js) EXTRA=(AUTH_COOKIE=true AUTH_TOKEN_IN_BODY=false) ;;
+    refresh-session.e2e.js) EXTRA=(AUTH_COOKIE=true AUTH_REFRESH=true AUTH_TOKEN_IN_BODY=false JWT_EXPIRES_IN=3s REFRESH_REUSE_GRACE_MS=1500) ;;
   esac
+  # Row-Level Security : migrations en super-utilisateur, puis l'API tourne avec un rôle ORDINAIRE (un super-utilisateur ignore les
+  # politiques). Toujours pour rls.e2e.js ; pour toutes les suites avec E2E_RLS=1 (preuve qu'activer RLS ne casse rien).
+  if [ "$(basename "$suite")" = "rls.e2e.js" ] || [ "${E2E_RLS:-}" = "1" ]; then
+    DATABASE_URL="$BASE_URL/$DB" npm run migration:run:prod --silent >/dev/null 2>&1 || { echo "Migrations impossibles"; exit 1; }
+    psql "$BASE_URL/$DB" -q -v ON_ERROR_STOP=1 \
+      -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='rls_app') THEN CREATE ROLE rls_app LOGIN PASSWORD 'rls_app' NOSUPERUSER NOBYPASSRLS; END IF; END \$\$" \
+      -c "GRANT ALL ON ALL TABLES IN SCHEMA public TO rls_app" -c "GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO rls_app" >/dev/null || exit 1
+    export SUPER_DATABASE_URL="$BASE_URL/$DB" APP_DATABASE_URL="${BASE_URL/\/\/*@/\/\/rls_app:rls_app@}/$DB"
+    EXTRA+=(RLS_ENABLED=true DB_MIGRATIONS_RUN=false "DATABASE_URL=$APP_DATABASE_URL")
+  fi
   env ${EXTRA[@]+"${EXTRA[@]}"} node dist/main.js >"$LOG" 2>&1 &
   PID=$!
   for _ in $(seq 1 90); do

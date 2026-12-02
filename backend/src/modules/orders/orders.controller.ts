@@ -5,6 +5,7 @@ import { ConvertOrderDto, CreateOrderDto, OrderStatusDto, UpdateOrderDto } from 
 import { actorOf } from '../documents/documents.controller';
 
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import type { AuthedRequest } from '../../common/authed-request';
 @ApiTags('Commandes')
 @ApiBearerAuth()
 @Controller('orders')
@@ -13,43 +14,43 @@ export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Get()
-  async findAll(@Request() req: any, @Query('period') period?: string) {
+  async findAll(@Request() req: AuthedRequest, @Query('period') period?: string) {
     return this.ordersService.findAll(req.user.userId, period);
   }
 
   @Get('stats')
-  async getStats(@Request() req: any) {
+  async getStats(@Request() req: AuthedRequest) {
     return this.ordersService.getStats(req.user.userId);
   }
 
   @Get(':id')
-  async findOne(@Param('id', ParseIntPipe) id: number, @Request() req: any) {
+  async findOne(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest) {
     return this.ordersService.findOne(id, req.user.userId);
   }
 
   @Post()
-  async create(@Request() req: any, @Body() body: CreateOrderDto) {
+  async create(@Request() req: AuthedRequest, @Body() body: CreateOrderDto) {
     return this.ordersService.create(req.user.userId, body);
   }
 
   @Put(':id')
-  async update(@Param('id', ParseIntPipe) id: number, @Request() req: any, @Body() body: UpdateOrderDto) {
+  async update(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest, @Body() body: UpdateOrderDto) {
     return this.ordersService.update(id, req.user.userId, body);
   }
 
   @Patch(':id/status')
-  async updateStatus(@Param('id', ParseIntPipe) id: number, @Request() req: any, @Body() body: OrderStatusDto) {
+  async updateStatus(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest, @Body() body: OrderStatusDto) {
     return this.ordersService.updateStatus(id, req.user.userId, body.status);
   }
 
   @Post(':id/convert')
   @ApiOperation({ summary: 'Crée le devis, le bon de livraison ou la facture (brouillon) correspondant à la commande' })
-  convert(@Param('id', ParseIntPipe) id: number, @Request() req: any, @Body() body: ConvertOrderDto) {
+  convert(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest, @Body() body: ConvertOrderDto) {
     return this.ordersService.convert(actorOf(req), id, body?.type || 'invoice');
   }
 
   @Delete(':id')
-  async delete(@Param('id', ParseIntPipe) id: number, @Request() req: any) {
+  async delete(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest) {
     return this.ordersService.delete(id, req.user.userId);
   }
 }

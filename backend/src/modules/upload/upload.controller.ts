@@ -6,6 +6,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AVATAR_DIR, UploadService } from './upload.service';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import type { AuthedRequest } from '../../common/authed-request';
 
 /** Seules des images sont acceptées, et l'extension vient du type vérifié — jamais du nom de fichier envoyé par le navigateur. */
 const IMAGE_EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
@@ -24,7 +25,7 @@ const avatarUpload = () =>
   });
 
 /** La photo de profil est celle de la PERSONNE connectée (un membre d'équipe ne change pas celle du propriétaire). */
-const actor = (req: any): number => req.user.actorId ?? req.user.userId;
+const actor = (req: AuthedRequest): number => req.user.actorId ?? req.user.userId;
 
 @ApiTags('Fichiers')
 @ApiBearerAuth()
@@ -35,23 +36,23 @@ export class UploadController {
 
   @Post('avatar')
   @UseInterceptors(avatarUpload())
-  async uploadAvatar(@Request() req: any, @UploadedFile() file: Express.Multer.File) {
+  async uploadAvatar(@Request() req: AuthedRequest, @UploadedFile() file: Express.Multer.File) {
     return this.uploadService.saveAvatar(actor(req), file);
   }
 
   @Put('avatar')
   @UseInterceptors(avatarUpload())
-  async updateAvatar(@Request() req: any, @UploadedFile() file: Express.Multer.File) {
+  async updateAvatar(@Request() req: AuthedRequest, @UploadedFile() file: Express.Multer.File) {
     return this.uploadService.updateAvatar(actor(req), file);
   }
 
   @Delete('avatar')
-  async deleteAvatar(@Request() req: any) {
+  async deleteAvatar(@Request() req: AuthedRequest) {
     return this.uploadService.deleteAvatar(actor(req));
   }
 
   @Get('avatar')
-  async getAvatar(@Request() req: any) {
+  async getAvatar(@Request() req: AuthedRequest) {
     return this.uploadService.getAvatar(actor(req));
   }
 }

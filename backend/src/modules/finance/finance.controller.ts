@@ -4,6 +4,7 @@ import { FinanceService } from './finance.service';
 import { BankAccountDto, BudgetDto, ExpenseDto, YearMonthQuery } from './finance.dto';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import type { AuthedRequest } from '../../common/authed-request';
 @ApiTags('Finance')
 @ApiBearerAuth()
 @Controller('finance')
@@ -13,56 +14,56 @@ export class FinanceController {
 
   // Expenses
   @Get('expenses')
-  async getExpenses(@Request() req: any, @Query() q: YearMonthQuery) {
+  async getExpenses(@Request() req: AuthedRequest, @Query() q: YearMonthQuery) {
     return this.financeService.getExpenses(req.user.userId, q.year, q.month);
   }
 
   @Post('expenses')
-  async addExpense(@Request() req: any, @Body() body: ExpenseDto) {
+  async addExpense(@Request() req: AuthedRequest, @Body() body: ExpenseDto) {
     return this.financeService.addExpense(req.user.userId, body, req.user.actorId ?? req.user.userId);
   }
 
   @Delete('expenses/:id')
-  async deleteExpense(@Param('id', ParseIntPipe) id: number, @Request() req: any) {
+  async deleteExpense(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest) {
     return this.financeService.deleteExpense(id, req.user.userId, req.user.actorId ?? req.user.userId);
   }
 
   // Budgets
   @Get('budgets')
-  async getBudgets(@Request() req: any, @Query() q: YearMonthQuery) {
+  async getBudgets(@Request() req: AuthedRequest, @Query() q: YearMonthQuery) {
     // Sans année : l'année en cours (parseInt(undefined) donnait NaN, puis une erreur 500).
     return this.financeService.getBudgets(req.user.userId, q.year ?? new Date().getFullYear());
   }
 
   @Post('budgets')
-  async setBudget(@Request() req: any, @Body() body: BudgetDto) {
+  async setBudget(@Request() req: AuthedRequest, @Body() body: BudgetDto) {
     return this.financeService.setBudget(req.user.userId, body);
   }
 
   @Delete('budgets/:id')
-  async deleteBudget(@Param('id', ParseIntPipe) id: number, @Request() req: any) {
+  async deleteBudget(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest) {
     return this.financeService.deleteBudget(id, req.user.userId);
   }
 
   // Bank Accounts
   @Get('accounts')
-  async getBankAccounts(@Request() req: any) {
+  async getBankAccounts(@Request() req: AuthedRequest) {
     return this.financeService.getBankAccounts(req.user.userId);
   }
 
   @Post('accounts')
-  async addBankAccount(@Request() req: any, @Body() body: BankAccountDto) {
+  async addBankAccount(@Request() req: AuthedRequest, @Body() body: BankAccountDto) {
     return this.financeService.addBankAccount(req.user.userId, body);
   }
 
   @Delete('accounts/:id')
-  async deleteBankAccount(@Param('id', ParseIntPipe) id: number, @Request() req: any) {
+  async deleteBankAccount(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest) {
     return this.financeService.deleteBankAccount(id, req.user.userId);
   }
 
   // Stats
   @Get('stats')
-  async getFinancialStats(@Request() req: any, @Query() q: YearMonthQuery) {
+  async getFinancialStats(@Request() req: AuthedRequest, @Query() q: YearMonthQuery) {
     return this.financeService.getFinancialStats(req.user.userId, q.year ?? new Date().getFullYear(), q.month);
   }
 }

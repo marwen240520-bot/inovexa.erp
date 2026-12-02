@@ -4,6 +4,7 @@
 // Le navigateur ne décide JAMAIS de l'accès : l'état du compte (ouvert, suspendu, fermé) vient du serveur à chaque
 // requête. Ce qui est gardé ici ne sert qu'à afficher vite la bonne page. Inovexa ERP est gratuit : rien n'expire.
 import { clearApiCache } from "@/lib/apiCache";
+import { serverLogout } from "@/lib/cookieAuth";
 import { refreshCompanyProfile, resetCompanyProfile } from "@/lib/company-profile";
 
 export const TOKEN_KEY = "token";
@@ -96,6 +97,8 @@ export function replaceToken(token?: string | null) {
  * format de date) sont conservées — l'ancien `localStorage.clear()` les effaçait à chaque déconnexion.
  */
 export function clearSession() {
+  // Session par cookie HttpOnly : seul le serveur peut effacer le cookie (sans effet quand elle n'est pas active).
+  serverLogout((process.env.NEXT_PUBLIC_API_URL || "").trim());
   try {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);

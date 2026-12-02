@@ -4,6 +4,7 @@ import { SalesService } from './sales.service';
 import { CreateSaleDto, SaleStatusDto } from './sales.dto';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import type { AuthedRequest } from '../../common/authed-request';
 @ApiTags('Ventes (historique)')
 @ApiBearerAuth()
 @Controller('sales')
@@ -12,37 +13,37 @@ export class SalesController {
   constructor(private readonly salesService: SalesService) {}
 
   @Get()
-  async findAll(@Request() req: any, @Query('period') period?: string) {
+  async findAll(@Request() req: AuthedRequest, @Query('period') period?: string) {
     return this.salesService.findAll(req.user.userId, period);
   }
 
   @Get('stats')
-  async getStats(@Request() req: any) {
+  async getStats(@Request() req: AuthedRequest) {
     return this.salesService.getStats(req.user.userId);
   }
 
   @Get(':id')
-  async findOne(@Param('id', ParseIntPipe) id: number, @Request() req: any) {
+  async findOne(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest) {
     return this.salesService.findOne(id, req.user.userId);
   }
 
   @Post()
-  async create(@Request() req: any, @Body() body: CreateSaleDto) {
+  async create(@Request() req: AuthedRequest, @Body() body: CreateSaleDto) {
     return this.salesService.create(req.user.userId, body);
   }
 
   @Patch(':id/status')
-  async updateStatus(@Param('id', ParseIntPipe) id: number, @Request() req: any, @Body() body: SaleStatusDto) {
+  async updateStatus(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest, @Body() body: SaleStatusDto) {
     return this.salesService.updateStatus(id, req.user.userId, body.status);
   }
 
   @Delete(':id')
-  async delete(@Param('id', ParseIntPipe) id: number, @Request() req: any) {
+  async delete(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest) {
     return this.salesService.delete(id, req.user.userId);
   }
 
   @Post('import')
-  async importSales(@Request() req: any, @Body() body: { sales: any[] }) {
+  async importSales(@Request() req: AuthedRequest, @Body() body: { sales: any[] }) {
     return this.salesService.importSales(req.user.userId, body.sales);
   }
 }
