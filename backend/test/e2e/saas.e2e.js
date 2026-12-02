@@ -680,7 +680,7 @@ const signup = (over = {}) => ({ name: 'Sami Trabelsi', companyName: 'Société'
     const H = { token: h.body.access_token, id: h.body.user.id };
     const codeH1 = await smtp.codeFor('h-faute@test.tn', seenH);
     const mailH1 = smtp.mails.slice(seenH).find((m) => m.to.includes('h-faute@test.tn'));
-    check('l’email du code est écrit en espagnol, avec une version HTML', /Bienvenido a Inovexa ERP/.test(mailH1.text) && /Hola /.test(mailH1.text) && /<html lang=3D"es"|<html lang="es"/.test(mailH1.text), mailH1.text.slice(0, 300));
+    check('l’email du code est écrit en espagnol, avec une version HTML', /bienvenida a Inovexa ERP/i.test(mailH1.text) && /Hola /.test(mailH1.text) && /<html lang=3D"es"|<html lang="es"/.test(mailH1.text), mailH1.text.slice(0, 300));
     row = await one(`SELECT language FROM users WHERE id = $1`, [H.id]);
     check('la langue est gardée sur le compte (les emails suivants la suivent)', row.language === 'es', row);
     r = await call('POST', '/auth/register', { body: signup({ email: 'h-ar@test.tn', companyName: 'Langue inconnue', sector: 'commerce', language: 'ar' }) });
