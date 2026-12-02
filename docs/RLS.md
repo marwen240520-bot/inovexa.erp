@@ -17,11 +17,11 @@ même un `SELECT * FROM clients` sans `WHERE` ne renvoie que les lignes de la so
 
 Appliquer la migration ne change donc **rien** tant que `RLS_ENABLED=true` n'est pas défini.
 
-## Tables protégées (42)
+## Tables protégées (44)
 - Pilote : `products`, `categories`, `clients`.
 - Lot 1 : `suppliers`, `warehouses`, `expenses`, `employees`, `departments`, `price_lists`, `budgets`, `appointments`, `objectives`, `projects`, `project_tasks`, `leave_requests`, `payslips`, `bank_accounts`, `saved_reports`, `crm_interactions`.
 - Lot 2 : `documents`, `payments`, `number_sequences`, `invoices`, `sales`, `purchases`, `orders`, `accounts`, `journal_entries`, `journal_lines`, `bank_statement_lines`, `cash_sessions`, `stock_levels`, `stock_lots`, `stock_movements`, `stock_counts`, `production_orders`, `ia_chats`, `companies`, plus les tables sans colonne `userId` (`document_lines`, `document_installments`, `stock_count_lines`, `price_list_items`) protégées par leur table mère (`EXISTS` sur la mère, elle-même filtrée).
-- Exclues volontairement : `audit_logs`, `notifications`, `support_messages`, `subscription_payments`, `paddle_subscriptions`, `refresh_tokens`, `auth_attempts`, `transporteurs`, `users` (accès entre sociétés ou avant identification), et les tables sans société (plans, secteurs, réglages de plateforme). `shipments` et `client_modules` restent à traiter.
+- Exclues volontairement : `audit_logs`, `notifications`, `support_messages`, `subscription_payments`, `paddle_subscriptions`, `refresh_tokens`, `auth_attempts`, `transporteurs`, `users` (accès entre sociétés ou avant identification), et les tables sans société (plans, secteurs, réglages de plateforme). `shipments` et `client_modules` sont protégées (lot 3) via leur colonne `clientId`.
 - Pour la suite : voir le plan ci-dessous. Le test `rls.e2e.js` lit le catalogue PostgreSQL : toute nouvelle table protégée est vérifiée automatiquement.
 
 ## Mise en service
@@ -43,7 +43,7 @@ avec le nom de la table, puis lancer **toute** la suite avec RLS : `E2E_RLS=1 E2
 2. documents et finance : `documents`, `invoices`, `payments`, `sales`, `purchases`, `orders` ;
 3. comptabilité : `accounts`, `journal_entries`, `journal_lines`, `bank_accounts`, `number_sequences` (attention : compteurs légaux) ;
 4. le reste (`notifications`, `audit_logs`, `ia_chats`…).
-Tables **sans** `userId` (`document_lines`, `stock_count_lines`, `document_installments`, `price_list_items`, `shipments`, `client_modules`)
+Tables **sans** `userId` (`document_lines`, `stock_count_lines`, `document_installments`, `price_list_items`)
 demandent une politique par jointure sur leur table parente ou l'ajout d'une colonne : à traiter à part.
 
 ## Limites connues

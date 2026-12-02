@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## Non publié — lot 4 de durcissement
+- RLS lot 3 : `shipments` et `client_modules` protégées par `clientId` (migration `RowLevelSecurityBatch3`), 44 tables au total.
+- Test navigateur du cookie de session et du rafraîchissement (`E2E_COOKIE=1`, `frontend/e2e/session-cookie.spec.ts`).
+- Découpage : textes et `escapeHtml` d'`ExportButtons` ; aides pures de `erpQuery.ts` dans `erpQuery.helpers.ts` (API publique inchangée).
+
 ## Non publié — lot 2 de durcissement
 - Tests : 257 tests unitaires (connexion, mot de passe oublié, réinitialisation), couverture 64 %, seuils relevés.
 - RLS lot 2 : 42 tables protégées au total (documents, comptabilité, stock, caisse, banque, production + tables filles via leur mère).
