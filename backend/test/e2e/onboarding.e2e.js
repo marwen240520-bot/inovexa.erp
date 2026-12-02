@@ -40,9 +40,9 @@ const welcomeOf = (list) => (list?.items || []).filter((n) => n.type === 'welcom
   let r = await call('GET', '/onboarding?lang=fr', { token: A.token });
   check('compte neuf : accueil actif, propriétaire, visite guidée à afficher', r.status === 200 && r.body.enabled === true && r.body.isOwner === true && r.body.showWelcome === true && r.body.legacy === false, r);
   check('le nom de la personne est renvoyé', r.body.name === 'Sami Trabelsi', r.body);
-  check('guide de démarrage visible : fiche société, client, produit, devis/facture, assistant IA — rien de fait',
-    r.body.checklist && r.body.checklist.hidden === false && r.body.checklist.done === 0 && r.body.checklist.total === 5 &&
-    JSON.stringify(r.body.checklist.steps.map((s) => s.key)) === JSON.stringify(['company', 'client', 'product', 'document', 'ai']), r.body.checklist);
+  check('guide de démarrage visible : photo de profil, fiche société, client, produit, devis/facture, assistant IA — rien de fait',
+    r.body.checklist && r.body.checklist.hidden === false && r.body.checklist.done === 0 && r.body.checklist.total === 6 &&
+    JSON.stringify(r.body.checklist.steps.map((s) => s.key)) === JSON.stringify(['avatar', 'company', 'client', 'product', 'document', 'ai']), r.body.checklist);
   check('astuces de page actives, aucune lue', r.body.tips && r.body.tips.enabled === true && r.body.tips.seen.length === 0, r.body.tips);
 
   r = await call('GET', '/notifications', { token: A.token });
@@ -147,7 +147,7 @@ const welcomeOf = (list) => (list?.items || []).filter((n) => n.type === 'welcom
   r = await call('GET', '/notifications', { token: C.token });
   check('ancien compte : aucun message de bienvenue déposé', r.status === 200 && welcomeOf(r.body).length === 0, r.body);
   r = await call('PATCH', '/onboarding', { token: C.token, body: { checklistHidden: false, tipsOff: false } });
-  check('ancien compte : le guide de démarrage et les astuces se réactivent depuis « Guides et aide »', r.status === 200 && r.body.checklist?.hidden === false && r.body.tips.enabled === true && r.body.checklist.total === 5, r.body);
+  check('ancien compte : le guide de démarrage et les astuces se réactivent depuis « Guides et aide »', r.status === 200 && r.body.checklist?.hidden === false && r.body.tips.enabled === true && r.body.checklist.total === 6, r.body);
 
   console.log('\n— État gardé en base —');
   const saved = (await db.query(`SELECT "onboarding" FROM users WHERE id = $1`, [A.id])).rows[0]?.onboarding;
