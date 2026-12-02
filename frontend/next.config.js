@@ -3,9 +3,12 @@
 const IS_DEV = process.env.NODE_ENV === 'development';
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  'https://inovexa-erp-4.onrender.com';
+// Pas d'adresse d'API « par défaut » en production : un build sans NEXT_PUBLIC_API_URL parlerait au mauvais serveur.
+if (IS_PROD && !process.env.NEXT_PUBLIC_API_URL) {
+  throw new Error('NEXT_PUBLIC_API_URL est obligatoire pour construire l’interface en production (ex. https://api.votre-domaine.tn).');
+}
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 const API_HOST = (() => {
   try {

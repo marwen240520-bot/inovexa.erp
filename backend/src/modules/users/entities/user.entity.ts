@@ -1,7 +1,6 @@
 import { Entity, Column, Index, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { encryptedColumn } from '../../../common/security/secret-box';
 
-@Index('IDX_users_owner', ['ownerId'])
-@Index('IDX_users_role_created', ['role', 'createdAt'])
 @Entity('users')
 export class User {
   @PrimaryGeneratedColumn()
@@ -51,7 +50,8 @@ export class User {
   extraPermissions: string[] | null;
 
   // Authentification à deux facteurs (TOTP).
-  @Column({ type: 'varchar', length: 80, nullable: true })
+  // Chiffré en base (AES-256-GCM, voir common/security/secret-box.ts) ; le code lit et écrit le secret en clair.
+  @Column({ type: 'varchar', length: 255, nullable: true, transformer: encryptedColumn })
   twoFactorSecret: string | null;
 
   @Column({ default: false })
@@ -166,15 +166,6 @@ export class User {
 
   @Column({ type: 'int', default: 0 })
   renewalReminderStage: number;
-
-  /**
-   * Accueil de la personne à la première ouverture de l'ERP (visite guidée vue, guide de démarrage masqué, étapes cochées
-   * à la main, astuces de page lues, messages de bienvenue déposés) — forme et règles : modules/onboarding/onboarding.ts.
-   * null = jamais ouvert depuis l'arrivée de l'accueil : la visite guidée s'affiche. Les comptes ouverts avant ont été
-   * marqués « déjà accueillis » par la migration Onboarding1796200000000.
-   */
-  @Column({ type: 'jsonb', nullable: true })
-  onboarding: Record<string, any> | null;
 
   @CreateDateColumn()
   createdAt: Date;

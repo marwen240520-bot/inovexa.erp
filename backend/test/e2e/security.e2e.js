@@ -211,11 +211,11 @@ const avatarFiles = () => { try { return fs.readdirSync(path.join(process.cwd(),
   r = await call('GET', '/admin/security', { token: admin });
   const byKey = Object.fromEntries((r.body.checks || []).map((c) => [c.key, c]));
   check('rapport complet pour l’administrateur', r.status === 200 && r.body.production === true && ['secret', 'https', 'schema', 'swagger', 'mail', 'admin2fa', 'backups'].every((k) => byKey[k]) && !byKey.payments, r.body);
-  check('clé de session trop courte (celle des essais) : erreur bloquante en production', byKey.secret.ok === false && byKey.secret.level === 'error', byKey.secret);
+  check('clé de session longue et variée (le serveur refuse de démarrer en production avec une clé courte)', byKey.secret.ok === true, byKey.secret);
   check('adresses locales (http) : erreur bloquante en production', byKey.https.ok === false && byKey.https.level === 'error', byKey.https);
   check('schéma géré par les migrations : en règle', byKey.schema.ok === true, byKey.schema);
   check('emails, double authentification de l’administrateur, sauvegardes : avertissements (l’ERP est gratuit : aucun contrôle de paiement)', ['mail', 'admin2fa', 'backups'].every((k) => byKey[k].ok === false && byKey[k].level === 'warn'), byKey);
-  check('le résumé compte les erreurs et les avertissements', r.body.ok === false && r.body.errors === 2 && r.body.warnings >= 3, [r.body.ok, r.body.errors, r.body.warnings]);
+  check('le résumé compte les erreurs et les avertissements', r.body.ok === false && r.body.errors === 1 && r.body.warnings >= 3, [r.body.ok, r.body.errors, r.body.warnings]);
   check('jamais de valeur secrète dans la réponse', !r.text.includes(SECRET) && !/e2e-secret/.test(r.text), r.text.slice(0, 300));
   await db.query(`UPDATE users SET "twoFactorEnabled" = true WHERE email = 'admin@test.tn'`);
   r = await call('GET', '/admin/security', { token: admin });

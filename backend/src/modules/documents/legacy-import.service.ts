@@ -35,7 +35,7 @@ export class LegacyImportService {
       await this.importAll(userId);
     } catch (e) {
       this.done.delete(userId);
-      // eslint-disable-next-line no-console
+       
       console.error(`[documents] reprise des anciennes factures impossible pour la société ${userId}:`, (e as Error).message);
     }
   }

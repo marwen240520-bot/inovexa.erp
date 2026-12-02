@@ -1,0 +1,62 @@
+name: Sécurité
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  schedule:
+    - cron: '23 3 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    name: Analyse statique (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@v3
+
+  secrets:
+    name: Détection de secrets (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  audit:
+    name: Dépendances (npm audit, niveau high)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: ${{ matrix.dir }}
+
+  images:
+    name: Images Docker (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f Dockerfile.backend -t inovexa-backend .
+      - run: docker build -f Dockerfile.frontend --build-arg NEXT_PUBLIC_API_URL=http://localhost:3001 -t inovexa-frontend .
+      - uses: aquasecurity/trivy-action@0.28.0
+        with: { image-ref: inovexa-backend, severity: 'HIGH,CRITICAL', exit-code: '1', ignore-unfixed: true }
+      - uses: aquasecurity/trivy-action@0.28.0
+        with: { image-ref: inovexa-frontend, severity: 'HIGH,CRITICAL', exit-code: '1', ignore-unfixed: true }

@@ -11,7 +11,7 @@ const catalogPath = join(__dirname, '..', '..', '..', 'frontend', 'lib', 'catalo
 const suite = existsSync(catalogPath) ? describe : describe.skip;
 
 suite('catalogue du site = contenu de départ de la plateforme', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const site = existsSync(catalogPath) ? require(catalogPath) : null;
   const sorted = (list: readonly string[]) => [...list].sort();
 

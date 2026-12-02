@@ -74,7 +74,7 @@ export class ClientModulesService {
   }
 
   async resetModules(clientId: number) {
-    let modules = await this.clientModulesRepository.findOne({ where: { clientId } });
+    const modules = await this.clientModulesRepository.findOne({ where: { clientId } });
     if (modules) {
       await this.clientModulesRepository.delete(modules.id);
     }

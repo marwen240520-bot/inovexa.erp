@@ -6,7 +6,6 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import PageTitle from "@/components/ui/PageTitle";
-import NavProgress from "@/components/ui/NavProgress";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { DeviceProvider } from "@/contexts/DeviceContext";
 import AppBoot from "@/components/AppBoot";
@@ -60,10 +59,7 @@ function messagesFor(lang: Lang) {
 
 const API_ORIGIN = (() => {
   try {
-    return new URL(
-      process.env.NEXT_PUBLIC_API_URL ||
-        "https://inovexa-erp-4.onrender.com"
-    ).origin;
+    return new URL(process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001").origin;
   } catch {
     return "";
   }
@@ -144,7 +140,6 @@ export default async function RootLayout({
           >
             <ThemeProvider initialThemeId={themeId}>
               <PageTitle />
-              <NavProgress />
               {children}
             </ThemeProvider>
           </LanguageProvider>

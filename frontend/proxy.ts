@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const IS_DEV = process.env.NODE_ENV === 'development';
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  'https://inovexa-erp-4.onrender.com';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 function apiOrigins(): { origin: string; ws: string } {
   try {
