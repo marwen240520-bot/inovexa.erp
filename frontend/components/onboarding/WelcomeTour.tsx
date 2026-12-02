@@ -10,12 +10,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
-import { useLanguage } from "@/contexts/LanguageContext";
 import { useCompanyProfile } from "@/lib/company-profile";
 import { moduleOn } from "@/lib/onboarding";
 import { fillText, useOnboardingTexts, type OnboardingTexts } from "@/lib/onboardingTexts";
 import Spotlight, { SPOT_NARROW, type SpotTarget } from "./Spotlight";
 import { BRAND_BACKGROUND, BRAND_STAGE, DEMO_CSS, TourDemo, storedCompanyName, type DemoKey } from "./TourDemos";
+import DashboardPreview, { DASHBOARD_PREVIEW_CSS } from "./DashboardPreview";
 import { HEADING_FONT, OIcon } from "./shared";
 
 export interface WelcomeTourProps {
@@ -149,123 +149,6 @@ function greetingName(name: string): string {
 
 // ───────────── Visite ─────────────
 
-/** Aperçu du vrai tableau de bord, dans le volet de la marque : la fenêtre complète sur ordinateur, l'écran du téléphone sur mobile.
- *  Dessiné à la taille réelle puis réduit ; les chiffres sont fictifs, les libellés viennent des traductions du tableau de bord. */
-const PROFILE_PHOTO = "/images/profil-demo.jpg";
-const DESK_W = 1000;
-const PHONE_W = 396;
-const AREA = [46, 42, 52, 55, 56, 62, 60, 66, 50, 62, 30, 4];
-const BARS: Array<[number, number]> = [[48, 12], [44, 11], [54, 13], [56, 13], [58, 13], [64, 15], [62, 14], [68, 16], [52, 13], [64, 15], [24, 6], [0, 0]];
-
-/** Échelle = largeur affichée / largeur de dessin. Le rappel du ResizeObserver est asynchrone : pas de setState synchrone dans l'effet. */
-function useFitScale(designWidth: number, initial: number): [React.RefObject<HTMLDivElement | null>, number] {
-  const ref = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(initial);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(([entry]) => { const w = entry.contentRect.width; if (w > 0) setScale(w / designWidth); });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [designWidth]);
-  return [ref, scale];
-}
-
-function areaPath(values: number[], w: number, h: number): { line: string; fill: string } {
-  const step = w / (values.length - 1);
-  const pts = values.map((v, i) => `${(i * step).toFixed(1)},${(h - (v / 80) * h).toFixed(1)}`);
-  const line = "M" + pts.join(" L");
-  return { line, fill: `${line} L${w},${h} L0,${h} Z` };
-}
-
-function MiniArea({ w, h, stroke = 2.5 }: { w: number; h: number; stroke?: number }) {
-  const { line, fill } = areaPath(AREA, w, h);
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true">
-      {[0, 1, 2, 3].map((i) => <line key={i} x1="0" x2={w} y1={(h / 3) * i} y2={(h / 3) * i} stroke="#E7E8F0" strokeWidth="1" />)}
-      <path d={fill} fill="rgba(79,70,229,.13)" />
-      <path d={line} fill="none" stroke="#4F46E5" strokeWidth={stroke} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
-function DashboardPreview({ name }: { name: string }) {
-  const { t } = useLanguage();
-  const [hour] = useState(() => new Date().getHours());
-  const hello = hour < 12 ? t("dashboard.goodMorning") : hour < 18 ? t("dashboard.goodAfternoon") : t("dashboard.goodEvening");
-  const greeting = name ? `${hello}, ${name} !` : `${hello} !`;
-  const [box, scale] = useFitScale(DESK_W, 0.4);
-  const [phoneBox, phoneScale] = useFitScale(PHONE_W, 0.3);
-
-  const kpis: Array<[string, string, string]> = [
-    [t("dashboard.revenue"), "762 854,94 DT", "-64,6 %"],
-    [t("dashboard.profit"), "582 846,15 DT", "-65,1 %"],
-    [t("dashboard.purchases"), "180 008,79 DT", "-62,7 %"],
-    [t("dashboard.products"), "249", ""],
-  ];
-  const small: Array<[string, string]> = [
-    [t("dashboard.pendingInvoices"), "62"], [t("dashboard.lowStock"), "40"], [t("dashboard.activeEmployees"), "101"],
-    [t("dashboard.pendingOrders"), "77"], [t("dashboard.activeClients"), "170"],
-  ];
-  const months = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
-
-  return (
-    <div className="ix-dp" aria-hidden="true">
-      <div className="ix-dp-laptop">
-       <div className="ix-dp-desk" ref={box}>
-        <div className="ix-dp-deskin" style={{ transform: `scale(${scale})` }}>
-          <aside className="d-side">
-            <div className="d-brand"><img src={LOGO_MARK} alt="" /><b>INOVEXA</b><em>ERP</em></div>
-            <div className="d-nav-on"><i /><span style={{ width: 84 }} /></div>
-            {[[70, 54, 78, 62], [60, 66], [58, 72, 50]].map((g, gi) => (
-              <div key={gi} className="d-group">
-                <span className="d-glabel" style={{ width: 70 + gi * 14 }} />
-                {g.map((w, i) => <div key={i} className="d-nav"><i /><span style={{ width: w }} /></div>)}
-              </div>
-            ))}
-          </aside>
-          <div className="d-main">
-            <div className="d-top">
-              <div><div className="d-hello">{greeting}</div><span className="d-date" /></div>
-              <div className="d-tools"><div className="d-search"><i /><span /></div><i className="d-round" /><i className="d-round" /><img className="d-avatar" src={PROFILE_PHOTO} alt="" /></div>
-            </div>
-            <div className="d-kpis">
-              {kpis.map(([label, value, delta]) => (
-                <div key={label} className="d-kpi"><small>{label}</small><strong>{value}</strong>{delta && <em>{delta}</em>}</div>
-              ))}
-              <div className="d-kpi d-kpi-empty" />
-            </div>
-            <div className="d-small">
-              {small.map(([label, value]) => <div key={label}><strong>{value}</strong><small>{label}</small></div>)}
-            </div>
-            <div className="d-charts">
-              <div className="d-card"><b>{t("dashboard.salesEvolution")}</b><div className="d-plot"><MiniArea w={380} h={120} /></div></div>
-              <div className="d-card"><b>{t("dashboard.purchases")}</b>
-                <div className="d-bars">{BARS.map(([a, c], i) => <div key={i}><i style={{ height: `${a}%` }} /><i data-b style={{ height: `${c}%` }} /></div>)}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-       </div>
-       <div className="ix-dp-base" />
-      </div>
-
-      <div className="ix-dp-phone" ref={phoneBox}>
-        <div className="ix-dp-phonein" style={{ transform: `scale(${phoneScale})` }}>
-          <div className="m-top"><img src={LOGO_MARK} alt="" /><b>INOVEXA</b><em>ERP</em><i className="d-round" /><img className="d-avatar" src={PROFILE_PHOTO} alt="" /></div>
-          <div className="m-hello">{greeting}</div>
-          <div className="m-search"><i /><span /></div>
-          <div className="m-kpis">
-            {kpis.map(([label, value]) => <div key={label} className="d-kpi"><small>{label}</small><strong>{value}</strong></div>)}
-          </div>
-          <div className="d-card m-chart"><b>{t("dashboard.salesEvolution")}</b><div className="d-plot"><MiniArea w={320} h={120} /></div></div>
-          <div className="m-small">{small.slice(0, 2).map(([label, value]) => <div key={label}><strong>{value}</strong><small>{label}</small></div>)}</div>
-          <div className="m-nav"><i data-on /><i /><i /><i /><i /></div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default function WelcomeTour({ name, isOwner, modules, intro, checklistSteps, onClose }: WelcomeTourProps) {
   const tx = useOnboardingTexts();
@@ -379,7 +262,7 @@ export default function WelcomeTour({ name, isOwner, modules, intro, checklistSt
 
   return createPortal(
     <div className="ix-tour-root">
-      <style dangerouslySetInnerHTML={{ __html: TOUR_CSS + DEMO_CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: TOUR_CSS + DASHBOARD_PREVIEW_CSS + DEMO_CSS }} />
 
       {(phase === "welcome" || (intro && busy)) && (
         <div className="ix-tour-overlay" data-leaving={leaving ? "true" : undefined}>
@@ -549,65 +432,6 @@ html:not([data-mode="dark"]) .ix-spot-arrow { box-shadow: none; }
 .ix-tc-body p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--theme-text-secondary); }
 .ix-tc-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
-/* Aperçu du tableau de bord : dessiné à 1000 px de large puis réduit (transform) à la largeur du volet. */
-.ix-dp { position: relative; width: 100%; max-width: 480px; aspect-ratio: 1000 / 530; }
-.ix-dp-laptop { position: absolute; left: 0; top: 4%; width: 79%; }
-.ix-dp-desk {
-  position: relative; width: 100%; aspect-ratio: 1000 / 600; overflow: hidden; border-radius: 10px 10px 2px 2px; background: #F3F4F8;
-  border: 4px solid #0A0614; border-bottom-width: 5px; box-sizing: border-box;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, .22), 0 18px 40px rgba(0, 0, 0, .4);
-}
-.ix-dp-base { width: 108%; height: 9px; margin: 0 -4%; border-radius: 0 0 12px 12px; background: linear-gradient(#C9CCDB, #8E92A8); box-shadow: 0 6px 14px rgba(0, 0, 0, .35); }
-.ix-dp-deskin { position: absolute; inset: 0 auto auto 0; width: 1000px; height: 600px; transform-origin: 0 0; display: grid; grid-template-columns: 178px 1fr; font-family: inherit; color: #1F2237; }
-.ix-dp-phone {
-  position: absolute; right: 0; bottom: 0; width: 23%; aspect-ratio: 396 / 786; overflow: hidden; border-radius: 16% / 8%; background: #F3F4F8;
-  box-shadow: 0 0 0 3px #0A0614, 0 0 0 4px rgba(255, 255, 255, .3), 0 14px 30px rgba(0, 0, 0, .45);
-}
-.ix-dp-phone::after { content: ''; position: absolute; top: 2.2%; left: 50%; width: 26%; height: 2.2%; transform: translateX(-50%); border-radius: 99px; background: #0A0614; z-index: 2; }
-.ix-dp-desk::after { content: ''; position: absolute; top: 0; left: 50%; width: 5%; height: 1.6%; transform: translateX(-50%); border-radius: 0 0 6px 6px; background: #0A0614; z-index: 2; }
-.ix-dp-phonein { position: absolute; top: 0; left: 0; width: 396px; height: 786px; transform-origin: 0 0; padding: 20px 18px 0; display: flex; flex-direction: column; gap: 14px; color: #1F2237; }
-.d-side { background: #fff; border-inline-end: 1px solid #E7E8F0; padding: 16px 14px; display: flex; flex-direction: column; gap: 10px; }
-.d-brand { display: flex; align-items: center; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid #ECEDF4; }
-.d-brand img { width: 30px; height: 26px; }
-.d-brand b, .m-top b { font: 800 15px/1 ${HEADING_FONT}; letter-spacing: .08em; color: #1F2237; }
-.d-brand em, .m-top em { font: 700 11px/1 ${HEADING_FONT}; letter-spacing: .2em; font-style: normal; color: #6D5AF0; }
-.d-nav-on { display: flex; align-items: center; gap: 9px; padding: 11px 12px; border-radius: 12px; background: rgba(79, 70, 229, .1); }
-.d-nav-on i, .d-nav i { width: 14px; height: 14px; border-radius: 4px; background: #4F46E5; flex-shrink: 0; }
-.d-nav-on span { height: 8px; border-radius: 99px; background: #4F46E5; opacity: .8; }
-.d-group { display: grid; gap: 9px; margin-top: 8px; }
-.d-glabel { height: 6px; border-radius: 99px; background: #C9CCDB; }
-.d-nav { display: flex; align-items: center; gap: 9px; padding: 2px 12px; }
-.d-nav i { background: #B9BDD0; }
-.d-nav span { height: 8px; border-radius: 99px; background: #C9CCDB; }
-.d-main { padding: 18px 20px 0; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.d-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.d-hello { font: 700 20px/1.2 ${HEADING_FONT}; color: #111827; white-space: nowrap; }
-.d-date { display: block; width: 150px; height: 6px; margin-top: 7px; border-radius: 99px; background: #D5D8E5; }
-.d-tools { display: flex; align-items: center; gap: 10px; }
-.d-search { width: 210px; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px #E7E8F0; }
-.d-search i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #9AA0B8; }
-.d-search span { width: 90px; height: 6px; border-radius: 99px; background: #D5D8E5; }
-.d-round { width: 34px; height: 34px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #E7E8F0; display: block; }
-.d-avatar { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; display: block; flex-shrink: 0; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #E7E8F0; }
-.d-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-.d-kpi { padding: 11px 10px 10px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px #E7E8F0; text-align: center; display: grid; gap: 5px; align-content: center; min-height: 74px; }
-.d-kpi small { font: 500 8.5px/1.2 ${HEADING_FONT}; letter-spacing: .06em; text-transform: uppercase; color: #5B6078; }
-.d-kpi strong { font: 700 17px/1.1 ${HEADING_FONT}; color: #0F7B5C; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.d-kpi em { font: 500 8.5px/1 ${HEADING_FONT}; font-style: normal; color: #D1242F; }
-.d-kpi-empty { display: none; }
-.d-small { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-.d-small > div, .m-small > div { padding: 10px 8px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px #E7E8F0; text-align: center; display: grid; gap: 4px; }
-.d-small strong, .m-small strong { font: 700 20px/1 ${HEADING_FONT}; color: #9A5B0E; }
-.d-small small, .m-small small { font: 400 9px/1.2 ${HEADING_FONT}; color: #5B6078; }
-.d-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; min-height: 0; }
-.d-card { padding: 12px 14px 10px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px #E7E8F0; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-.d-card > b { font: 600 11.5px/1.2 ${HEADING_FONT}; color: #1F2237; }
-.d-plot { flex: 1; min-height: 0; }
-.d-bars { flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: 6px; }
-.d-bars > div { flex: 1; height: 100%; display: flex; align-items: flex-end; gap: 1.5px; }
-.d-bars i { flex: 1; background: #4F46E5; border-radius: 2px 2px 0 0; }
-.d-bars i[data-b] { background: #9A5B0E; }
-
 @media (min-width: 821px) and (max-height: 660px) {
   .ix-tour-art { display: none; }
 }
@@ -626,24 +450,6 @@ html:not([data-mode="dark"]) .ix-spot-arrow { box-shadow: none; }
   .ix-tour-points li { font-size: 14px; }
   .ix-tour-foot { position: sticky; bottom: 0; padding: 14px 0 18px; background: var(--theme-surface); }
 }
-/* Écran du téléphone (dessiné à 396 px de large puis réduit). */
-.m-top { display: flex; align-items: center; gap: 7px; }
-.m-top img { width: 34px; height: 29px; }
-.m-top b { font-size: 18px; } .m-top em { font-size: 12px; margin-inline-end: auto; }
-.m-top .d-round { width: 38px; height: 38px; } .m-top .d-avatar { width: 40px; height: 40px; }
-.m-hello { font: 700 26px/1.2 ${HEADING_FONT}; color: #111827; }
-.m-search { height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px #E7E8F0; }
-.m-search i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #9AA0B8; }
-.m-search span { width: 140px; height: 7px; border-radius: 99px; background: #D5D8E5; }
-.m-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.m-kpis .d-kpi { min-height: 96px; padding: 14px 10px; } .m-kpis .d-kpi small { font-size: 10px; } .m-kpis .d-kpi strong { font-size: 22px; }
-.m-chart { height: 190px; } .m-chart > b { font-size: 14px; }
-.m-small { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.m-small strong { font-size: 26px; } .m-small small { font-size: 11px; }
-.m-nav { position: absolute; left: 0; right: 0; bottom: 0; height: 66px; display: flex; align-items: center; justify-content: space-around; background: #fff; border-top: 1px solid #E7E8F0; }
-.m-nav i { width: 24px; height: 24px; border-radius: 7px; background: #D5D8E5; }
-.m-nav i[data-on] { background: #4F46E5; }
-
 @media (max-width: 820px) and (max-height: 700px) {
   .ix-tour-art { display: none; }
   .ix-tour-stage { padding: 16px; }
