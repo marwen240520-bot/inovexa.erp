@@ -6,3 +6,6 @@
 
 Variables : `E2E_BASE_URL`, `E2E_API_URL`, `E2E_CHROME_PATH` (utiliser un Chrome déjà installé).
 Si le site exige la vérification de l'email à l'inscription, désactivez-la dans les réglages de la plateforme pour ce test.
+
+## Mode cookie de session
+`E2E_COOKIE=1 npx playwright test session-cookie` : vérifie les cookies HttpOnly, le rafraîchissement automatique unique et la déconnexion. Le serveur doit tourner avec `AUTH_COOKIE=true AUTH_REFRESH=true` (et `NEXT_PUBLIC_AUTH_COOKIE`/`NEXT_PUBLIC_AUTH_REFRESH`). L'inscription est limitée à 20 par 10 minutes et par IP : au-delà, HTTP 429.

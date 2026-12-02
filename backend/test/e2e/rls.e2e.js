@@ -102,8 +102,8 @@ const PASSWORD = 'Essai#2026ok';
   const dbs = new Client({ connectionString: process.env.APP_DATABASE_URL });
   await dbs.connect();
   const protectedTables = (await sup.query(`SELECT c.relname AS t, c.relforcerowsecurity AS forced FROM pg_policy p JOIN pg_class c ON c.oid = p.polrelid WHERE p.polname = 'tenant_isolation' AND c.relrowsecurity ORDER BY 1`)).rows;
-  check(`${protectedTables.length} tables protégées au total (lots 1 et 2) (FORCE ROW LEVEL SECURITY partout)`, protectedTables.length >= 42 && protectedTables.every((x) => x.forced), protectedTables.map((x) => x.t));
-  const hasUserId = new Set((await sup.query(`SELECT table_name FROM information_schema.columns WHERE column_name = 'userId' AND table_schema = 'public'`)).rows.map((x) => x.table_name));
+  check(`${protectedTables.length} tables protégées au total (lots 1 à 3) (FORCE ROW LEVEL SECURITY partout)`, protectedTables.length >= 44 && protectedTables.every((x) => x.forced), protectedTables.map((x) => x.t));
+  const hasUserId = new Set((await sup.query(`SELECT table_name FROM information_schema.columns WHERE column_name IN ('userId', 'clientId') AND table_schema = 'public'`)).rows.map((x) => x.table_name));
   const CHILD = ['document_lines', 'document_installments', 'stock_count_lines', 'price_list_items']; // protégées par leur table mère
   check('chaque table protégée a une colonne userId (sauf les 4 tables filles, protégées par leur mère)', protectedTables.every((x) => hasUserId.has(x.t) || CHILD.includes(x.t)) && CHILD.every((c) => !hasUserId.has(c)), protectedTables.filter((x) => !hasUserId.has(x.t)));
   for (const { t } of protectedTables) {
