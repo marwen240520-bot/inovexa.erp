@@ -4,7 +4,7 @@
  * équipe, avec les actions de l'administrateur. Inovexa ERP est gratuit : pas de formule, d'échéance ni de paiement.
  */
 import Link from "next/link";
-import React, { Suspense, useState } from "react";
+import React, { Suspense, memo, useCallback, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { api, Card, Empty, ErrorBox, inputStyle, Loading, Page, Row, TableWrap, num, td, th, useLoad, useNotice } from "@/components/erp/kit";
 import { FormField, Pager, mutedStyle, useDebounced } from "@/components/admin/config/shared";
@@ -15,6 +15,35 @@ import {
 import { SELECTABLE_MODULES, formatPhone, type Sector } from "@/lib/saas";
 
 const LIMIT = 25;
+
+/**
+ * Une ligne du tableau. Mémoïsée : taper dans la recherche ou changer un filtre ne refait pas le rendu des lignes
+ * dont les données n'ont pas changé (25 lignes avec leur menu d'actions à chaque frappe pesaient sur la réactivité).
+ */
+const AccountRow = memo(function AccountRow({ row, sector, onDone }: { row: AccountsResponse["items"][number]; sector: string; onDone: (message: string) => void }) {
+  const shown = effectiveStatus(row.account.status, row.isActive);
+  const opened = SELECTABLE_MODULES.filter((key) => isModuleOn(row.modules, key)).length;
+  return (
+    <tr>
+      <td style={{ ...td, minWidth: 250 }}>
+        <Link href={`/admin/accounts/${row.id}`} style={linkStyle}>{row.companyName || row.name || row.email}</Link>
+        <div style={{ ...mutedStyle, overflowWrap: "anywhere" }}>{row.name} · {row.email}</div>
+        {row.phone ? <div style={mutedStyle} dir="ltr">{formatPhone(row.phone)}</div> : null}
+        <div style={mutedStyle}>Inscrit le {dateFr(row.createdAt)}</div>
+      </td>
+      <td style={td}>
+        <AccountStatusBadge status={shown} />
+        {row.account.emailVerified ? null : <div style={mutedStyle}>email non confirmé</div>}
+      </td>
+      <td style={td}>{sector}<div style={mutedStyle}>{opened} module(s) ouvert(s) sur {SELECTABLE_MODULES.length}</div></td>
+      <td style={{ ...td, ...num }}>{row.users}</td>
+      <td style={td}>{row.lastLoginAt ? dateTimeFr(row.lastLoginAt) : <span style={mutedStyle}>Jamais</span>}</td>
+      <td style={{ ...td, minWidth: 200 }}>
+        <AccountMenu compact target={{ id: row.id, label: row.companyName || row.name || row.email, account: row.account }} onDone={onDone} />
+      </td>
+    </tr>
+  );
+});
 
 function AccountsScreen() {
   const params = useSearchParams();
@@ -32,6 +61,7 @@ function AccountsScreen() {
     () => api<AccountsResponse>("/admin/accounts", { query: { q: search.trim() || undefined, status: status || undefined, sector: sector || undefined, source: source || undefined, sort: sort || undefined, limit: LIMIT, offset } }),
     [search, status, sector, source, sort, offset],
   );
+  const onDone = useCallback((message: string) => { notify(message); reload(); }, [notify, reload]);
   const sectors = lookups.data ?? [];
   const sectorName = (code: string | null) => (code ? sectors.find((s) => s.code === code)?.name || code : "—");
   const filter = <T,>(setter: (v: T) => void) => (v: T) => { setter(v); setOffset(0); };
@@ -79,30 +109,9 @@ function AccountsScreen() {
                 <tr><th style={th}>Société</th><th style={th}>État</th><th style={th}>Secteur et modules</th><th style={{ ...th, ...num }}>Utilisateurs</th><th style={th}>Dernière connexion</th><th style={th}>Actions</th></tr>
               </thead>
               <tbody>
-                {data.items.map((row) => {
-                  const shown = effectiveStatus(row.account.status, row.isActive);
-                  const opened = SELECTABLE_MODULES.filter((key) => isModuleOn(row.modules, key)).length;
-                  return (
-                    <tr key={row.id}>
-                      <td style={{ ...td, minWidth: 250 }}>
-                        <Link href={`/admin/accounts/${row.id}`} style={linkStyle}>{row.companyName || row.name || row.email}</Link>
-                        <div style={{ ...mutedStyle, overflowWrap: "anywhere" }}>{row.name} · {row.email}</div>
-                        {row.phone ? <div style={mutedStyle} dir="ltr">{formatPhone(row.phone)}</div> : null}
-                        <div style={mutedStyle}>Inscrit le {dateFr(row.createdAt)}</div>
-                      </td>
-                      <td style={td}>
-                        <AccountStatusBadge status={shown} />
-                        {row.account.emailVerified ? null : <div style={mutedStyle}>email non confirmé</div>}
-                      </td>
-                      <td style={td}>{sectorName(row.sector)}<div style={mutedStyle}>{opened} module(s) ouvert(s) sur {SELECTABLE_MODULES.length}</div></td>
-                      <td style={{ ...td, ...num }}>{row.users}</td>
-                      <td style={td}>{row.lastLoginAt ? dateTimeFr(row.lastLoginAt) : <span style={mutedStyle}>Jamais</span>}</td>
-                      <td style={{ ...td, minWidth: 200 }}>
-                        <AccountMenu compact target={{ id: row.id, label: row.companyName || row.name || row.email, account: row.account }} onDone={(message) => { notify(message); reload(); }} />
-                      </td>
-                    </tr>
-                  );
-                })}
+                {data.items.map((row) => (
+                  <AccountRow key={row.id} row={row} sector={sectorName(row.sector)} onDone={onDone} />
+                ))}
               </tbody>
             </TableWrap>
             <Pager total={data.total} limit={data.limit} offset={data.offset} onChange={setOffset} busy={loading} />

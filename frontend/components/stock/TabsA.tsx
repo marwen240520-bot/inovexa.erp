@@ -12,6 +12,10 @@ export interface TabProps {
   tr: Tr;
   warehouses: Warehouse[];
   products: StockProduct[];
+  /** Demande le chargement de la liste des produits (elle n'est plus chargée d'office : voir StockManageApp). */
+  needProducts?: () => void;
+  /** La liste des produits est arrivée (ou son chargement a échoué) : les fenêtres qui la lisent peuvent s'ouvrir. */
+  productsReady?: boolean;
   notify: (message: string, tone?: "ok" | "err") => void;
   /** Compteur incrémenté après toute opération : les onglets rechargent leurs données. */
   refresh: number;

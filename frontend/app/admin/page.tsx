@@ -11,6 +11,7 @@ import { api, Badge, Card, ErrorBox, Loading, Page, Stat, TableWrap, num, td, th
 import { AdminSettings, linkStyle, mutedStyle } from "@/components/admin/config/shared";
 import { STATUS_META, STATUS_ORDER, sourceLabel, type AccountStatus } from "@/components/admin/core/shared";
 import { MODULE_LABELS } from "@/lib/saas";
+import { useDeviceHint } from "@/contexts/DeviceContext";
 
 interface Overview {
   range: { from: string; to: string };
@@ -59,7 +60,12 @@ function Todo({ ok, children, href, action }: { ok: boolean; children: React.Rea
   );
 }
 
+/** Hauteur de la carte « La plateforme est ouverte » (marge comprise), réservée pendant que les réglages se chargent : sans
+ *  cela la carte s'insérait au-dessus des chiffres et tout le contenu descendait d'un coup (décalage mesuré par le CLS). */
+const SETUP_CARD_HEIGHT = { desktop: 252, mobile: 481 };
+
 export default function AdminOverviewPage() {
+  const isMobile = useDeviceHint();
   const [days, setDays] = useState(30);
   const range = useMemo(() => {
     const to = new Date();
@@ -105,7 +111,8 @@ export default function AdminOverviewPage() {
             </Todo>
           </ul>
         </Card>
-      ) : setup.error ? <ErrorBox message={setup.error} onRetry={setup.reload} /> : null}
+      ) : setup.error ? <ErrorBox message={setup.error} onRetry={setup.reload} />
+        : setup.loading ? <div aria-hidden="true" style={{ minHeight: isMobile ? SETUP_CARD_HEIGHT.mobile : SETUP_CARD_HEIGHT.desktop }} /> : null}
 
       {overview.error ? <ErrorBox message={overview.error} onRetry={overview.reload} /> : null}
       {!o ? (overview.loading ? <Loading /> : null) : (

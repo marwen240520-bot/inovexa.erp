@@ -10,6 +10,7 @@ import React, { FormEvent, useEffect, useState } from "react";
 import { api, Badge, Btn, Card, ErrorBox, inputStyle, Loading, Notice, Page, Row, useLoad, useNotice } from "@/components/erp/kit";
 import { AdminSettings, Check, FormField, InlineError, SecurityReport, errorText, helpStyle } from "@/components/admin/config/shared";
 import TwoFactorCard from "@/components/account/TwoFactorCard";
+import { useDeviceHint } from "@/contexts/DeviceContext";
 
 interface Form { requireEmailVerification: boolean; supportEmail: string; supportPhone: string; supportWhatsapp: string }
 
@@ -67,7 +68,11 @@ function State({ ok, name, on, off }: { ok: boolean; name: string; on: string; o
   );
 }
 
+/** Hauteur approximative du formulaire des réglages (réservée pendant le chargement pour éviter un décalage de la page). */
+const FORM_MIN_HEIGHT = { desktop: 790, mobile: 1332 };
+
 export default function AdminSettingsPage() {
+  const isMobile = useDeviceHint();
   const { data, error, loading, reload, setData } = useLoad(() => api<AdminSettings>("/admin/settings"), []);
   const [form, setForm] = useState<Form | null>(null);
   const [saving, setSaving] = useState(false);
@@ -131,7 +136,9 @@ export default function AdminSettingsPage() {
     <Page title="Réglages de la plateforme" subtitle="ERP gratuit · 100 % en ligne : inscription, contacts, connexions et sécurité.">
       {notice}
       {error ? <ErrorBox message={error} onRetry={reload} /> : null}
-      {!form || !data ? (loading ? <Loading /> : null) : (
+      {/* La place du formulaire est réservée pendant le chargement : les cartes du dessous (double authentification,
+          sécurité du serveur) ne descendent plus quand les réglages arrivent. */}
+      {!form || !data ? (error ? null : <div style={{ minHeight: isMobile ? FORM_MIN_HEIGHT.mobile : FORM_MIN_HEIGHT.desktop }}>{loading ? <Loading /> : null}</div>) : (
         <form onSubmit={save} noValidate>
           <Card title="Inscription">
             <Notice tone="blue">
@@ -180,16 +187,13 @@ export default function AdminSettingsPage() {
         </form>
       )}
 
-      {form && data && (
-        <>
-          <div style={{ marginBottom: 16 }}>
-            <TwoFactorCard language="fr" tone="page" recommended onChange={() => security.reload()} />
-          </div>
-          <Card title="Sécurité du serveur">
-            <ServerSecurity report={security} />
-          </Card>
-        </>
-      )}
+      {/* Montées tout de suite : /auth/me (2FA) et /admin/security partent en même temps que /admin/settings. */}
+      <div style={{ marginBottom: 16 }}>
+        <TwoFactorCard language="fr" tone="page" recommended onChange={() => security.reload()} />
+      </div>
+      <Card title="Sécurité du serveur">
+        <ServerSecurity report={security} />
+      </Card>
     </Page>
   );
 }

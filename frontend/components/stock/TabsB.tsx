@@ -17,7 +17,7 @@ interface CountRow { id: number; number?: string | null; warehouseName: string; 
 const countStatus = (tr: Tr, s: string): [string, "blue" | "green" | "red" | "gray"] =>
   s === "counting" ? [tr("En cours", "In progress", "En curso"), "blue"] : s === "validated" ? [tr("Validé", "Validated", "Validado"), "green"] : s === "cancelled" ? [tr("Annulé", "Cancelled", "Anulado"), "red"] : [s, "gray"];
 
-export function CountsTab({ tr, warehouses, products, notify, refresh, bump }: TabProps) {
+export function CountsTab({ tr, warehouses, products, needProducts, productsReady = true, notify, refresh, bump }: TabProps) {
   const [openId, setOpenId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const { data, error, loading, reload } = useLoad(() => api<CountRow[]>("/stock/counts"), [refresh]);
@@ -26,7 +26,7 @@ export function CountsTab({ tr, warehouses, products, notify, refresh, bump }: T
     <>
       <Card
         title={tr("Inventaires physiques", "Physical stock counts", "Inventarios físicos")}
-        right={<Btn variant="primary" onClick={() => setCreating(true)}>+ {tr("Nouvel inventaire", "New count", "Nuevo inventario")}</Btn>}
+        right={<Btn variant="primary" onClick={() => { needProducts?.(); setCreating(true); }}>+ {tr("Nouvel inventaire", "New count", "Nuevo inventario")}</Btn>}
         pad={false}
       >
         {error && <div style={{ padding: 12 }}><ErrorBox message={error} onRetry={reload} /></div>}
@@ -62,7 +62,7 @@ export function CountsTab({ tr, warehouses, products, notify, refresh, bump }: T
           </TableWrap>
         )}
       </Card>
-      {creating && (
+      {creating && productsReady && (
         <NewCount
           tr={tr} warehouses={warehouses} products={products} onClose={() => setCreating(false)}
           onCreated={(id) => { setCreating(false); bump(); setOpenId(id); }}

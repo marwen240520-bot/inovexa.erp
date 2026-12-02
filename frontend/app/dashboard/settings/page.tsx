@@ -5,7 +5,6 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { LANGUAGE_NAMES, isSupportedLanguage } from "@/lib/i18n";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useResponsive } from "@/hooks/useResponsive";
-import Spinner from "@/components/ui/Spinner";
 import Link from "next/link";
 import { currencyLabel, useCompanyProfile } from "@/lib/company-profile";
 import { readAiChatButton, writeAiChatButton } from "@/lib/aiChatButton";
@@ -121,8 +120,6 @@ export default function SettingsPage() {
   // FIX: Margin left for desktop sidebar (280px)
   const contentMarginLeft = isMobile ? "0" : "0px";
 
-  const [loading, setLoading] = useState(true);
-  const [animateCards, setAnimateCards] = useState(false);
   // La devise est celle de la société (Paramètres › Société) : ici on ne règle que la langue et le format de date.
   const profile = useCompanyProfile();
   const [settings, setSettings] = useState({
@@ -156,8 +153,6 @@ export default function SettingsPage() {
 
     setSettings({ language: savedLanguage, dateFormat: savedDateFormat });
     setAiChatButton(readAiChatButton());
-    setLoading(false);
-    setTimeout(() => setAnimateCards(true), 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -238,10 +233,9 @@ export default function SettingsPage() {
     @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
   `;
 
-  // FIX: Loading state with sidebar
-  if (loading) {
-    return <Spinner fullScreen />;
-  }
+  // ⚡ La page s'affiche tout de suite : elle attendait un spinner plein écran, puis un délai avant de passer ses cartes de
+  // « invisible » à « visible » (le navigateur ne compte pas un élément invisible comme contenu affiché : LCP retardé).
+  // L'animation d'entrée reste (fadeInUp / fadeInDown, voir plus bas).
 
   return (
     <div style={{ 
@@ -271,8 +265,7 @@ export default function SettingsPage() {
           <div style={{
             marginBottom: sectionMargin,
             animation: "fadeInDown 0.15s ease",
-            opacity: animateCards ? 1 : 0,
-            transform: animateCards ? "translateY(0)" : "translateY(-20px)"
+            opacity: 1
           }}>
             <h1 style={{ color: theme.text, fontSize: headerTitleSize, display: "flex", alignItems: "center", gap: "10px" }}>
               <IconSettings size={isMobile ? 22 : 28} color={theme.primary} />
@@ -316,7 +309,7 @@ export default function SettingsPage() {
             padding: cardPadding,
             border: `1px solid ${theme.border}`,
             marginBottom: sectionMargin,
-            opacity: animateCards ? 1 : 0,
+            opacity: 1,
             transition: "transform 0.3s, box-shadow 0.3s",
             animation: "fadeInUp 0.15s ease both"
           }}
@@ -367,7 +360,7 @@ export default function SettingsPage() {
             padding: cardPadding,
             border: `1px solid ${theme.border}`,
             marginBottom: sectionMargin,
-            opacity: animateCards ? 1 : 0,
+            opacity: 1,
             transition: "transform 0.3s, box-shadow 0.3s",
             animation: "fadeInUp 0.15s ease both"
           }}
@@ -397,7 +390,7 @@ export default function SettingsPage() {
             padding: cardPadding,
             border: `1px solid ${theme.border}`,
             marginBottom: sectionMargin,
-            opacity: animateCards ? 1 : 0,
+            opacity: 1,
             transition: "transform 0.3s, box-shadow 0.3s",
             animation: "fadeInUp 0.15s ease both"
           }}
@@ -426,7 +419,7 @@ export default function SettingsPage() {
             padding: cardPadding,
             border: `1px solid ${theme.border}`,
             marginBottom: sectionMargin,
-            opacity: animateCards ? 1 : 0,
+            opacity: 1,
             transition: "transform 0.3s, box-shadow 0.3s",
             animation: "fadeInUp 0.15s ease both"
           }}
@@ -483,7 +476,7 @@ export default function SettingsPage() {
             display: "flex",
             gap: isMobile ? "12px" : "16px",
             marginBottom: sectionMargin,
-            opacity: animateCards ? 1 : 0,
+            opacity: 1,
             animation: "fadeInUp 0.15s ease both",
             flexDirection: isMobile ? "column" : "row"
           }}>
@@ -556,7 +549,7 @@ export default function SettingsPage() {
               cursor: "pointer", 
               transition: "all 0.2s ease", 
               animation: "fadeInUp 0.15s ease both", 
-              opacity: animateCards ? 1 : 0, 
+              opacity: 1, 
               fontSize: isMobile ? "14px" : "16px", 
               display: "flex", 
               alignItems: "center", 

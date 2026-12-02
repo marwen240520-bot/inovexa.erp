@@ -5,17 +5,33 @@
  * s'ouvre depuis la barre latérale (pages du module, voir lib/moduleNav.ts) ; l'écran est monté par layout.tsx et reste
  * en place d'une page à l'autre (dépôts et produits chargés une seule fois).
  */
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { api, Btn, ErrorBox, Page, useLoad, useNotice, useRequireAuth } from "@/components/erp/kit";
+import { api, Btn, ErrorBox, Loading, Page, useLoad, useNotice, useRequireAuth } from "@/components/erp/kit";
 import { STOCK_TAB_PATHS } from "@/components/stock/StockNav";
 import { useRouteTab } from "@/lib/useRouteTab";
 import { moduleMenuById, pickLabel } from "@/lib/moduleNav";
 import { makeTr } from "@/components/stock/i18n";
 import type { StockProduct, Warehouse } from "@/components/stock/shared";
-import { AdjustModal, TransferModal } from "@/components/stock/Modals";
-import { AlertsTab, CountsTab, RotationTab, ValuationTab } from "@/components/stock/TabsB";
-import { LevelsTab, LotsTab, MovementsTab, WarehousesTab, type TabProps } from "@/components/stock/TabsA";
+import type { TabProps } from "@/components/stock/TabsA";
+
+// ⚡ Chaque onglet et chaque fenêtre ne se télécharge qu'à l'ouverture : la page « Inventaires » n'embarque plus le code des
+// sept autres onglets ni des fenêtres d'ajustement et de transfert.
+const tabLoading = () => <Loading />;
+const LevelsTab = dynamic(() => import("@/components/stock/TabsA").then((m) => m.LevelsTab), { loading: tabLoading });
+const WarehousesTab = dynamic(() => import("@/components/stock/TabsA").then((m) => m.WarehousesTab), { loading: tabLoading });
+const MovementsTab = dynamic(() => import("@/components/stock/TabsA").then((m) => m.MovementsTab), { loading: tabLoading });
+const LotsTab = dynamic(() => import("@/components/stock/TabsA").then((m) => m.LotsTab), { loading: tabLoading });
+const CountsTab = dynamic(() => import("@/components/stock/TabsB").then((m) => m.CountsTab), { loading: tabLoading });
+const AlertsTab = dynamic(() => import("@/components/stock/TabsB").then((m) => m.AlertsTab), { loading: tabLoading });
+const RotationTab = dynamic(() => import("@/components/stock/TabsB").then((m) => m.RotationTab), { loading: tabLoading });
+const ValuationTab = dynamic(() => import("@/components/stock/TabsB").then((m) => m.ValuationTab), { loading: tabLoading });
+const AdjustModal = dynamic(() => import("@/components/stock/Modals").then((m) => m.AdjustModal));
+const TransferModal = dynamic(() => import("@/components/stock/Modals").then((m) => m.TransferModal));
+
+/** Onglets qui choisissent un produit dès l'ouverture : la liste des produits est alors chargée tout de suite. */
+const TABS_NEEDING_PRODUCTS: readonly string[] = ["movements"];
 
 export default function StockManageApp() {
   useRequireAuth();
@@ -29,7 +45,18 @@ export default function StockManageApp() {
   const [transfer, setTransfer] = useState(false);
 
   const wh = useLoad(() => api<Warehouse[]>("/stock/warehouses"), [refresh]);
-  const prod = useLoad(() => api<StockProduct[]>("/products"), [refresh]);
+  // La liste des produits (parfois des milliers de lignes) ne sert qu'aux sélecteurs de produit : elle n'est plus demandée
+  // avec la première image de la page. Elle part dès qu'un onglet ou une fenêtre en a besoin, sinon quand le navigateur
+  // est au repos (2,5 s après l'ouverture), pour être prête avant le premier clic.
+  const [idle, setIdle] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const needProducts = useCallback(() => setAsked(true), []);
+  useEffect(() => {
+    const id = window.setTimeout(() => setIdle(true), 2500);
+    return () => window.clearTimeout(id);
+  }, []);
+  const wantProducts = idle || asked || TABS_NEEDING_PRODUCTS.includes(tab) || !!adjust || transfer;
+  const prod = useLoad(() => (wantProducts ? api<StockProduct[]>("/products") : Promise.resolve(null)), [refresh, wantProducts]);
   const warehouses = wh.data || [];
   // Les services n'ont pas de stock : ils ne se choisissent ni dans un ajustement, ni dans un transfert, ni dans un inventaire.
   const products = useMemo(() => (Array.isArray(prod.data) ? prod.data : []).filter((p) => p.isStockable !== false), [prod.data]);
@@ -48,7 +75,8 @@ export default function StockManageApp() {
   // Titre : la page ouverte, sous le nom du module (comme dans la barre latérale).
   const pageLabel = moduleMenuById("stock")?.pages.find((p) => p.key === tab)?.label;
 
-  const common: TabProps = { tr, warehouses, products, notify, refresh, bump };
+  const productsReady = !!(prod.data || prod.error);
+  const common: TabProps = { tr, warehouses, products, needProducts, productsReady, notify, refresh, bump };
   const done = (message: string) => { setAdjust(null); setTransfer(false); notify(message); bump(); };
 
   return (
@@ -71,13 +99,13 @@ export default function StockManageApp() {
       {tab === "alerts" && <AlertsTab {...common} onAdjust={(productId) => setAdjust({ productId })} />}
       {tab === "rotation" && <RotationTab {...common} />}
       {tab === "valuation" && <ValuationTab {...common} />}
-      {adjust && (
+      {adjust && productsReady && (
         <AdjustModal
           tr={tr} products={products} warehouses={warehouses} product={adjust.productId ? products.find((p) => p.id === adjust.productId) || { id: adjust.productId, name: String(adjust.productId) } : null}
           onClose={() => setAdjust(null)} onDone={done}
         />
       )}
-      {transfer && <TransferModal tr={tr} products={products} warehouses={warehouses} onClose={() => setTransfer(false)} onDone={done} />}
+      {transfer && productsReady && <TransferModal tr={tr} products={products} warehouses={warehouses} onClose={() => setTransfer(false)} onDone={done} />}
     </Page>
   );
 }

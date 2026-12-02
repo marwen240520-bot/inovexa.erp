@@ -239,14 +239,11 @@ function VerifyByCode() {
     else setFeedback({ tone: "error", text: serverText(String(data?.message || ""), language) || v.badEmail });
   };
 
-  if (!ready) {
-    return (
-      <AuthShell title={v.title}>
-        <p className="lg-status" role="status"><span className="lg-spinner" aria-hidden="true" />{ui.checking}</p>
-      </AuthShell>
-    );
-  }
-  if (!signedIn) {
+  // Pendant la vérification de la session (≈ un aller-retour réseau), la carte garde sa forme finale : le formulaire est
+  // déjà là, champs désactivés. Un simple spinner suivi du formulaire complet changeait la hauteur de la carte
+  // (décalage visible, mesuré par le CLS).
+  const waiting = !ready;
+  if (ready && !signedIn) {
     return (
       <AuthShell title={v.title}>
         <AuthMessage tone="info">{v.needLogin}</AuthMessage>
@@ -287,15 +284,15 @@ function VerifyByCode() {
           pattern="[0-9]{6}"
           maxLength={6}
           placeholder="••••••"
-          disabled={busy === "verify" || done}
+          disabled={busy === "verify" || done || waiting}
           hint={fill(v.hint, { min: 15 })}
           required
         />
-        <SubmitButton label={v.submit} loadingLabel={v.checking} loading={busy === "verify" || done} disabled={code.length !== 6} />
+        <SubmitButton label={v.submit} loadingLabel={v.checking} loading={busy === "verify" || done} disabled={code.length !== 6 || waiting} />
       </form>
 
       <p className="lg-after-btn">
-        <button type="button" className="lg-linkbtn" onClick={() => void resend()} disabled={busy !== null || wait > 0 || done} aria-busy={busy === "resend"}>
+        <button type="button" className="lg-linkbtn" onClick={() => void resend()} disabled={busy !== null || wait > 0 || done || waiting} aria-busy={waiting || busy === "resend"}>
           {wait > 0 ? fill(v.resendIn, { s: wait }) : v.resend}
         </button>
       </p>
@@ -303,8 +300,30 @@ function VerifyByCode() {
       <div className="lg-links">
         <p>
           {v.wrongEmail}{" "}
-          <button type="button" className="lg-linkbtn" onClick={() => { setChanging(true); setFeedback(null); setNewEmail(""); setPassword(""); }} disabled={busy !== null || done}>{v.restart}</button>
+          <button type="button" className="lg-linkbtn" onClick={() => { setChanging(true); setFeedback(null); setNewEmail(""); setPassword(""); }} disabled={busy !== null || done || waiting}>{v.restart}</button>
         </p>
+      </div>
+    </AuthShell>
+  );
+}
+
+/**
+ * Carte affichée dès le HTML envoyé par le serveur (avant que le JavaScript soit chargé) : même structure que le
+ * formulaire final, champs désactivés. Sans elle la page restait vide jusqu'au chargement du code, puis tout apparaissait
+ * d'un coup (LCP tardif, décalage de la mise en page). Elle n'a aucun effet : l'écran réel prend sa place sans la recréer.
+ */
+function VerifyPlaceholder() {
+  const o = useOnlineTexts();
+  const v = o.verify;
+  return (
+    <AuthShell title={v.title} subtitle={v.subtitleNoMail}>
+      <form onSubmit={(e) => e.preventDefault()} noValidate>
+        <AuthField id="lg-email-code" label={v.code} icon={<IconKey />} value="" onChange={() => {}} inputMode="numeric" placeholder="••••••" hint={fill(v.hint, { min: 15 })} disabled />
+        <SubmitButton label={v.submit} loadingLabel={v.checking} loading={false} disabled />
+      </form>
+      <p className="lg-after-btn"><button type="button" className="lg-linkbtn" disabled>{v.resend}</button></p>
+      <div className="lg-links">
+        <p>{v.wrongEmail}{" "}<button type="button" className="lg-linkbtn" disabled>{v.restart}</button></p>
       </div>
     </AuthShell>
   );
@@ -320,7 +339,7 @@ function VerifyEmail() {
 
 export default function VerifyEmailPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<VerifyPlaceholder />}>
       <VerifyEmail />
     </Suspense>
   );

@@ -114,15 +114,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         }}
       >
         <AppShellProvider>
-          {phase === "allowed" ? (
-            <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
-          ) : phase === "error" ? (
+          {/* ⚡ La page se monte (et lance ses appels API) PENDANT la vérification du rôle, au lieu d'attendre la réponse de
+              /auth/me : les deux requêtes partent ensemble. Elle reste masquée tant que le serveur n'a pas confirmé
+              l'administrateur ; si le rôle est refusé, elle n'est jamais affichée (et chaque route /admin/* de l'API
+              revérifie le rôle de toute façon : 403 sinon). Le conteneur garde la même place dans l'arbre pour que la
+              page ne soit pas remontée au passage de « checking » à « allowed ». */}
+          {(phase === "checking" || phase === "allowed") && (
+            <div style={{ display: phase === "allowed" ? "contents" : "none" }} aria-hidden={phase !== "allowed"}>
+              <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+            </div>
+          )}
+          {phase === "error" ? (
             <div style={{ padding: "clamp(14px, 3vw, 28px)", maxWidth: 760, margin: "0 auto" }}>
               <ErrorBox message="Impossible de vérifier votre accès : le serveur ne répond pas." onRetry={() => setAttempt((n) => n + 1)} />
             </div>
-          ) : (
+          ) : phase !== "allowed" ? (
             <PageSkeleton />
-          )}
+          ) : null}
         </AppShellProvider>
       </main>
 

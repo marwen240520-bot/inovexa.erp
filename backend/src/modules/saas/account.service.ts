@@ -230,16 +230,27 @@ export class AccountService {
     const sort = f.sort === 'name' ? 'u.companyName' : f.sort === 'login' ? 'u.lastLoginAt' : 'u.createdAt';
     qb.orderBy(sort, f.sort === 'name' ? 'ASC' : 'DESC', 'NULLS LAST').addOrderBy('u.id', 'DESC');
 
-    // Le filtre d'état s'applique sur l'état calculé (anciens états TRIAL / EXPIRED = compte ouvert).
-    const all = await qb.getMany();
-    const rows = all
-      .map((u) => ({ u, a: this.view(u, settings) }))
-      .map(({ u, a }) => ({ u, a: u.isActive === false && a.status !== 'CANCELLED' ? { ...a, status: 'SUSPENDED', blocked: true, reason: 'SUSPENDED' } : a }))
-      .filter(({ a }) => !f.status || a.status === f.status);
-    const total = rows.length;
+    // Le filtre d'état s'applique sur l'état calculé (anciens états TRIAL / EXPIRED = compte ouvert) :
+    // fermé = accountStatus CANCELLED ; suspendu = non fermé ET (désactivé OU accountStatus SUSPENDED) ; sinon ouvert.
+    // Le calcul se fait dans PostgreSQL : on ne charge plus tous les comptes en mémoire, seulement la page demandée.
+    const closed = `COALESCE(u.accountStatus, '') = 'CANCELLED'`;
+    const suspended = `(COALESCE(u.accountStatus, '') <> 'CANCELLED' AND (COALESCE(u.isActive, true) = false OR COALESCE(u.accountStatus, '') = 'SUSPENDED'))`;
+    if (f.status === 'CANCELLED') qb.andWhere(closed);
+    else if (f.status === 'SUSPENDED') qb.andWhere(suspended);
+    else if (f.status === 'ACTIVE') qb.andWhere(`NOT ${closed} AND NOT ${suspended}`);
+    else if (f.status) qb.andWhere('1 = 0'); // état inconnu : aucun résultat, comme avant
     const limit = Math.min(Math.max(Number(f.limit) || 25, 1), 200);
     const offset = Math.max(Number(f.offset) || 0, 0);
-    const page = rows.slice(offset, offset + limit);
+    const total = await qb.getCount();
+    const users = total > offset
+      ? await qb
+          .select(['u.id', 'u.email', 'u.name', 'u.companyName', 'u.phone', 'u.sector', 'u.signupSource', 'u.createdAt', 'u.lastLoginAt', 'u.isActive', 'u.modules', 'u.role', 'u.accountStatus', 'u.emailVerifiedAt'])
+          .offset(offset).limit(limit).getMany()
+      : [];
+    const page = users.map((u) => {
+      const a = this.view(u, settings);
+      return { u, a: u.isActive === false && a.status !== 'CANCELLED' ? { ...a, status: 'SUSPENDED', blocked: true, reason: 'SUSPENDED' } : a };
+    });
     const ids = page.map((r) => r.u.id);
     const team: Array<{ ownerId: number; n: number }> = ids.length
       ? await this.ds.query(`SELECT "ownerId", COUNT(*)::int AS n FROM "users" WHERE "ownerId" = ANY($1) AND "isActive" = true GROUP BY "ownerId"`, [ids])
@@ -264,11 +275,13 @@ export class AccountService {
     const activity = await this.ds.query(
       `SELECT "id","actorEmail","action","entity","entityId","method","path","status","createdAt" FROM "audit_logs" WHERE "userId" = $1 ORDER BY "createdAt" DESC, "id" DESC LIMIT 60`, [ownerId],
     ).catch(() => []);
+    // Les sept comptages sont indépendants : ils partent ensemble (un aller-retour de base de données au lieu de sept).
+    const tables = ['products', 'clients', 'suppliers', 'documents', 'sales', 'purchases', 'employees'] as const;
+    const counts = await Promise.all(
+      tables.map((table) => this.ds.query(`SELECT COUNT(*)::int AS n FROM "${table}" WHERE "userId" = $1`, [ownerId]).catch(() => [{ n: 0 }])),
+    );
     const usage: Record<string, number> = {};
-    for (const [key, table] of [['products', 'products'], ['clients', 'clients'], ['suppliers', 'suppliers'], ['documents', 'documents'], ['sales', 'sales'], ['purchases', 'purchases'], ['employees', 'employees']] as const) {
-      const [row] = await this.ds.query(`SELECT COUNT(*)::int AS n FROM "${table}" WHERE "userId" = $1`, [ownerId]).catch(() => [{ n: 0 }]);
-      usage[key] = row?.n ?? 0;
-    }
+    tables.forEach((table, i) => { usage[table] = counts[i][0]?.n ?? 0; });
     return {
       id: owner.id, email: owner.email, name: owner.name, companyName: owner.companyName, phone: owner.phone, sector: owner.sector,
       signupSource: owner.signupSource, createdAt: owner.createdAt, lastLoginAt: owner.lastLoginAt, isActive: owner.isActive,

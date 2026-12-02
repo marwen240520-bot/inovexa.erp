@@ -14,7 +14,8 @@ const ROUTE_ENDPOINTS: Record<string, string[]> = {
   "/dashboard/products": ["/categories", "/products"],
   "/dashboard/categories": ["/categories", "/products"],
   "/dashboard/stock": ["/products", "/sales", "/purchases"],
-  "/dashboard/stock/levels": ["/stock/warehouses", "/products"],
+  // La liste des produits n'est plus préchargée ici : les onglets du stock la demandent quand ils en ont besoin (StockManageApp).
+  "/dashboard/stock/levels": ["/stock/warehouses"],
   "/dashboard/sales": ["/sales", "/products", "/clients"],
   "/dashboard/purchases": ["/purchases", "/products", "/suppliers"],
   "/dashboard/orders": ["/orders", "/clients", "/products"],
