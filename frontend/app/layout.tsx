@@ -1,4 +1,4 @@
-﻿
+
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import localFont from "next/font/local";
@@ -6,6 +6,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import PageTitle from "@/components/ui/PageTitle";
+import NavProgress from "@/components/ui/NavProgress";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { DeviceProvider } from "@/contexts/DeviceContext";
 import AppBoot from "@/components/AppBoot";
@@ -140,6 +141,7 @@ export default async function RootLayout({
           >
             <ThemeProvider initialThemeId={themeId}>
               <PageTitle />
+              <NavProgress />
               {children}
             </ThemeProvider>
           </LanguageProvider>
