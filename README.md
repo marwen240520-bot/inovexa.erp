@@ -10,7 +10,6 @@ limitée, sans formule et sans paiement. L'administrateur de la plateforme ne fa
 backend/    API NestJS + TypeORM + PostgreSQL
 frontend/   Interface Next.js
 docs/       Guides (voir ci-dessous)
-mobile/     Application mobile
 ```
 
 ## Démarrage rapide

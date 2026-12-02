@@ -81,7 +81,7 @@ export const maxDuration = 60;
 const ANTHROPIC_URL = `${(process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/+$/, "")}/v1/messages`;
 const ANTHROPIC_VERSION = "2023-06-01";
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
-const API_BASE = (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "https://inovexa-erp-4.onrender.com").replace(/\/+$/, "");
+const API_BASE = (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001").replace(/\/+$/, "");
 const MAX_TOOL_STEPS = 8;
 const REQUIRE_AUTH = process.env.AI_REQUIRE_AUTH !== "0";
 const RATE_LIMIT = Math.max(1, Number(process.env.AI_RATE_LIMIT) || 40);

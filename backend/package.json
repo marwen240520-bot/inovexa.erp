@@ -11,7 +11,7 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "eslint \"src/**/*.ts\"",
+    "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\"",
     "test": "jest",
     "test:cov": "jest --coverage",
     "test:e2e": "bash test/e2e/run.sh",
@@ -23,7 +23,8 @@
     "backup": "bash scripts/ops/backup.sh",
     "restore:check": "bash scripts/ops/verify-restore.sh",
     "admin:create": "ts-node -T src/cli/create-admin.ts",
-    "admin:create:prod": "node dist/cli/create-admin.js"
+    "admin:create:prod": "node dist/cli/create-admin.js",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\""
   },
   "dependencies": {
     "@nestjs/common": "^11.2.9",
@@ -95,10 +96,10 @@
   },
   "overrides": {
     "typeorm": {
-      "glob": "^14.0.5"
+      "glob": "^14.0.7"
     },
     "@nestjs/cli": {
-      "glob": "^14.0.5"
+      "glob": "^14.0.7"
     },
     "exceljs": {
       "uuid": "^11.1.1"

@@ -24,7 +24,7 @@ export class FinanceService {
 
   // Expenses
   async getExpenses(userId: number, year?: number, month?: number) {
-    let where: any = { userId };
+    const where: any = { userId };
     if (year !== undefined && month !== undefined) {
       const start = new Date(year, month, 1);
       const end = new Date(year, month + 1, 0, 23, 59, 59, 999);

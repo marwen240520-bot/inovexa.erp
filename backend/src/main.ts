@@ -18,9 +18,14 @@ import { allowedOrigins } from './common/origins';
 import { trustProxyHops } from './common/security/proxy';
 import { securityChecks, securitySummary } from './common/security/security-report';
 import { collectSecurityFacts } from './common/security/security-facts';
+import { JsonLogger, PRODUCTION_LOG_LEVELS } from './common/json-logger';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const production = process.env.NODE_ENV === 'production';
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, production ? { logger: new JsonLogger('Inovexa', { logLevels: PRODUCTION_LOG_LEVELS }) } : {});
+
+  // Une erreur non rattrapée ne doit jamais disparaître en silence : elle est journalisée (et reprise par Sentry si vous l'ajoutez).
+  process.on('unhandledRejection', (reason) => console.error('unhandledRejection', reason));
 
   // Derrière un reverse-proxy (Render, Railway, Vercel…) : l'adresse IP réelle vient de X-Forwarded-For.
   // Un seul relais par défaut ; TRUST_PROXY=2 derrière un CDN supplémentaire, TRUST_PROXY=0 sans relais (voir common/security/proxy.ts).

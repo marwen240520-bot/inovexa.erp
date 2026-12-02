@@ -38,7 +38,7 @@ export class PurchasesService {
   }
 
   async findAll(userId: number, period?: string) {
-    let where: any = { userId };
+    const where: any = { userId };
 
     if (period === 'week') {
       const startDate = new Date();

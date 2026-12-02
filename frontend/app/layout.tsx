@@ -1,4 +1,4 @@
-﻿
+
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import localFont from "next/font/local";
@@ -60,10 +60,7 @@ function messagesFor(lang: Lang) {
 
 const API_ORIGIN = (() => {
   try {
-    return new URL(
-      process.env.NEXT_PUBLIC_API_URL ||
-        "https://inovexa-erp-4.onrender.com"
-    ).origin;
+    return new URL(process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001").origin;
   } catch {
     return "";
   }

@@ -3,34 +3,25 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { randomBytes } from 'crypto';
 import { User } from '../users/entities/user.entity';
 import { SaasSettingsService } from '../saas/saas-settings.service';
 import { effectiveModules, resolveAccess } from '../saas/account-access';
 
 /**
  * Clé de signature des sessions.
- *  - JWT_SECRET défini : c'est elle (obligatoire en production, 32 caractères au moins).
- *  - Absente en production : on ne retombe JAMAIS sur une clé connue de tous (n'importe qui pourrait fabriquer une
- *    session d'administrateur). Une clé aléatoire est tirée au démarrage : le service reste en ligne, mais chaque
- *    redémarrage déconnecte tout le monde — le message ci-dessous dit quoi faire.
- *  - Absente en développement : clé fixe, pour ne pas se reconnecter à chaque rechargement.
+ *  - Production : JWT_SECRET est OBLIGATOIRE (32 caractères au moins). Sans elle, le serveur REFUSE de démarrer : on ne retombe
+ *    jamais sur une clé connue de tous (n'importe qui pourrait fabriquer une session d'administrateur), ni sur une clé
+ *    aléatoire qui déconnecterait tout le monde à chaque redémarrage sans que personne ne s'en aperçoive.
+ *  - Développement / tests : clé fixe, pour ne pas se reconnecter à chaque rechargement.
  */
 function resolveJwtSecret(): string {
   const fromEnv = (process.env.JWT_SECRET || '').trim();
-  if (fromEnv) {
-    if (process.env.NODE_ENV === 'production' && fromEnv.length < 32) {
-      // eslint-disable-next-line no-console
-      console.error('⚠️  JWT_SECRET est trop court (moins de 32 caractères). Générez-en un : openssl rand -base64 48');
-    }
+  if (process.env.NODE_ENV === 'production') {
+    if (!fromEnv) throw new Error('JWT_SECRET n’est pas défini. Générez-en un (openssl rand -base64 48) et définissez-le chez votre hébergeur.');
+    if (fromEnv.length < 32) throw new Error('JWT_SECRET est trop court (32 caractères au moins). Générez-en un : openssl rand -base64 48');
     return fromEnv;
   }
-  if (process.env.NODE_ENV === 'production') {
-    // eslint-disable-next-line no-console
-    console.error('⚠️  JWT_SECRET n’est pas défini : une clé temporaire est utilisée, toutes les sessions seront perdues à chaque redémarrage. Définissez JWT_SECRET sur votre hébergeur (openssl rand -base64 48).');
-    return randomBytes(48).toString('base64');
-  }
-  return 'dev-only-secret-not-for-production';
+  return fromEnv || 'dev-only-secret-not-for-production';
 }
 
 export const JWT_SECRET = resolveJwtSecret();

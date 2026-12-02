@@ -1,4 +1,5 @@
 import { Entity, Column, Index, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { encryptedColumn } from '../../../common/security/secret-box';
 
 @Index('IDX_users_owner', ['ownerId'])
 @Index('IDX_users_role_created', ['role', 'createdAt'])
@@ -51,7 +52,7 @@ export class User {
   extraPermissions: string[] | null;
 
   // Authentification à deux facteurs (TOTP).
-  @Column({ type: 'varchar', length: 80, nullable: true })
+  @Column({ type: 'varchar', length: 255, nullable: true, transformer: encryptedColumn })
   twoFactorSecret: string | null;
 
   @Column({ default: false })

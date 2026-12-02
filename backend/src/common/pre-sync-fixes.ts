@@ -64,7 +64,7 @@ const FIXES: Array<{ name: string; run: (client: any) => Promise<void> }> = [
 
 export async function runPreSyncFixes(databaseUrl?: string): Promise<void> {
   if (!databaseUrl) return;
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+   
   const { Client } = require('pg');
   const client = new Client({ connectionString: databaseUrl, ssl: false });
   try {

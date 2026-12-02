@@ -15,7 +15,7 @@ cd "$(dirname "$0")/../.."
 DB="${E2E_DB_NAME:-erp_e2e}"
 PORT="${E2E_PORT:-4101}"
 BASE_URL="${E2E_ADMIN_URL%/*}"
-export DATABASE_URL="$BASE_URL/$DB" NODE_ENV=production JWT_SECRET="e2e-secret" PORT="$PORT" BASE="http://127.0.0.1:$PORT"
+export DATABASE_URL="$BASE_URL/$DB" NODE_ENV=production JWT_SECRET="e2e-secret-e2e-secret-e2e-secret-0123456789" PORT="$PORT" BASE="http://127.0.0.1:$PORT"
 export FAKE_SMTP_PORT=$((PORT + 100))
 LOG="$(mktemp)"
 PID=""
