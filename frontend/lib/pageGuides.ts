@@ -390,7 +390,7 @@ const ROWS: Row[] = [
     l("La langue, le thème et le bouton de l’assistant se règlent ici : le changement s’applique tout de suite.",
       "Language, theme and the assistant button are set here: the change applies immediately.",
       "El idioma, el tema y el botón del asistente se ajustan aquí: el cambio se aplica enseguida.")],
-  ["/dashboard/profile", "security", l("Informations personnelles", "Personal information", "Información personal"),
+  ["/dashboard/profile", "profile", l("Informations personnelles", "Personal information", "Información personal"),
     l("Vos coordonnées de connexion. La sécurité du compte et son historique ont leurs propres pages.",
       "Your sign-in details. Account security and its history have their own pages.",
       "Sus datos de acceso. La seguridad de la cuenta y su historial tienen sus propias páginas.")],

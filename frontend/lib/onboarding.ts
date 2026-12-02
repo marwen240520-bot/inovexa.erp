@@ -11,7 +11,7 @@ import { api } from "@/components/erp/kit";
 import { invalidateApiCache } from "@/lib/apiCache";
 import { MODULES_CHANGED_EVENT, SESSION_CLEARED_EVENT, getStoredUser, getToken, isPlatformAdmin } from "@/lib/session";
 
-export type StepKey = "company" | "client" | "product" | "document" | "sale" | "ai";
+export type StepKey = "avatar" | "company" | "client" | "product" | "document" | "sale" | "ai";
 
 export interface OnboardingStep {
   key: StepKey;

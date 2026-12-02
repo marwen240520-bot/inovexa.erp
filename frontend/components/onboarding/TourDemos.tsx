@@ -35,7 +35,7 @@ function useSampleSale() {
 
 // ───────────── Fiche de la société (écran d'accueil) ─────────────
 
-export function CompanySheet({ company, modules }: { company: string; modules: Record<string, boolean> | null }) {
+export function CompanySheet({ company, modules, dark = false }: { company: string; modules: Record<string, boolean> | null; dark?: boolean }) {
   const tx = useOnboardingTexts();
   const { locale } = useLanguage();
   const d = tx.tour.demo;
@@ -44,6 +44,27 @@ export function CompanySheet({ company, modules }: { company: string; modules: R
   const today = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
   const open = DEMO_MODULES.filter((key) => moduleOn(modules, key));
   const visible = open.slice(0, 8);
+  if (dark) {
+    return (
+      <div className="ix-cs">
+        <div className="ix-cs-head">
+          <span className="ix-cs-avatar">{initials}</span>
+          <div style={{ minWidth: 0 }}>
+            <div className="ix-cs-name">{label}</div>
+            <div className="ix-cs-muted">{fillText(d.createdOn, { date: today })}</div>
+          </div>
+        </div>
+        <div className="ix-cs-rule" />
+        <div className="ix-cs-label">{d.modulesOpen}</div>
+        <div className="ix-cs-chips">
+          {visible.map((key) => <span key={key} className="ix-cs-chip">{d.modules[key]}</span>)}
+          {open.length > visible.length && <span className="ix-cs-chip ix-cs-chip-more">{fillText(d.more, { n: open.length - visible.length })}</span>}
+        </div>
+        <div className="ix-cs-rule" />
+        <div className="ix-cs-foot"><OIcon name="check" size={14} strokeWidth={2.5} />{d.freeAccount}</div>
+      </div>
+    );
+  }
   return (
     <div className="ix-sheets">
       <div className="ix-paper ix-paper-lg">
@@ -250,6 +271,21 @@ export const DEMO_CSS = `
 .ix-paper-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ix-paper-chip { padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; color: #3730a3; background: #eef2ff; }
 .ix-paper-chip-more { color: #6b7280; background: #f3f4f6; }
+.ix-cs { width: 100%; max-width: 330px; color: #fff; }
+.ix-cs-head { display: flex; align-items: center; gap: 12px; }
+.ix-cs-avatar {
+  width: 42px; height: 42px; border-radius: 11px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  font-family: ${HEADING_FONT}; font-weight: 700; font-size: 15px; background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.18);
+}
+.ix-cs-name { font-family: ${HEADING_FONT}; font-weight: 600; font-size: 16px; line-height: 1.25; color: #fff; overflow-wrap: anywhere; }
+.ix-cs-muted { margin-top: 2px; font-size: 12.5px; color: rgba(255,255,255,.66); }
+.ix-cs-rule { height: 1px; margin: 16px 0; background: rgba(255,255,255,.14); }
+.ix-cs-label { margin-bottom: 10px; font-size: 12.5px; color: rgba(255,255,255,.66); }
+.ix-cs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ix-cs-chip { padding: 4px 11px; border-radius: 999px; font-size: 12.5px; color: #ede9fe; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); }
+.ix-cs-chip-more { color: rgba(255,255,255,.66); background: transparent; }
+.ix-cs-foot { display: flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(255,255,255,.86); }
+.ix-cs-foot svg { color: #5eead4; flex-shrink: 0; }
 .ix-sheets { position: relative; width: min(100%, 320px); }
 
 .ix-chain { display: flex; align-items: center; width: 100%; }

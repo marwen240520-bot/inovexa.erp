@@ -9,7 +9,7 @@ import Link from "next/link";
 import { loadOnboarding, openWelcomeTour, updateOnboarding, useAccountModules, useOnboarding, type StepKey } from "@/lib/onboarding";
 import { fillText, useOnboardingTexts } from "@/lib/onboardingTexts";
 import { getStoredUser } from "@/lib/session";
-import { HEADING_FONT, OIcon, guideHref, stepTarget, type IconName } from "./shared";
+import { HEADING_FONT, OIcon, guideHref, stepTarget, withPageGuide, type IconName } from "./shared";
 
 // ───────────── Guide réduit : mémorisé par le navigateur, pour chaque compte ─────────────
 
@@ -156,7 +156,7 @@ export default function GettingStarted({ isMobile = false }: { isMobile?: boolea
                   <div id={panelId} className="ix-gs-panel">
                     <p>{texts.text}</p>
                     <div className="ix-gs-actions">
-                      <Link href={target.href} className="ix-gs-btn ix-gs-btn-primary">{texts.action}</Link>
+                      <Link href={withPageGuide(target.href)} className="ix-gs-btn ix-gs-btn-primary">{texts.action}</Link>
                       <Link href={guideHref(target.guide)} className="ix-gs-link">{tx.checklist.seeGuide}</Link>
                       <button type="button" className="ix-gs-link ix-gs-link-quiet" onClick={() => void updateOnboarding({ check: step.key })}>{tx.checklist.skip}</button>
                     </div>

@@ -10,7 +10,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 
 export type GuideKey =
   | "navigation" | "company" | "modules" | "security" | "clients" | "products" | "sales" | "payments" | "pos" | "appointments"
-  | "purchases" | "stock" | "logistics" | "finance" | "hr" | "reports" | "ai" | "projects";
+  | "purchases" | "stock" | "logistics" | "finance" | "hr" | "reports" | "ai" | "projects" | "profile";
 
 export interface GuideText {
   title: string;
@@ -158,6 +158,7 @@ const fr = {
     allDoneText: "Vous avez fait l’essentiel. Les guides pas à pas restent disponibles dans « Guides et aide ».",
     allDoneHide: "Masquer ce guide",
     steps: {
+      avatar: { title: "Ajoutez votre photo de profil", text: "Elle apparaît en haut à droite et aide votre équipe à vous reconnaître.", action: "Ajouter ma photo" },
       company: { title: "Complétez la fiche de votre société", text: "Raison sociale, matricule fiscal et adresse figurent sur toutes vos factures.", action: "Compléter la fiche" },
       client: { title: "Ajoutez votre premier client", text: "Saisissez-le en quelques secondes, ou importez votre fichier Excel.", action: "Ajouter un client" },
       product: { title: "Ajoutez un produit ou un service", text: "Prix, TVA et stock initial. Les suggestions de votre secteur vous font gagner du temps.", action: "Ajouter un produit" },
@@ -174,6 +175,7 @@ const fr = {
     steps: "Pas à pas",
     open: "Ouvrir le guide complet",
     replay: "Revoir la visite guidée",
+    hint: "Retrouvez le guide de la page ici",
     stopAuto: "Ne plus ouvrir automatiquement",
   },
   guides: {
@@ -226,6 +228,18 @@ const fr = {
         ],
         tip: "Langue, thème et bouton de l’assistant se règlent dans **Paramètres › Préférences**.",
         linkLabel: "Ouvrir le tableau de bord",
+      },
+      profile: {
+        title: "Votre profil et votre photo",
+        summary: "Votre photo s’affiche en haut à droite du tableau de bord ; vos informations personnelles se règlent ici.",
+        steps: [
+          "Ouvrez **Mon profil** : cliquez sur votre photo, en haut à droite.",
+          "Cliquez sur la photo, puis choisissez une image (JPG, PNG ou WebP) : elle est enregistrée aussitôt.",
+          "Vérifiez votre nom et votre téléphone, puis enregistrez.",
+          "Pour la changer, cliquez de nouveau sur la photo ; le bouton Supprimer la retire.",
+        ],
+        tip: "Choisissez une photo carrée, bien cadrée sur le visage : elle s’affiche en petit.",
+        linkLabel: "Ouvrir Mon profil",
       },
       company: {
         title: "Compléter la fiche de votre société",
@@ -578,6 +592,7 @@ const en: OnboardingTexts = {
     allDoneText: "You have covered the essentials. Step-by-step guides remain available in “Guides & help”.",
     allDoneHide: "Hide this guide",
     steps: {
+      avatar: { title: "Add your profile photo", text: "It appears at the top right and helps your team recognise you.", action: "Add my photo" },
       company: { title: "Complete your company profile", text: "Company name, tax ID and address appear on every invoice.", action: "Complete the profile" },
       client: { title: "Add your first client", text: "Enter it in seconds, or import your Excel file.", action: "Add a client" },
       product: { title: "Add a product or service", text: "Price, VAT and opening stock. Your sector’s suggestions save you time.", action: "Add a product" },
@@ -594,6 +609,7 @@ const en: OnboardingTexts = {
     steps: "Step by step",
     open: "Open the full guide",
     replay: "Replay the guided tour",
+    hint: "Find this page’s guide here",
     stopAuto: "Stop opening automatically",
   },
   guides: {
@@ -646,6 +662,18 @@ const en: OnboardingTexts = {
         ],
         tip: "Language, theme and the assistant button are set in **Settings › Preferences**.",
         linkLabel: "Open the dashboard",
+      },
+      profile: {
+        title: "Your profile and photo",
+        summary: "Your photo appears at the top right of the dashboard; your personal details are set here.",
+        steps: [
+          "Open **My profile**: click your photo, at the top right.",
+          "Click the photo, then choose an image (JPG, PNG or WebP): it is saved straight away.",
+          "Check your name and phone number, then save.",
+          "To change it, click the photo again; the Delete button removes it.",
+        ],
+        tip: "Pick a square photo, framed on your face: it is shown small.",
+        linkLabel: "Open My profile",
       },
       company: {
         title: "Complete your company profile",
@@ -996,6 +1024,7 @@ const es: OnboardingTexts = {
     allDoneText: "Ya ha hecho lo esencial. Las guías paso a paso siguen disponibles en «Guías y ayuda».",
     allDoneHide: "Ocultar esta guía",
     steps: {
+      avatar: { title: "Añada su foto de perfil", text: "Aparece arriba a la derecha y ayuda a su equipo a reconocerle.", action: "Añadir mi foto" },
       company: { title: "Complete la ficha de su empresa", text: "La razón social, la identificación fiscal y la dirección aparecen en todas sus facturas.", action: "Completar la ficha" },
       client: { title: "Añada su primer cliente", text: "Regístrelo en segundos, o importe su archivo Excel.", action: "Añadir un cliente" },
       product: { title: "Añada un producto o servicio", text: "Precio, IVA y stock inicial. Las sugerencias de su sector le ahorran tiempo.", action: "Añadir un producto" },
@@ -1012,6 +1041,7 @@ const es: OnboardingTexts = {
     steps: "Paso a paso",
     open: "Abrir la guía completa",
     replay: "Volver a ver la visita guiada",
+    hint: "Encuentre aquí la guía de la página",
     stopAuto: "No abrir automáticamente",
   },
   guides: {
@@ -1064,6 +1094,18 @@ const es: OnboardingTexts = {
         ],
         tip: "El idioma, el tema y el botón del asistente se ajustan en **Configuración › Preferencias**.",
         linkLabel: "Abrir el panel",
+      },
+      profile: {
+        title: "Su perfil y su foto",
+        summary: "Su foto aparece arriba a la derecha del panel; aquí se ajustan sus datos personales.",
+        steps: [
+          "Abra **Mi perfil**: haga clic en su foto, arriba a la derecha.",
+          "Haga clic en la foto y elija una imagen (JPG, PNG o WebP): se guarda al instante.",
+          "Compruebe su nombre y su teléfono, y guarde.",
+          "Para cambiarla, vuelva a hacer clic en la foto; el botón Eliminar la quita.",
+        ],
+        tip: "Elija una foto cuadrada y bien encuadrada en el rostro: se muestra pequeña.",
+        linkLabel: "Abrir Mi perfil",
       },
       company: {
         title: "Completar la ficha de su empresa",

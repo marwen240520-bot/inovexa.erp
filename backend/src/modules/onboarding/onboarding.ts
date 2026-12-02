@@ -13,7 +13,7 @@ export const ONBOARDING_LANGS = ['fr', 'en', 'es'] as const;
 export type OnboardingLang = (typeof ONBOARDING_LANGS)[number];
 
 /** Étapes du guide de démarrage (le navigateur porte les textes et les liens de chaque étape). */
-export const STEP_KEYS = ['company', 'client', 'product', 'document', 'sale', 'ai'] as const;
+export const STEP_KEYS = ['avatar', 'company', 'client', 'product', 'document', 'sale', 'ai'] as const;
 export type StepKey = (typeof STEP_KEYS)[number];
 export const isStepKey = (v: unknown): v is StepKey => typeof v === 'string' && (STEP_KEYS as readonly string[]).includes(v);
 
@@ -84,7 +84,7 @@ export function readState(raw: unknown): OnboardingState {
 /** Étapes proposées à la société selon les modules qu'elle a ouverts (tous gratuits). */
 export function availableSteps(modules: Record<string, boolean> | null | undefined): StepKey[] {
   const on = (key: string) => isModuleEnabled(modules, key);
-  const steps: StepKey[] = ['company'];
+  const steps: StepKey[] = ['avatar', 'company'];
   if (on('clients')) steps.push('client');
   if (on('products')) steps.push('product');
   // La première pièce commerciale ; sans « Factures & devis », la première vente (caisse ou page Ventes).

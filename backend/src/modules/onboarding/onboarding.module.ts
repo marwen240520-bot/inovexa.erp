@@ -36,6 +36,8 @@ interface Holder {
 
 /** Une ligne au plus par étape : EXISTS s'arrête à la première ligne trouvée. $1 = la société. */
 const FACT_SQL: Record<StepKey, string> = {
+  // Photo de profil du propriétaire (téléversée depuis « Mon profil »).
+  avatar: `EXISTS (SELECT 1 FROM "users" WHERE "id" = $1 AND btrim(coalesce("avatar", '')) <> '')`,
   // Mentions obligatoires des factures : raison sociale, identifiant fiscal et adresse.
   company: `EXISTS (SELECT 1 FROM "companies" c WHERE c."userId" = $1 AND btrim(c."legalName") <> '' AND btrim(coalesce(c."taxId", '')) <> '' AND btrim(coalesce(c."address", '')) <> '')`,
   client: `EXISTS (SELECT 1 FROM "clients" WHERE "userId" = $1)`,

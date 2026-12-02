@@ -29,18 +29,18 @@ describe('readState — la colonne jsonb peut contenir n’importe quoi', () => 
 
 describe('availableSteps — les étapes suivent les modules ouverts', () => {
   it('compte jamais configuré (aucun module enregistré) : tout est ouvert', () => {
-    expect(availableSteps({})).toEqual(['company', 'client', 'product', 'document', 'ai']);
-    expect(availableSteps(null)).toEqual(['company', 'client', 'product', 'document', 'ai']);
+    expect(availableSteps({})).toEqual(['avatar', 'company', 'client', 'product', 'document', 'ai']);
+    expect(availableSteps(null)).toEqual(['avatar', 'company', 'client', 'product', 'document', 'ai']);
   });
 
   it('la fiche société est toujours proposée', () => {
-    expect(availableSteps(only())).toEqual(['company']);
+    expect(availableSteps(only())).toEqual(['avatar', 'company']);
   });
 
   it('sans « Factures & devis » : la première vente remplace la première pièce (caisse ou ventes)', () => {
-    expect(availableSteps(only('clients', 'products', 'pos'))).toEqual(['company', 'client', 'product', 'sale']);
-    expect(availableSteps(only('sales'))).toEqual(['company', 'sale']);
-    expect(availableSteps(only('invoices', 'pos'))).toEqual(['company', 'document']);
+    expect(availableSteps(only('clients', 'products', 'pos'))).toEqual(['avatar', 'company', 'client', 'product', 'sale']);
+    expect(availableSteps(only('sales'))).toEqual(['avatar', 'company', 'sale']);
+    expect(availableSteps(only('invoices', 'pos'))).toEqual(['avatar', 'company', 'document']);
   });
 });
 
@@ -50,8 +50,8 @@ describe('buildChecklist — guide de démarrage du propriétaire', () => {
   it('compte neuf : rien n’est fait', () => {
     const c = buildChecklist({}, {}, modules);
     expect(c).toEqual({
-      hidden: false, done: 0, total: 5, completed: false,
-      steps: ['company', 'client', 'product', 'document', 'ai'].map((key) => ({ key, done: false, manual: false })),
+      hidden: false, done: 0, total: 6, completed: false,
+      steps: ['avatar', 'company', 'client', 'product', 'document', 'ai'].map((key) => ({ key, done: false, manual: false })),
     });
   });
 
@@ -64,7 +64,7 @@ describe('buildChecklist — guide de démarrage du propriétaire', () => {
   });
 
   it('une étape constatée une fois reste faite (reached), même sans nouvelle lecture de la base', () => {
-    const c = buildChecklist({ reached: ['company', 'client', 'product', 'document', 'ai'] }, {}, modules);
+    const c = buildChecklist({ reached: ['avatar', 'company', 'client', 'product', 'document', 'ai'] }, {}, modules);
     expect(c.completed).toBe(true);
     expect(c.steps.every((s) => s.done && !s.manual)).toBe(true);
   });
@@ -74,8 +74,8 @@ describe('buildChecklist — guide de démarrage du propriétaire', () => {
   });
 
   it('pendingSteps : seules les étapes ni constatées ni cochées interrogent la base', () => {
-    expect(pendingSteps({ reached: ['client'], checked: ['ai'] }, modules)).toEqual(['company', 'product', 'document']);
-    expect(pendingSteps({ reached: ['company', 'client', 'product', 'document'], checked: ['ai'] }, modules)).toEqual([]);
+    expect(pendingSteps({ reached: ['client'], checked: ['ai'] }, modules)).toEqual(['avatar', 'company', 'product', 'document']);
+    expect(pendingSteps({ reached: ['avatar', 'company', 'client', 'product', 'document'], checked: ['ai'] }, modules)).toEqual([]);
   });
 
   it('newlyReached : seules les nouvelles constatations sont gardées', () => {

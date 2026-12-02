@@ -108,7 +108,7 @@ export interface GuideMeta {
 }
 
 export const GUIDE_ORDER: GuideKey[] = [
-  "navigation", "company", "modules", "security",
+  "navigation", "profile", "company", "modules", "security",
   "clients", "products", "sales", "payments", "pos", "appointments",
   "purchases", "stock", "logistics",
   "finance", "hr",
@@ -117,6 +117,7 @@ export const GUIDE_ORDER: GuideKey[] = [
 
 export const GUIDES: Record<GuideKey, GuideMeta> = {
   navigation: { icon: "compass", link: "/dashboard", group: "start", minutes: 2 },
+  profile: { icon: "person", link: "/dashboard/profile", group: "start", minutes: 1 },
   company: { icon: "building", link: "/dashboard/company", group: "start", minutes: 3, ownerOnly: true },
   modules: { icon: "grid", link: "/dashboard/modules", group: "start", minutes: 2, ownerOnly: true },
   security: { icon: "shield", link: "/dashboard/profile/security", group: "start", minutes: 2 },
@@ -145,6 +146,9 @@ export function guideAvailable(key: GuideKey, modules: Record<string, boolean> |
   return !meta.modules || meta.modules.some((m) => moduleOn(modules, m));
 }
 
+/** Adresse d'une page ouverte depuis le guide de démarrage : `guide=1` fait sortir le guide de la page à l'arrivée. */
+export const withPageGuide = (href: string) => (href.includes("guide=1") ? href : `${href}${href.includes("?") ? "&" : "?"}guide=1`);
+
 /** Adresse d'un guide sur la page « Guides et aide ». */
 export const guideHref = (key: GuideKey) => `/dashboard/guides#${key}`;
 
@@ -153,6 +157,7 @@ export const guideHref = (key: GuideKey) => `/dashboard/guides#${key}`;
 /** Page où se fait l'étape, et guide qui l'explique. */
 export function stepTarget(key: StepKey, modules: Record<string, boolean> | null | undefined): { href: string; guide: GuideKey } {
   switch (key) {
+    case "avatar": return { href: "/dashboard/profile", guide: "profile" };
     case "company": return { href: "/dashboard/company", guide: "company" };
     case "client": return { href: "/dashboard/clients", guide: "clients" };
     case "product": return { href: "/dashboard/products", guide: "products" };
