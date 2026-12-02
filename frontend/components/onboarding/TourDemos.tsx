@@ -46,7 +46,6 @@ export function CompanySheet({ company, modules }: { company: string; modules: R
   const visible = open.slice(0, 8);
   return (
     <div className="ix-sheets">
-      <span className="ix-sheet-back" />
       <div className="ix-paper ix-paper-lg">
         <div className="ix-paper-row" style={{ gap: 12 }}>
           <span className="ix-paper-avatar">{initials}</span>
@@ -61,8 +60,8 @@ export function CompanySheet({ company, modules }: { company: string; modules: R
           {visible.map((key) => <span key={key} className="ix-paper-chip">{d.modules[key]}</span>)}
           {open.length > visible.length && <span className="ix-paper-chip ix-paper-chip-more">{fillText(d.more, { n: open.length - visible.length })}</span>}
         </div>
-        <div className="ix-paper-rule ix-sheet-extra" />
-        <div className="ix-paper-row ix-paper-muted ix-sheet-extra" style={{ gap: 8 }}>
+        <div className="ix-paper-rule" />
+        <div className="ix-paper-row ix-paper-muted" style={{ gap: 8 }}>
           <OIcon name="check" size={14} strokeWidth={2.5} style={{ color: "#0f766e" }} />{d.freeAccount}
         </div>
       </div>
@@ -195,12 +194,14 @@ export function TourDemo({ kind }: { kind: DemoKey }) {
 
 // ───────────── Styles ─────────────
 
-/** Fond des surfaces de la marque : violet INOVEXA, lignes et marge d'un registre. */
-export const LEDGER_BACKGROUND = `
-  background-color: #2E1065;
-  background-image:
-    linear-gradient(to right, transparent 39px, rgba(244, 114, 182, .3) 39px, rgba(244, 114, 182, .3) 40px, transparent 40px),
-    repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(255, 255, 255, .065) 31px, rgba(255, 255, 255, .065) 32px);
+/** Nuit INOVEXA : le fond de l'écran de connexion (components/auth/authStyles.ts), celui pour lequel le logo est dessiné. */
+export const BRAND_NIGHT = "#0A0614";
+/** Fond du volet gauche de l'écran d'accueil : un violet uni (le logo y reste lisible, sans fond blanc autour). */
+export const BRAND_STAGE = "#1E0B4B";
+/** Fond du bandeau des cartes : la nuit de la marque, un halo violet derrière la pièce (les bords restent unis). */
+export const BRAND_BACKGROUND = `
+  background-color: ${BRAND_NIGHT};
+  background-image: radial-gradient(ellipse 68% 85% at 50% 0%, rgba(124, 58, 237, .6), transparent 70%);
 `;
 
 export const DEMO_CSS = `
@@ -249,8 +250,7 @@ export const DEMO_CSS = `
 .ix-paper-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ix-paper-chip { padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; color: #3730a3; background: #eef2ff; }
 .ix-paper-chip-more { color: #6b7280; background: #f3f4f6; }
-.ix-sheets { position: relative; width: min(100%, 336px); }
-.ix-sheet-back { position: absolute; inset: 10px -12px -12px 14px; border-radius: 12px; background: rgba(255, 255, 255, .16); transform: rotate(3.5deg); }
+.ix-sheets { position: relative; width: min(100%, 320px); }
 
 .ix-chain { display: flex; align-items: center; width: 100%; }
 .ix-chain-step {

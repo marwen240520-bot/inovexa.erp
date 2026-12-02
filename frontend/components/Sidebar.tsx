@@ -51,7 +51,7 @@ const EXTRA_LABELS: Record<string, Record<string, string>> = {
   // Titres des sections de la barre latérale
   "nav.groups.commercial": { fr: "Commercial", en: "Sales & CRM", es: "Comercial" },
   "nav.groups.procurement": { fr: "Approvisionnement", en: "Procurement", es: "Aprovisionamiento" },
-  "nav.groups.inventory": { fr: "Stock & logistique", en: "Inventory & logistics", es: "Inventario y logística" },
+  "nav.groups.inventory": { fr: "Stock & livraison", en: "Inventory & delivery", es: "Inventario y entregas" },
   "nav.groups.finance": { fr: "Finance & RH", en: "Finance & HR", es: "Finanzas y RR. HH." },
   "nav.groups.insights": { fr: "Pilotage", en: "Insights", es: "Análisis" },
   "nav.groups.account": { fr: "Compte", en: "Account", es: "Cuenta" },

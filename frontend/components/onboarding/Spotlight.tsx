@@ -372,7 +372,7 @@ const SPOT_CSS = `
 .ix-spot-arrow[data-side="right"] { right: -6px; top: calc(var(--ix-spot-arrow, 40px) - 7px); }
 .ix-spot-arrow[data-side="top"] { top: -6px; left: calc(var(--ix-spot-arrow, 40px) - 7px); }
 .ix-spot-arrow[data-side="bottom"] { bottom: -6px; left: calc(var(--ix-spot-arrow, 40px) - 7px); }
-.ix-spot-arrow[data-tone="band"] { background: #2E1065; box-shadow: none; }
+.ix-spot-arrow[data-tone="band"] { background: #0A0614; box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .ix-spot-hole { transition: none; }

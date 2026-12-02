@@ -22,7 +22,7 @@ export const SELECTABLE_MODULES: ModuleKey[] = MODULE_KEYS.filter((k) => !CORE_M
 export const MODULE_LABELS: Record<string, string> = {
   dashboard: "Tableau de bord", products: "Produits", categories: "Catégories", stock: "Stock", sales: "Ventes", purchases: "Achats",
   pos: "Caisse", orders: "Commandes", clients: "Clients", suppliers: "Fournisseurs", invoices: "Factures & devis", hr: "RH (paie selon le pays)",
-  finance: "Finance & comptabilité", logistics: "Logistique", appointments: "Rendez-vous", projects: "Projets",
+  finance: "Finance & comptabilité", logistics: "Livraison", appointments: "Rendez-vous", projects: "Projets",
   ai: "Assistant IA", reports: "Rapports",
   analytics: "Analyses", objectives: "Objectifs", profile: "Profil", settings: "Paramètres",
 };

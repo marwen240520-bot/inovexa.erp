@@ -112,7 +112,7 @@ export const MODULE_INFO: Record<CatalogModule, { label: Localized; desc: Locali
     },
   },
   logistics: {
-    label: { fr: "Logistique", en: "Logistics", es: "Logística" },
+    label: { fr: "Livraison", en: "Delivery", es: "Entregas" },
     desc: {
       fr: "Expéditions, transporteurs avec leur propre espace, suivi et taux de livraison.",
       en: "Shipments, carriers with their own portal, tracking and delivery rate.",
@@ -196,7 +196,7 @@ export const MODULE_GROUPS: Array<{ id: string; label: Localized; modules: Catal
   },
   {
     id: "supply",
-    label: { fr: "Achats, stock et logistique", en: "Purchasing, stock and logistics", es: "Compras, stock y logística" },
+    label: { fr: "Achats, stock et livraison", en: "Purchasing, stock and delivery", es: "Compras, stock y entregas" },
     modules: ["purchases", "suppliers", "products", "categories", "stock", "logistics"],
   },
   {

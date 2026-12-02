@@ -57,7 +57,7 @@ export interface Checklist {
 
 /** Clé d'astuce de page : minuscules, chiffres et tirets (ex. « clients », « pos-sessions »). */
 const TIP_KEY = /^[a-z][a-z0-9-]{0,39}$/;
-export const MAX_TIPS = 60;
+export const MAX_TIPS = 200;
 
 const uniq = <T>(list: T[]) => Array.from(new Set(list));
 

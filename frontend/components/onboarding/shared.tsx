@@ -1,11 +1,11 @@
 "use client";
 // components/onboarding/shared.tsx
 // Briques communes de l'accueil des nouveaux clients : icônes, texte des guides (libellés d'écran en gras, boutons en
-// pastille), carte des guides (page, module, rubrique), étapes du guide de démarrage et astuces de page.
+// pastille), carte des guides (page, module, rubrique), étapes du guide de démarrage.
 // Utilisées par la visite guidée, le guide de démarrage, les astuces et la page « Guides et aide ».
 import React, { type CSSProperties, type ReactNode } from "react";
 import { moduleOn, type StepKey } from "@/lib/onboarding";
-import type { GuideKey, TipKey } from "@/lib/onboardingTexts";
+import type { GuideKey } from "@/lib/onboardingTexts";
 
 /** Titres de l'accueil : la police de la marque (celle du menu) ; le texte courant garde la police de l'interface. */
 export const HEADING_FONT = "var(--font-poppins), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
@@ -110,7 +110,7 @@ export interface GuideMeta {
 export const GUIDE_ORDER: GuideKey[] = [
   "navigation", "company", "modules", "security",
   "clients", "products", "sales", "payments", "pos", "appointments",
-  "purchases", "stock",
+  "purchases", "stock", "logistics",
   "finance", "hr",
   "reports", "ai", "projects",
 ];
@@ -128,6 +128,7 @@ export const GUIDES: Record<GuideKey, GuideMeta> = {
   appointments: { icon: "calendar", link: "/dashboard/appointments", group: "sell", minutes: 2, modules: ["appointments"] },
   purchases: { icon: "cart", link: "/dashboard/documents/new?type=purchase_order", group: "buy", minutes: 4, modules: ["invoices"] },
   stock: { icon: "layers", link: "/dashboard/stock", group: "buy", minutes: 4, modules: ["stock"] },
+  logistics: { icon: "box", link: "/dashboard/logistics/shipments", group: "buy", minutes: 2, modules: ["logistics"] },
   finance: { icon: "coins", link: "/dashboard/finance", group: "money", minutes: 4, modules: ["finance"] },
   hr: { icon: "person", link: "/dashboard/hr", group: "money", minutes: 5, modules: ["hr"] },
   reports: { icon: "chart", link: "/dashboard/reports", group: "insights", minutes: 3, modules: ["reports", "analytics"] },
@@ -159,49 +160,4 @@ export function stepTarget(key: StepKey, modules: Record<string, boolean> | null
     case "sale": return moduleOn(modules, "pos") ? { href: "/dashboard/pos", guide: "pos" } : { href: "/dashboard/sales", guide: "sales" };
     case "ai": return { href: "/dashboard/ai/chat", guide: "ai" };
   }
-}
-
-// ───────────── Astuces de page ─────────────
-
-/** Page → astuce (le chemin le plus long gagne : /dashboard/accounting/bank avant /dashboard/accounting). */
-const TIP_ROUTES: Array<[string, TipKey]> = [
-  ["/dashboard/clients", "clients"],
-  ["/dashboard/crm", "clients"],
-  ["/dashboard/products", "products"],
-  ["/dashboard/categories", "categories"],
-  ["/dashboard/documents", "documents"],
-  ["/dashboard/documents/payments", "payments"],
-  ["/dashboard/orders", "orders"],
-  ["/dashboard/sales", "sales"],
-  ["/dashboard/purchases", "purchases"],
-  ["/dashboard/suppliers", "suppliers"],
-  ["/dashboard/stock", "stock"],
-  ["/dashboard/pos", "pos"],
-  ["/dashboard/hr", "hr"],
-  ["/dashboard/hr/payroll", "payroll"],
-  ["/dashboard/finance", "finance"],
-  ["/dashboard/accounting", "accounting"],
-  ["/dashboard/accounting/bank", "bank"],
-  ["/dashboard/ai", "ai"],
-  ["/dashboard/reports", "reports"],
-  ["/dashboard/company", "company"],
-  ["/dashboard/modules", "modules"],
-  ["/dashboard/appointments", "appointments"],
-  ["/dashboard/projects", "projects"],
-];
-
-export const TIP_GUIDE: Record<TipKey, GuideKey> = {
-  clients: "clients", products: "products", categories: "products", documents: "sales", orders: "sales", sales: "sales",
-  purchases: "purchases", suppliers: "purchases", stock: "stock", pos: "pos", hr: "hr", finance: "finance", accounting: "finance",
-  ai: "ai", reports: "reports", company: "company", modules: "modules", appointments: "appointments", projects: "projects",
-  payments: "payments", bank: "finance", payroll: "hr",
-};
-
-export function tipForPath(pathname: string | null | undefined): TipKey | null {
-  const path = String(pathname || "").replace(/\/+$/, "");
-  let best: [string, TipKey] | null = null;
-  for (const route of TIP_ROUTES) {
-    if ((path === route[0] || path.startsWith(route[0] + "/")) && (!best || route[0].length > best[0].length)) best = route;
-  }
-  return best ? best[1] : null;
 }

@@ -200,7 +200,7 @@ export const MODULE_MENUS: ModuleMenu[] = [
       { key: "orders", href: ANALYTICS_PATHS.orders, icon: "order", label: { fr: "Commandes", en: "Orders", es: "Pedidos" } },
       { key: "invoices", href: ANALYTICS_PATHS.invoices, icon: "invoice", label: { fr: "Factures", en: "Invoices", es: "Facturas" } },
       { key: "employees", href: ANALYTICS_PATHS.employees, icon: "briefcase", label: { fr: "Ressources Humaines", en: "Human Resources", es: "Recursos Humanos" } },
-      { key: "logistics", href: ANALYTICS_PATHS.logistics, icon: "truck", label: { fr: "Logistique", en: "Logistics", es: "Logística" } },
+      { key: "logistics", href: ANALYTICS_PATHS.logistics, icon: "truck", label: { fr: "Livraison", en: "Delivery", es: "Entregas" } },
     ],
   },
   {

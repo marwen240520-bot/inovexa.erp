@@ -14,8 +14,8 @@ import { useCompanyProfile } from "@/lib/company-profile";
 import { moduleOn } from "@/lib/onboarding";
 import { fillText, useOnboardingTexts, type OnboardingTexts } from "@/lib/onboardingTexts";
 import Spotlight, { SPOT_NARROW, type SpotTarget } from "./Spotlight";
-import { CompanySheet, DEMO_CSS, LEDGER_BACKGROUND, TourDemo, storedCompanyName, type DemoKey } from "./TourDemos";
-import { BRAND_FONT, HEADING_FONT, OIcon } from "./shared";
+import { BRAND_BACKGROUND, BRAND_STAGE, CompanySheet, DEMO_CSS, TourDemo, storedCompanyName, type DemoKey } from "./TourDemos";
+import { HEADING_FONT, OIcon } from "./shared";
 
 export interface WelcomeTourProps {
   name: string;
@@ -40,6 +40,9 @@ interface TourStep {
 }
 
 const DASHBOARD = "/dashboard";
+/** Logo vectoriel sans fond (emblème et mot-symbole) et emblème seul : nets à toutes les tailles. */
+const LOGO = "/images/logo-inovexa.svg";
+const LOGO_MARK = "/images/logo-inovexa-mark.svg";
 const FOCUSABLE = 'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 // ───────────── Éléments de l'écran présentés par la visite ─────────────
@@ -263,10 +266,7 @@ export default function WelcomeTour({ name, isOwner, modules, intro, checklistSt
         <div className="ix-tour-overlay" data-leaving={leaving ? "true" : undefined}>
           <div ref={dialog} className="ix-tour" role="dialog" aria-modal="true" aria-labelledby="ix-tour-title" aria-describedby="ix-tour-text" tabIndex={-1}>
             <div className="ix-tour-stage" aria-hidden="true">
-              <div className="ix-tour-brand">
-                <img src="/images/logo.png" alt="" width={30} height={30} />
-                <span>INOVEXA <em>ERP</em></span>
-              </div>
+              <img className="ix-tour-logo" src={LOGO} alt="" width={330} height={280} />
               <div className="ix-tour-art">
                 <CompanySheet company={company} modules={modules} />
               </div>
@@ -311,6 +311,7 @@ export default function WelcomeTour({ name, isOwner, modules, intro, checklistSt
             )}
             <div className="ix-tc-body">
               <div className="ix-tc-head">
+                <img className="ix-tc-mark" src={LOGO_MARK} alt="" width={26} height={22} />
                 <span className="ix-tc-count">{fillText(tx.tour.progress, { n: index + 1, total: steps.length })}</span>
                 <span className="ix-tc-segs" aria-hidden="true">
                   {steps.map((item, i) => <span key={item.key} data-on={i <= index ? "true" : undefined} />)}
@@ -369,11 +370,13 @@ const TOUR_CSS = `
   background: var(--theme-surface); color: var(--theme-text); box-shadow: 0 32px 90px rgba(10, 4, 40, .5);
   animation: ix-tour-in .18s cubic-bezier(.2, .8, .2, 1);
 }
-.ix-tour-stage { display: flex; flex-direction: column; min-width: 0; padding: 22px 24px 28px; color: #fff; ${LEDGER_BACKGROUND} }
-.ix-tour-brand { display: flex; align-items: center; gap: 10px; font-family: ${BRAND_FONT}; font-weight: 800; font-size: 14px; letter-spacing: .08em; }
-.ix-tour-brand img { width: 30px; height: 30px; padding: 3px; border-radius: 8px; background: #fff; object-fit: contain; }
-.ix-tour-brand em { font-style: normal; color: #C4B5FD; }
-.ix-tour-art { flex: 1; display: flex; align-items: center; justify-content: center; padding: 22px 10px 8px 4px; }
+/* Volet de la marque : un seul violet uni, le logo en grand (logo vectoriel sans fond : rien de blanc autour). */
+.ix-tour-stage {
+  min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+  padding: 30px 26px 36px; color: #fff; background: ${BRAND_STAGE};
+}
+.ix-tour-logo { width: min(330px, 92%); height: auto; aspect-ratio: 730 / 619; flex-shrink: 0; }
+.ix-tour-art { width: 100%; display: flex; justify-content: center; }
 
 .ix-tour-main { display: flex; flex-direction: column; min-width: 0; padding: 22px 26px 24px 36px; overflow-y: auto; }
 .ix-tour-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--theme-text-secondary); }
@@ -410,10 +413,11 @@ const TOUR_CSS = `
 html[data-mode="dark"] .ix-tc-box { box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 24px 60px rgba(0, 0, 0, .6); }
 html[data-mode="dark"] .ix-spot-arrow[data-tone="plain"] { box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); }
 html:not([data-mode="dark"]) .ix-spot-arrow { box-shadow: none; }
-.ix-tc-band { display: grid; gap: 9px; padding: 14px 14px 9px; ${LEDGER_BACKGROUND} }
+.ix-tc-band { display: grid; gap: 9px; padding: 14px 14px 9px; ${BRAND_BACKGROUND} }
 .ix-tc-caption { margin: 0; font-size: 11px; line-height: 1.4; text-align: center; color: rgba(255, 255, 255, .64); }
 .ix-tc-body { padding: 12px 18px 16px; }
 .ix-tc-head { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.ix-tc-mark { width: 26px; height: 22px; flex-shrink: 0; }
 .ix-tc-count { font-size: 12.5px; font-weight: 500; color: var(--theme-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ix-tc-segs { display: flex; gap: 3px; }
 .ix-tc-segs span { width: 12px; height: 3px; border-radius: 99px; background: rgba(var(--theme-primary-rgb, 79, 70, 229), .2); }
@@ -429,8 +433,8 @@ html:not([data-mode="dark"]) .ix-spot-arrow { box-shadow: none; }
 @media (max-width: 820px) {
   /* Une colonne : la fiche, puis le texte. Les boutons restent en bas de la fenêtre, le texte défile au-dessus. */
   .ix-tour { grid-template-columns: minmax(0, 1fr); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-  .ix-tour-stage { padding: 16px 18px 22px; }
-  .ix-tour-art { padding: 16px 12px 4px 4px; }
+  .ix-tour-stage { gap: 16px; padding: 22px 18px 24px; }
+  .ix-tour-logo { width: 240px; }
   .ix-tour-main { padding: 14px 20px 0; overflow: visible; }
   .ix-tour-copy { padding: 10px 0 18px; }
   .ix-tour-copy h2 { font-size: 23px; }
@@ -439,11 +443,13 @@ html:not([data-mode="dark"]) .ix-spot-arrow { box-shadow: none; }
   .ix-tour-points li { font-size: 14px; }
   .ix-tour-foot { position: sticky; bottom: 0; padding: 14px 0 18px; background: var(--theme-surface); }
 }
-/* Petit téléphone : la fiche se réduit à l'essentiel. Téléphone couché : le texte seul. */
+/* Téléphone : le logo seul (la fiche de la société demande un grand écran). Petit téléphone : logo réduit. Couché : le texte seul. */
+@media (max-width: 820px) and (max-height: 880px) {
+  .ix-tour-art { display: none; }
+}
 @media (max-width: 820px) and (max-height: 720px) {
-  .ix-tour-stage { padding: 14px 16px 16px; }
-  .ix-tour-art { padding: 12px 8px 0 0; }
-  .ix-tour-art .ix-sheet-extra, .ix-tour-art .ix-sheet-back { display: none; }
+  .ix-tour-stage { padding: 16px; }
+  .ix-tour-logo { width: 190px; }
 }
 @media (max-width: 820px) and (max-height: 520px) {
   .ix-tour-stage { display: none; }
