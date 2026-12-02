@@ -1,6 +1,6 @@
-import { ArgumentsHost, Catch, HttpStatus, Logger } from '@nestjs/common';
+import { ArgumentsHost, Catch, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
-import { QueryFailedError } from 'typeorm';
+import { reportError } from './observability/sentry';
 
 /**
  * Erreurs de base de données causées par ce que la personne a envoyé (identifiant « abc », date « zzz », nombre énorme,
@@ -41,7 +41,7 @@ export function mapDbError(err: any): Mapped | null {
   return null;
 }
 
-@Catch(QueryFailedError, RangeError)
+@Catch()
 export class DbErrorsFilter extends BaseExceptionFilter {
   private readonly log = new Logger('Requête refusée');
 
@@ -50,7 +50,15 @@ export class DbErrorsFilter extends BaseExceptionFilter {
     const mapped = exception instanceof RangeError
       ? (/invalid time value/i.test(exception.message) ? { status: HttpStatus.BAD_REQUEST, message: 'Date invalide.' } : null)
       : mapDbError(exception);
-    if (!mapped) return super.catch(exception, host);
+    if (!mapped) {
+      // Erreur du serveur (pas une erreur de saisie) : signalée à Sentry si configuré, puis réponse Nest habituelle.
+      const status = exception instanceof HttpException ? exception.getStatus() : 500;
+      if (status >= 500) {
+        const req = host.switchToHttp().getRequest();
+        reportError(exception, { method: req?.method, path: req?.route?.path ?? req?.url?.split('?')[0], user: req?.user?.userId });
+      }
+      return super.catch(exception, host);
+    }
 
     const http = host.switchToHttp();
     const req = http.getRequest();

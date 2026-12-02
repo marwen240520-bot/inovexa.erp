@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, HttpException, Injectable } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { extractToken } from '../../common/security/session-cookie';
 import { PermissionsService, missingPermissionMessage, resourceForPath, routeRuleFor } from './permissions.service';
 import { ACCOUNT_BLOCKED_CODE, blockMessage, isAllowedWhenBlocked, isModuleEnabled, isPlatformAdmin } from '../saas/account-access';
 
@@ -93,7 +94,7 @@ export class AccessGuard implements CanActivate {
     if (context.getType() !== 'http') return true;
     const req = context.switchToHttp().getRequest();
     if (req.method === 'OPTIONS') return true;
-    if (!req.headers?.authorization) return true; // le garde du contrôleur répondra 401 si la route est protégée
+    if (!extractToken(req)) return true; // le garde du contrôleur répondra 401 si la route est protégée
 
     try {
       await (this.jwt.canActivate(context) as Promise<boolean>);

@@ -8,6 +8,7 @@ import { AuthService } from '../auth/auth.service';
 import { isPlatformAdmin } from '../saas/account-access';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import type { AuthedRequest } from '../../common/authed-request';
 @ApiTags('Utilisateurs')
 @ApiBearerAuth()
 @Controller('users')
@@ -20,7 +21,7 @@ export class UsersController {
   ) {}
 
   @Get('profile')
-  async getProfile(@Request() req: any) {
+  async getProfile(@Request() req: AuthedRequest) {
     return this.usersService.getProfile(req.user.actorId ?? req.user.userId);
   }
 
@@ -29,7 +30,7 @@ export class UsersController {
    * nouvelle adresse à confirmer par un code, ancienne adresse prévenue. Les autres champs ne demandent rien de plus.
    */
   @Patch('profile')
-  async updateProfile(@Request() req: any, @Body() body: UpdateProfileDto) {
+  async updateProfile(@Request() req: AuthedRequest, @Body() body: UpdateProfileDto) {
     const actorId = req.user.actorId ?? req.user.userId;
     const { email, currentPassword, language, ...rest } = body || {};
     const change = email !== undefined ? await this.authService.changeEmail(actorId, email, String(currentPassword ?? ''), language, (req.ip || '').toString()) : null;
@@ -40,7 +41,7 @@ export class UsersController {
   // L'ancien mot de passe se devine sinon à volonté depuis une session volée (et chaque essai coûte un calcul bcrypt).
   @Throttle({ default: { limit: 10, ttl: 600_000 } })
   @Patch('change-password')
-  async changePassword(@Request() req: any, @Body() body: { oldPassword: string; newPassword: string }) {
+  async changePassword(@Request() req: AuthedRequest, @Body() body: { oldPassword: string; newPassword: string }) {
     const actorId = req.user.actorId ?? req.user.userId;
     const result = await this.usersService.changePassword(actorId, body?.oldPassword, body?.newPassword);
     // Les autres sessions ouvertes sont fermées ; celle-ci continue avec un nouveau jeton.
@@ -52,7 +53,7 @@ export class UsersController {
 
   // GET /users/:id/modules -> configuration des modules de l'utilisateur
   @Get(':id/modules')
-  async getUserModules(@Param('id') id: string, @Request() req: any) {
+  async getUserModules(@Param('id') id: string, @Request() req: AuthedRequest) {
     const targetId = parseInt(id, 10);
     if (!isPlatformAdmin(req.user.role) && Number(req.user.userId) !== targetId && Number(req.user.actorId) !== targetId) {
       throw new ForbiddenException('Acces non autorise');

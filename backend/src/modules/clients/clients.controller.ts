@@ -4,6 +4,7 @@ import { ClientsService } from './clients.service';
 import { ClientStatusDto, CreateClientDto, UpdateClientDto } from './clients.dto';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import type { AuthedRequest } from '../../common/authed-request';
 @ApiTags('Clients')
 @ApiBearerAuth()
 @Controller('clients')
@@ -12,38 +13,38 @@ export class ClientsController {
   constructor(private readonly clientsService: ClientsService) {}
 
   @Get()
-  async findAll(@Request() req: any) {
+  async findAll(@Request() req: AuthedRequest) {
     return this.clientsService.findAll(req.user.userId);
   }
 
   @Get(':id')
-  async findOne(@Param('id', ParseIntPipe) id: number, @Request() req: any) {
+  async findOne(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest) {
     return this.clientsService.findOne(id, req.user.userId);
   }
 
   // ⚠️ Route d'import : le front appelle POST /clients/import
   @Post('import')
-  async importClients(@Request() req: any, @Body() body: { clients: any[] }) {
+  async importClients(@Request() req: AuthedRequest, @Body() body: { clients: any[] }) {
     return this.clientsService.importClients(req.user.userId, body?.clients);
   }
 
   @Post()
-  async create(@Request() req: any, @Body() body: CreateClientDto) {
+  async create(@Request() req: AuthedRequest, @Body() body: CreateClientDto) {
     return this.clientsService.create(req.user.userId, body);
   }
 
   @Put(':id')
-  async update(@Param('id', ParseIntPipe) id: number, @Request() req: any, @Body() body: UpdateClientDto) {
+  async update(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest, @Body() body: UpdateClientDto) {
     return this.clientsService.update(id, req.user.userId, body);
   }
 
   @Patch(':id/status')
-  async updateStatus(@Param('id', ParseIntPipe) id: number, @Request() req: any, @Body() body: ClientStatusDto) {
+  async updateStatus(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest, @Body() body: ClientStatusDto) {
     return this.clientsService.updateStatus(id, req.user.userId, body.status);
   }
 
   @Delete(':id')
-  async delete(@Param('id', ParseIntPipe) id: number, @Request() req: any) {
+  async delete(@Param('id', ParseIntPipe) id: number, @Request() req: AuthedRequest) {
     return this.clientsService.delete(id, req.user.userId);
   }
 }

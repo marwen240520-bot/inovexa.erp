@@ -14,6 +14,7 @@ import { Supplier } from '../suppliers/supplier.entity';
 import { Product } from '../products/product.entity';
 import { validateTaxId } from '../../common/fiscal';
 import { round } from '../../common/money';
+import type { AuthedRequest } from '../../common/authed-request';
 
 class PriceListDto {
   @IsString() @MaxLength(120) name: string;
@@ -279,28 +280,28 @@ export class CrmService {
 export class CrmController {
   constructor(private readonly crm: CrmService) {}
 
-  @Get('price-lists') priceLists(@Request() req: any) { return this.crm.priceLists(req.user.userId); }
-  @Post('price-lists') createList(@Request() req: any, @Body() b: PriceListDto) { return this.crm.createPriceList(req.user.userId, b); }
-  @Put('price-lists/:id') updateList(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() b: PriceListDto) { return this.crm.updatePriceList(req.user.userId, id, b); }
-  @Delete('price-lists/:id') deleteList(@Request() req: any, @Param('id', ParseIntPipe) id: number) { return this.crm.deletePriceList(req.user.userId, id); }
-  @Get('price-lists/:id/items') listItems(@Request() req: any, @Param('id', ParseIntPipe) id: number) { return this.crm.priceListItems(req.user.userId, id); }
+  @Get('price-lists') priceLists(@Request() req: AuthedRequest) { return this.crm.priceLists(req.user.userId); }
+  @Post('price-lists') createList(@Request() req: AuthedRequest, @Body() b: PriceListDto) { return this.crm.createPriceList(req.user.userId, b); }
+  @Put('price-lists/:id') updateList(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() b: PriceListDto) { return this.crm.updatePriceList(req.user.userId, id, b); }
+  @Delete('price-lists/:id') deleteList(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) { return this.crm.deletePriceList(req.user.userId, id); }
+  @Get('price-lists/:id/items') listItems(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) { return this.crm.priceListItems(req.user.userId, id); }
   @Put('price-lists/:id/items') @ApiOperation({ summary: 'Remplace les prix de la liste' })
-  setItems(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() b: PriceItemsDto) { return this.crm.setPriceListItems(req.user.userId, id, b.items); }
+  setItems(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() b: PriceItemsDto) { return this.crm.setPriceListItems(req.user.userId, id, b.items); }
 
   @Put('clients/:id/conditions') @ApiOperation({ summary: 'Délai de paiement, plafond d’encours, remise, liste de prix, retenue, matricule fiscal' })
-  clientConditions(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() b: ConditionsDto) { return this.crm.setConditions(req.user.userId, 'client', id, b); }
+  clientConditions(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() b: ConditionsDto) { return this.crm.setConditions(req.user.userId, 'client', id, b); }
   @Put('suppliers/:id/conditions')
-  supplierConditions(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() b: ConditionsDto) { return this.crm.setConditions(req.user.userId, 'supplier', id, b); }
+  supplierConditions(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() b: ConditionsDto) { return this.crm.setConditions(req.user.userId, 'supplier', id, b); }
 
   @Get('clients/:id/overview') @ApiOperation({ summary: 'Fiche client 360° : encours, retard, délai moyen de règlement, meilleurs produits, historique' })
-  clientOverview(@Request() req: any, @Param('id', ParseIntPipe) id: number) { return this.crm.overview(req.user.userId, 'client', id); }
+  clientOverview(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) { return this.crm.overview(req.user.userId, 'client', id); }
   @Get('suppliers/:id/overview')
-  supplierOverview(@Request() req: any, @Param('id', ParseIntPipe) id: number) { return this.crm.overview(req.user.userId, 'supplier', id); }
+  supplierOverview(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) { return this.crm.overview(req.user.userId, 'supplier', id); }
 
-  @Get('interactions') interactions(@Request() req: any, @Query() q: any) { return this.crm.interactions(req.user.userId, { partyType: q.partyType, partyId: Number(q.partyId) || undefined, kind: q.kind, limit: Number(q.limit) || undefined }); }
-  @Post('interactions') addInteraction(@Request() req: any, @Body() b: InteractionDto) { return this.crm.addInteraction(req.user.userId, req.user.actorId ?? req.user.userId, b); }
-  @Delete('interactions/:id') deleteInteraction(@Request() req: any, @Param('id', ParseIntPipe) id: number) { return this.crm.deleteInteraction(req.user.userId, id); }
-  @Get('follow-ups') followUps(@Request() req: any, @Query('days') days?: string) { return this.crm.followUps(req.user.userId, Number(days) || 7); }
+  @Get('interactions') interactions(@Request() req: AuthedRequest, @Query() q: any) { return this.crm.interactions(req.user.userId, { partyType: q.partyType, partyId: Number(q.partyId) || undefined, kind: q.kind, limit: Number(q.limit) || undefined }); }
+  @Post('interactions') addInteraction(@Request() req: AuthedRequest, @Body() b: InteractionDto) { return this.crm.addInteraction(req.user.userId, req.user.actorId ?? req.user.userId, b); }
+  @Delete('interactions/:id') deleteInteraction(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) { return this.crm.deleteInteraction(req.user.userId, id); }
+  @Get('follow-ups') followUps(@Request() req: AuthedRequest, @Query('days') days?: string) { return this.crm.followUps(req.user.userId, Number(days) || 7); }
 }
 
 @Module({

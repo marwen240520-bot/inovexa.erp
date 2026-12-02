@@ -13,6 +13,7 @@ import { JournalLine } from './entities/journal-line.entity';
 import { BankStatementLine } from './entities/bank-statement-line.entity';
 import { BankAccount } from '../finance/entities/bank-account.entity';
 import { ACCOUNT_FUNCTIONS, JOURNALS } from './chart';
+import type { AuthedRequest } from '../../common/authed-request';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -66,49 +67,49 @@ export class AccountingController {
 
   @Get('chart')
   @ApiOperation({ summary: 'Plan comptable (de base + comptes personnalisés) et correspondance fonction → compte' })
-  async chart(@Request() req: any) {
+  async chart(@Request() req: AuthedRequest) {
     return { accounts: await this.acc.chart(req.user.userId), config: await this.acc.accountsConfig(req.user.userId), functions: ACCOUNT_FUNCTIONS, journals: JOURNALS, notice: 'Plan indicatif : à valider avec votre expert-comptable.' };
   }
 
   @Post('accounts')
-  addAccount(@Request() req: any, @Body() body: AccountDto) {
+  addAccount(@Request() req: AuthedRequest, @Body() body: AccountDto) {
     return this.acc.addAccount(req.user.userId, body);
   }
 
   @Put('accounts/:id')
-  updateAccount(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: AccountPatchDto) {
+  updateAccount(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: AccountPatchDto) {
     return this.acc.updateAccount(req.user.userId, id, body);
   }
 
   @Get('journal')
-  journal(@Request() req: any, @Query() q: any) {
+  journal(@Request() req: AuthedRequest, @Query() q: any) {
     return this.reports.journal(req.user.userId, { from: q.from, to: q.to, journal: q.journal, limit: Number(q.limit) || undefined, offset: Number(q.offset) || undefined });
   }
 
   @Get('ledger/:code')
-  ledger(@Request() req: any, @Param('code') code: string, @Query() q: any) {
+  ledger(@Request() req: AuthedRequest, @Param('code') code: string, @Query() q: any) {
     return this.reports.ledger(req.user.userId, code, { from: q.from, to: q.to });
   }
 
   @Get('trial-balance')
-  trialBalance(@Request() req: any, @Query() q: any) {
+  trialBalance(@Request() req: AuthedRequest, @Query() q: any) {
     return this.reports.trialBalance(req.user.userId, { from: q.from, to: q.to });
   }
 
   @Get('income-statement')
-  incomeStatement(@Request() req: any, @Query() q: any) {
+  incomeStatement(@Request() req: AuthedRequest, @Query() q: any) {
     return this.reports.incomeStatement(req.user.userId, { from: q.from, to: q.to });
   }
 
   @Get('vat')
   @ApiOperation({ summary: 'Base de déclaration de TVA (collectée, déductible, à payer), timbre et retenues' })
-  vat(@Request() req: any, @Query() q: any) {
+  vat(@Request() req: AuthedRequest, @Query() q: any) {
     return this.reports.vatReport(req.user.userId, { from: q.from, to: q.to });
   }
 
   @Get('export/:kind')
   @ApiOperation({ summary: 'Export Excel : journal, ledger, trial-balance, income-statement, vat' })
-  async export(@Request() req: any, @Param('kind') kind: string, @Query() q: any, @Res() res: Response) {
+  async export(@Request() req: AuthedRequest, @Param('kind') kind: string, @Query() q: any, @Res() res: Response) {
     const { buffer, filename } = await this.reports.exportXlsx(req.user.userId, kind, { from: q.from, to: q.to, account: q.account, journal: q.journal } as any);
     res.set({
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -119,19 +120,19 @@ export class AccountingController {
   }
 
   @Get('entries/:id')
-  entry(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  entry(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     return this.acc.getEntry(req.user.userId, id);
   }
 
   @Post('entries')
   @ApiOperation({ summary: 'Saisit une écriture manuelle (opérations diverses) — équilibrée obligatoirement' })
-  createEntry(@Request() req: any, @Body() body: EntryDto) {
+  createEntry(@Request() req: AuthedRequest, @Body() body: EntryDto) {
     return this.acc.createManual(req.user.userId, req.user.actorId ?? req.user.userId, body as any);
   }
 
   @Post('entries/:id/reverse')
   @ApiOperation({ summary: 'Contre-passe une écriture manuelle' })
-  reverse(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: ReverseDto) {
+  reverse(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: ReverseDto) {
     return this.acc.reverseEntry(req.user.userId, req.user.actorId ?? req.user.userId, id, body?.date);
   }
 
@@ -139,37 +140,37 @@ export class AccountingController {
 
   @Post('bank/import')
   @ApiOperation({ summary: 'Importe un relevé bancaire (CSV « date;libellé;montant;référence » ou lignes JSON)' })
-  importStatement(@Request() req: any, @Body() body: ImportDto) {
+  importStatement(@Request() req: AuthedRequest, @Body() body: ImportDto) {
     return this.acc.importStatement(req.user.userId, body.bankAccountId, { csv: body.csv, rows: body.rows });
   }
 
   @Get('bank/lines')
-  statementLines(@Request() req: any, @Query() q: any) {
+  statementLines(@Request() req: AuthedRequest, @Query() q: any) {
     return this.acc.statementLines(req.user.userId, { bankAccountId: Number(q.bankAccountId) || undefined, status: q.status, from: q.from, to: q.to, limit: Number(q.limit) || undefined });
   }
 
   @Get('bank/lines/:id/suggestions')
-  suggestions(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  suggestions(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     return this.acc.suggestions(req.user.userId, id);
   }
 
   @Post('bank/lines/:id/match')
-  match(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() body: MatchDto) {
+  match(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: MatchDto) {
     return this.acc.match(req.user.userId, id, body.paymentId);
   }
 
   @Post('bank/lines/:id/unmatch')
-  unmatch(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  unmatch(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     return this.acc.unmatch(req.user.userId, id);
   }
 
   @Post('bank/lines/:id/ignore')
-  ignore(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  ignore(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     return this.acc.ignore(req.user.userId, id, true);
   }
 
   @Post('bank/auto-match')
-  autoMatch(@Request() req: any, @Body() body: { bankAccountId: number }) {
+  autoMatch(@Request() req: AuthedRequest, @Body() body: { bankAccountId: number }) {
     if (!Number(body?.bankAccountId)) throw new BadRequestException('bankAccountId requis.');
     return this.acc.autoMatch(req.user.userId, Number(body.bankAccountId));
   }

@@ -36,6 +36,15 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      AUTH_COOKIE: ${AUTH_COOKIE:-false}
+      AUTH_COOKIE_SAMESITE: ${AUTH_COOKIE_SAMESITE:-lax}
+      AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
+      AUTH_TOKEN_IN_BODY: ${AUTH_TOKEN_IN_BODY:-true}
+      AUTH_REFRESH: ${AUTH_REFRESH:-false}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-30}
+      REFRESH_ABSOLUTE_DAYS: ${REFRESH_ABSOLUTE_DAYS:-90}
+      RLS_ENABLED: ${RLS_ENABLED:-false}
     volumes:
       - uploads:/app/uploads
     ports:
@@ -51,6 +60,8 @@ services:
       dockerfile: Dockerfile.frontend
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
+        NEXT_PUBLIC_AUTH_COOKIE: ${NEXT_PUBLIC_AUTH_COOKIE:-false}
+        NEXT_PUBLIC_AUTH_REFRESH: ${NEXT_PUBLIC_AUTH_REFRESH:-false}
     ports:
       - "3000:3000"
     depends_on:

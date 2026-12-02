@@ -1,11 +1,13 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { buildTypeOrmOptions, isSynchronizeEnabled } from './database/typeorm.config';
 import { UserThrottlerGuard } from './common/user-throttler.guard';
 import { DbErrorsFilter } from './common/db-errors.filter';
+import { JobsModule } from './common/jobs/job-queue.service';
 import { AccessGuard } from './modules/auth/access.guard';
+import { TenantContextBootstrap, TenantContextInterceptor } from './common/security/tenant-context';
 import { AuditModule } from './common/audit/audit.module';
 import { MailModule } from './common/mail/mail.service';
 import { CompanyModule } from './modules/company/company.module';
@@ -33,9 +35,6 @@ import { PurchasesModule } from './modules/purchases/purchases.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { SuppliersModule } from './modules/suppliers/suppliers.module';
 import { AdminModule } from './modules/admin/admin.module';
-import { CustomersModule } from './modules/customers/customers.module';
-import { ExportModule } from './modules/export/export.module';
-import { SearchModule } from './modules/search/search.module';
 import { EmployeesModule } from './modules/employees/employees.module';
 import { ExpensesModule } from './modules/expenses/expenses.module';
 import { WorkspaceSearchModule } from './modules/workspace-search/workspace-search.module';
@@ -75,6 +74,7 @@ import { SaasModule } from './modules/saas/saas.module';
       },
     ]),
     AuditModule,
+    JobsModule,
     MailModule,
     CompanyModule,
     SaasModule,
@@ -102,9 +102,6 @@ import { SaasModule } from './modules/saas/saas.module';
     CategoriesModule,
     SuppliersModule,
     AdminModule,
-    CustomersModule,
-    ExportModule,
-    SearchModule,
     EmployeesModule,
     ExpensesModule,
     WorkspaceSearchModule,
@@ -125,6 +122,9 @@ import { SaasModule } from './modules/saas/saas.module';
     { provide: APP_GUARD, useClass: UserThrottlerGuard },
     // Saisie invalide qui atteint la base (id « abc », date « zzz »…) : 400 lisible plutôt que 500.
     { provide: APP_FILTER, useClass: DbErrorsFilter },
+    // Row-Level Security (RLS_ENABLED=true) : chaque requête d'un client s'exécute dans le contexte de sa société.
+    { provide: APP_INTERCEPTOR, useClass: TenantContextInterceptor },
+    TenantContextBootstrap,
   ],
 })
 export class AppModule {}

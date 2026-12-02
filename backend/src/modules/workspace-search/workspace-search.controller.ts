@@ -10,6 +10,7 @@ const RESOURCE_OF: Record<string, string> = {
 };
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import type { AuthedRequest } from '../../common/authed-request';
 @ApiTags('Recherche globale')
 @ApiBearerAuth()
 @Controller('workspace-search')
@@ -21,7 +22,7 @@ export class WorkspaceSearchController {
 
   /** GET /workspace-search?q=alpha&limit=5 */
   @Get()
-  async search(@Request() req: any, @Query('q') q: string, @Query('limit') limit?: string) {
+  async search(@Request() req: AuthedRequest, @Query('q') q: string, @Query('limit') limit?: string) {
     // Le propriétaire voit tout ; un membre d'équipe ne voit que ce que son rôle lui ouvre (sinon la recherche contournait
     // les droits : un vendeur y trouvait salariés, fournisseurs et achats).
     const { role, permissions: extra, isTeamMember } = req.user;

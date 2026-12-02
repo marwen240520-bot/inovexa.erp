@@ -82,7 +82,7 @@ export class AccountService {
     owner.statusChangedAt = new Date();
     await this.users().save(owner);
     await this.log(adminId, owner.id, 'account_suspended', { reason: owner.statusReason });
-    void this.mail.trySend({ to: owner.email, ...suspendedMail({ lang: pickMailLang(owner.language), name: owner.name, reason: owner.statusReason, url: `${frontend()}/account` }) });
+    void this.mail.sendLater({ to: owner.email, ...suspendedMail({ lang: pickMailLang(owner.language), name: owner.name, reason: owner.statusReason, url: `${frontend()}/account` }) });
     return this.view(owner, await this.settings.get());
   }
 

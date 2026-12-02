@@ -3,6 +3,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CategoriesService } from './categories.service';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import type { AuthedRequest } from '../../common/authed-request';
 @ApiTags('Catégories')
 @ApiBearerAuth()
 @Controller('categories')
@@ -11,27 +12,27 @@ export class CategoriesController {
   constructor(private readonly categoriesService: CategoriesService) {}
 
   @Get()
-  async findAll(@Request() req: any) {
+  async findAll(@Request() req: AuthedRequest) {
     return this.categoriesService.findAll(req.user.userId);
   }
 
   @Get(':id')
-  async findOne(@Param('id') id: string, @Request() req: any) {
+  async findOne(@Param('id') id: string, @Request() req: AuthedRequest) {
     return this.categoriesService.findOne(parseInt(id), req.user.userId);
   }
 
   @Post()
-  async create(@Request() req: any, @Body() body: any) {
+  async create(@Request() req: AuthedRequest, @Body() body: any) {
     return this.categoriesService.create(req.user.userId, body);
   }
 
   @Put(':id')
-  async update(@Param('id') id: string, @Request() req: any, @Body() body: any) {
+  async update(@Param('id') id: string, @Request() req: AuthedRequest, @Body() body: any) {
     return this.categoriesService.update(parseInt(id), req.user.userId, body);
   }
 
   @Delete(':id')
-  async delete(@Param('id') id: string, @Request() req: any) {
+  async delete(@Param('id') id: string, @Request() req: AuthedRequest) {
     return this.categoriesService.delete(parseInt(id), req.user.userId);
   }
 }

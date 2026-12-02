@@ -16,6 +16,7 @@ import { assertStrongPassword } from '../auth/auth.service';
 import { MailService } from '../../common/mail/mail.service';
 import { TeamInvitation } from './team-invitation.entity';
 import { TeamInvitationsService, cleanPermissions } from './team-invitations.service';
+import type { AuthedRequest } from '../../common/authed-request';
 
 class MemberDto {
   @IsEmail() email: string;
@@ -77,12 +78,12 @@ export class TeamController {
     private readonly invites: TeamInvitationsService,
   ) {}
 
-  private assertOwner(req: any) {
+  private assertOwner(req: AuthedRequest) {
     if (req.user.isTeamMember) throw new BadRequestException('Seul le propriétaire du compte gère l’équipe.');
   }
 
   /** Personne réellement connectée (le propriétaire ici : assertOwner l'a vérifié). */
-  private actor(req: any): number {
+  private actor(req: AuthedRequest): number {
     return req.user.actorId ?? req.user.userId;
   }
 
@@ -103,14 +104,14 @@ export class TeamController {
   }
 
   @Get('members') @ApiOperation({ summary: 'Membres de l’équipe' })
-  async list(@Request() req: any) {
+  async list(@Request() req: AuthedRequest) {
     this.assertOwner(req);
     const rows = await this.users.find({ where: { ownerId: req.user.userId }, order: { createdAt: 'ASC' } });
     return rows.map(safe);
   }
 
   @Post('members') @ApiOperation({ summary: 'Ajoute un collaborateur (mot de passe provisoire généré si absent)' })
-  async create(@Request() req: any, @Body() dto: MemberDto) {
+  async create(@Request() req: AuthedRequest, @Body() dto: MemberDto) {
     this.assertOwner(req);
     const email = dto.email.trim().toLowerCase();
     if (await this.users.createQueryBuilder('u').where('LOWER(u.email) = :e', { e: email }).getOne()) throw new ConflictException('Cet email est déjà utilisé.');
@@ -134,7 +135,7 @@ export class TeamController {
   }
 
   @Patch('members/:id')
-  async update(@Request() req: any, @Param('id', ParseIntPipe) id: number, @Body() dto: MemberPatchDto) {
+  async update(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: MemberPatchDto) {
     this.assertOwner(req);
     const u = await this.member(req.user.userId, id);
     if (dto.name !== undefined) u.name = dto.name.trim();
@@ -149,7 +150,7 @@ export class TeamController {
   }
 
   @Post('members/:id/reset-password') @ApiOperation({ summary: 'Génère un nouveau mot de passe provisoire (affiché une seule fois)' })
-  async resetPassword(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  async resetPassword(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     this.assertOwner(req);
     const u = await this.member(req.user.userId, id);
     const password = `${randomBytes(6).toString('base64url')}-${Math.floor(10 + Math.random() * 90)}`;
@@ -160,7 +161,7 @@ export class TeamController {
   }
 
   @Post('members/:id/reset-2fa') @ApiOperation({ summary: 'Désactive la double authentification d’un membre qui a perdu son téléphone' })
-  async reset2fa(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  async reset2fa(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     this.assertOwner(req);
     const u = await this.member(req.user.userId, id);
     u.twoFactorEnabled = false;
@@ -170,7 +171,7 @@ export class TeamController {
   }
 
   @Delete('members/:id') @ApiOperation({ summary: 'Retire un membre (compte désactivé, historique conservé)' })
-  async remove(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  async remove(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     this.assertOwner(req);
     const u = await this.member(req.user.userId, id);
     u.isActive = false;
@@ -182,27 +183,27 @@ export class TeamController {
   // ───────────── Invitations par email ─────────────
 
   @Get('invitations') @ApiOperation({ summary: 'Invitations envoyées : en attente, acceptées, expirées ou annulées (jamais le lien)' })
-  invitations(@Request() req: any) {
+  invitations(@Request() req: AuthedRequest) {
     this.assertOwner(req);
     return this.invites.list(req.user.userId);
   }
 
   @Post('invitations') @ApiOperation({ summary: 'Invite une personne par email : lien à usage unique, valable 7 jours' })
   @Throttle({ default: { limit: 20, ttl: 600_000 } })
-  invite(@Request() req: any, @Body() dto: InvitationDto) {
+  invite(@Request() req: AuthedRequest, @Body() dto: InvitationDto) {
     this.assertOwner(req);
     return this.invites.create(req.user.userId, this.actor(req), dto, (req.ip || '').toString());
   }
 
   @Post('invitations/:id/resend') @ApiOperation({ summary: 'Renvoie l’invitation avec un NOUVEAU lien (l’ancien cesse de fonctionner)' })
   @Throttle({ default: { limit: 20, ttl: 600_000 } })
-  resend(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  resend(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     this.assertOwner(req);
     return this.invites.resend(req.user.userId, this.actor(req), id, (req.ip || '').toString());
   }
 
   @Delete('invitations/:id') @ApiOperation({ summary: 'Annule une invitation en attente : son lien ne fonctionne plus' })
-  revoke(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
+  revoke(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     this.assertOwner(req);
     return this.invites.revoke(req.user.userId, this.actor(req), id, (req.ip || '').toString());
   }
@@ -226,7 +227,7 @@ export class InvitationAcceptController {
 
   @Post('accept') @ApiOperation({ summary: 'Crée le compte du membre (adresse de l’invitation, vérifiée) et ouvre sa session' })
   @Throttle({ default: { limit: 10, ttl: 600_000 } })
-  accept(@Request() req: any, @Body() dto: AcceptInvitationDto) {
+  accept(@Request() req: AuthedRequest, @Body() dto: AcceptInvitationDto) {
     return this.invites.accept(dto, (req.ip || '').toString());
   }
 }

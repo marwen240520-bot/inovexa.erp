@@ -7,6 +7,11 @@ COPY frontend/ .
 # Les variables NEXT_PUBLIC_* sont figées dans le code au moment du build
 ARG NEXT_PUBLIC_API_URL=http://localhost:3001
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+# Session par cookie HttpOnly (voir .env.example) : « true » uniquement si l'API tourne avec AUTH_COOKIE=true.
+ARG NEXT_PUBLIC_AUTH_COOKIE=false
+ENV NEXT_PUBLIC_AUTH_COOKIE=$NEXT_PUBLIC_AUTH_COOKIE
+ARG NEXT_PUBLIC_AUTH_REFRESH=false
+ENV NEXT_PUBLIC_AUTH_REFRESH=$NEXT_PUBLIC_AUTH_REFRESH
 RUN npm run build
 
 FROM node:20-alpine

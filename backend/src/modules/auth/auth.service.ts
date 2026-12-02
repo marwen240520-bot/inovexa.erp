@@ -23,6 +23,7 @@ import { verifyGoogleIdToken, type GoogleIdentity } from './google-verifier';
 import type { GoogleAuthDto, RegisterDto } from './dto/register.dto';
 import { JWT_SECRET } from './jwt.strategy';
 import { frontendUrl } from '../../common/origins';
+import { LoginThrottleService } from '../../common/security/login-throttle.service';
 import { PASSWORD_MESSAGES, passwordProblem } from '../../common/security/passwords';
 
 /**
@@ -55,14 +56,11 @@ export class AuthService {
   // constant, ce qui empêche l'énumération des comptes par mesure du temps.
   private readonly dummyHash = bcrypt.hashSync('inovexa-dummy-password-x9f3', 10);
 
-  // Limiteur de tentatives en mémoire, par email.
-  private attempts = new Map<string, { count: number; resetAt: number; blockedUntil: number }>();
+  // Limiteur de tentatives PARTAGÉ (table auth_attempts) : survit aux redémarrages et vaut pour toutes les instances.
   /** Échecs permis par clé (adresse email + adresse IP à la connexion ; une seule clé ailleurs). */
   private readonly MAX_ATTEMPTS = 5;
   /** Échecs permis pour une même adresse email, toutes adresses IP confondues : bloque une attaque répartie sur plusieurs machines. */
   private readonly MAX_ATTEMPTS_PER_EMAIL = 30;
-  private readonly WINDOW_MS = 15 * 60 * 1000;
-  private readonly BLOCK_MS = 15 * 60 * 1000;
 
   constructor(
     @InjectRepository(User)
@@ -74,6 +72,7 @@ export class AuthService {
     private settings: SaasSettingsService,
     private accounts: AccountService,
     private company: CompanyService,
+    private throttle: LoginThrottleService,
   ) {}
 
   private frontendUrl() {
@@ -123,36 +122,15 @@ export class AuthService {
   }
 
   private guardRateLimit(key: string) {
-    const now = Date.now();
-    const rec = this.attempts.get(key);
-    if (rec && rec.blockedUntil > now) {
-      const mins = Math.ceil((rec.blockedUntil - now) / 60000);
-      throw new HttpException(
-        `Trop de tentatives. Réessayez dans ${mins} min.`,
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
+    return this.throttle.assertNotBlocked(key);
   }
 
   private registerFailure(key: string, max = this.MAX_ATTEMPTS) {
-    const now = Date.now();
-    // Les clés d'une fenêtre écoulée ne servent plus à rien : on les retire pour que la table ne grossisse pas sans fin.
-    if (this.attempts.size > 5000) {
-      for (const [k, r] of this.attempts) if (r.resetAt < now && r.blockedUntil < now) this.attempts.delete(k);
-    }
-    let rec = this.attempts.get(key);
-    if (!rec || rec.resetAt < now) {
-      rec = { count: 0, resetAt: now + this.WINDOW_MS, blockedUntil: 0 };
-    }
-    rec.count += 1;
-    if (rec.count >= max) {
-      rec.blockedUntil = now + this.BLOCK_MS;
-    }
-    this.attempts.set(key, rec);
+    return this.throttle.fail(key, max);
   }
 
   private resetAttempts(key: string) {
-    this.attempts.delete(key);
+    return this.throttle.reset(key);
   }
 
   /**
@@ -161,16 +139,16 @@ export class AuthService {
    * d'un client ne peut pas l'empêcher de se connecter depuis chez lui, mais personne ne peut non plus essayer des milliers de
    * mots de passe en se répartissant sur plusieurs adresses.
    */
-  private loginFailure(email: string, ipKey: string) {
-    this.registerFailure(ipKey);
-    this.registerFailure(email, this.MAX_ATTEMPTS_PER_EMAIL);
+  private async loginFailure(email: string, ipKey: string) {
+    await this.registerFailure(ipKey);
+    await this.registerFailure(email, this.MAX_ATTEMPTS_PER_EMAIL);
   }
 
   async login(email: string, password: string, otp?: string, ip?: string) {
     const normalizedEmail = (email || '').trim().toLowerCase();
     const ipKey = `${normalizedEmail}|${ip || 'inconnue'}`;
-    this.guardRateLimit(ipKey);
-    this.guardRateLimit(normalizedEmail);
+    await this.guardRateLimit(ipKey);
+    await this.guardRateLimit(normalizedEmail);
 
     // Recherche insensible à la casse, sans casser les emails déjà enregistrés.
     const user = await this.userRepository
@@ -185,7 +163,7 @@ export class AuthService {
     );
 
     if (!user || !passwordValid) {
-      this.loginFailure(normalizedEmail, ipKey);
+      await this.loginFailure(normalizedEmail, ipKey);
       void this.audit.record({ userId: user?.ownerId ?? user?.id ?? null, actorId: user?.id ?? null, actorEmail: normalizedEmail, action: 'login_failed', entity: 'auth', ip: ip || null, status: 401 });
       throw new UnauthorizedException('Email ou mot de passe incorrect');
     }
@@ -202,7 +180,7 @@ export class AuthService {
         throw new UnauthorizedException({ statusCode: 401, message: 'Code de vérification requis', error: 'Unauthorized', requires2fa: true });
       }
       if (!verifyTotp(user.twoFactorSecret, otp)) {
-        this.loginFailure(normalizedEmail, ipKey);
+        await this.loginFailure(normalizedEmail, ipKey);
         void this.audit.record({ userId: user.ownerId ?? user.id, actorId: user.id, actorEmail: user.email, action: 'login_2fa_failed', entity: 'auth', ip: ip || null, status: 401 });
         throw new UnauthorizedException({ statusCode: 401, message: 'Code de vérification invalide', error: 'Unauthorized', requires2fa: true });
       }
@@ -215,8 +193,8 @@ export class AuthService {
       if (!owner || !owner.isActive) throw new UnauthorizedException('Le compte de la société est désactivé');
     }
 
-    this.resetAttempts(normalizedEmail);
-    this.resetAttempts(ipKey);
+    await this.resetAttempts(normalizedEmail);
+    await this.resetAttempts(ipKey);
     await this.userRepository.update({ id: user.id }, { lastLoginAt: new Date() });
     void this.audit.record({ userId: user.ownerId ?? user.id, actorId: user.id, actorEmail: user.email, action: 'login', entity: 'auth', ip: ip || null, status: 200 });
 
@@ -371,12 +349,12 @@ export class AuthService {
   /** Ancien lien de confirmation (envoyé avant l'arrivée du code) : il reste valable jusqu'à son expiration. */
   async verifyEmail(email: string, token: string) {
     const normalized = (email || '').trim().toLowerCase();
-    this.guardRateLimit(`verify:${normalized}`);
+    await this.guardRateLimit(`verify:${normalized}`);
     const user = await this.findByEmail(normalized);
     if (user?.emailVerifiedAt) return { success: true, alreadyVerified: true, message: 'Adresse email déjà confirmée.' };
     const ok = !!user && !!user.emailVerifyHash && !!user.emailVerifyExpires && user.emailVerifyExpires.getTime() > Date.now() && user.emailVerifyHash === sha256(String(token || ''));
     if (!ok) {
-      this.registerFailure(`verify:${normalized}`);
+      await this.registerFailure(`verify:${normalized}`);
       throw new BadRequestException('Lien invalide ou expiré. Connectez-vous pour recevoir un code de vérification.');
     }
     await this.markEmailVerified(user!);
@@ -436,8 +414,8 @@ export class AuthService {
     if (wait > 0) {
       throw new HttpException({ statusCode: 429, error: 'Too Many Requests', code: 'CODE_TOO_SOON', retryInSeconds: wait, message: `Un code vient de vous être envoyé. Vous pourrez en demander un autre dans ${wait} s.` }, HttpStatus.TOO_MANY_REQUESTS);
     }
-    this.guardRateLimit(`resend:${user.id}`);
-    this.registerFailure(`resend:${user.id}`); // 5 envois / 15 min
+    await this.guardRateLimit(`resend:${user.id}`);
+    await this.registerFailure(`resend:${user.id}`); // 5 envois / 15 min
     const emailSent = await this.issueEmailCode(user, false, language);
     return {
       success: true, emailSent, ...this.verificationInfo(this.settings.verificationRequired(await this.settings.get()), emailSent),
@@ -491,9 +469,9 @@ export class AuthService {
     if (user.signupSource === 'google') {
       throw new BadRequestException('Ce compte est relié à Google : son adresse email ne peut pas être modifiée ici.');
     }
-    this.guardRateLimit(`chmail:${user.id}`);
+    await this.guardRateLimit(`chmail:${user.id}`);
     if (!(await bcrypt.compare(password || '', user.password))) {
-      this.registerFailure(`chmail:${user.id}`);
+      await this.registerFailure(`chmail:${user.id}`);
       void this.audit.record({ userId: user.ownerId ?? user.id, actorId: user.id, actorEmail: user.email, action: 'email_change_failed', entity: 'auth', ip: ip || null, status: 401 });
       throw new UnauthorizedException('Mot de passe incorrect');
     }
@@ -510,7 +488,7 @@ export class AuthService {
       throw e;
     }
     Object.assign(user, patch);
-    this.resetAttempts(`chmail:${user.id}`);
+    await this.resetAttempts(`chmail:${user.id}`);
 
     // L'ancienne adresse est prévenue ; la nouvelle reçoit le code à saisir.
     void this.mail.trySend({ to: previous, ...emailChangedMail({ lang: pickMailLang(language, user.language), name: user.name, newEmail: email }) });
@@ -602,8 +580,8 @@ export class AuthService {
   async forgotPassword(email: string, language?: string) {
     const generic = { success: true, message: 'Si ce compte existe, un email de réinitialisation vient d’être envoyé.' };
     const normalized = (email || '').trim().toLowerCase();
-    this.guardRateLimit(`reset:${normalized}`);
-    this.registerFailure(`reset:${normalized}`); // 5 demandes / 15 min / email
+    await this.guardRateLimit(`reset:${normalized}`);
+    await this.registerFailure(`reset:${normalized}`); // 5 demandes / 15 min / email
     const user = await this.userRepository.createQueryBuilder('u').where('LOWER(u.email) = :e', { e: normalized }).getOne();
     if (!user || !user.isActive) return generic;
 
@@ -625,11 +603,11 @@ export class AuthService {
   async resetPassword(email: string, token: string, newPassword: string) {
     assertStrongPassword(newPassword, email);
     const normalized = (email || '').trim().toLowerCase();
-    this.guardRateLimit(`resetpw:${normalized}`);
+    await this.guardRateLimit(`resetpw:${normalized}`);
     const user = await this.userRepository.createQueryBuilder('u').where('LOWER(u.email) = :e', { e: normalized }).getOne();
     const ok = !!user && !!user.passwordResetHash && !!user.passwordResetExpires && user.passwordResetExpires.getTime() > Date.now() && user.passwordResetHash === sha256(String(token || ''));
     if (!ok) {
-      this.registerFailure(`resetpw:${normalized}`);
+      await this.registerFailure(`resetpw:${normalized}`);
       throw new BadRequestException('Lien invalide ou expiré. Refaites une demande de réinitialisation.');
     }
     user!.password = await bcrypt.hash(newPassword, 10);

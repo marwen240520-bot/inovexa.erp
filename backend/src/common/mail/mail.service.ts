@@ -1,5 +1,8 @@
-import { Global, Injectable, Logger, Module, ServiceUnavailableException } from '@nestjs/common';
+import { Global, Injectable, Logger, Module, OnModuleInit, Optional, ServiceUnavailableException } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
+import { JobQueueService } from '../jobs/job-queue.service';
+
+const MAIL_JOB = 'mail.send';
 
 export interface MailInput {
   to: string | string[];
@@ -16,9 +19,11 @@ export interface MailInput {
  * Sans configuration, `send` échoue clairement et `trySend` se contente de journaliser.
  */
 @Injectable()
-export class MailService {
+export class MailService implements OnModuleInit {
   private readonly logger = new Logger('Mail');
   private transporter: nodemailer.Transporter | null = null;
+
+  constructor(@Optional() private readonly jobs?: JobQueueService) {}
 
   isConfigured(): boolean {
     return !!process.env.SMTP_HOST && !!(process.env.SMTP_FROM || process.env.SMTP_USER);
@@ -74,9 +79,22 @@ export class MailService {
     try {
       await this.transport().verify();
       return { ...base, reachable: true, error: null };
-    } catch (e: any) {
-      return { ...base, reachable: false, error: String(e?.message || e).slice(0, 300) };
+    } catch (e) {
+      return { ...base, reachable: false, error: String(e instanceof Error ? e.message : e).slice(0, 300) };
     }
+  }
+
+  /**
+   * Envoi en arrière-plan avec reprises (si JOBS_ENABLED=true), sinon immédiat. Pour les emails dont personne n'attend le
+   * résultat. Pas de pièce jointe : les données d'une tâche passent en JSON.
+   */
+  async sendLater(input: Omit<MailInput, 'attachments'>): Promise<void> {
+    if (!this.jobs) { await this.trySend(input); return; }
+    await this.jobs.enqueue(MAIL_JOB, input);
+  }
+
+  onModuleInit() {
+    this.jobs?.register<MailInput>(MAIL_JOB, async (data) => { await this.send(data); });
   }
 
   /** N'échoue jamais : renvoie false si l'email n'a pas pu partir. */
@@ -84,8 +102,8 @@ export class MailService {
     try {
       await this.send(input);
       return true;
-    } catch (e: any) {
-      this.logger.warn(`Email non envoyé (${input.subject}) : ${e?.message || e}`);
+    } catch (e) {
+      this.logger.warn(`Email non envoyé (${input.subject}) : ${e instanceof Error ? e.message : String(e)}`);
       return false;
     }
   }

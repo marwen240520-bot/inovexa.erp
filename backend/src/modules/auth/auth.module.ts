@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -9,6 +10,9 @@ import { LocalStrategy } from './local.strategy';
 import { User } from '../users/entities/user.entity';
 import { PermissionsService } from './permissions.service';
 import { AccessGuard } from './access.guard';
+import { SessionCookieInterceptor } from './session-cookie.interceptor';
+import { RefreshTokenService } from './refresh-token.service';
+import { LoginThrottleService } from '../../common/security/login-throttle.service';
 
 @Global()
 @Module({
@@ -21,8 +25,8 @@ import { AccessGuard } from './access.guard';
       signOptions: { expiresIn: (process.env.JWT_EXPIRES_IN || '12h') as any },
     }),
   ],
-  providers: [AuthService, JwtStrategy, LocalStrategy, PermissionsService, AccessGuard],
+  providers: [{ provide: APP_INTERCEPTOR, useClass: SessionCookieInterceptor }, AuthService, LoginThrottleService, RefreshTokenService, JwtStrategy, LocalStrategy, PermissionsService, AccessGuard],
   controllers: [AuthController],
-  exports: [AuthService, PermissionsService, AccessGuard],
+  exports: [AuthService, RefreshTokenService, PermissionsService, AccessGuard],
 })
 export class AuthModule {}

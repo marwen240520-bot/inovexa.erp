@@ -10,6 +10,7 @@ import { actorOf } from '../documents/documents.controller';
 import { PAYMENT_METHODS } from '../documents/entities/payment.entity';
 import { InvoicesService } from './invoices.service';
 import { PermissionsService } from '../auth/permissions.service';
+import type { AuthedRequest } from '../../common/authed-request';
 
 /**
  * Ancien module « Factures ». Depuis la fusion avec les documents commerciaux, la table `invoices` n'est plus
@@ -35,30 +36,30 @@ export class InvoicesController {
 
   @Get()
   @ApiOperation({ summary: 'Reflet des factures validées (lecture seule)' })
-  async findAll(@Request() req: any) {
+  async findAll(@Request() req: AuthedRequest) {
     await this.legacyImport.ensure(req.user.userId);
     return this.invoicesService.findAll(req.user.userId);
   }
 
   @Get('stats')
-  async getStats(@Request() req: any) {
+  async getStats(@Request() req: AuthedRequest) {
     return this.invoicesService.getStats(req.user.userId);
   }
 
   @Get('number/:operationNumber')
-  async findByOperationNumber(@Param('operationNumber') operationNumber: string, @Request() req: any) {
+  async findByOperationNumber(@Param('operationNumber') operationNumber: string, @Request() req: AuthedRequest) {
     return this.invoicesService.findByOperationNumber(operationNumber, req.user.userId);
   }
 
   @Get(':id')
-  async findOne(@Param('id') id: string, @Request() req: any) {
+  async findOne(@Param('id') id: string, @Request() req: AuthedRequest) {
     return this.invoicesService.findOne(parseInt(id, 10), req.user.userId);
   }
 
   /** Import Excel d'un historique : les lignes importées sont aussitôt reprises comme documents validés. */
   @Post('import')
   @ApiOperation({ summary: 'Importe un historique de factures (Excel) puis le reprend dans Documents' })
-  async importInvoices(@Request() req: any, @Body() body: { invoices: any[] }) {
+  async importInvoices(@Request() req: AuthedRequest, @Body() body: { invoices: any[] }) {
     // Une ligne « payée » devient une facture soldée avec son règlement : réservé à qui a le droit d'encaisser.
     const result = await this.invoicesService.importInvoices(req.user.userId, body?.invoices, { allowPaid: this.permissions.allows(req.user, 'documents:pay') });
     const migrated = await this.legacyImport.importAll(req.user.userId);
@@ -71,18 +72,18 @@ export class InvoicesController {
 
   /** Compatibilité : « marquer payée » enregistre un règlement du solde sur le document correspondant. */
   @Patch(':id/pay')
-  async markAsPaid(@Param('id') id: string, @Request() req: any, @Body() body?: { paymentMethod?: string }) {
+  async markAsPaid(@Param('id') id: string, @Request() req: AuthedRequest, @Body() body?: { paymentMethod?: string }) {
     const invoice = await this.invoicesService.findOne(parseInt(id, 10), req.user.userId);
     return this.settle(req, invoice, body?.paymentMethod);
   }
 
   @Patch('number/:operationNumber/pay')
-  async markAsPaidByOperationNumber(@Param('operationNumber') operationNumber: string, @Request() req: any, @Body() body?: { paymentMethod?: string }) {
+  async markAsPaidByOperationNumber(@Param('operationNumber') operationNumber: string, @Request() req: AuthedRequest, @Body() body?: { paymentMethod?: string }) {
     const invoice = await this.invoicesService.findByOperationNumber(operationNumber, req.user.userId);
     return this.settle(req, invoice, body?.paymentMethod);
   }
 
-  private async settle(req: any, invoice: { id: number; documentId: number | null }, paymentMethod?: string) {
+  private async settle(req: AuthedRequest, invoice: { id: number; documentId: number | null }, paymentMethod?: string) {
     if (!invoice.documentId) {
       await this.legacyImport.importAll(req.user.userId);
       invoice = await this.invoicesService.findOne(invoice.id, req.user.userId);

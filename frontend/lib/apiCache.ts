@@ -12,6 +12,8 @@
 // Seules les réponses JSON en succès (2xx) sont gardées, et la clé inclut le jeton : aucun partage
 // entre deux comptes. Le cache vit en mémoire : un rechargement de page (F5) repart de zéro.
 
+import { createRefreshingFetch, withCredentials } from "@/lib/cookieAuth";
+
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
 const API_ORIGIN = (() => {
   try { return new URL(API_BASE).origin; } catch { return ""; }
@@ -116,8 +118,10 @@ export function installApiCache() {
   if (w.__inovexaApiCacheInstalled) return;
   w.__inovexaApiCacheInstalled = true;
 
-  const original: typeof fetch = window.fetch.bind(window);
-  nativeFetch = original;
+  const rawFetch: typeof fetch = window.fetch.bind(window);
+  // Session par cookie + rafraîchissement : un 401 déclenche UN renouvellement automatique puis rejoue la requête (voir lib/cookieAuth.ts).
+  const original: typeof fetch = createRefreshingFetch(rawFetch, API_BASE);
+  nativeFetch = rawFetch;
 
   try {
     channel = new BroadcastChannel("inovexa-api-cache");
@@ -136,7 +140,7 @@ export function installApiCache() {
     if (method !== "GET") {
       invalidateApiCache();
       try {
-        return await watchBlocked(await original(input as any, init));
+        return await watchBlocked(await original(input as any, withCredentials(init)));
       }
       finally { invalidateApiCache(); }
     }
@@ -147,7 +151,7 @@ export function installApiCache() {
       init?.cache === "no-store" ||
       init?.cache === "reload" ||
       init?.cache === "no-cache";
-    if (bypass) return watchBlocked(await original(input as any, init));
+    if (bypass) return watchBlocked(await original(input as any, withCredentials(init)));
 
     const key = url + "|" + readHeader(init?.headers, "authorization");
     const hit = store.get(key);
@@ -156,7 +160,7 @@ export function installApiCache() {
     let pending = inflight.get(key);
     if (!pending) {
       const startedAt = generation;
-      pending = original(input as any, init)
+      pending = original(input as any, withCredentials(init))
         .then(snapshot)
         .then((s) => {
           const reason = blockedReason(s.status, s.body);

@@ -6,6 +6,7 @@ import { JwtAuthGuard } from '../../modules/auth/jwt-auth.guard';
 import { AuditLog } from './audit-log.entity';
 import { AuditService } from './audit.service';
 import { AuditInterceptor } from './audit.interceptor';
+import type { AuthedRequest } from '../authed-request';
 
 @ApiTags('Audit')
 @ApiBearerAuth()
@@ -17,7 +18,7 @@ export class AuditController {
   @Get()
   @ApiOperation({ summary: "Journal d'audit de la société (propriétaire ou administrateur uniquement)" })
   list(
-    @Request() req: any,
+    @Request() req: AuthedRequest,
     @Query('entity') entity?: string,
     @Query('entityId') entityId?: string,
     @Query('actorId') actorId?: string,
