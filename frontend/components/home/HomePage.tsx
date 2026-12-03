@@ -22,7 +22,6 @@ import { HOME_TEXTS, fillText, type HomeLang } from "@/components/home/homeTexts
 import { ALL_MODULES, FREE_INCLUDED, MODULE_GROUPS, MODULE_INFO, SECTORS, pick, type CatalogModule } from "@/lib/catalog";
 import { getStoredUser, getToken, homeFor } from "@/lib/session";
 import { Nero, NeroBadge } from "@/components/ui/Nero";
-import { NERO_FACE } from "@/lib/nero";
 
 const HOME_LANGS: HomeLang[] = ["fr", "en", "es"];
 /** Répartition des groupes de modules (lib/catalog.ts › MODULE_GROUPS) sur deux colonnes. */
@@ -137,14 +136,9 @@ function ModuleOrbit({ lang, label, shipments }: { lang: HomeLang; label: string
               style={{ left: `${(m.x / ORBIT_IMG_W) * 100}%`, top: `${(m.y / ORBIT_IMG_H) * 100}%`, "--i": i } as React.CSSProperties}
             >
               <span className="hp-orbit-tile">
-                {m.key === "ai" ? (
-                  // L'assistant IA, c'est Nero : son visage prend la place du robot dessiné.
-                  <span className="hp-orbit-nero" aria-hidden="true"><img src={NERO_FACE} alt="" draggable={false} /></span>
-                ) : (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="url(#hp-orbit-icon-grad)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                    {MODULE_ICON_PATHS[m.key]}
-                  </svg>
-                )}
+                <svg viewBox="0 0 24 24" fill="none" stroke="url(#hp-orbit-icon-grad)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                  {MODULE_ICON_PATHS[m.key]}
+                </svg>
               </span>
               <span className="hp-orbit-tip">{nameOf(m.key)}</span>
             </li>
@@ -672,8 +666,6 @@ const STYLES = `
   .hp-orbit-item:hover { z-index: 3; }
   .hp-orbit-tile { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: calc(13 * var(--u)); background: linear-gradient(150deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.6) 100%); border: 1px solid rgba(255, 255, 255, 0.8); box-shadow: 0 10px 24px rgba(40, 30, 150, 0.14), 0 0 20px rgba(255, 255, 255, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #4B37E2; transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s, border-color 0.22s; }
   .hp-orbit-tile svg { width: 50%; height: 50%; overflow: visible; }
-  .hp-orbit-tile .hp-orbit-nero { display: block; width: 78%; height: 78%; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, #6D28D9 0%, #A21CAF 100%); }
-  .hp-orbit-tile .hp-orbit-nero img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .hp-orbit-item:hover .hp-orbit-tile { transform: translateY(-3px) scale(1.12); border-color: rgba(109, 40, 217, 0.45); box-shadow: 0 16px 32px rgba(40, 30, 150, 0.24), 0 0 26px rgba(255, 255, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.9); }
   .hp-orbit-tip { position: absolute; left: 50%; top: calc(100% + 12px); transform: translate(-50%, -6px); padding: 6px 12px; border-radius: 999px; background: #2E1065; color: #fff; font-size: 15px; font-weight: 600; line-height: 1.2; white-space: nowrap; box-shadow: 0 10px 24px rgba(17, 12, 46, 0.25); opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; }
   .hp-orbit-tip::after { content: ""; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); border: 6px solid transparent; border-bottom-color: #2E1065; }
