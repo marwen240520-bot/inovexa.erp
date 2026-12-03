@@ -8,6 +8,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { Bar, Line, Doughnut } from "@/components/charts/LazyCharts";
 import Spinner from "@/components/ui/Spinner";
 import AssistantChat from "@/components/assistant/AssistantChat";
+import { NeroAvatar } from "@/components/ui/Nero";
 import { Nunito } from "next/font/google";
 import { getToken } from "@/lib/token";
 
@@ -27,7 +28,6 @@ const IconDashboard = ({ size = 16 }: { size?: number }) => (<Icon size={size}><
 const IconPredictions = ({ size = 16 }: { size?: number }) => (<Icon size={size}><path d="M2 20L12 4L22 20" /><path d="M6 14H18" /><path d="M12 8V14" /></Icon>);
 const IconRecommendations = ({ size = 16 }: { size?: number }) => (<Icon size={size}><path d="M12 2a10 10 0 1 0 10 10" /><path d="M12 6v6l4 2" /><path d="M16 21.94A10 10 0 0 0 22 12" /></Icon>);
 const IconAnalytics = ({ size = 16 }: { size?: number }) => (<Icon size={size}><path d="M21 12a9 9 0 1 1-9-9" /><path d="M12 3v9h9" /></Icon>);
-const IconRobot = ({ size = 16 }: { size?: number }) => (<Icon size={size}><rect x="3" y="8" width="18" height="12" rx="3" /><path d="M9 11h.01M15 11h.01" /><path d="M9 15s1 1 3 1 3-1 3-1" /><path d="M12 8V5" /><circle cx="12" cy="4" r="1" /><path d="M3 14h-1M22 14h-1" /></Icon>);
 const IconRevenue = ({ size = 16 }: { size?: number }) => (<Icon size={size}><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></Icon>);
 const IconProfit = ({ size = 16 }: { size?: number }) => (<Icon size={size}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></Icon>);
 const IconTrendingUp = ({ size = 16 }: { size?: number }) => (<Icon size={size}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></Icon>);
@@ -904,8 +904,8 @@ export default function AiApp() {
           }}>
             <div>
               <h1 style={{ color: theme.text, fontSize: responsive.titleSize, display: "flex", alignItems: "center", gap: "10px" }}>
-                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", width: isMobile ? "32px" : "36px", height: isMobile ? "32px" : "36px", borderRadius: "12px", background: theme.gradient, color: "white", animation: "glow 2s infinite" }}>
-                  <IconRobot size={isMobile ? 16 : 18} />
+                <span style={{ display: "flex", borderRadius: "50%", animation: "glow 2s infinite" }}>
+                  <NeroAvatar size={isMobile ? 38 : 44} background={theme.gradient} />
                 </span>
                 {t.aiAssistant}
               </h1>

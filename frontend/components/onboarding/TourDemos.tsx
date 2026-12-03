@@ -11,6 +11,7 @@ import { formatAmount, formatMoney, useCompanyProfile } from "@/lib/company-prof
 import { moduleOn } from "@/lib/onboarding";
 import { DEMO_MODULES, fillText, useOnboardingTexts } from "@/lib/onboardingTexts";
 import { getStoredUser } from "@/lib/session";
+import { NeroAvatar } from "@/components/ui/Nero";
 import { HEADING_FONT, OIcon } from "./shared";
 
 export type DemoKey = "sales" | "stock" | "finance" | "assistant";
@@ -200,7 +201,7 @@ export function TourDemo({ kind }: { kind: DemoKey }) {
     <div className="ix-paper ix-paper-chat">
       <div className="ix-chat-q">{d.question}</div>
       <div className="ix-paper-row" style={{ gap: 10, alignItems: "flex-start" }}>
-        <span className="ix-chat-avatar"><OIcon name="sparkles" size={14} /></span>
+        <NeroAvatar size={30} background="linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)" />
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className="ix-paper-label" style={{ marginBottom: 2 }}>{d.assistant}</div>
           <div>{fillText(d.answer, { amount: formatMoney(12480), best: formatMoney(2150) })}</div>
@@ -298,7 +299,6 @@ export const DEMO_CSS = `
 
 .ix-paper-chat { display: grid; gap: 10px; }
 .ix-chat-q { justify-self: end; max-width: 100%; padding: 7px 11px; border-radius: 12px 12px 4px 12px; font-size: 12px; color: #fff; background: #4f46e5; }
-.ix-chat-avatar { width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: #4c1d95; background: #ede9fe; }
 .ix-chat-bars { display: flex; align-items: flex-end; gap: 5px; height: 34px; margin-top: 8px; }
 .ix-chat-bars span { width: 14px; border-radius: 3px; background: #c7d2fe; transform-origin: 50% 100%; }
 .ix-chat-bars span[data-last] { background: #4f46e5; }

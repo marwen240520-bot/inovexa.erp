@@ -4,11 +4,13 @@
 // de la société : fiche société, premier client, premier produit, premier devis, assistant IA. La prochaine étape est
 // ouverte : son explication, le bouton qui mène à la bonne page, son guide pas à pas, et « Passer cette étape ».
 // Le guide se réduit (mémorisé par le navigateur) ou se masque ; il se réaffiche depuis « Guides et aide ».
+// Nero (la mascotte, lib/nero.ts) l'accompagne : il salue, et fête la fin de la configuration.
 import React, { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { loadOnboarding, openWelcomeTour, updateOnboarding, useAccountModules, useOnboarding, type StepKey } from "@/lib/onboarding";
 import { fillText, useOnboardingTexts } from "@/lib/onboardingTexts";
 import { getStoredUser } from "@/lib/session";
+import { NeroBadge } from "@/components/ui/Nero";
 import { HEADING_FONT, OIcon, guideHref, stepTarget, withPageGuide, type IconName } from "./shared";
 
 // ───────────── Guide réduit : mémorisé par le navigateur, pour chaque compte ─────────────
@@ -72,8 +74,11 @@ export default function GettingStarted({ isMobile = false }: { isMobile?: boolea
 
       <header className="ix-gs-head">
         <div className="ix-gs-intro">
-          <h2 id={`${uid}-title`}>{checklist.completed ? tx.checklist.allDoneTitle : tx.checklist.title}</h2>
-          <p>{checklist.completed ? tx.checklist.allDoneText : tx.checklist.subtitle}</p>
+          <NeroBadge pose={checklist.completed ? "success" : "wave"} size={50} className="ix-gs-nero" />
+          <div className="ix-gs-words">
+            <h2 id={`${uid}-title`}>{checklist.completed ? tx.checklist.allDoneTitle : tx.checklist.title}</h2>
+            <p>{checklist.completed ? tx.checklist.allDoneText : tx.checklist.subtitle}</p>
+          </div>
         </div>
 
         <div className="ix-gs-tools">
@@ -246,7 +251,9 @@ const GS_CSS = `
 .ix-gs { position: relative; background: var(--theme-surface); color: var(--theme-text); border: 1px solid var(--theme-border); border-radius: 16px; }
 .ix-gs :focus-visible { outline: 2px solid var(--theme-primary, #4f46e5); outline-offset: 2px; }
 .ix-gs-head { display: flex; align-items: flex-start; gap: 16px 24px; padding: 18px 16px 18px 22px; }
-.ix-gs-intro { flex: 1; min-width: 0; }
+.ix-gs-intro { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; }
+.ix-gs-nero { margin-block: -4px; }
+.ix-gs-words { min-width: 0; flex: 1; }
 .ix-gs-intro h2 { margin: 0; font-family: ${HEADING_FONT}; font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--theme-text); }
 .ix-gs-intro p { margin: 4px 0 0; max-width: 84ch; font-size: 13.5px; line-height: 1.5; color: var(--theme-text-secondary); }
 .ix-gs-tools { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }

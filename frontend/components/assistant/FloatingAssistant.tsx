@@ -12,8 +12,9 @@
 //   • conversation conservée pendant la navigation (le layout persiste)
 //   • Échap ferme la fenêtre ; plein écran sur mobile
 //   • masqué sur /dashboard/ai, qui affiche déjà le chat en grand
-//   • icône vectorielle (robot assistant + pastille « IA ») aux couleurs
-//     du thème : nette à toute taille, en clair comme en sombre
+//   • le bouton porte l'avatar de Nero (la mascotte, voir lib/nero.ts) sur
+//     le dégradé du thème, avec la pastille « IA » ; la croix le remplace
+//     quand la fenêtre est ouverte
 // ============================================================
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -24,14 +25,16 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useAppSettings } from "@/hooks/useAppSettings";
 import { AI_CHAT_BUTTON_EVENT, AI_CHAT_BUTTON_KEY, readAiChatButton } from "@/lib/aiChatButton";
 import { getToken } from "@/lib/token";
+import { NERO_NAME } from "@/lib/nero";
+import { NeroAvatar } from "@/components/ui/Nero";
 
 // Chargé à la demande : le code du chat (Markdown, graphiques…) n'alourdit pas les autres pages.
 const AssistantChat = dynamic(() => import("./AssistantChat"), { ssr: false });
 
 const LABELS: Record<string, { open: string; close: string; title: string; full: string; badge: string }> = {
-  fr: { open: "Ouvrir le Chat IA", close: "Fermer le Chat IA", title: "Chat IA", full: "Ouvrir en plein écran", badge: "IA" },
-  en: { open: "Open AI chat", close: "Close AI chat", title: "AI chat", full: "Open full screen", badge: "AI" },
-  es: { open: "Abrir el chat IA", close: "Cerrar el chat IA", title: "Chat IA", full: "Abrir en pantalla completa", badge: "IA" },
+  fr: { open: `Discuter avec ${NERO_NAME} (Chat IA)`, close: "Fermer le Chat IA", title: `${NERO_NAME} · Chat IA`, full: "Ouvrir en plein écran", badge: "IA" },
+  en: { open: `Chat with ${NERO_NAME} (AI chat)`, close: "Close AI chat", title: `${NERO_NAME} · AI chat`, full: "Open full screen", badge: "AI" },
+  es: { open: `Hablar con ${NERO_NAME} (chat IA)`, close: "Cerrar el chat IA", title: `${NERO_NAME} · Chat IA`, full: "Abrir en pantalla completa", badge: "IA" },
 };
 
 // Mêmes modules que la page Assistant IA (un module absent renvoie simplement [])
@@ -70,20 +73,6 @@ const FAB_STYLE = `
   font: 800 10px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .04em; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .ixa-fab-halo { animation: none; } }
 `;
-
-/** Icône du Chat IA : tête de robot assistant, en trait blanc (la pastille « IA » est posée sur le bouton). */
-const RobotIcon = ({ size = 30 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-    <circle cx="12" cy="2.9" r="1.15" fill="currentColor" stroke="none" />
-    <line x1="12" y1="4" x2="12" y2="6.2" />
-    <rect x="4.6" y="6.2" width="14.8" height="11.6" rx="3.6" />
-    <circle cx="9.3" cy="11.3" r="1.45" fill="currentColor" stroke="none" />
-    <circle cx="14.7" cy="11.3" r="1.45" fill="currentColor" stroke="none" />
-    <path d="M9.6 14.6c1.4 1 3.4 1 4.8 0" />
-    <line x1="2.6" y1="10.2" x2="2.6" y2="13.8" />
-    <line x1="21.4" y1="10.2" x2="21.4" y2="13.8" />
-  </svg>
-);
 
 const CloseIcon = ({ size = 22 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true">
@@ -264,7 +253,7 @@ export default function FloatingAssistant() {
         >
           <style>{FAB_STYLE}</style>
           {!open && <span className="ixa-fab-halo" aria-hidden="true" style={{ background: theme.gradient || theme.primary }} />}
-          {open ? <CloseIcon size={isMobile ? 22 : 24} /> : <RobotIcon size={isMobile ? 27 : 30} />}
+          {open ? <CloseIcon size={isMobile ? 22 : 24} /> : <NeroAvatar size={isMobile ? 52 : 58} background="transparent" />}
           {!open && <span className="ixa-fab-badge" aria-hidden="true">{L.badge}</span>}
         </button>
       )}

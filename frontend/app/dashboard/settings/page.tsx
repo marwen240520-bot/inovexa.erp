@@ -10,6 +10,7 @@ import { currencyLabel, useCompanyProfile } from "@/lib/company-profile";
 import { readAiChatButton, writeAiChatButton } from "@/lib/aiChatButton";
 import { clearSession } from "@/lib/session";
 import FlashHolder from "@/components/ui/FlashHolder";
+import { NeroAvatar } from "@/components/ui/Nero";
 import { getToken } from "@/lib/token";
 
 // ─── SVG Icons ────────────────────────────────────────────────────────────────
@@ -93,13 +94,6 @@ const IconLoader = ({ size = 40, color = "currentColor" }) => (
     <line x1="18" y1="12" x2="22" y2="12"/>
     <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/>
     <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/>
-  </svg>
-);
-
-const IconChat = ({ size = 20, color = "currentColor" }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-    <path d="M12 7l.9 2.1L15 10l-2.1.9L12 13l-.9-2.1L9 10l2.1-.9L12 7z"/>
   </svg>
 );
 
@@ -428,7 +422,7 @@ export default function SettingsPage() {
             onMouseLeave={(e) => !isMobile && (e.currentTarget.style.transform = "translateY(0)")}
           >
             <h3 style={{ color: theme.text, marginBottom: "16px", fontSize: isMobile ? "16px" : "18px", display: "flex", alignItems: "center", gap: "8px" }}>
-              <IconChat size={iconSize} color={theme.primary} />
+              <NeroAvatar size={28} />
               {aiText.title}
             </h3>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px" }}>

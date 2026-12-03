@@ -3,6 +3,8 @@
 // Inovexa ERP est GRATUIT et 100 % en ligne : aucun essai à durée limitée, aucune formule, aucun prix.
 // {n} est remplacé par un nombre.
 
+import { NERO_NAME } from "@/lib/nero";
+
 export type HomeLang = "fr" | "en" | "es";
 
 export interface HomeText {
@@ -56,7 +58,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       eyebrow: "Pourquoi Inovexa ERP",
       title: "Un seul outil pour toute l'entreprise",
       lead: "Fini les tableurs et les logiciels séparés : chaque vente met à jour le stock, la facture, la comptabilité et vos indicateurs.",
-      ai: { title: "Système intelligent", badge: "IA intégrée", desc: "Un assistant IA qui répond à vos questions à partir de vos propres données : ventes, stock, clients, impayés." },
+      ai: { title: "Système intelligent", badge: "IA intégrée", desc: `${NERO_NAME}, l'assistant IA qui répond à vos questions à partir de vos propres données : ventes, stock, clients, impayés.` },
       features: [
         { title: "Gestion centralisée", desc: "Tous vos processus métier réunis sur une seule plateforme." },
         { title: "Pilotage en temps réel", desc: "Tableaux de bord, rapports et alertes pour décider avec des chiffres à jour." },
@@ -133,7 +135,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       eyebrow: "Why Inovexa ERP",
       title: "One tool for the whole business",
       lead: "No more spreadsheets and separate software: every sale updates stock, the invoice, the accounts and your indicators.",
-      ai: { title: "Intelligent system", badge: "Built-in AI", desc: "An AI assistant that answers your questions from your own data: sales, stock, customers, unpaid invoices." },
+      ai: { title: "Intelligent system", badge: "Built-in AI", desc: `${NERO_NAME}, the AI assistant that answers your questions from your own data: sales, stock, customers, unpaid invoices.` },
       features: [
         { title: "Centralized management", desc: "All your business processes on a single platform." },
         { title: "Real-time steering", desc: "Dashboards, reports and alerts to decide with up-to-date figures." },
@@ -210,7 +212,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       eyebrow: "Por qué Inovexa ERP",
       title: "Una sola herramienta para toda la empresa",
       lead: "Se acabaron las hojas de cálculo y los programas separados: cada venta actualiza el stock, la factura, la contabilidad y sus indicadores.",
-      ai: { title: "Sistema inteligente", badge: "IA integrada", desc: "Un asistente de IA que responde a sus preguntas a partir de sus propios datos: ventas, stock, clientes, impagos." },
+      ai: { title: "Sistema inteligente", badge: "IA integrada", desc: `${NERO_NAME}, el asistente de IA que responde a sus preguntas a partir de sus propios datos: ventas, stock, clientes, impagos.` },
       features: [
         { title: "Gestión centralizada", desc: "Todos sus procesos de negocio en una sola plataforma." },
         { title: "Dirección en tiempo real", desc: "Paneles, informes y alertas para decidir con cifras al día." },

@@ -3,6 +3,7 @@
 // Le bouton « Guide » présent sur chaque page de chaque module du tableau de bord (monté par OnboardingLayer).
 // Il ouvre un panneau : à quoi sert la page, puis le guide pas à pas du module qui l'explique. Le panneau s'ouvre
 // tout seul à la PREMIÈRE visite de chaque page (le serveur retient les pages déjà vues) ; le bouton le rouvre ensuite.
+// Nero (la mascotte, lib/nero.ts) présente la page : il se tient à côté du titre, le texte l'entoure.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -10,6 +11,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { openWelcomeTour, updateOnboarding } from "@/lib/onboarding";
 import { useOnboardingTexts } from "@/lib/onboardingTexts";
 import { pageGuideForPath, pick } from "@/lib/pageGuides";
+import { NeroBadge } from "@/components/ui/Nero";
 import { OIcon, RICH_CSS, Rich, guideHref } from "./shared";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -159,6 +161,7 @@ export default function PageGuide({ hidden, auto, seen }: PageGuideProps) {
               </button>
             </div>
             <div className="ix-pg-scroll">
+              <NeroBadge pose="idle" size={70} className="ix-pg-nero" />
               <h2 id="ix-pg-title" className="ix-pg-title">{title}</h2>
               <p className="ix-pg-lead">{pick(guide.text, language)}</p>
 
@@ -232,9 +235,10 @@ const PAGE_GUIDE_CSS = `
 }
 .ix-pg-close:hover { background: var(--theme-surface-hover); color: var(--theme-text); }
 .ix-pg-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 20px 18px; }
+.ix-pg-nero { float: inline-start; margin: 2px 14px 4px 0; }
 .ix-pg-title { margin: 4px 0 8px; font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
 .ix-pg-lead { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--theme-text); }
-.ix-pg-sub { margin: 22px 0 10px; padding-top: 16px; border-top: 1px solid var(--theme-border); font-size: 15px; font-weight: 600; }
+.ix-pg-sub { clear: both; margin: 22px 0 10px; padding-top: 16px; border-top: 1px solid var(--theme-border); font-size: 15px; font-weight: 600; }
 .ix-pg-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .ix-pg-steps li { display: flex; align-items: flex-start; gap: 12px; }
 .ix-pg-num {

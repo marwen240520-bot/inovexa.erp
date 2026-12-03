@@ -6,12 +6,16 @@
 // guide de démarrage. « Revoir la visite guidée » reprend directement à la première étape.
 // La visite se passe sur le tableau de bord : lancée d'une autre page, elle y conduit d'abord. Un élément absent de
 // l'écran (module fermé, bouton masqué) : l'étape s'affiche au centre, sans projecteur (voir Spotlight.tsx).
+// Nero (la mascotte, lib/nero.ts) conduit la visite : il salue sur l'écran d'accueil, puis chaque carte d'étape le montre
+// à côté du texte, dans la pose qui va avec l'étape.
 // Clavier : ← →, Entrée, Échap pour fermer.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { useCompanyProfile } from "@/lib/company-profile";
 import { moduleOn } from "@/lib/onboarding";
+import type { NeroPose } from "@/lib/nero";
+import { Nero, NeroBadge } from "@/components/ui/Nero";
 import { fillText, useOnboardingTexts, type OnboardingTexts } from "@/lib/onboardingTexts";
 import Spotlight, { SPOT_NARROW, type SpotTarget } from "./Spotlight";
 import { BRAND_BACKGROUND, BRAND_STAGE, DEMO_CSS, TourDemo, storedCompanyName, type DemoKey } from "./TourDemos";
@@ -39,6 +43,11 @@ interface TourStep {
   demo?: DemoKey;
   target: SpotTarget;
 }
+
+/** Pose de Nero sur la carte de chaque étape : il salue au début, « analyse » devant l'assistant IA, fête la fin. */
+const STEP_POSE: Record<StepKey, NeroPose> = {
+  menu: "wave", sales: "idle", stock: "idle", finance: "idle", guides: "idle", search: "idle", assistant: "thinking", checklist: "success",
+};
 
 const DASHBOARD = "/dashboard";
 /** Logo vectoriel sans fond (emblème et mot-symbole) et emblème seul : nets à toutes les tailles. */
@@ -268,7 +277,10 @@ export default function WelcomeTour({ name, isOwner, modules, intro, checklistSt
         <div className="ix-tour-overlay" data-leaving={leaving ? "true" : undefined}>
           <div ref={dialog} className="ix-tour" role="dialog" aria-modal="true" aria-labelledby="ix-tour-title" aria-describedby="ix-tour-text" tabIndex={-1}>
             <div className="ix-tour-stage" aria-hidden="true">
-              <img className="ix-tour-logo" src={LOGO} alt="" width={190} height={161} />
+              <div className="ix-tour-brand">
+                <img className="ix-tour-logo" src={LOGO} alt="" width={190} height={161} />
+                <div className="ix-tour-mascot"><Nero pose="wave" size={160} className="ix-tour-nero" /></div>
+              </div>
               <div className="ix-tour-art">
                 <DashboardPreview name={who} />
               </div>
@@ -322,10 +334,13 @@ export default function WelcomeTour({ name, isOwner, modules, intro, checklistSt
                   <OIcon name="close" size={16} />
                 </button>
               </div>
-              {/* Zone annoncée par les lecteurs d'écran à chaque étape (elle reste en place, son contenu change). */}
-              <div aria-live="polite">
-                <h2 id="ix-tc-title">{step.title}</h2>
-                <p id="ix-tc-text">{step.text}</p>
+              <div className="ix-tc-talk">
+                <NeroBadge key={step.key} pose={STEP_POSE[step.key]} size={66} className="ix-tc-nero" />
+                {/* Zone annoncée par les lecteurs d'écran à chaque étape (elle reste en place, son contenu change). */}
+                <div aria-live="polite" className="ix-tc-words">
+                  <h2 id="ix-tc-title">{step.title}</h2>
+                  <p id="ix-tc-text">{step.text}</p>
+                </div>
               </div>
               <div className="ix-tc-actions">
                 {index > 0 && <button type="button" className="ix-btn ix-btn-ghost" onClick={previous}>{tx.tour.previous}</button>}
@@ -377,7 +392,18 @@ const TOUR_CSS = `
   min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
   padding: 32px 26px 34px; color: #fff; background: ${BRAND_STAGE};
 }
-.ix-tour-logo { width: min(190px, 70%); height: auto; aspect-ratio: 730 / 619; flex-shrink: 0; }
+/* Le logo et Nero côte à côte : Nero flotte doucement, son ombre au sol suit le mouvement. */
+.ix-tour-brand { display: flex; align-items: flex-end; justify-content: center; max-width: 100%; }
+.ix-tour-logo { width: 190px; max-width: 100%; height: auto; aspect-ratio: 730 / 619; flex-shrink: 1; min-width: 0; }
+.ix-tour-mascot { position: relative; flex-shrink: 0; margin-inline-start: -14px; padding-bottom: 6px; }
+.ix-tour-nero { position: relative; z-index: 1; filter: drop-shadow(0 8px 12px rgba(8, 3, 36, .35)); animation: ix-nero-float 3.6s ease-in-out infinite; }
+.ix-tour-mascot::after {
+  content: ""; position: absolute; inset-inline: 22% ; bottom: 0; height: 11px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(8, 3, 36, .5), rgba(8, 3, 36, 0)); animation: ix-nero-shadow 3.6s ease-in-out infinite;
+}
+@keyframes ix-nero-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes ix-nero-shadow { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.8); opacity: .65; } }
+@keyframes ix-nero-pop { from { opacity: 0; transform: translateY(6px) scale(.94); } to { opacity: 1; transform: none; } }
 .ix-tour-art { width: 100%; display: flex; justify-content: center; }
 
 .ix-tour-main { display: flex; flex-direction: column; min-width: 0; padding: 22px 26px 24px 36px; overflow-y: auto; }
@@ -425,6 +451,9 @@ html:not([data-mode="dark"]) .ix-spot-arrow { box-shadow: none; }
 .ix-tc-segs span { width: 12px; height: 3px; border-radius: 99px; background: rgba(var(--theme-primary-rgb, 79, 70, 229), .2); }
 .ix-tc-segs span[data-on] { background: var(--theme-primary, #4f46e5); }
 .ix-tc-close { width: 32px; height: 32px; margin-inline-start: auto; margin-inline-end: -8px; border-radius: 8px; }
+.ix-tc-talk { display: flex; align-items: flex-start; gap: 14px; margin-top: 4px; }
+.ix-tc-nero { margin-top: 2px; animation: ix-nero-pop .24s ease-out; }
+.ix-tc-words { min-width: 0; flex: 1; }
 .ix-tc-body h2 {
   margin: 6px 0 6px; font-family: ${HEADING_FONT}; font-weight: 600; font-size: 17.5px; line-height: 1.3; letter-spacing: -.005em;
   color: var(--theme-text); text-wrap: balance;
@@ -441,6 +470,7 @@ html:not([data-mode="dark"]) .ix-spot-arrow { box-shadow: none; }
   .ix-tour { grid-template-columns: minmax(0, 1fr); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .ix-tour-stage { gap: 18px; padding: 22px 18px 26px; }
   .ix-tour-logo { width: 150px; }
+  .ix-tour-nero { width: auto; height: 118px !important; }
   .ix-tour-art { width: min(330px, 100%); }
   .ix-tour-main { padding: 14px 20px 0; overflow: visible; }
   .ix-tour-copy { padding: 10px 0 18px; }
@@ -454,6 +484,7 @@ html:not([data-mode="dark"]) .ix-spot-arrow { box-shadow: none; }
   .ix-tour-art { display: none; }
   .ix-tour-stage { padding: 16px; }
   .ix-tour-logo { width: 130px; }
+  .ix-tour-nero { height: 100px !important; }
 }
 @media (max-width: 820px) and (max-height: 520px) {
   .ix-tour-stage { display: none; }
@@ -468,5 +499,6 @@ html:not([data-mode="dark"]) .ix-spot-arrow { box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ix-tour { animation: none; }
+  .ix-tour-nero, .ix-tour-mascot::after, .ix-tc-nero { animation: none; }
 }
 `;

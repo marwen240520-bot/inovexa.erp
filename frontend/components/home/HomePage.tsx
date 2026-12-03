@@ -21,6 +21,7 @@ import DemoVideoSection from "@/components/home/DemoVideoSection";
 import { HOME_TEXTS, fillText, type HomeLang } from "@/components/home/homeTexts";
 import { ALL_MODULES, FREE_INCLUDED, MODULE_GROUPS, MODULE_INFO, SECTORS, pick, type CatalogModule } from "@/lib/catalog";
 import { getStoredUser, getToken, homeFor } from "@/lib/session";
+import { NeroAvatar } from "@/components/ui/Nero";
 
 const HOME_LANGS: HomeLang[] = ["fr", "en", "es"];
 /** Répartition des groupes de modules (lib/catalog.ts › MODULE_GROUPS) sur deux colonnes. */
@@ -34,13 +35,6 @@ const IconArrow = () => (
 );
 const IconCheck = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" strokeWidth="2.8" {...stroke}><polyline points="20 6 9 17 4 12" /></svg>
-);
-const IconSparkles = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" strokeWidth="1.8" {...stroke}>
-    <path d="M11 4 Q12.5 10.5 19 12 Q12.5 13.5 11 20 Q9.5 13.5 3 12 Q9.5 10.5 11 4 Z" fill="currentColor" />
-    <path d="M19 2.5v4M17 4.5h4" />
-    <path d="M19.5 17v3M18 18.5h3" />
-  </svg>
 );
 const IconTarget = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" strokeWidth="2" {...stroke}><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="5" /></svg>
@@ -378,7 +372,7 @@ export default function HomePage(): React.ReactElement {
             </header>
             <ul className="hp-cards">
               <li className="hp-card hp-card-ai">
-                <span className="hp-card-icon hp-ai-icon"><IconSparkles /></span>
+                <span className="hp-card-icon hp-ai-icon"><NeroAvatar size={46} background="transparent" tight={false} /></span>
                 <div>
                   <h3 className="hp-card-title">
                     {text.why.ai.title} <span className="hp-ai-badge">{text.why.ai.badge}</span>
@@ -742,7 +736,7 @@ const STYLES = `
   .hp-card-desc { margin-top: 6px !important; color: var(--hp-muted); font-size: 16.5px; line-height: 1.55; }
   /* Carte mise en avant : pleine largeur, contour aux couleurs de la vague */
   .hp-card.hp-card-ai { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 18px; border: 1.5px solid transparent; background: linear-gradient(120deg, #ffffff 0%, #f5f0ff 55%, #ecfeff 100%) padding-box, var(--hp-wave) border-box; }
-  .hp-ai-icon { background: linear-gradient(140deg, #6D28D9 0%, #A21CAF 100%); color: #fff; }
+  .hp-ai-icon { background: linear-gradient(140deg, #6D28D9 0%, #A21CAF 100%); color: #fff; overflow: hidden; border-radius: 50%; }
   .hp-ai-badge { display: inline-flex; vertical-align: middle; margin-inline-start: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(91, 63, 224, 0.1); color: var(--hp-accent); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.4; white-space: nowrap; }
 
   /* Modules, par groupe */

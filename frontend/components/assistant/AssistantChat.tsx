@@ -23,6 +23,8 @@ import { ErpData, MODULES, compactData, describeData } from "@/lib/assistant/erp
 import { answerLocally } from "@/lib/assistant/localAssistant";
 import { toIso } from "@/lib/assistant/period";
 import { getToken } from "@/lib/token";
+import { NERO_NAME } from "@/lib/nero";
+import { NeroAvatar, NeroBadge } from "@/components/ui/Nero";
 
 // ── Types ───────────────────────────────────────────────────
 export interface AssistantChart {
@@ -99,7 +101,7 @@ const UI: Record<L3, Record<string, any>> = {
     you: "Vous",
     ai: "Assistant",
     hello: (n: string) => (n ? `Bonjour ${n}, que voulez-vous savoir ?` : "Bonjour, que voulez-vous savoir ?"),
-    intro: "Posez vos questions en langage naturel, comme à un analyste. Les chiffres sont calculés sur la totalité de vos données, jamais estimés au hasard.",
+    intro: `Je suis ${NERO_NAME}, votre assistant IA. Posez vos questions en langage naturel, comme à un analyste. Les chiffres sont calculés sur la totalité de vos données, jamais estimés au hasard.`,
     stopped: "Réponse interrompue.",
     offlineNote: (r: string) => `Réponse calculée localement — assistant IA indisponible (${r}).`,
     reasons: { unauthorized: "session expirée — reconnectez-vous", not_configured: "clé API non configurée", invalid_key: "clé API invalide", rate_limited: "trop de requêtes, réessayez dans un instant", overloaded: "service momentanément surchargé", model_not_found: "modèle introuvable", network: "connexion impossible", empty: "réponse vide", default: "erreur du service" },
@@ -132,7 +134,7 @@ const UI: Record<L3, Record<string, any>> = {
     you: "You",
     ai: "Assistant",
     hello: (n: string) => (n ? `Hi ${n}, what would you like to know?` : "Hi, what would you like to know?"),
-    intro: "Ask in plain language, as you would ask an analyst. Figures are computed on all of your data, never guessed.",
+    intro: `I’m ${NERO_NAME}, your AI assistant. Ask in plain language, as you would ask an analyst. Figures are computed on all of your data, never guessed.`,
     stopped: "Response stopped.",
     offlineNote: (r: string) => `Answer computed locally — AI assistant unavailable (${r}).`,
     reasons: { unauthorized: "session expired — please sign in again", not_configured: "API key not configured", invalid_key: "invalid API key", rate_limited: "too many requests, try again shortly", overloaded: "service temporarily overloaded", model_not_found: "model not found", network: "connection failed", empty: "empty response", default: "service error" },
@@ -165,7 +167,7 @@ const UI: Record<L3, Record<string, any>> = {
     you: "Tú",
     ai: "Asistente",
     hello: (n: string) => (n ? `Hola ${n}, ¿qué quieres saber?` : "Hola, ¿qué quieres saber?"),
-    intro: "Pregunta en lenguaje natural, como a un analista. Las cifras se calculan sobre todos tus datos, nunca se inventan.",
+    intro: `Soy ${NERO_NAME}, tu asistente IA. Pregunta en lenguaje natural, como a un analista. Las cifras se calculan sobre todos tus datos, nunca se inventan.`,
     stopped: "Respuesta interrumpida.",
     offlineNote: (r: string) => `Respuesta calculada localmente — asistente IA no disponible (${r}).`,
     reasons: { unauthorized: "sesión caducada — vuelva a iniciar sesión", not_configured: "clave API no configurada", invalid_key: "clave API no válida", rate_limited: "demasiadas solicitudes, inténtelo en un momento", overloaded: "servicio sobrecargado", model_not_found: "modelo no encontrado", network: "sin conexión", empty: "respuesta vacía", default: "error del servicio" },
@@ -222,7 +224,6 @@ const Svg = ({ size = 16, children, style }: { size?: number; children: React.Re
     {children}
   </svg>
 );
-const ISparkle = (p: { size?: number }) => (<Svg {...p}><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></Svg>);
 const ISend = (p: { size?: number }) => (<Svg {...p}><path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4z" /></Svg>);
 const IStop = (p: { size?: number }) => (<Svg {...p}><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /></Svg>);
 const ICopy = (p: { size?: number }) => (<Svg {...p}><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></Svg>);
@@ -751,7 +752,7 @@ export default function AssistantChat(props: AssistantChatProps) {
 
   return (
     <section
-      aria-label={T.title}
+      aria-label={`${NERO_NAME} · ${T.title}`}
       className="ixa-root"
       style={{
         display: "flex",
@@ -771,12 +772,10 @@ export default function AssistantChat(props: AssistantChatProps) {
 
       {/* ── En-tête ── */}
       <header style={{ display: "flex", alignItems: "center", gap: 12, padding: `${isMobile ? 10 : 14}px ${pad}px`, borderBottom: `1px solid ${theme.border}`, background: theme.surfaceHover }}>
-        <div style={{ width: isMobile ? 34 : 40, height: isMobile ? 34 : 40, borderRadius: 12, background: theme.gradient, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-          <ISparkle size={isMobile ? 17 : 20} />
-        </div>
+        <NeroAvatar size={isMobile ? 36 : 42} background={theme.gradient} />
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <h2 style={{ margin: 0, fontSize: isMobile ? 14 : 15.5, fontWeight: 700, color: theme.text }}>{T.title}</h2>
+            <h2 style={{ margin: 0, fontSize: isMobile ? 14 : 15.5, fontWeight: 700, color: theme.text }}>{NERO_NAME}<span style={{ fontWeight: 500, color: theme.textSecondary }}> · {T.title}</span></h2>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10.5, fontWeight: 600, padding: isMobile && !statusOffline ? 4 : "2px 8px", borderRadius: 999, background: statusOffline ? "rgba(245,158,11,0.14)" : "rgba(16,185,129,0.14)", color: statusOffline ? (theme.warning || "#b45309") : (theme.success || "#047857") }}>
               <span style={{ width: 6, height: 6, borderRadius: 6, background: statusOffline ? "#f59e0b" : "#10b981" }} />
               {isMobile ? (statusOffline ? T.offline : null) : statusOffline ? T.offline : dataset ? T.connected : T.loadingData}
@@ -820,8 +819,13 @@ export default function AssistantChat(props: AssistantChatProps) {
       <div ref={scrollRef} onScroll={onScroll} className="ixa-scroll" role="log" aria-live="polite" aria-busy={busy} style={{ flex: 1, overflowY: "auto", padding: pad, background: theme.background, WebkitOverflowScrolling: "touch" }}>
         {messages.length === 0 ? (
           <div className="ixa-anim" style={{ maxWidth: 760, margin: "0 auto", padding: isMobile ? "8px 0" : "18px 0", animation: "ixa-in .35s ease" }}>
-            <h3 style={{ margin: 0, fontSize: isMobile ? 18 : 22, fontWeight: 700, color: theme.text, letterSpacing: "-0.01em" }}>{T.hello(props.userName || "")}</h3>
-            <p style={{ margin: "6px 0 18px", fontSize: 13, color: theme.textSecondary, lineHeight: 1.55, maxWidth: 620 }}>{T.intro}</p>
+            <div style={{ display: "flex", alignItems: "center", gap: isMobile || props.compact ? 12 : 20, margin: "0 0 18px" }}>
+              <NeroBadge pose="wave" size={isMobile || props.compact ? 64 : 104} />
+              <div style={{ minWidth: 0 }}>
+                <h3 style={{ margin: 0, fontSize: isMobile ? 18 : 22, fontWeight: 700, color: theme.text, letterSpacing: "-0.01em" }}>{T.hello(props.userName || "")}</h3>
+                <p style={{ margin: "6px 0 0", fontSize: 13, color: theme.textSecondary, lineHeight: 1.55, maxWidth: 560 }}>{T.intro}</p>
+              </div>
+            </div>
             <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(220px, 1fr))", gap: 10 }}>
               {(Object.keys(examples) as Array<keyof typeof examples>).map((cat) => (
                 <div key={String(cat)} style={{ background: theme.surface, border: `1px solid ${theme.border}`, borderRadius: 12, padding: 12 }}>
@@ -858,11 +862,7 @@ export default function AssistantChat(props: AssistantChatProps) {
               const waiting = streaming && !m.content;
               return (
                 <div key={m.id} className="ixa-anim" style={{ display: "flex", gap: 10, alignItems: "flex-start", animation: "ixa-in .25s ease" }}>
-                  {!isMobile && (
-                    <div style={{ width: 30, height: 30, borderRadius: 10, background: theme.gradient, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 2 }}>
-                      <ISparkle size={15} />
-                    </div>
-                  )}
+                  {!isMobile && <NeroAvatar size={32} background={theme.gradient} style={{ marginTop: 2 }} />}
                   <div style={{ flex: 1, minWidth: 0, maxWidth: isMobile ? "100%" : "92%" }}>
                     {/* Étapes d'analyse */}
                     {steps.length > 0 && (
@@ -885,6 +885,7 @@ export default function AssistantChat(props: AssistantChatProps) {
                     <div style={{ background: theme.surface, border: `1px solid ${theme.border}`, borderRadius: "4px 16px 16px 16px", padding: isMobile ? "10px 12px" : "12px 16px", fontSize: isMobile ? 14 : 13.5, color: theme.text }}>
                       {waiting ? (
                         <div style={{ display: "flex", alignItems: "center", gap: 8, color: theme.textSecondary, fontSize: 12.5 }}>
+                          <NeroBadge pose="thinking" size={34} style={{ margin: "-2px 0" }} />
                           <span style={{ display: "inline-flex", gap: 4 }}>
                             {[0, 1, 2].map((i) => (
                               <span key={i} className="ixa-anim" style={{ width: 6, height: 6, borderRadius: 6, background: theme.primary, animation: `ixa-dot 1.2s ${i * 0.15}s infinite ease-in-out` }} />
@@ -897,7 +898,12 @@ export default function AssistantChat(props: AssistantChatProps) {
                       )}
                       {m.chart && !streaming && <MiniChart chart={m.chart} theme={theme} formatCurrency={formatCurrency} lang={lang} isMobile={isMobile} />}
                       {m.stopped && <div style={{ marginTop: 8, fontSize: 11.5, color: theme.textSecondary, fontStyle: "italic" }}>{T.stopped}</div>}
-                      {m.error && m.content && <div style={{ marginTop: 8, fontSize: 11.5, color: theme.danger || "#dc2626" }}>{m.error}</div>}
+                      {m.error && m.content && (
+                        <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, color: theme.danger || "#dc2626" }}>
+                          <NeroBadge pose="alert" size={40} />
+                          <span style={{ minWidth: 0 }}>{m.error}</span>
+                        </div>
+                      )}
                     </div>
 
                     {/* Pied du message */}

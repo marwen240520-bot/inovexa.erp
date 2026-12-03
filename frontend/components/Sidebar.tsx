@@ -11,6 +11,7 @@ import { prefetchRouteData } from "@/lib/routeData";
 import { useCompanyProfile } from "@/lib/company-profile";
 import { activePageKey, findModuleMenu, moduleMenuById, pickLabel, visiblePages, type ModulePage } from "@/lib/moduleNav";
 import { getToken } from "@/lib/token";
+import { NeroAvatar } from "@/components/ui/Nero";
 
 // ─── SVG Icon Library ─────────────────────────────────────────────────────────
 const Icon = ({ d, children }: { d?: string; children?: React.ReactNode }) => (
@@ -184,12 +185,12 @@ const ICONS: Record<string, React.ReactElement> = {
       <rect x="16" y="4" width="5" height="13.5" rx="1.2"/>
     </Icon>
   ),
+  // Assistant IA : le visage de Nero (la mascotte, lib/nero.ts), en pastille ronde de 22 px centrée dans la boîte de 16 px
+  // des autres icônes — la hauteur des lignes du menu ne change pas.
   ai: (
-    <Icon>
-      <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
-      <circle cx="9" cy="14" r="1" fill="currentColor" stroke="none"/>
-      <circle cx="15" cy="14" r="1" fill="currentColor" stroke="none"/>
-    </Icon>
+    <span style={{ display: "flex", flexShrink: 0, width: 16, height: 16, alignItems: "center", justifyContent: "center" }}>
+      <NeroAvatar size={22} tight />
+    </span>
   ),
   reports: (
     <Icon>

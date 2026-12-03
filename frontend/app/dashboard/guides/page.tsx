@@ -9,6 +9,7 @@ import { Page, api, useRequireAuth } from "@/components/erp/kit";
 import { openWelcomeTour, updateOnboarding, useAccountModules, useIsTeamMember, useOnboarding } from "@/lib/onboarding";
 import { fillText, useOnboardingTexts, type GuideKey } from "@/lib/onboardingTexts";
 import type { AccountView } from "@/lib/saas";
+import { NeroBadge } from "@/components/ui/Nero";
 import { GUIDES, GUIDE_GROUPS, GUIDE_ORDER, HEADING_FONT, OIcon, RICH_CSS, Rich, guideAvailable } from "@/components/onboarding/shared";
 
 /** Texte sans accents ni majuscules, pour la recherche (« facture » trouve « Factures »). */
@@ -136,6 +137,7 @@ export default function GuidesPage() {
 
   const empty = (
     <div className="ix-gd-empty">
+      <NeroBadge pose="alert" size={52} style={{ margin: "0 0 6px" }} />
       <p>{fillText(tx.guides.empty, { q: query.trim() })}</p>
       <button type="button" className="ix-gd-link" onClick={() => { setQuery(""); setSearchPick(null); }}>{tx.guides.clear}</button>
     </div>
@@ -204,6 +206,7 @@ export default function GuidesPage() {
           {/* Guide choisi */}
           {meta && g && (
             <article ref={article} className="ix-gd-article" aria-labelledby="ix-gd-title">
+              <NeroBadge pose="idle" size={84} className="ix-gd-nero" />
               <div className="ix-gd-kicker">
                 <span className="ix-gd-tile" aria-hidden="true"><OIcon name={meta.icon} size={18} /></span>
                 <span>{tx.guides.groups[meta.group]}</span>
@@ -395,6 +398,7 @@ const GUIDES_CSS = `
 .ix-gd-picker { display: none; }
 
 .ix-gd-article { min-width: 0; padding: 28px 32px 26px; background: var(--theme-surface); border: 1px solid var(--theme-border); border-radius: 16px; scroll-margin-top: 16px; }
+.ix-gd-nero { float: inline-end; margin: -2px 0 6px 18px; }
 .ix-gd-kicker { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; color: var(--theme-text-secondary); }
 .ix-gd-tile {
   width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
@@ -407,7 +411,7 @@ const GUIDES_CSS = `
 .ix-gd-article h2:focus { outline: none; }
 .ix-gd-summary { margin: 0; max-width: 62ch; font-size: 15px; line-height: 1.6; color: var(--theme-text-secondary); }
 .ix-gd-meta-row {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
+  clear: both; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
   margin-top: 18px; padding-bottom: 22px; border-bottom: 1px solid var(--theme-border);
 }
 .ix-gd-meta { font-size: 13px; color: var(--theme-text-secondary); }

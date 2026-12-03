@@ -8,6 +8,7 @@
 // anglais et espagnols y citent le bouton français, suivi de sa traduction.
 "use client";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { NERO_NAME } from "@/lib/nero";
 
 export type GuideKey =
   | "navigation" | "company" | "modules" | "security" | "clients" | "products" | "sales" | "payments" | "pos" | "appointments"
@@ -46,8 +47,8 @@ const fr = {
     welcome: {
       title: "Bienvenue, {name}",
       titleNoName: "Bienvenue sur Inovexa ERP",
-      text: "L’espace de {company} est prêt. Faisons le tour de votre ERP : le menu, vos pièces, la recherche et l’aide.",
-      textNoCompany: "Votre espace est prêt. Faisons le tour de votre ERP : le menu, vos pièces, la recherche et l’aide.",
+      text: `Je suis ${NERO_NAME}, votre guide. L’espace de {company} est prêt. Faisons le tour de votre ERP : le menu, vos pièces, la recherche et l’aide.`,
+      textNoCompany: `Je suis ${NERO_NAME}, votre guide. Votre espace est prêt. Faisons le tour de votre ERP : le menu, vos pièces, la recherche et l’aide.`,
       points: [
         "Tous les modules sont gratuits, avec des utilisateurs illimités.",
         "Les modules utiles à votre activité sont déjà ouverts ; vous en ajoutez quand vous voulez.",
@@ -92,7 +93,7 @@ const fr = {
       },
       assistant: {
         title: "Vos chiffres, en posant la question",
-        text: "L’assistant IA lit les données de votre société et répond en langage naturel, sur chaque page.",
+        text: `${NERO_NAME}, l’assistant IA, lit les données de votre société et répond en langage naturel, sur chaque page.`,
       },
       checklist: {
         title: "Par où commencer",
@@ -135,7 +136,7 @@ const fr = {
       totals: "Totaux",
       balanced: "Équilibrée",
       accounts: { clients: "Clients", sales: "Ventes de marchandises", vat: "TVA collectée", stamp: "Droit de timbre" },
-      assistant: "Assistant IA",
+      assistant: `${NERO_NAME} · Assistant IA`,
       question: "Quel est mon chiffre d’affaires ce mois-ci ?",
       answer: "{amount} HT ce mois-ci, en hausse de 18 % sur le mois dernier. Meilleur client : Café du Port ({best}).",
     },
@@ -165,7 +166,7 @@ const fr = {
       product: { title: "Ajoutez un produit ou un service", text: "Prix, TVA et stock initial. Les suggestions de votre secteur vous font gagner du temps.", action: "Ajouter un produit" },
       document: { title: "Créez votre premier devis", text: "Validez-le pour lui donner son numéro, puis convertissez-le en facture.", action: "Créer un devis" },
       sale: { title: "Enregistrez votre première vente", text: "À la caisse rapide, ou depuis la page Ventes.", action: "Vendre" },
-      ai: { title: "Posez une question à l’assistant IA", text: "Par exemple : « Quel est mon chiffre d’affaires ce mois-ci ? »", action: "Essayer l’assistant" },
+      ai: { title: `Posez une question à ${NERO_NAME}`, text: "Par exemple : « Quel est mon chiffre d’affaires ce mois-ci ? »", action: `Parler à ${NERO_NAME}` },
     },
   },
   pageGuide: {
@@ -181,7 +182,7 @@ const fr = {
   },
   guides: {
     title: "Guides et aide",
-    subtitle: "Des guides pas à pas pour chaque module de votre ERP.",
+    subtitle: `${NERO_NAME} vous guide pas à pas dans chaque module de votre ERP.`,
     search: "Rechercher un guide",
     searchPlaceholder: "Facture, stock, paie…",
     replay: "Revoir la visite guidée",
@@ -419,10 +420,10 @@ const fr = {
         linkLabel: "Ouvrir les rapports",
       },
       ai: {
-        title: "Utiliser l’assistant IA",
+        title: `Utiliser l’assistant IA (${NERO_NAME})`,
         summary: "Vos questions en langage naturel, vos chiffres en réponse.",
         steps: [
-          "Cliquez sur le bouton rond de l’assistant, en bas à droite de chaque page, ou ouvrez **Assistant IA › Chat IA**.",
+          `Cliquez sur le bouton rond de ${NERO_NAME}, en bas à droite de chaque page, ou ouvrez **Assistant IA › Chat IA**.`,
           "Posez votre question : « Quel est mon chiffre d’affaires ce mois-ci ? », « Quels clients dois-je relancer ? », « Quels produits commander ? ».",
           "L’assistant calcule sur vos données (ventes, achats, stock, créances…) et peut afficher un graphique.",
           "Les pages **Prévisions**, **Recommandations** et **Analyses** de l’assistant donnent une vue d’ensemble.",
@@ -481,8 +482,8 @@ const en: OnboardingTexts = {
     welcome: {
       title: "Welcome, {name}",
       titleNoName: "Welcome to Inovexa ERP",
-      text: "The workspace for {company} is ready. Let’s take a quick tour of your ERP: the menu, your documents, search and help.",
-      textNoCompany: "Your workspace is ready. Let’s take a quick tour of your ERP: the menu, your documents, search and help.",
+      text: `I’m ${NERO_NAME}, your guide. The workspace for {company} is ready. Let’s take a quick tour of your ERP: the menu, your documents, search and help.`,
+      textNoCompany: `I’m ${NERO_NAME}, your guide. Your workspace is ready. Let’s take a quick tour of your ERP: the menu, your documents, search and help.`,
       points: [
         "Every module is free, with unlimited users.",
         "The modules your business needs are already open; add more whenever you like.",
@@ -526,7 +527,7 @@ const en: OnboardingTexts = {
       },
       assistant: {
         title: "Your numbers, just by asking",
-        text: "The AI assistant reads your company’s data and answers in plain language, on every page.",
+        text: `${NERO_NAME}, the AI assistant, reads your company’s data and answers in plain language, on every page.`,
       },
       checklist: {
         title: "Where to start",
@@ -569,7 +570,7 @@ const en: OnboardingTexts = {
       totals: "Totals",
       balanced: "Balanced",
       accounts: { clients: "Clients", sales: "Sales of goods", vat: "VAT collected", stamp: "Stamp duty" },
-      assistant: "AI assistant",
+      assistant: `${NERO_NAME} · AI assistant`,
       question: "What is my revenue this month?",
       answer: "{amount} excl. tax this month, up 18% on last month. Best client: Café du Port ({best}).",
     },
@@ -599,7 +600,7 @@ const en: OnboardingTexts = {
       product: { title: "Add a product or service", text: "Price, VAT and opening stock. Your sector’s suggestions save you time.", action: "Add a product" },
       document: { title: "Create your first quote", text: "Validate it to give it its number, then convert it into an invoice.", action: "Create a quote" },
       sale: { title: "Record your first sale", text: "At the quick checkout, or from the Sales page.", action: "Sell" },
-      ai: { title: "Ask the AI assistant a question", text: "For example: “What is my revenue this month?”", action: "Try the assistant" },
+      ai: { title: `Ask ${NERO_NAME} a question`, text: "For example: “What is my revenue this month?”", action: `Talk to ${NERO_NAME}` },
     },
   },
   pageGuide: {
@@ -615,7 +616,7 @@ const en: OnboardingTexts = {
   },
   guides: {
     title: "Guides & help",
-    subtitle: "Step-by-step guides for every module of your ERP.",
+    subtitle: `${NERO_NAME} guides you step by step through every module of your ERP.`,
     search: "Search a guide",
     searchPlaceholder: "Invoice, inventory, payroll…",
     replay: "Replay the guided tour",
@@ -853,10 +854,10 @@ const en: OnboardingTexts = {
         linkLabel: "Open reports",
       },
       ai: {
-        title: "Use the AI assistant",
+        title: `Use the AI assistant (${NERO_NAME})`,
         summary: "Your questions in plain language, your numbers in return.",
         steps: [
-          "Click the round assistant button at the bottom right of every page, or open **AI Assistant › AI Chat**.",
+          `Click ${NERO_NAME}’s round button at the bottom right of every page, or open **AI Assistant › AI Chat**.`,
           "Ask your question: “What is my revenue this month?”, “Which clients should I follow up?”, “Which products should I order?”.",
           "The assistant works on your data (sales, purchases, stock, receivables…) and can show a chart.",
           "The assistant’s **Forecasts**, **Recommendations** and **Analytics** pages give an overview.",
@@ -913,8 +914,8 @@ const es: OnboardingTexts = {
     welcome: {
       title: "Le damos la bienvenida, {name}",
       titleNoName: "Le damos la bienvenida a Inovexa ERP",
-      text: "El espacio de {company} está listo. Demos una vuelta por su ERP: el menú, sus documentos, la búsqueda y la ayuda.",
-      textNoCompany: "Su espacio está listo. Demos una vuelta por su ERP: el menú, sus documentos, la búsqueda y la ayuda.",
+      text: `Soy ${NERO_NAME}, su guía. El espacio de {company} está listo. Demos una vuelta por su ERP: el menú, sus documentos, la búsqueda y la ayuda.`,
+      textNoCompany: `Soy ${NERO_NAME}, su guía. Su espacio está listo. Demos una vuelta por su ERP: el menú, sus documentos, la búsqueda y la ayuda.`,
       points: [
         "Todos los módulos son gratuitos, con usuarios ilimitados.",
         "Los módulos útiles para su actividad ya están abiertos; puede añadir otros cuando quiera.",
@@ -958,7 +959,7 @@ const es: OnboardingTexts = {
       },
       assistant: {
         title: "Sus cifras, con solo preguntar",
-        text: "El asistente IA lee los datos de su empresa y responde en lenguaje natural, en cada página.",
+        text: `${NERO_NAME}, el asistente IA, lee los datos de su empresa y responde en lenguaje natural, en cada página.`,
       },
       checklist: {
         title: "Por dónde empezar",
@@ -1001,7 +1002,7 @@ const es: OnboardingTexts = {
       totals: "Totales",
       balanced: "Cuadrado",
       accounts: { clients: "Clientes", sales: "Ventas de mercaderías", vat: "IVA repercutido", stamp: "Timbre fiscal" },
-      assistant: "Asistente IA",
+      assistant: `${NERO_NAME} · Asistente IA`,
       question: "¿Cuál es mi facturación este mes?",
       answer: "{amount} sin IVA este mes, un 18\u00a0% más que el mes anterior. Mejor cliente: Café du Port ({best}).",
     },
@@ -1031,7 +1032,7 @@ const es: OnboardingTexts = {
       product: { title: "Añada un producto o servicio", text: "Precio, IVA y stock inicial. Las sugerencias de su sector le ahorran tiempo.", action: "Añadir un producto" },
       document: { title: "Cree su primer presupuesto", text: "Valídelo para darle su número y luego conviértalo en factura.", action: "Crear un presupuesto" },
       sale: { title: "Registre su primera venta", text: "En la caja rápida, o desde la página Ventas.", action: "Vender" },
-      ai: { title: "Haga una pregunta al asistente IA", text: "Por ejemplo: «¿Cuál es mi facturación este mes?»", action: "Probar el asistente" },
+      ai: { title: `Haga una pregunta a ${NERO_NAME}`, text: "Por ejemplo: «¿Cuál es mi facturación este mes?»", action: `Hablar con ${NERO_NAME}` },
     },
   },
   pageGuide: {
@@ -1047,7 +1048,7 @@ const es: OnboardingTexts = {
   },
   guides: {
     title: "Guías y ayuda",
-    subtitle: "Guías paso a paso para cada módulo de su ERP.",
+    subtitle: `${NERO_NAME} le guía paso a paso por cada módulo de su ERP.`,
     search: "Buscar una guía",
     searchPlaceholder: "Factura, stock, nómina…",
     replay: "Ver de nuevo la visita guiada",
@@ -1285,10 +1286,10 @@ const es: OnboardingTexts = {
         linkLabel: "Abrir los informes",
       },
       ai: {
-        title: "Usar el asistente IA",
+        title: `Usar el asistente IA (${NERO_NAME})`,
         summary: "Sus preguntas en lenguaje natural, sus cifras como respuesta.",
         steps: [
-          "Haga clic en el botón redondo del asistente, abajo a la derecha de cada página, o abra **Asistente IA › Chat IA**.",
+          `Haga clic en el botón redondo de ${NERO_NAME}, abajo a la derecha de cada página, o abra **Asistente IA › Chat IA**.`,
           "Haga su pregunta: «¿Cuál es mi facturación este mes?», «¿A qué clientes debo reclamar?», «¿Qué productos debo pedir?».",
           "El asistente calcula con sus datos (ventas, compras, stock, cobros pendientes…) y puede mostrar un gráfico.",
           "Las páginas **Previsiones**, **Recomendaciones** y **Análisis** del asistente ofrecen una visión de conjunto.",
