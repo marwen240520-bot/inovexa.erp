@@ -310,8 +310,6 @@ export default function HomePage(): React.ReactElement {
           {/* fetchPriority « high » : le navigateur télécharge l'image de fond en premier (le logo tourne en l'attendant) */}
           <img ref={bgRef} className="hp-bg-img" src={BG_IMAGE} alt="" aria-hidden="true" draggable={false} decoding="async" fetchPriority="high" />
           <ModuleOrbit lang={lang} label={text.orbitLabel} shipments={text.shipments} />
-          {/* Nero se tient devant le portable, en bas à droite : un décor (alt vide), qui ne capte aucun clic */}
-          <Nero pose="wave" size={240} className="hp-hero-nero" fetchPriority="low" />
 
           <div className="hp-hero-content">
             <p className="hp-rise hp-d1 hp-badge">
@@ -628,8 +626,6 @@ const STYLES = `
   /* Aucun voile sur l'image : elle s'affiche telle quelle, avec toutes ses couleurs. Le titre reste lisible parce que la partie
      gauche de l'image est claire ; les petits écrans sont réglés plus bas (voir « Tablette et téléphone »). */
 
-  /* Nero devant le portable, en bas à droite. L'ombre le détache du fond clair ; la hauteur suit celle de l'écran. */
-  .hp-hero-nero { position: absolute; z-index: 2; right: clamp(4px, 0.8vw, 16px); bottom: clamp(6px, 1.4vh, 14px); height: clamp(160px, 27vh, 260px) !important; pointer-events: none; filter: drop-shadow(0 16px 22px rgba(46, 16, 101, 0.3)) drop-shadow(0 1px 2px rgba(46, 16, 101, 0.28)); }
   .hp-hero-content { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; width: 100%; max-width: min(720px, 52vw); }
   .hp-badge { display: inline-flex; align-items: center; gap: 9px; padding: 7px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.86); border: 1px solid rgba(109, 40, 217, 0.18); box-shadow: 0 6px 18px rgba(76, 29, 149, 0.08); color: var(--hp-text); font-size: clamp(14px, 1.05vw, 16px); font-weight: 600; line-height: 1.35; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .hp-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex-shrink: 0; animation: hpPing 2.4s ease-out infinite; }
@@ -697,12 +693,10 @@ const STYLES = `
   @media (max-width: 1199px) {
     .hp-orbit { display: none; }
     .hp-hero-content { max-width: 680px; }
-    .hp-hero-nero { height: clamp(140px, 22vh, 200px) !important; right: 10px; bottom: 10px; }
   }
   @media (max-width: 1199px) and (orientation: portrait) { .hp-bg-img { object-position: 0% center; } }
   @media (max-width: 640px) {
-    .hp-hero { justify-content: flex-start; padding-top: 36px; padding-bottom: 150px; }
-    .hp-hero-nero { height: 128px !important; right: 8px; bottom: 8px; }
+    .hp-hero { justify-content: flex-start; padding-top: 36px; padding-bottom: 56px; }
     .hp-actions { flex-direction: column; align-items: stretch; width: 100%; }
     .hp-cta, .hp-ghost { width: 100%; min-height: 52px; }
     .hp-trust { flex-direction: column; gap: 8px; }

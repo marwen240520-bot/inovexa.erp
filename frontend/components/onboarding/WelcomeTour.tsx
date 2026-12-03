@@ -392,8 +392,8 @@ const TOUR_CSS = `
   min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
   padding: 32px 26px 34px; color: #fff; background: ${BRAND_STAGE};
 }
-/* Le logo et Nero côte à côte, à bonne distance l'un de l'autre : Nero flotte doucement, son ombre au sol suit le mouvement. */
-.ix-tour-brand { display: flex; align-items: flex-end; justify-content: center; max-width: 100%; }
+/* Le logo et Nero côte à côte, au même niveau (centrés l'un sur l'autre) et à bonne distance : Nero flotte doucement, son ombre au sol suit le mouvement. */
+.ix-tour-brand { display: flex; align-items: center; justify-content: center; max-width: 100%; }
 .ix-tour-logo { width: 150px; max-width: 100%; height: auto; aspect-ratio: 730 / 619; flex-shrink: 1; min-width: 0; }
 .ix-tour-mascot { position: relative; flex-shrink: 0; margin-inline-start: 32px; padding-bottom: 6px; }
 .ix-tour-nero { position: relative; z-index: 1; filter: drop-shadow(0 8px 12px rgba(8, 3, 36, .35)); animation: ix-nero-float 3.6s ease-in-out infinite; }
