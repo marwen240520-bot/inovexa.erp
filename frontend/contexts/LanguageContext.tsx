@@ -127,3 +127,11 @@ export function useLanguage() {
   }
   return context;
 }
+
+/**
+ * Code de la langue de l'écran (« fr », « en », « es »), ou « fr » hors d'un LanguageProvider : pour les composants
+ * partagés (kit des écrans ERP) qui doivent aussi s'afficher dans un test ou un rendu isolé.
+ */
+export function useLanguageCode(): string {
+  return useContext(LanguageContext)?.language ?? "fr";
+}

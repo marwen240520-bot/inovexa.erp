@@ -6,6 +6,7 @@ import { Sector, SectorCategory, SectorItem, ServiceOffer } from './entities/sec
 import { MailService } from '../../common/mail/mail.service';
 import { User } from '../users/entities/user.entity';
 import { CORE_MODULES } from './account-access';
+import { runAsSystem } from '../../common/security/tenant-context';
 import {
   CATALOG_V1, CATALOG_V2, CATALOG_V3, CATALOG_VERSION, DEFAULT_SECTORS, DEFAULT_SERVICE_OFFERS, DefaultCategory, DefaultSector, basisFor, newSectorOffersV2,
 } from './saas-defaults';
@@ -25,17 +26,20 @@ export class SaasSettingsService implements OnApplicationBootstrap {
   constructor(@InjectDataSource() private readonly ds: DataSource, private readonly mail: MailService) {}
 
   async onApplicationBootstrap() {
-    try {
-      await this.seedDefaults();
-    } catch (e: any) {
-      // Le serveur doit démarrer même si le contenu de départ n'a pas pu être créé (il sera retenté au prochain démarrage).
-      this.logger.warn(`Contenu de départ non créé : ${e?.message || e}`);
-    }
-    try {
-      await this.upgradeDefaults();
-    } catch (e: any) {
-      this.logger.warn(`Mise à niveau du contenu de départ non faite : ${e?.message || e}`);
-    }
+    // Tâche de la plateforme, hors de toute requête : contexte système déclaré (Row-Level Security en refus par défaut).
+    await runAsSystem(async () => {
+      try {
+        await this.seedDefaults();
+      } catch (e: any) {
+        // Le serveur doit démarrer même si le contenu de départ n'a pas pu être créé (il sera retenté au prochain démarrage).
+        this.logger.warn(`Contenu de départ non créé : ${e?.message || e}`);
+      }
+      try {
+        await this.upgradeDefaults();
+      } catch (e: any) {
+        this.logger.warn(`Mise à niveau du contenu de départ non faite : ${e?.message || e}`);
+      }
+    });
   }
 
   async get(fresh = false): Promise<PlatformSettings> {

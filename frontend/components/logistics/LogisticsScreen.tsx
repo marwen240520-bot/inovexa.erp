@@ -9,6 +9,7 @@ import { Doughnut } from "@/components/charts/LazyCharts";
 import Spinner from "@/components/ui/Spinner";
 import { useDialog } from "@/components/ui/useDialog";
 import FlashHolder from "@/components/ui/FlashHolder";
+import { getToken } from "@/lib/token";
 
 
 // --- SVG Icon Components -------------------------------------------------------
@@ -314,7 +315,7 @@ export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) router.push("/auth/login");
     fetchShipments();
     fetchTransporteurs();
@@ -323,7 +324,7 @@ export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
   }, []);
 
   const fetchShipments = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setLoading(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/logistics/client/shipments`, {
@@ -349,7 +350,7 @@ export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
   };
 
   const fetchTransporteurs = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/transporteurs`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -402,7 +403,7 @@ export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
   };
 
   const createTransporteur = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
 
     if (!carrierModal.form.name || !carrierModal.form.email || !carrierModal.form.password) {
       showMessage(t("logistics.fillRequiredFields"), "error");
@@ -448,7 +449,7 @@ export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
   };
 
   const updateTransporteur = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
 
     try {
       const updateData: any = {
@@ -494,7 +495,7 @@ export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
 
   const deleteTransporteur = async (id: number) => {
     if (confirm(t("logistics.confirmDeleteCarrier"))) {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/transporteurs/${id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` }
@@ -511,7 +512,7 @@ export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
   };
 
   const createShipment = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
 
     if (!modal.form.trackingNumber || !modal.form.clientName || !modal.form.address) {
       showMessage(t("logistics.fillRequiredFields"), "error");
@@ -538,7 +539,7 @@ export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
   };
 
   const updateShipment = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
 
     if (!modal.form.trackingNumber || !modal.form.clientName || !modal.form.address) {
       showMessage(t("logistics.fillRequiredFields"), "error");
@@ -582,7 +583,7 @@ export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
 
   const deleteShipment = async (id: number) => {
     if (confirm(t("logistics.confirmDelete"))) {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       await fetch(`${process.env.NEXT_PUBLIC_API_URL}/logistics/client/shipments/${id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` }
@@ -596,7 +597,7 @@ export default function LogisticsScreen({ tab }: { tab: LogisticsTab }) {
   const deleteSelected = async () => {
     if (selectedIds.length === 0) return;
     if (confirm(t("logistics.confirmBulkDelete").replace("{count}", String(selectedIds.length)))) {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       for (const id of selectedIds) {
         await fetch(`${process.env.NEXT_PUBLIC_API_URL}/logistics/client/shipments/${id}`, {
           method: "DELETE",

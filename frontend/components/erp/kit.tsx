@@ -5,83 +5,49 @@
  */
 import React, { CSSProperties, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { fetchWithRetry } from "@/lib/saas";
 import { currencyLabel, formatAmount, formatMoney, getCompanyProfile } from "@/lib/company-profile";
 import { SkeletonRows } from "@/components/ui/PageSkeleton";
+import { getToken } from "@/lib/token";
+import { useLanguageCode } from "@/contexts/LanguageContext";
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001").replace(/\/+$/, "");
+// Client de l'API : déplacé dans lib/api.ts (utilisable par tous les écrans) ; réexporté ici pour les écrans existants.
+export { API_URL, ApiError, api, fetchFile } from "@/lib/api";
 
-export class ApiError extends Error {
-  status: number;
-  constructor(message: string, status: number) {
-    super(message);
-    this.status = status;
-  }
-}
+// ───────────── Textes du kit (FR/EN/ES) ─────────────
 
-const readToken = () => {
-  try { return localStorage.getItem("token"); } catch { return null; }
+type KitLang = "fr" | "en" | "es";
+const kitLang = (code: string): KitLang => (code === "en" || code === "es" ? code : "fr");
+
+/** Textes affichés par le kit lui-même ; les écrans passent leurs propres libellés (déjà traduits) en paramètre. */
+const KIT_TEXT: Record<KitLang, { retry: string; close: string; loadError: string }> = {
+  fr: { retry: "Réessayer", close: "Fermer", loadError: "Erreur de chargement" },
+  en: { retry: "Retry", close: "Close", loadError: "Loading error" },
+  es: { retry: "Reintentar", close: "Cerrar", loadError: "Error de carga" },
 };
 
-type Query = Record<string, string | number | boolean | null | undefined>;
-const toQuery = (q?: Query) => {
-  if (!q) return "";
-  const p = new URLSearchParams();
-  Object.entries(q).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== "") p.set(k, String(v)); });
-  const s = p.toString();
-  return s ? `?${s}` : "";
+/** Libellés des statuts des pièces commerciales (devis, factures, bons…), affichés par <StatusBadge>. */
+const STATUS_TEXT: Record<KitLang, Record<string, string>> = {
+  fr: {
+    draft: "Brouillon", sent: "Envoyé", accepted: "Accepté", rejected: "Refusé", expired: "Expiré", converted: "Converti", validated: "Validé",
+    confirmed: "Confirmé", partially_received: "Reçu en partie", received: "Reçu", delivered: "Livré", invoiced: "Facturé", cancelled: "Annulé",
+    credited: "Crédité", paid: "Payée", partial: "Partielle", unpaid: "Impayée",
+  },
+  en: {
+    draft: "Draft", sent: "Sent", accepted: "Accepted", rejected: "Rejected", expired: "Expired", converted: "Converted", validated: "Validated",
+    confirmed: "Confirmed", partially_received: "Partly received", received: "Received", delivered: "Delivered", invoiced: "Invoiced", cancelled: "Cancelled",
+    credited: "Credited", paid: "Paid", partial: "Partly paid", unpaid: "Unpaid",
+  },
+  es: {
+    draft: "Borrador", sent: "Enviado", accepted: "Aceptado", rejected: "Rechazado", expired: "Caducado", converted: "Convertido", validated: "Validado",
+    confirmed: "Confirmado", partially_received: "Recibido en parte", received: "Recibido", delivered: "Entregado", invoiced: "Facturado", cancelled: "Anulado",
+    credited: "Abonado", paid: "Pagada", partial: "Pago parcial", unpaid: "Impagada",
+  },
 };
 
-/** Appel JSON authentifié. Lève ApiError avec le message du serveur (tableaux de validation aplatis). */
-export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; query?: Query } = {}): Promise<T> {
-  const token = readToken();
-  const method = opts.method || "GET";
-  // Serveur qui redémarre (502/503/504) : la requête est rejouée après quelques secondes ; une lecture l'est aussi
-  // après une coupure réseau. Une écriture interrompue n'est jamais rejouée (elle a peut-être été traitée).
-  const res = await fetchWithRetry(`${API_URL}${path}${toQuery(opts.query)}`, {
-    method,
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
-  }, method === "GET");
-  if (!res) throw new ApiError("Impossible de joindre le serveur.", 0);
-  if (res.status === 401 && typeof window !== "undefined") {
-    window.location.href = "/auth/login";
-    throw new ApiError("Session expirée : reconnectez-vous.", 401);
-  }
-  const text = await res.text();
-  let data: any = null;
-  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-  if (!res.ok) {
-    const m = data?.message;
-    throw new ApiError(Array.isArray(m) ? m.join(" · ") : m || `Erreur ${res.status}`, res.status);
-  }
-  return data as T;
-}
-
-/** Télécharge (ou ouvre) un fichier protégé par le jeton : PDF, Excel… */
-export async function fetchFile(path: string, opts: { query?: Query; filename?: string; open?: boolean } = {}) {
-  const token = readToken();
-  const res = await fetch(`${API_URL}${path}${toQuery(opts.query)}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-  if (!res.ok) {
-    let msg = `Erreur ${res.status}`;
-    try { const j = await res.json(); msg = Array.isArray(j.message) ? j.message.join(" · ") : j.message || msg; } catch { /* corps non JSON */ }
-    throw new ApiError(msg, res.status);
-  }
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  if (opts.open) {
-    window.open(url, "_blank", "noopener");
-  } else {
-    const disposition = res.headers.get("content-disposition") || "";
-    const name = opts.filename || /filename="?([^";]+)"?/.exec(disposition)?.[1] || "export";
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  }
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+/** Textes du kit dans la langue de l'écran. */
+function useKitText() {
+  const lang = kitLang(useLanguageCode());
+  return { ...KIT_TEXT[lang], status: STATUS_TEXT[lang] };
 }
 
 // ───────────── Formats ─────────────
@@ -108,6 +74,7 @@ export const addDaysISO = (days: number, from = todayISO()) => {
 
 /** Charge une ressource et la recharge quand `deps` change. */
 export function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {
+  const { loadError } = useKitText();
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -119,7 +86,7 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {
       const d = await loader();
       if (id === seq.current) { setData(d); setError(null); }
     } catch (e: any) {
-      if (id === seq.current) setError(e?.message || "Erreur de chargement");
+      if (id === seq.current) setError(e?.message || loadError);
     } finally {
       if (id === seq.current) setLoading(false);
     }
@@ -132,7 +99,7 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {
 /** Redirige vers la connexion s'il n'y a pas de jeton. */
 export function useRequireAuth() {
   const router = useRouter();
-  useEffect(() => { if (!readToken()) router.push("/auth/login"); }, [router]);
+  useEffect(() => { if (!getToken()) router.push("/auth/login"); }, [router]);
 }
 
 /** Message de retour (succès / erreur) affiché en haut de page. */
@@ -236,16 +203,16 @@ export function Badge({ tone = "gray", children }: { tone?: keyof typeof TONES; 
   return <span style={{ display: "inline-block", padding: "2px 9px", borderRadius: 999, fontSize: 12, fontWeight: 700, background: t.bg, color: t.fg, whiteSpace: "nowrap" }}>{children}</span>;
 }
 
-export const STATUS_LABEL: Record<string, [string, keyof typeof TONES]> = {
-  draft: ["Brouillon", "gray"], sent: ["Envoyé", "blue"], accepted: ["Accepté", "green"], rejected: ["Refusé", "red"], expired: ["Expiré", "amber"],
-  converted: ["Converti", "violet"], validated: ["Validé", "blue"], confirmed: ["Confirmé", "blue"], partially_received: ["Reçu en partie", "amber"],
-  received: ["Reçu", "green"], delivered: ["Livré", "green"], invoiced: ["Facturé", "violet"], cancelled: ["Annulé", "red"], credited: ["Crédité", "violet"],
-  paid: ["Payée", "green"], partial: ["Partielle", "amber"], unpaid: ["Impayée", "red"],
+/** Couleur de chaque statut ; le libellé vient de STATUS_TEXT, dans la langue de l'écran. */
+const STATUS_TONE: Record<string, keyof typeof TONES> = {
+  draft: "gray", sent: "blue", accepted: "green", rejected: "red", expired: "amber", converted: "violet", validated: "blue", confirmed: "blue",
+  partially_received: "amber", received: "green", delivered: "green", invoiced: "violet", cancelled: "red", credited: "violet",
+  paid: "green", partial: "amber", unpaid: "red",
 };
 export function StatusBadge({ status }: { status?: string | null }) {
+  const text = useKitText();
   if (!status || status === "none") return null;
-  const [label, tone] = STATUS_LABEL[status] || [status, "gray"];
-  return <Badge tone={tone}>{label}</Badge>;
+  return <Badge tone={STATUS_TONE[status] ?? "gray"}>{text.status[status] ?? status}</Badge>;
 }
 
 export function Field({ label, children, hint, grow }: { label: string; children: ReactNode; hint?: string; grow?: boolean }) {
@@ -286,6 +253,7 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: Array<
 }
 
 export function Modal({ title, onClose, children, footer, width = 520 }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; width?: number }) {
+  const { close } = useKitText();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -296,7 +264,7 @@ export function Modal({ title, onClose, children, footer, width = 520 }: { title
       <div role="dialog" aria-modal="true" aria-label={title} style={{ width: "100%", maxWidth: width, maxHeight: "90vh", overflow: "auto", background: "var(--theme-surface)", color: "var(--theme-text)", borderRadius: 14, border: "1px solid var(--theme-border)", boxShadow: "0 20px 60px rgba(0,0,0,.4)" }}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", borderBottom: "1px solid var(--theme-border)" }}>
           <h3 style={{ margin: 0, fontSize: 16 }}>{title}</h3>
-          <button aria-label="Fermer" onClick={onClose} style={{ background: "none", border: "none", fontSize: 22, cursor: "pointer", color: "var(--theme-text-secondary)", lineHeight: 1 }}>×</button>
+          <button aria-label={close} onClick={onClose} style={{ background: "none", border: "none", fontSize: 22, cursor: "pointer", color: "var(--theme-text-secondary)", lineHeight: 1 }}>×</button>
         </header>
         <div style={{ padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>
         {footer && <footer style={{ display: "flex", justifyContent: "flex-end", gap: 8, padding: "12px 18px", borderTop: "1px solid var(--theme-border)" }}>{footer}</footer>}
@@ -333,10 +301,11 @@ export function Loading() {
 }
 
 export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const { retry } = useKitText();
   return (
     <div role="alert" style={{ padding: 14, borderRadius: 10, border: "1px solid var(--theme-danger, #ef4444)", color: "var(--theme-danger, #ef4444)", display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
       <span style={{ fontSize: 14 }}>{message}</span>
-      {onRetry && <Btn onClick={onRetry}>Réessayer</Btn>}
+      {onRetry && <Btn onClick={onRetry}>{retry}</Btn>}
     </div>
   );
 }

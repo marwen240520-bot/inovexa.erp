@@ -5,6 +5,7 @@
 // en dépendent. Le serveur fait foi (GET /company/profile) : le navigateur n'en garde qu'une copie pour afficher vite et juste,
 // et la jette à chaque connexion ou déconnexion pour qu'un compte ne voie jamais la devise d'un autre.
 import { useSyncExternalStore } from "react";
+import { getToken } from "@/lib/token";
 
 /** Fonctions qui n'existent qu'en Tunisie. */
 export interface LocalFeatures {
@@ -115,7 +116,7 @@ export function resetCompanyProfile() {
 /** Interroge le serveur ; en cas d'échec, l'ancienne valeur est gardée. */
 export async function refreshCompanyProfile(): Promise<CompanyProfile | null> {
   let token: string | null = null;
-  try { token = localStorage.getItem("token"); } catch { /* ignoré */ }
+  try { token = getToken(); } catch { /* ignoré */ }
   if (!token) return null;
   try {
     const res = await fetch(`${API_URL}/company/profile`, { headers: { Authorization: `Bearer ${token}` } });

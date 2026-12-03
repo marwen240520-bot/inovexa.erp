@@ -107,7 +107,7 @@ const ROWS: Row[] = [
   ["/dashboard/documents/credit-notes", "sales", l("Avoirs", "Credit notes", "Notas de crédito"),
     l("Les avoirs corrigent ou annulent une facture validée : depuis la facture, utilisez « Créer un avoir ».",
       "Credit notes correct or cancel a validated invoice: from the invoice, use “Create a credit note”.",
-      "Las notas de crédito corrigen o anulan una factura validada: desde la factura, use «Crear un abono».")],
+      "Las notas de crédito corrigen o anulan una factura validada: desde la factura, use «Crear una nota de crédito».")],
   ["/dashboard/documents/supplier-invoices", "purchases", l("Factures fournisseurs", "Supplier invoices", "Facturas de proveedores"),
     l("Les factures reçues de vos fournisseurs. Cliquez sur « Payer » à l’échéance ; celles à payer sous 7 jours apparaissent dans la cloche.",
       "Invoices received from your suppliers. Click “Pay” when due; those due within 7 days show in the bell.",
@@ -145,9 +145,9 @@ const ROWS: Row[] = [
       "Only a draft can be edited. Once validated, the document gets its legal number and is locked.",
       "Solo un borrador se puede editar. Una vez validado, el documento recibe su número legal y queda bloqueado.")],
   [/^\/dashboard\/documents\/[^/]+$/, "sales", l("Fiche de la pièce", "Document details", "Ficha del documento"),
-    l("Les actions de la pièce sont en haut : Valider, Envoyer par email, PDF, Encaisser, Convertir ou Créer un avoir, selon son état.",
-      "The document’s actions are at the top: Validate, Email, PDF, Record payment, Convert or Create a credit note, depending on its status.",
-      "Las acciones del documento están arriba: Validar, Enviar por email, PDF, Cobrar, Convertir o Crear un abono, según su estado.")],
+    l("Les actions de la pièce sont en haut : Valider, Envoyer, PDF, Encaisser, Convertir ou Créer un avoir, selon son état.",
+      "The document’s actions are at the top: Validate, Send, PDF, Record payment, Convert or Create a credit note, depending on its status.",
+      "Las acciones del documento están arriba: Validar, Enviar, PDF, Cobrar, Convertir o Crear una nota de crédito, según su estado.")],
 
   // ─── Caisse ───
   ["/dashboard/pos", "pos", l("Caisse rapide", "Quick POS", "Caja rápida"),

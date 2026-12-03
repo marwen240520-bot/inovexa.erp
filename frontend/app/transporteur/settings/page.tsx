@@ -6,6 +6,7 @@ import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, isSupportedLanguage, type Lang } f
 import Spinner from "@/components/ui/Spinner";
 import { replaceToken } from "@/lib/session";
 import FlashHolder from "@/components/ui/FlashHolder";
+import { getToken } from "@/lib/token";
 
 // ==================== SVG ICONS ====================
 const Icons = {
@@ -141,7 +142,7 @@ export default function TransporteurSettingsPage() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     const userData = localStorage.getItem("user");
     if (!token) { router.push("/auth/login"); return; }
     if (userData) {
@@ -191,7 +192,7 @@ export default function TransporteurSettingsPage() {
       showMessage(getTranslation("transporteur.settings.password_too_short"), "error"); 
       return; 
     }
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/users/change-password`, {
         method: "PATCH",

@@ -1,5 +1,50 @@
 # Journal des modifications
 
+## Non publié — correctifs de l'audit de décembre 2026
+
+### ⚠️ À faire au déploiement
+- `RLS_ENABLED` vaut désormais `true` par défaut en production : l'API doit se connecter avec un rôle PostgreSQL ordinaire
+  (`backend/scripts/db/create-app-role.sql`, `docs/RLS.md`). Avec un super-utilisateur, l'API démarre mais le signale en erreur.
+- `AUTH_COOKIE` vaut désormais `true` par défaut en production. Pour que le jeton quitte le navigateur, placez l'API sur un
+  sous-domaine du site et définissez `AUTH_COOKIE_DOMAIN` (`docs/SESSION-COOKIE.md`) ; `AUTH_COOKIE=false` revient à l'ancien mode.
+- Node.js 24 LTS (Node 20 n'est plus maintenu depuis le 30 avril 2026) : images Docker, CI, `.nvmrc` ; `engines` accepte 22 et 24.
+
+### Sécurité
+- RLS fermée par défaut (migration `RowLevelSecurityFailClosed`) : une connexion sans société déclarée ne voit aucune ligne ;
+  contexte par requête (`JwtAuthGuard`), `runInTenant` / `runAsSystem` hors requête ; contrôle au démarrage du rôle de
+  connexion (super-utilisateur ou `BYPASSRLS` signalés) ; `docker-compose.yml` crée et utilise un rôle ordinaire ;
+  sauvegarde et restauration compatibles (`pg_dump --enable-row-security`).
+- Cookie de session : passage progressif au cookie seul quand le site et l'API partagent le domaine (en-tête
+  `X-Session-Cookie`) ; un site sur un autre domaine garde son jeton et continue de fonctionner.
+- Champs envoyés par le client : liste blanche globale (les champs inconnus sont retirés) et `@StrictFields()` (refus 400)
+  sur l'inscription, l'équipe et le stock ; DTO pour les catégories et les achats, qui acceptaient n'importe quel champ.
+  Nouvelle suite `mass-assignment.e2e.js` : elle échoue sur l'ancien code (statut, numéro de ticket, date de création forcés).
+- Rapport de sécurité au démarrage : cookie de session, RLS et rôle de connexion.
+- CI : tâche « Dépôt » qui refuse sauvegardes de base, `.env` et clés privées (`scripts/ci/forbidden-files.sh`).
+- `docs/OPERATIONS.md` (section 4) et `SECURITY.md` : procédure en cas de fuite de secret.
+
+### Qualité de l'interface
+- `lib/token.ts`, seul accès au jeton (123 lectures directes remplacées ; une règle ESLint interdit d'y revenir) et
+  `lib/api.ts`, client d'API commun.
+- Cliquet de qualité (`npm run quality`) : lectures directes du jeton, appels `fetch` directs, styles en ligne et fichiers
+  de plus de 1 000 lignes ne peuvent que baisser.
+- Plafond d'avertissements ESLint de l'API abaissé à 456.
+
+### Factures & devis en anglais et en espagnol
+- Liste, saisie, fiche, règlements, statuts et textes communs du kit traduits (`lib/documentsText.ts`, dictionnaire typé :
+  une clé oubliée ne compile pas). Les guides anglais et espagnols citent les boutons traduits ; un test vérifie qu'ils
+  correspondent à l'écran.
+
+### Tests et couverture
+- Couverture unitaire mesurée sur tout `src/` (15 % : l'ancien 64 % ne comptait que les fichiers testés), seuils alignés.
+- Couverture des tests de bout en bout mesurée (V8 : environ 83 % des lignes), plancher de 80 % en CI.
+- Suites `cookie-upgrade` et `mass-assignment` ajoutées ; `rls` réécrite pour le mode fermé par défaut.
+- Playwright en CI (tâche « Parcours dans un navigateur ») : parcours facture et nouveau parcours FR/EN/ES.
+
+### Revue de code
+- Modèle de pull request, `CODEOWNERS`, `CONTRIBUTING.md`, guide développeur réécrit (règles, pull requests, protection
+  de `main`), index de la documentation réparé.
+
 ## Non publié — lot 4 de durcissement
 - RLS lot 3 : `shipments` et `client_modules` protégées par `clientId` (migration `RowLevelSecurityBatch3`), 44 tables au total.
 - Test navigateur du cookie de session et du rafraîchissement (`E2E_COOKIE=1`, `frontend/e2e/session-cookie.spec.ts`).

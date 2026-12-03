@@ -16,6 +16,7 @@ import { readApiError } from "@/lib/apiError";
 import { useDialog } from "@/components/ui/useDialog";
 import { fm, validateForm, focusField, parseNumber } from "@/lib/formValidation";
 import FlashHolder from "@/components/ui/FlashHolder";
+import { getToken } from "@/lib/token";
 
 // --- Interfaces ----------------------------------------------------------------
 
@@ -353,7 +354,7 @@ export default function HRPage() {
   `;
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) router.push("/auth/login");
     fetchEmployees();
     fetchDepartments();
@@ -362,7 +363,7 @@ export default function HRPage() {
   }, []);
 
   const fetchEmployees = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setLoading(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/employees`, { headers: { Authorization: `Bearer ${token}` } });
@@ -382,7 +383,7 @@ export default function HRPage() {
   };
 
   const fetchDepartments = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/departments`, { headers: { Authorization: `Bearer ${token}` } });
       const data: Department[] = await res.json();
@@ -404,7 +405,7 @@ export default function HRPage() {
     if (problem) { setFormError(problem); focusField(`employee-${problem.key}`); return; }
     setFormError(null);
     setSaving(true);
-    const token = localStorage.getItem("token");
+    const token = getToken();
     const editing = modal.editMode;
     const f = modal.form;
     try {
@@ -438,7 +439,7 @@ export default function HRPage() {
   };
 
   const updateStatus = async (id: number, status: string) => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setUpdatingStatus(id);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/employees/${id}/status`, {
@@ -471,7 +472,7 @@ export default function HRPage() {
 
   const deleteEmployee = async (id: number) => {
     if (!confirm(t("hr.confirmDelete"))) return;
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/employees/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok) { showMessage(await readApiError(res, fm(language, "cannotDelete")), "error"); return; }
@@ -486,7 +487,7 @@ export default function HRPage() {
   const deleteSelected = async () => {
     if (selectedIds.length === 0) return;
     if (!confirm(t("hr.confirmBulkDelete").replace("{count}", String(selectedIds.length)))) return;
-    const token = localStorage.getItem("token");
+    const token = getToken();
     let ok = 0;
     let failed = 0;
     let reason = "";
@@ -507,7 +508,7 @@ export default function HRPage() {
 
   const importEmployees = async (data: Partial<Employee>[]) => {
     setImporting(true);
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/employees/import`, {
         method: "POST",

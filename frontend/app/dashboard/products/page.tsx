@@ -16,6 +16,7 @@ import { readApiError } from "@/lib/apiError";
 import { useDialog } from "@/components/ui/useDialog";
 import { fm, validateForm, focusField, parseNumber } from "@/lib/formValidation";
 import FlashHolder from "@/components/ui/FlashHolder";
+import { getToken } from "@/lib/token";
 // -- Types --------------------------------------------------
 interface Product {
   id: number | string;
@@ -242,7 +243,7 @@ export default function ProductsPage() {
   void isTablet; void isDesktop; void language; void importing;
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) router.push("/auth/login");
     loadInitialData();
     setTimeout(() => setAnimateCards(true), 0);
@@ -252,7 +253,7 @@ export default function ProductsPage() {
   const loadInitialData = async () => { await fetchCategories(); };
 
   const fetchCategories = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${API_URL}/categories`, { headers: { Authorization: `Bearer ${token}` } });
       const data = await res.json();
@@ -265,7 +266,7 @@ export default function ProductsPage() {
   };
 
   const fetchProducts = async (): Promise<Product[]> => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setLoading(true);
     try {
       const res = await fetch(`${API_URL}/products`, { headers: { Authorization: `Bearer ${token}` } });
@@ -287,7 +288,7 @@ export default function ProductsPage() {
     if (problem) { setFormError(problem); focusField(`product-${problem.key}`); return; }
     setFormError(null);
     setSaving(true);
-    const token = localStorage.getItem("token");
+    const token = getToken();
     const editing = modal.editMode;
     const editedId = modal.editId;
     try {
@@ -323,7 +324,7 @@ export default function ProductsPage() {
 
   const deleteProduct = async (id: number | string) => {
     if (!confirm(t("products.confirmDelete"))) return;
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${API_URL}/products/${id}`, {
         method: "DELETE",
@@ -342,7 +343,7 @@ export default function ProductsPage() {
   const deleteSelected = async () => {
     if (selectedIds.length === 0) return;
     if (!confirm(t("products.confirmBulkDelete").replace("{count}", String(selectedIds.length)))) return;
-    const token = localStorage.getItem("token");
+    const token = getToken();
     let ok = 0;
     let failed = 0;
     let reason = "";
@@ -366,7 +367,7 @@ export default function ProductsPage() {
 
   const importProducts = async (data: any[]) => {
     setImporting(true);
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${API_URL}/products/import`, {
         method: "POST",
@@ -403,7 +404,7 @@ export default function ProductsPage() {
 
   // Associe une image à UN produit (réduite automatiquement avant l'envoi)
   const attachPhoto = async (target: Product, file: File): Promise<boolean> => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const imageUrl = await resizeImageToDataUrl(file);
       const res = await fetch(`${API_URL}/products/${target.id}`, {

@@ -1,0 +1,13 @@
+# Relecteurs demandés automatiquement sur chaque pull request (le dernier motif qui correspond l'emporte).
+# Quand un deuxième développeur rejoint le projet : ajoutez son identifiant GitHub ici, puis exigez une approbation et la
+# relecture par les propriétaires du code dans les règles de la branche main (voir docs/developer-guide.md, « Protéger main »).
+
+*                                   @marwen240520-bot
+
+# Zones sensibles : sécurité, cloisonnement par société, migrations, CI et déploiement.
+/backend/src/common/security/       @marwen240520-bot
+/backend/src/modules/auth/          @marwen240520-bot
+/backend/src/database/migrations/   @marwen240520-bot
+/.github/                           @marwen240520-bot
+/Dockerfile.*                       @marwen240520-bot
+/docker-compose.yml                 @marwen240520-bot

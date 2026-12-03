@@ -14,6 +14,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useResponsive } from "@/hooks/useResponsive";
 import { Bar, Line, Doughnut, Pie, Radar } from "@/components/charts/LazyCharts";
 import Spinner from "@/components/ui/Spinner";
+import { getToken } from "@/lib/token";
 
 
 // --- SVG Icon Components ------------------------------------------------------
@@ -725,7 +726,7 @@ export default function AnalyticsApp() {
   const currentYear = new Date().getFullYear();
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) router.push("/auth/login");
     fetchAnalytics();
     setTimeout(() => setAnimateCards(true), 0);
@@ -733,7 +734,7 @@ export default function AnalyticsApp() {
   }, [period]);
 
   const fetchAnalytics = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setLoading(true);
     try {
       const [salesRes, productsRes, clientsRes, ordersRes, invoicesRes, employeesRes, shipmentsRes] = await Promise.all([

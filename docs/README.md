@@ -1,1 +1,28 @@
-"# Inovexa-AI ERP\n\n## Documentation du projet\n\n### Architecture\n- Frontend: Next.js 14\n- Backend: NestJS\n- Database: PostgreSQL\n- Mobile: React Native\n\n### Installation\n\n1. Cloner le projet\n2. Installer les dépendances\n3. Configurer les variables d'environnement\n4. Lancer le backend: `cd backend && npm run start:dev`\n5. Lancer le frontend: `cd frontend && npm run dev`\n\n### Modules\n- Finance & Comptabilité\n- Supply Chain & Stocks\n- Production & Industrie\n- Ressources Humaines\n- Ventes & CRM\n- Achats & Approvisionnements\n- Logistique & Transport\n- Business Intelligence & IA" 
+# Documentation d'Inovexa ERP
+
+## Développer
+- [developer-guide.md](developer-guide.md) — installation locale, commandes, règles du projet, pull requests, protection de `main`.
+- [../CONTRIBUTING.md](../CONTRIBUTING.md) — l'essentiel avant d'ouvrir une pull request.
+- [SAAS-API.md](SAAS-API.md) — routes de la couche SaaS : authentification, compte, équipe, agenda, administration de la plateforme.
+
+## Sécurité
+- [../SECURITY.md](../SECURITY.md) — signaler une faille, ce qui est en place, en cas de fuite de secret.
+- [RLS.md](RLS.md) — cloisonnement par société dans PostgreSQL (Row-Level Security), rôle de connexion de l'API.
+- [SESSION-COOKIE.md](SESSION-COOKIE.md) — session par cookie HttpOnly, domaine de l'API, rafraîchissement.
+
+## Exploiter
+- [MISE-EN-PRODUCTION.md](MISE-EN-PRODUCTION.md) — environnements, variables, ordre de mise en production, retour arrière.
+- [OPERATIONS.md](OPERATIONS.md) — Docker, migrations, sauvegardes, secrets.
+- [REPRISE-SINISTRE.md](REPRISE-SINISTRE.md) — plan de reprise après sinistre.
+
+## Métier et conformité
+- [ERP-PRO.md](ERP-PRO.md) — fonctionnalités « ERP professionnel » et règles métier.
+- [EL-FATOORA.md](EL-FATOORA.md) — facture électronique tunisienne (TEIF, TTN).
+- [INTERNATIONAL.md](INTERNATIONAL.md) — sociétés hors de Tunisie : devises, TVA, identifiants fiscaux.
+- [VALIDATION-PAIE-COMPTA.md](VALIDATION-PAIE-COMPTA.md) — dossier de validation de la paie et de la comptabilité.
+- [CONFORMITE.md](CONFORMITE.md) — ce qui reste à faire par des tiers.
+- [user-guide.md](user-guide.md) — guide d'utilisation.
+
+## Suivi
+- [FEUILLE-DE-ROUTE-10-SUR-10.md](FEUILLE-DE-ROUTE-10-SUR-10.md) — état d'avancement du durcissement.
+- [../CHANGELOG.md](../CHANGELOG.md) — journal des modifications.

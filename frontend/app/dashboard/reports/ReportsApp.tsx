@@ -8,6 +8,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useResponsive } from "@/hooks/useResponsive";
 import { buildXlsx, reportToSheets, downloadBlob } from "@/lib/exportFiles";
 import FlashHolder from "@/components/ui/FlashHolder";
+import { getToken } from "@/lib/token";
 
 // ── SVG Icon Components ────────────────────────────────────────────────────────
 
@@ -244,13 +245,13 @@ export default function ReportsApp() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) { router.push("/auth/login"); return; }
     fetchSavedReports();
   }, [router]);
 
   const fetchSavedReports = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/reports/saved`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -263,7 +264,7 @@ export default function ReportsApp() {
   };
 
   const fetchRealData = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     const API = process.env.NEXT_PUBLIC_API_URL;
     try {
       switch (reportType) {

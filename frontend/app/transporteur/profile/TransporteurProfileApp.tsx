@@ -5,6 +5,7 @@ import { useRouteTab } from "@/lib/useRouteTab";
 import { useLanguage } from "../../../contexts/LanguageContext";
 import Spinner from "@/components/ui/Spinner";
 import FlashHolder from "@/components/ui/FlashHolder";
+import { getToken } from "@/lib/token";
 
 interface User {
   id?: number;
@@ -317,7 +318,7 @@ export default function TransporteurProfileApp() {
   const fieldChanged = (field: keyof typeof form) => form[field] !== originalForm[field];
 
   const fetchUserData = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/users/profile`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -341,7 +342,7 @@ export default function TransporteurProfileApp() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     const userData = localStorage.getItem("user");
     if (!token) { router.push("/auth/login"); return; }
     if (userData) {
@@ -367,7 +368,7 @@ export default function TransporteurProfileApp() {
   }, []);
 
   const fetchStats = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/transporteur/stats`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -380,7 +381,7 @@ export default function TransporteurProfileApp() {
   };
 
   const updateProfile = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setSaving(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/users/profile`, {

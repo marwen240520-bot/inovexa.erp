@@ -39,15 +39,26 @@ Tout est dans `backend/scripts/ops/`.
 - La restauration refuse une base cible non vide et vérifie la somme de contrôle : on ne peut pas écraser une base par erreur.
 - Objectif raisonnable : sauvegarde quotidienne, conservation 14 jours en local + 30 jours hors serveur, test de restauration à chaque sauvegarde.
 
-## 4. Secrets : à faire tout de suite
+## 4. Secrets : en cas de fuite
 
-Deux fichiers contenant des secrets ont été versionnés dans l'historique Git avant ce nettoyage (`.env.local` et `backend/admin-register.json`).
-Ils sont maintenant ignorés et retirés de la version courante, **mais restent lisibles dans l'historique** :
+L'historique public de ce dépôt a contenu des copies de la base (adresses et empreintes de mots de passe), un compte
+administrateur en clair et des fichiers `.env`. Ils ne sont plus dans le code, mais restent lisibles dans l'historique tant
+qu'il n'a pas été réécrit. Pour toute fuite, dans cet ordre :
 
-1. Changer le `JWT_SECRET` (cela déconnecte tout le monde) et tous les mots de passe contenus dans ces fichiers (base de données, SMTP, comptes administrateurs).
-2. Si le dépôt est ou a été public, considérer ces valeurs comme compromises même après nettoyage de l'historique
-   (`git filter-repo --path .env.local --path backend/admin-register.json --invert-paths`, puis push forcé et reclonage par tous).
-3. Aucun mot de passe par défaut n'est fourni : `docker-compose.yml` refuse de démarrer sans `POSTGRES_PASSWORD` et `JWT_SECRET`.
+1. **Rendre les valeurs inutilisables** — c'est ce qui protège vraiment :
+   - le mot de passe de chaque compte exposé, et partout où il a été réutilisé ;
+   - `JWT_SECRET` : si `TOTP_ENCRYPTION_KEY` n'est pas défini, le créer **d'abord** avec la valeur actuelle de `JWT_SECRET`
+     (sinon les secrets de double authentification deviennent illisibles), puis changer `JWT_SECRET`
+     (`openssl rand -base64 48`) et redéployer : tout le monde est déconnecté ;
+   - les mots de passe de base de données et de SMTP, les clés de paiement présents dans les fichiers.
+2. **Prévenir les personnes** dont les données figuraient dans les fichiers.
+3. **Réécrire l'historique** avec `git filter-repo --sensitive-data-removal` (guide GitHub « Removing sensitive data from a
+   repository »), pousser avec `git push --force --mirror origin`, puis demander au support GitHub de nettoyer les pull
+   requests et les vues en cache. Chaque clone existant doit ensuite être supprimé et refait : un ancien clone remettrait
+   l'historique en ligne au premier envoi.
+
+Aucun mot de passe par défaut n'est fourni : `docker-compose.yml` refuse de démarrer sans `POSTGRES_PASSWORD` et `JWT_SECRET`.
+La CI refuse tout nouveau fichier de ce type (sauvegardes, `.env`, clés) : `scripts/ci/forbidden-files.sh`, tâche « Dépôt ».
 
 ## 5. Variables d'environnement
 

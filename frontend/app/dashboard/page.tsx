@@ -14,6 +14,7 @@ import type { TooltipItem } from "chart.js";
 import { Line, Doughnut } from "@/components/charts/LazyCharts";
 import { Caveat } from "next/font/google";
 import { USER_KEY, clearSession, getStoredUser } from "@/lib/session";
+import { getToken } from "@/lib/token";
 
 // Seuls ces champs du profil sont gardés dans le navigateur : la réponse complète de /users/profile (dates, état du
 // compte, réglages internes) n'a rien à y faire. Les champs posés à la connexion (secteur, droits…) sont conservés,
@@ -392,7 +393,7 @@ export default function DashboardPage() {
   const responsive = getResponsiveStyle();
 
   const loadUserFromBackend = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) return null;
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/users/profile`, {
@@ -638,7 +639,7 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) router.push("/auth/login");
     // Contenu visible dès le premier affichage (sinon le LCP attend la fin des appels API)
     setAnimateCards(true);
@@ -674,7 +675,7 @@ export default function DashboardPage() {
   };
 
   const fetchDashboardData = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const [salesRes, purchasesRes, clientsRes, productsRes, invoicesRes, ordersRes, employeesRes] = await Promise.all([
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/sales`, { headers: { Authorization: `Bearer ${token}` } }),

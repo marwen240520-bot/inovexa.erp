@@ -9,6 +9,7 @@ import { Bar, Line, Doughnut } from "@/components/charts/LazyCharts";
 import Spinner from "@/components/ui/Spinner";
 import AssistantChat from "@/components/assistant/AssistantChat";
 import { Nunito } from "next/font/google";
+import { getToken } from "@/lib/token";
 
 // Police du chat IA (changez "Nunito" par "Poppins", "Inter", "Montserrat"... si vous préférez)
 const chatFont = Nunito({ subsets: ["latin"], display: "swap" });
@@ -255,7 +256,7 @@ export default function AiApp() {
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     const userData = localStorage.getItem("user");
     if (!token) router.push("/auth/login");
     if (userData) setCurrentUser(JSON.parse(userData));
@@ -279,7 +280,7 @@ export default function AiApp() {
   };
 
   const fetchWithAuth = async (url: string) => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
       if (!res.ok) return [];

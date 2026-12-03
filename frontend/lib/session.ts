@@ -6,8 +6,10 @@
 import { clearApiCache } from "@/lib/apiCache";
 import { serverLogout } from "@/lib/cookieAuth";
 import { refreshCompanyProfile, resetCompanyProfile } from "@/lib/company-profile";
+import { TOKEN_KEY, getToken } from "@/lib/token";
 
-export const TOKEN_KEY = "token";
+// Accesseur unique du jeton : lib/token.ts (réexporté ici pour les écrans qui importent depuis lib/session).
+export { TOKEN_KEY, getToken };
 export const USER_KEY = "user";
 const MODULES_KEY = "sidebar_modules";
 /** Événement émis à la déconnexion : la barre latérale vide ses caches en mémoire (modules du compte précédent). */
@@ -42,10 +44,6 @@ export interface SessionUser {
   sector?: string | null;
   twoFactorEnabled?: boolean;
   permissions?: string[];
-}
-
-export function getToken(): string | null {
-  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
 }
 
 export function getStoredUser(): SessionUser | null {

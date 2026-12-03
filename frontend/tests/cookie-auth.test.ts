@@ -86,3 +86,39 @@ describe("createRefreshingFetch", () => {
     expect(calls.filter((c) => c.endsWith("/auth/refresh"))).toHaveLength(2);
   });
 });
+
+import { COOKIE_AUTH, SESSION_COOKIE_HEADER, adoptCookieSession, withCredentials } from "../lib/cookieAuth";
+
+describe("session par cookie : active par défaut, passage automatique au cookie seul", () => {
+  const memory = () => {
+    const data = new Map<string, string>();
+    return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
+  };
+
+  it("active sans réglage : chaque appel de l'API envoie le cookie", () => {
+    expect(COOKIE_AUTH).toBe(true);
+    expect(withCredentials({ method: "GET" })).toEqual({ method: "GET", credentials: "include" });
+  });
+
+  it("l'API confirme le cookie : la copie lisible du jeton est remplacée par la valeur factice", () => {
+    const store = memory();
+    (globalThis as unknown as { localStorage: Pick<Storage, "getItem" | "setItem" | "removeItem"> }).localStorage = store;
+    store.setItem("token", "aaa.bbb.ccc");
+    expect(SESSION_COOKIE_HEADER).toBe("x-session-cookie");
+    expect(adoptCookieSession("active")).toBe(true);
+    expect(store.getItem("token")).toBe(COOKIE_SENTINEL);
+    expect(adoptCookieSession("active")).toBe(false); // déjà fait
+  });
+
+  it("sans confirmation (API sur un autre site), le jeton reste : la session continue de fonctionner", () => {
+    const store = memory();
+    (globalThis as unknown as { localStorage: Pick<Storage, "getItem" | "setItem" | "removeItem"> }).localStorage = store;
+    store.setItem("token", "aaa.bbb.ccc");
+    expect(adoptCookieSession(null)).toBe(false);
+    expect(adoptCookieSession("autre")).toBe(false);
+    expect(store.getItem("token")).toBe("aaa.bbb.ccc");
+    store.removeItem("token");
+    expect(adoptCookieSession("active")).toBe(false); // personne de connecté : rien à remplacer
+    expect(store.getItem("token")).toBeNull();
+  });
+});

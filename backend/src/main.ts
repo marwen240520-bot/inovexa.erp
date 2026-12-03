@@ -2,7 +2,6 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
 import {
   json,
   urlencoded,
@@ -18,8 +17,10 @@ import { allowedOrigins } from './common/origins';
 import { trustProxyHops } from './common/security/proxy';
 import { securityChecks, securitySummary } from './common/security/security-report';
 import { collectSecurityFacts } from './common/security/security-facts';
-import { csrfGuard, extractToken } from './common/security/session-cookie';
+import { SESSION_COOKIE_HEADER, csrfGuard, extractToken, sessionCookieUpgrade } from './common/security/session-cookie';
+import { tenantRequestScope } from './common/security/tenant-context';
 import { JsonLogger, PRODUCTION_LOG_LEVELS } from './common/json-logger';
+import { AppValidationPipe } from './common/validation';
 import { initSentry, reportError } from './common/observability/sentry';
 
 async function bootstrap() {
@@ -96,20 +97,31 @@ async function bootstrap() {
     next();
   });
 
-  // Anti-CSRF des requêtes qui n'ont que le cookie de session (sans effet tant que AUTH_COOKIE n'est pas activé).
+  // Row-Level Security : chaque requête ouvre son propre contexte de société (« toutes » tant que personne n'est authentifié ;
+  // JwtAuthGuard le restreint ensuite). Placé APRÈS la lecture des corps : le contexte ne se perd pas dans leurs flux.
+  app.use(tenantRequestScope);
+
+  // Anti-CSRF des requêtes qui n'ont que le cookie de session (actif avec la session par cookie, par défaut en production).
   app.use(csrfGuard);
+  // Cookie de session confirmé pour ce navigateur → l'interface abandonne sa copie lisible du jeton (voir session-cookie.ts).
+  app.use(sessionCookieUpgrade);
 
   app.enableCors({
     origin: allowedOrigins(),
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     credentials: true,
+    // L'interface lit cet en-tête pour abandonner sa copie du jeton quand le cookie HttpOnly est confirmé.
+    exposedHeaders: [SESSION_COOKIE_HEADER],
     // ⚡ Le navigateur garde la réponse de pré-vérification CORS (OPTIONS) pendant 2 h :
     // chaque appel avec en-tête Authorization ne fait plus qu'UN aller-retour au lieu de deux.
     maxAge: 7200,
   });
 
-  // Les DTO à décorateurs sont validés ; les corps typés `any` (anciens modules) passent tels quels.
-  app.useGlobalPipes(new ValidationPipe({ transform: true }));
+  // Liste blanche : dans un corps décrit par un DTO, tout champ NON déclaré est retiré avant d'atteindre le contrôleur
+  // (id, userId, totaux, dates… envoyés par un client ne peuvent pas être écrits en base) — ou refusé (400) pour les DTO
+  // marqués @StrictFields(). Voir common/validation.ts. Les quelques corps sans DTO passent par une liste blanche dans leur
+  // service (clean(), EDITABLE, allowedFields…).
+  app.useGlobalPipes(new AppValidationPipe());
 
   app.useStaticAssets(join(process.cwd(), 'uploads'), {
     prefix: '/uploads/',

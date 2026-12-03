@@ -6,6 +6,7 @@ import { useAppSettings } from "@/hooks/useAppSettings";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useDialog } from "@/components/ui/useDialog";
+import { getToken } from "@/lib/token";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 
@@ -97,7 +98,7 @@ export default function PosPage() {
   const dlgCart = useDialog(isMobile && cartOpen, () => setCartOpen(false), t.cart);
   const dlgTicket = useDialog(!!ticket, () => setTicket(null), t.ticket);
 
-  const authHeaders = () => ({ "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` });
+  const authHeaders = () => ({ "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` });
 
   const loadProducts = useCallback(async () => {
     try {
@@ -114,7 +115,7 @@ export default function PosPage() {
   }, []);
 
   useEffect(() => {
-    if (!localStorage.getItem("token")) { router.push("/auth/login"); return; }
+    if (!getToken()) { router.push("/auth/login"); return; }
     loadProducts(); loadToday();
     (async () => {
       const get = async (path: string) => { try { const r = await fetch(`${API_URL}/${path}`, { headers: authHeaders() }); const d = r.ok ? await r.json() : []; return (Array.isArray(d) ? d : []).map((x: any) => String(x.name || "")).filter(Boolean); } catch { return []; } };

@@ -13,6 +13,10 @@
 # ⚠ Une sauvegarde qui reste sur le serveur qui l'a produite ne protège pas d'une perte du serveur : copiez-la ailleurs
 #   (BACKUP_S3_URI) et testez régulièrement la restauration (npm run restore:check).
 set -euo pipefail
+# Row-Level Security : les outils travaillent pour TOUTES les sociétés. Avec un rôle ordinaire, les tables protégées ne montrent
+# rien sans contexte déclaré (refus par défaut) : on déclare le contexte système à l'ouverture de chaque connexion (pg_dump, psql,
+# pg_restore). Sans effet pour un super-utilisateur.
+export PGOPTIONS="${PGOPTIONS:+$PGOPTIONS }-c app.user_id=*"
 : "${DATABASE_URL:?Définissez DATABASE_URL}"
 DIR="${BACKUP_DIR:-./backups}"
 KEEP_DAYS="${BACKUP_KEEP_DAYS:-14}"
@@ -21,7 +25,8 @@ mkdir -p "$DIR"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 FILE="$DIR/inovexa-$STAMP.dump"
 
-pg_dump --format=custom --no-owner --no-privileges --dbname="$DATABASE_URL" --file="$FILE"
+# --enable-row-security : sinon pg_dump REFUSE les tables protégées avec un rôle ordinaire (« query would be affected by row-level security »).
+pg_dump --format=custom --no-owner --no-privileges --enable-row-security --dbname="$DATABASE_URL" --file="$FILE"
 pg_restore --list "$FILE" >/dev/null   # le fichier doit être relisible
 
 if [ -n "${BACKUP_PASSPHRASE:-}" ]; then

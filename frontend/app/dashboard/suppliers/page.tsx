@@ -14,6 +14,7 @@ import { readApiError } from "@/lib/apiError";
 import { useDialog } from "@/components/ui/useDialog";
 import { fm, validateForm, focusField } from "@/lib/formValidation";
 import FlashHolder from "@/components/ui/FlashHolder";
+import { getToken } from "@/lib/token";
 // --- SVG Icon Components -------------------------------------------------------
 
 const IconBuilding2 = ({ size = 20, color = "currentColor", style }: { size?: number; color?: string; style?: React.CSSProperties }) => (
@@ -295,7 +296,7 @@ export default function SuppliersPage() {
   `;
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) router.push("/auth/login");
     fetchSuppliers();
     setTimeout(() => setAnimateCards(true), 0);
@@ -305,7 +306,7 @@ export default function SuppliersPage() {
   // -- Data fetching ----------------------------------------------------------
 
   const fetchSuppliers = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setLoading(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/suppliers`, {
@@ -338,7 +339,7 @@ export default function SuppliersPage() {
     if (problem) { setFormError(problem); focusField(`supplier-${problem.key}`); return; }
     setFormError(null);
     setSaving(true);
-    const token = localStorage.getItem("token");
+    const token = getToken();
     const editing = modal.editMode;
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/suppliers${editing ? `/${modal.editId}` : ""}`, {
@@ -369,7 +370,7 @@ export default function SuppliersPage() {
 
   const deleteSupplier = async (id: string) => {
     if (!confirm(t("suppliers.confirmDelete") || "Supprimer ce fournisseur ?")) return;
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/suppliers/${id}`, {
         method: "DELETE",
@@ -388,7 +389,7 @@ export default function SuppliersPage() {
   const deleteSelected = async () => {
     if (selectedIds.length === 0) return;
     if (!confirm(t("suppliers.confirmBulkDelete").replace("{count}", String(selectedIds.length)))) return;
-    const token = localStorage.getItem("token");
+    const token = getToken();
     let ok = 0;
     let failed = 0;
     let reason = "";
@@ -412,7 +413,7 @@ export default function SuppliersPage() {
 
   const toggleStatus = async (id: string, currentStatus: string | undefined) => {
     const newStatus = currentStatus === "active" ? "inactive" : "active";
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setUpdatingStatus(id);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/suppliers/${id}/status`, {
@@ -447,7 +448,7 @@ export default function SuppliersPage() {
 
   const importSuppliers = async (data: Supplier[]) => {
     setImporting(true);
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/suppliers/import`, {
         method: "POST",

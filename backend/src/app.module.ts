@@ -7,7 +7,8 @@ import { UserThrottlerGuard } from './common/user-throttler.guard';
 import { DbErrorsFilter } from './common/db-errors.filter';
 import { JobsModule } from './common/jobs/job-queue.service';
 import { AccessGuard } from './modules/auth/access.guard';
-import { TenantContextBootstrap, TenantContextInterceptor } from './common/security/tenant-context';
+import { DataSource } from 'typeorm';
+import { installTenantConnections, runAsSystem, TenantContextBootstrap, TenantContextInterceptor } from './common/security/tenant-context';
 import { AuditModule } from './common/audit/audit.module';
 import { MailModule } from './common/mail/mail.service';
 import { CompanyModule } from './modules/company/company.module';
@@ -63,6 +64,13 @@ import { SaasModule } from './modules/saas/saas.module';
         // (évite le « drop + recréation » de TypeORM). En production, ce sont les migrations qui font foi.
         if (isSynchronizeEnabled()) await runPreSyncFixes(process.env.DATABASE_URL);
         return buildTypeOrmOptions();
+      },
+      // Row-Level Security : chaque connexion reçoit le contexte de société AVANT la première requête, migrations comprises.
+      // Les migrations du démarrage tournent dans un contexte système déclaré (toutes les sociétés).
+      dataSourceFactory: async (options) => {
+        const ds = new DataSource(options!);
+        installTenantConnections(ds);
+        return runAsSystem(() => ds.initialize());
       },
     }),
     // Limite de débit : par personne connectée (sinon par IP). Protège l'API contre les abus.
@@ -122,7 +130,7 @@ import { SaasModule } from './modules/saas/saas.module';
     { provide: APP_GUARD, useClass: UserThrottlerGuard },
     // Saisie invalide qui atteint la base (id « abc », date « zzz »…) : 400 lisible plutôt que 500.
     { provide: APP_FILTER, useClass: DbErrorsFilter },
-    // Row-Level Security (RLS_ENABLED=true) : chaque requête d'un client s'exécute dans le contexte de sa société.
+    // Row-Level Security (actif par défaut en production) : chaque requête d'un client s'exécute dans le contexte de sa société.
     { provide: APP_INTERCEPTOR, useClass: TenantContextInterceptor },
     TenantContextBootstrap,
   ],

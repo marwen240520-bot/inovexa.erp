@@ -21,6 +21,21 @@ const eslintConfig = defineConfig([
       "@next/next/no-location-assign-relative-destination": "warn",
     },
   },
+  // Jeton de session : un seul accès, lib/token.ts (getToken / setToken / clearToken). Une lecture directe contournerait la
+  // session par cookie HttpOnly (valeur factice) et disperserait de nouveau la gestion du jeton dans les écrans.
+  {
+    files: ["**/*.ts", "**/*.tsx"],
+    ignores: ["lib/token.ts", "e2e/**", "tests/**"], // les tests lisent le stockage du navigateur pour vérifier la session
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.object.name='localStorage'][callee.property.name=/^(getItem|setItem|removeItem)$/][arguments.0.value='token']",
+          message: "Jeton de session : passer par lib/token.ts (getToken, setToken, clearToken).",
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

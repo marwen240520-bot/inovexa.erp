@@ -18,6 +18,8 @@ import { TeamInvitation } from './team-invitation.entity';
 import { TeamInvitationsService, cleanPermissions } from './team-invitations.service';
 import type { AuthedRequest } from '../../common/authed-request';
 
+import { StrictFields } from '../../common/validation';
+@StrictFields()
 class MemberDto {
   @IsEmail() email: string;
   @IsString() @MinLength(2) @MaxLength(120) name: string;
@@ -27,6 +29,7 @@ class MemberDto {
   @IsOptional() @IsArray() @ArrayMaxSize(40) @IsString({ each: true }) extraPermissions?: string[];
 }
 
+@StrictFields()
 class MemberPatchDto {
   @IsOptional() @IsString() @MinLength(2) @MaxLength(120) name?: string;
   @IsOptional() @IsIn(TEAM_ROLES as unknown as string[]) role?: string;
@@ -35,6 +38,7 @@ class MemberPatchDto {
 }
 
 /** Invitation par email : la personne invitée crée elle-même son compte en ouvrant le lien (voir TeamInvitationsService). */
+@StrictFields()
 class InvitationDto {
   @IsEmail({}, { message: 'Email invalide.' }) @MaxLength(190) email: string;
   @IsString() @MaxLength(80) name: string;
@@ -43,6 +47,7 @@ class InvitationDto {
 }
 
 /** Acceptation d'une invitation, sans session : le lien reçu par email + le mot de passe choisi par la personne invitée. */
+@StrictFields()
 class AcceptInvitationDto {
   @IsString() @Length(16, 200) token: string;
   @IsString() @MaxLength(128) password: string;

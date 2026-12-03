@@ -1,5 +1,5 @@
 # Image de production de l'interface Next.js (contexte de build : la racine du dépôt)
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 COPY frontend/package*.json ./
 RUN npm ci
@@ -7,14 +7,14 @@ COPY frontend/ .
 # Les variables NEXT_PUBLIC_* sont figées dans le code au moment du build
 ARG NEXT_PUBLIC_API_URL=http://localhost:3001
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
-# Session par cookie HttpOnly (voir .env.example) : « true » uniquement si l'API tourne avec AUTH_COOKIE=true.
-ARG NEXT_PUBLIC_AUTH_COOKIE=false
+# Session par cookie HttpOnly (voir .env.example) : active par défaut ; « false » seulement en retour arrière.
+ARG NEXT_PUBLIC_AUTH_COOKIE=true
 ENV NEXT_PUBLIC_AUTH_COOKIE=$NEXT_PUBLIC_AUTH_COOKIE
 ARG NEXT_PUBLIC_AUTH_REFRESH=false
 ENV NEXT_PUBLIC_AUTH_REFRESH=$NEXT_PUBLIC_AUTH_REFRESH
 RUN npm run build
 
-FROM node:20-alpine
+FROM node:24-alpine
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 WORKDIR /app
 # Sortie « standalone » de Next.js : seul le code et les dépendances réellement utilisés (image bien plus légère).

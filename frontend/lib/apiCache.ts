@@ -12,7 +12,7 @@
 // Seules les réponses JSON en succès (2xx) sont gardées, et la clé inclut le jeton : aucun partage
 // entre deux comptes. Le cache vit en mémoire : un rechargement de page (F5) repart de zéro.
 
-import { createRefreshingFetch, withCredentials } from "@/lib/cookieAuth";
+import { SESSION_COOKIE_HEADER, adoptCookieSession, createRefreshingFetch, withCredentials } from "@/lib/cookieAuth";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
 const API_ORIGIN = (() => {
@@ -60,6 +60,7 @@ function blockedReason(status: number, body: ArrayBuffer | string | null | undef
 
 /** Vérifie une réponse lue directement (sans passer par le cache) : sa copie est lue, la réponse reste intacte. */
 async function watchBlocked(res: Response): Promise<Response> {
+  adoptCookieSession(res.headers.get(SESSION_COOKIE_HEADER));
   if (res.status !== 403) return res;
   try {
     const reason = blockedReason(403, await res.clone().text());
@@ -163,6 +164,7 @@ export function installApiCache() {
       pending = original(input as any, withCredentials(init))
         .then(snapshot)
         .then((s) => {
+          adoptCookieSession(s.headers.find(([k]) => k === SESSION_COOKIE_HEADER)?.[1]);
           const reason = blockedReason(s.status, s.body);
           if (reason !== undefined) onAccountBlocked(reason);
           const contentType = s.headers.find(([k]) => k === "content-type")?.[1] || "";

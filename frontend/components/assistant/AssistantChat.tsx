@@ -22,6 +22,7 @@ import ChatMarkdown from "./ChatMarkdown";
 import { ErpData, MODULES, compactData, describeData } from "@/lib/assistant/erpQuery";
 import { answerLocally } from "@/lib/assistant/localAssistant";
 import { toIso } from "@/lib/assistant/period";
+import { getToken } from "@/lib/token";
 
 // ── Types ───────────────────────────────────────────────────
 export interface AssistantChart {
@@ -551,7 +552,7 @@ export default function AssistantChat(props: AssistantChatProps) {
 
       let token: string | null = null;
       try {
-        token = localStorage.getItem("token");
+        token = getToken();
       } catch {
         token = null;
       }

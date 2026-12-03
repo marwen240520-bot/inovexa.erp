@@ -1,6 +1,7 @@
 ﻿import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards, Request } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CategoriesService } from './categories.service';
+import { CategoryDto } from './category.dto';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import type { AuthedRequest } from '../../common/authed-request';
@@ -22,12 +23,12 @@ export class CategoriesController {
   }
 
   @Post()
-  async create(@Request() req: AuthedRequest, @Body() body: any) {
+  async create(@Request() req: AuthedRequest, @Body() body: CategoryDto) {
     return this.categoriesService.create(req.user.userId, body);
   }
 
   @Put(':id')
-  async update(@Param('id') id: string, @Request() req: AuthedRequest, @Body() body: any) {
+  async update(@Param('id') id: string, @Request() req: AuthedRequest, @Body() body: CategoryDto) {
     return this.categoriesService.update(parseInt(id), req.user.userId, body);
   }
 

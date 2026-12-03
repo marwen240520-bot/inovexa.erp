@@ -5,6 +5,10 @@
 #
 # Sans fichier, utilise la sauvegarde la plus récente de BACKUP_DIR. À planifier (voir .github/workflows/backup.yml).
 set -euo pipefail
+# Row-Level Security : les outils travaillent pour TOUTES les sociétés. Avec un rôle ordinaire, les tables protégées ne montrent
+# rien sans contexte déclaré (refus par défaut) : on déclare le contexte système à l'ouverture de chaque connexion (pg_dump, psql,
+# pg_restore). Sans effet pour un super-utilisateur.
+export PGOPTIONS="${PGOPTIONS:+$PGOPTIONS }-c app.user_id=*"
 : "${ADMIN_DATABASE_URL:?Définissez ADMIN_DATABASE_URL (base « postgres », compte autorisé à créer des bases)}"
 : "${DATABASE_URL:?Définissez DATABASE_URL (base source, pour la comparaison)}"
 DIR="${BACKUP_DIR:-./backups}"

@@ -10,6 +10,7 @@ import { moduleLabel } from "@/lib/sectorLabels";
 import { prefetchRouteData } from "@/lib/routeData";
 import { useCompanyProfile } from "@/lib/company-profile";
 import { activePageKey, findModuleMenu, moduleMenuById, pickLabel, visiblePages, type ModulePage } from "@/lib/moduleNav";
+import { getToken } from "@/lib/token";
 
 // ─── SVG Icon Library ─────────────────────────────────────────────────────────
 const Icon = ({ d, children }: { d?: string; children?: React.ReactNode }) => (
@@ -704,7 +705,7 @@ export default function Sidebar() {
 
   useEffect(() => {
     const userData = localStorage.getItem("user");
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (userData) {
       try {
         const u = JSON.parse(userData);
@@ -847,7 +848,7 @@ export default function Sidebar() {
 
   const onNavClick = (e: React.MouseEvent<HTMLAnchorElement>, _path: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) { e.preventDefault(); router.push("/auth/login"); return; }
     // Un module choisi dans le menu principal rouvre toujours son menu, même s'il mène à la page déjà ouverte.
     setAllModulesAt(null);
@@ -857,7 +858,7 @@ export default function Sidebar() {
   };
 
   const handleNavigation = async (_path: string, _label: string) => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) { router.push("/auth/login"); return; }
     try {
       router.push(_path);

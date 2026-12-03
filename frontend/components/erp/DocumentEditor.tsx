@@ -3,6 +3,7 @@ import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, addDaysISO, Btn, Card, Field, Row, inputStyle, money, moneyDT, num, td, th, TableWrap, todayISO, useLoad, Notice } from "./kit";
 import { useCompanyProfile } from "@/lib/company-profile";
+import { useDocText } from "@/lib/documentsText";
 
 export interface DocMetaType {
   type: string;
@@ -33,6 +34,7 @@ const numOrUndef = (s: string) => (s.trim() === "" || Number.isNaN(Number(s)) ? 
  */
 export default function DocumentEditor({ type, initial, onNotify }: { type: string; initial?: any; onNotify: (msg: string, tone?: "ok" | "err") => void }) {
   const router = useRouter();
+  const L = useDocText();
   // Taux de TVA, taux par défaut et droit de timbre dépendent du pays de la société.
   const profile = useCompanyProfile();
   const meta = useLoad(() => api<{ types: DocMetaType[]; vatRates: number[] }>("/documents/meta"), []);
@@ -107,14 +109,14 @@ export default function DocumentEditor({ type, initial, onNotify }: { type: stri
           vatRate: numOrUndef(l.vatRate),
         })),
     };
-    if (!body.lines.length) return onNotify("Ajoutez au moins une ligne.", "err");
-    if (partyId === "" && !body.partyName) return onNotify(partyKind === "client" ? "Choisissez un client ou saisissez un nom." : "Choisissez un fournisseur.", "err");
+    if (!body.lines.length) return onNotify(L.editor.needLine, "err");
+    if (partyId === "" && !body.partyName) return onNotify(partyKind === "client" ? L.editor.needClient : L.editor.needSupplier, "err");
     setSaving(true);
     try {
       const saved = initial?.id
         ? await api(`/documents/${initial.id}`, { method: "PUT", body })
         : await api("/documents", { method: "POST", body: { ...body, type } });
-      onNotify("Brouillon enregistré.");
+      onNotify(L.editor.draftSaved);
       router.push(`/dashboard/documents/${saved.id}`);
     } catch (e: any) {
       onNotify(e.message, "err");
@@ -123,87 +125,87 @@ export default function DocumentEditor({ type, initial, onNotify }: { type: stri
     }
   };
 
-  const partyLabel = partyKind === "client" ? "Client" : "Fournisseur";
+  const partyLabel = partyKind === "client" ? L.common.client : L.common.supplier;
   return (
     <>
-      <Card title="Informations">
+      <Card title={L.common.info}>
         <Row>
           <Field label={partyLabel} grow>
             <select style={inputStyle} value={partyId} onChange={(e) => setPartyId(e.target.value === "" ? "" : Number(e.target.value))}>
-              <option value="">{partyKind === "client" ? "— Client de passage (saisie libre) —" : "— Choisir —"}</option>
+              <option value="">{partyKind === "client" ? L.editor.walkIn : L.editor.choose}</option>
               {(parties.data || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </Field>
           {partyId === "" && partyKind === "client" && (
-            <Field label="Nom du client" grow><input style={inputStyle} value={partyName} onChange={(e) => setPartyName(e.target.value)} placeholder="Raison sociale" /></Field>
+            <Field label={L.editor.clientName} grow><input style={inputStyle} value={partyName} onChange={(e) => setPartyName(e.target.value)} placeholder={L.editor.companyName} /></Field>
           )}
-          <Field label="Date"><input type="date" style={inputStyle} value={issueDate} onChange={(e) => setIssueDate(e.target.value)} /></Field>
-          {docMeta?.settles && <Field label="Échéance" hint="Vide = délai du client"><input type="date" style={inputStyle} value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></Field>}
-          {type === "quote" && <Field label="Valable jusqu’au"><input type="date" style={inputStyle} value={validUntil} onChange={(e) => setValidUntil(e.target.value)} /></Field>}
-          <Field label={partyKind === "client" ? "N° bon de commande client" : "N° facture du fournisseur"} grow><input style={inputStyle} value={externalRef} onChange={(e) => setExternalRef(e.target.value)} /></Field>
+          <Field label={L.common.date}><input type="date" style={inputStyle} value={issueDate} onChange={(e) => setIssueDate(e.target.value)} /></Field>
+          {docMeta?.settles && <Field label={L.common.due} hint={L.editor.dueHint}><input type="date" style={inputStyle} value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></Field>}
+          {type === "quote" && <Field label={L.editor.validUntil}><input type="date" style={inputStyle} value={validUntil} onChange={(e) => setValidUntil(e.target.value)} /></Field>}
+          <Field label={partyKind === "client" ? L.editor.clientPo : L.editor.supplierInvoiceNo} grow><input style={inputStyle} value={externalRef} onChange={(e) => setExternalRef(e.target.value)} /></Field>
         </Row>
       </Card>
 
-      <Card title="Lignes" pad={false}>
+      <Card title={L.common.lines} pad={false}>
         <TableWrap>
           <thead>
             <tr>
-              <th style={{ ...th, minWidth: 190 }}>Produit</th><th style={{ ...th, minWidth: 180 }}>Désignation</th>
-              <th style={{ ...th, ...num }}>Qté</th><th style={{ ...th, ...num }}>Prix HT</th><th style={{ ...th, ...num }}>Remise %</th><th style={{ ...th, ...num }}>TVA %</th><th style={th} />
+              <th style={{ ...th, minWidth: 190 }}>{L.editor.product}</th><th style={{ ...th, minWidth: 180 }}>{L.editor.description}</th>
+              <th style={{ ...th, ...num }}>{L.editor.qty}</th><th style={{ ...th, ...num }}>{L.editor.priceHT}</th><th style={{ ...th, ...num }}>{L.editor.discountPct}</th><th style={{ ...th, ...num }}>{L.editor.vatPct}</th><th style={th} />
             </tr>
           </thead>
           <tbody>
             {lines.map((l) => (
               <tr key={l.key}>
                 <td style={td}>
-                  <select aria-label="Produit" style={inputStyle} value={l.productId} onChange={(e) => pickProduct(l.key, e.target.value)}>
-                    <option value="">— Libre —</option>
+                  <select aria-label={L.editor.product} style={inputStyle} value={l.productId} onChange={(e) => pickProduct(l.key, e.target.value)}>
+                    <option value="">{L.editor.free}</option>
                     {(products.data || []).map((p) => <option key={p.id} value={p.id}>{p.sku ? `${p.sku} · ` : ""}{p.name}</option>)}
                   </select>
                 </td>
-                <td style={td}><input aria-label="Désignation" style={inputStyle} value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} /></td>
-                <td style={{ ...td, width: 90 }}><input aria-label="Quantité" inputMode="decimal" style={{ ...inputStyle, ...num }} value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} /></td>
-                <td style={{ ...td, width: 120 }}><input aria-label="Prix unitaire HT" inputMode="decimal" style={{ ...inputStyle, ...num }} value={l.unitPriceHT} placeholder="catalogue" onChange={(e) => setLine(l.key, { unitPriceHT: e.target.value })} /></td>
-                <td style={{ ...td, width: 90 }}><input aria-label="Remise" inputMode="decimal" style={{ ...inputStyle, ...num }} value={l.discountPct} onChange={(e) => setLine(l.key, { discountPct: e.target.value })} /></td>
+                <td style={td}><input aria-label={L.editor.description} style={inputStyle} value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} /></td>
+                <td style={{ ...td, width: 90 }}><input aria-label={L.editor.quantity} inputMode="decimal" style={{ ...inputStyle, ...num }} value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} /></td>
+                <td style={{ ...td, width: 120 }}><input aria-label={L.editor.unitPriceHT} inputMode="decimal" style={{ ...inputStyle, ...num }} value={l.unitPriceHT} placeholder={L.editor.catalog} onChange={(e) => setLine(l.key, { unitPriceHT: e.target.value })} /></td>
+                <td style={{ ...td, width: 90 }}><input aria-label={L.editor.discount} inputMode="decimal" style={{ ...inputStyle, ...num }} value={l.discountPct} onChange={(e) => setLine(l.key, { discountPct: e.target.value })} /></td>
                 <td style={{ ...td, width: 110 }}>
-                  <select aria-label="TVA" style={inputStyle} value={l.vatRate} onChange={(e) => setLine(l.key, { vatRate: e.target.value })}>
-                    <option value="">auto</option>
+                  <select aria-label={L.common.vat} style={inputStyle} value={l.vatRate} onChange={(e) => setLine(l.key, { vatRate: e.target.value })}>
+                    <option value="">{L.editor.auto}</option>
                     {vatRates.map((r) => <option key={r} value={r}>{r}</option>)}
                   </select>
                 </td>
-                <td style={td}><Btn aria-label="Supprimer la ligne" variant="danger" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>×</Btn></td>
+                <td style={td}><Btn aria-label={L.editor.removeLine} variant="danger" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>×</Btn></td>
               </tr>
             ))}
           </tbody>
         </TableWrap>
-        <div style={{ padding: 12 }}><Btn onClick={() => { setLines((ls) => [...ls, emptyLine(seq)]); setSeq(seq + 1); }}>+ Ajouter une ligne</Btn></div>
+        <div style={{ padding: 12 }}><Btn onClick={() => { setLines((ls) => [...ls, emptyLine(seq)]); setSeq(seq + 1); }}>{L.editor.addLine}</Btn></div>
       </Card>
 
-      <Card title="Totaux et options">
+      <Card title={L.editor.totalsOptions}>
         <Row gap={24}>
           <div style={{ flex: "1 1 300px", display: "flex", flexDirection: "column", gap: 12 }}>
-            <Field label="Remise globale %"><input inputMode="decimal" style={{ ...inputStyle, maxWidth: 140 }} value={globalDiscountPct} onChange={(e) => setGlobalDiscountPct(e.target.value)} /></Field>
+            <Field label={L.editor.globalDiscount}><input inputMode="decimal" style={{ ...inputStyle, maxWidth: 140 }} value={globalDiscountPct} onChange={(e) => setGlobalDiscountPct(e.target.value)} /></Field>
             {docMeta?.stamp && profile.features.stampDuty && (
-              <Field label="Droit de timbre">
+              <Field label={L.editor.stampDuty}>
                 <select style={{ ...inputStyle, maxWidth: 260 }} value={applyStamp} onChange={(e) => setApplyStamp(e.target.value as any)}>
-                  <option value="auto">Selon les réglages de la société</option><option value="yes">Appliquer</option><option value="no">Ne pas appliquer</option>
+                  <option value="auto">{L.editor.stampAuto}</option><option value="yes">{L.editor.stampYes}</option><option value="no">{L.editor.stampNo}</option>
                 </select>
               </Field>
             )}
-            <Field label="Notes"><textarea style={{ ...inputStyle, minHeight: 70, resize: "vertical" }} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
+            <Field label={L.common.notes}><textarea style={{ ...inputStyle, minHeight: 70, resize: "vertical" }} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
           </div>
           <div style={{ flex: "0 1 300px", minWidth: 240, fontVariantNumeric: "tabular-nums" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}><span>Total HT</span><strong>{money(preview.ht)}</strong></div>
-            <div style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}><span>TVA</span><strong>{money(preview.vat)}</strong></div>
-            <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderTop: "1px solid var(--theme-border)", fontSize: 18 }}><span>Total TTC</span><strong>{moneyDT(preview.ttc)}</strong></div>
-            <Notice tone="blue">{profile.features.stampDuty ? "Montants indicatifs. Timbre, retenue à la source et arrondis sont calculés par le serveur à l’enregistrement." : "Montants indicatifs. Les arrondis sont calculés par le serveur à l’enregistrement."}</Notice>
+            <div style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}><span>{L.common.totalHT}</span><strong>{money(preview.ht)}</strong></div>
+            <div style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}><span>{L.common.vat}</span><strong>{money(preview.vat)}</strong></div>
+            <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderTop: "1px solid var(--theme-border)", fontSize: 18 }}><span>{L.common.totalTTC}</span><strong>{moneyDT(preview.ttc)}</strong></div>
+            <Notice tone="blue">{profile.features.stampDuty ? L.editor.previewTn : L.editor.preview}</Notice>
           </div>
         </Row>
       </Card>
 
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-        <Btn onClick={() => router.back()}>Annuler</Btn>
-        <Btn variant="primary" busy={saving} onClick={save}>Enregistrer le brouillon</Btn>
+        <Btn onClick={() => router.back()}>{L.common.cancel}</Btn>
+        <Btn variant="primary" busy={saving} onClick={save}>{L.editor.saveDraft}</Btn>
       </div>
     </>
   );

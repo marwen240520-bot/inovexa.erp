@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "./kit";
 import { NOTIFICATIONS_CHANGED_EVENT } from "@/lib/onboarding";
+import { getToken } from "@/lib/token";
 
 interface Item { id: number; type: string; severity: "info" | "warning" | "critical"; title: string; body: string | null; link: string | null; readAt: string | null; createdAt: string; }
 interface Payload { unread: number; critical: number; items: Item[]; }
@@ -38,7 +39,7 @@ export default function NotificationBell({ isMobile, size }: { isMobile: boolean
   // Réservé aux comptes entreprise (ni l'opérateur plateforme, ni les transporteurs).
   useEffect(() => {
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const role = JSON.parse(localStorage.getItem("user") || "null")?.role;
       setAllowed(!!token && role !== "admin" && role !== "transporteur");
     } catch { setAllowed(false); }

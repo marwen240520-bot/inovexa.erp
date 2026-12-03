@@ -95,8 +95,31 @@ describe('securityChecks — rapport de configuration', () => {
     production: true, jwtSecretLength: 64, jwtSecretDistinct: 40,
     apiUrl: 'https://api.exemple.tn', siteUrls: ['https://www.exemple.tn'],
     synchronize: false, swagger: false, mailConfigured: true, backups: true, adminsWithoutTwoFactor: 0,
+    rlsEnabled: true, rlsDatabase: { bypass: false, notForced: 0, protectedTables: 45 },
+    sessionCookie: true, tokenLeavesBrowser: true,
   };
   const find = (facts: SecurityFacts, key: string) => securityChecks(facts).find((c) => c.key === key)!;
+
+  it('session : jeton encore lisible par la page = avertissement, avec le remède adapté', () => {
+    expect(find({ ...good, tokenLeavesBrowser: false }, 'session')).toMatchObject({ ok: false, level: 'warn' });
+    expect(find({ ...good, tokenLeavesBrowser: false }, 'session').message).toMatch(/AUTH_COOKIE_DOMAIN/);
+    expect(find({ ...good, sessionCookie: false, tokenLeavesBrowser: false }, 'session').message).toMatch(/AUTH_COOKIE=false/);
+    expect(find(good, 'session').ok).toBe(true);
+    expect(securityChecks({ ...good, production: false, tokenLeavesBrowser: false }).some((c) => c.key === 'session')).toBe(false);
+  });
+
+  it('Row-Level Security : coupée en production = avertissement ; rôle qui passe outre = erreur', () => {
+    expect(find({ ...good, rlsEnabled: false, rlsDatabase: null }, 'rls')).toMatchObject({ ok: false, level: 'warn' });
+    expect(find({ ...good, rlsDatabase: { bypass: true, notForced: 0, protectedTables: 45 } }, 'rlsRole')).toMatchObject({ ok: false, level: 'error' });
+    expect(find({ ...good, rlsDatabase: { bypass: false, notForced: 2, protectedTables: 45 } }, 'rlsRole').message).toMatch(/^2 table/);
+    expect(find(good, 'rlsRole')).toMatchObject({ ok: true });
+    // Non vérifiable (base injoignable) : pas de verdict inventé.
+    expect(securityChecks({ ...good, rlsDatabase: null }).some((c) => c.key === 'rlsRole')).toBe(false);
+    // Hors production, RLS coupée n'est pas signalée (développement) ; un rôle qui passe outre n'y est qu'un avertissement.
+    const dev = { ...good, production: false };
+    expect(securityChecks({ ...dev, rlsEnabled: false, rlsDatabase: null }).some((c) => c.key === 'rls')).toBe(false);
+    expect(find({ ...dev, rlsDatabase: { bypass: true, notForced: 0, protectedTables: 45 } }, 'rlsRole').level).toBe('warn');
+  });
 
   it('configuration saine : tout est en règle', () => {
     const checks = securityChecks(good);

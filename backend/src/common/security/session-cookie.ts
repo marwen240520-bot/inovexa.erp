@@ -7,12 +7,15 @@ import { allowedOrigins } from '../origins';
  * Pourquoi : un jeton gardé dans localStorage est lisible par n'importe quel script de la page — une seule faille XSS
  * suffit à voler la session. Un cookie HttpOnly n'est jamais lisible par JavaScript.
  *
- * Activation : AUTH_COOKIE=true. Désactivé par défaut : rien ne change tant qu'on ne l'active pas.
+ * Activation : par défaut en production (AUTH_COOKIE=false pour couper) ; ailleurs AUTH_COOKIE=true. Le cookie est posé EN PLUS du
+ * jeton renvoyé dans la réponse : aucun navigateur ne perd sa session, même si l'API et le site sont sur des sites différents.
  *   AUTH_COOKIE_SAMESITE   lax (défaut) | strict | none   — « lax » exige que l'API et le site soient sur le MÊME site
  *                          (ex. www.exemple.tn et api.exemple.tn). « none » (API et site sur des domaines différents)
  *                          dépend des cookies tiers, de plus en plus bloqués par les navigateurs : à éviter.
- *   AUTH_COOKIE_DOMAIN     ex. .exemple.tn — pour que le cookie soit envoyé aussi au serveur Next.js (assistant IA).
- *   AUTH_TOKEN_IN_BODY     false pour ne plus renvoyer le jeton dans la réponse JSON (le navigateur n'en garde aucune copie).
+ *   AUTH_COOKIE_DOMAIN     ex. .exemple.tn — le domaine commun à l'API et au site. Le cookie est alors aussi envoyé au serveur
+ *                          Next.js (assistant IA), ET le passage automatique au cookie seul est activé (voir sessionCookieUpgrade).
+ *   AUTH_TOKEN_IN_BODY     false pour ne plus JAMAIS renvoyer le jeton dans la réponse JSON (exige que TOUS les sites soient sur le
+ *                          même site que l'API).
  *
  * Protection CSRF : une requête qui modifie des données ET qui ne s'authentifie que par le cookie doit venir d'une origine
  * autorisée (en-tête Origin, à défaut Referer) — voir csrfGuard.
@@ -21,9 +24,27 @@ export const SESSION_COOKIE = 'inovexa_session';
 /** Valeur que le navigateur met dans « Authorization: Bearer … » quand la vraie session est dans le cookie. Ce n'est pas un secret. */
 export const COOKIE_SENTINEL = 'cookie-session';
 
-export const cookieAuthEnabled = (): boolean => process.env.AUTH_COOKIE === 'true';
+/** Session par cookie HttpOnly : par défaut en production (AUTH_COOKIE=false pour couper), sur demande ailleurs. */
+export const cookieAuthEnabled = (): boolean => {
+  const flag = (process.env.AUTH_COOKIE || '').trim().toLowerCase();
+  if (flag === 'true') return true;
+  if (flag === 'false') return false;
+  return process.env.NODE_ENV === 'production';
+};
 /** Le jeton figure-t-il encore dans le corps JSON des réponses de connexion ? (vrai par défaut) */
 export const tokenInBody = (): boolean => process.env.AUTH_TOKEN_IN_BODY !== 'false';
+
+/** En-tête par lequel l'API confirme au navigateur que son cookie de session lui parvient (voir sessionCookieUpgrade). */
+export const SESSION_COOKIE_HEADER = 'X-Session-Cookie';
+
+/**
+ * Le navigateur peut-il abandonner sa copie lisible du jeton ? Seulement si :
+ *  - la session par cookie est active, et le jeton est encore renvoyé dans le corps (sinon il n'y a plus de copie) ;
+ *  - AUTH_COOKIE_DOMAIN est défini : l'exploitant déclare que l'API et le site partagent ce domaine, donc le serveur Next.js
+ *    (assistant IA) reçoit lui aussi le cookie. Sans cette déclaration, rien ne change.
+ */
+export const cookieUpgradeAvailable = (): boolean =>
+  cookieAuthEnabled() && tokenInBody() && !!(process.env.AUTH_COOKIE_DOMAIN || '').trim();
 
 function sameSite(): 'Lax' | 'Strict' | 'None' {
   const v = (process.env.AUTH_COOKIE_SAMESITE || 'lax').toLowerCase();
@@ -109,4 +130,21 @@ export function csrfGuard(req: Request, res: Response, next: NextFunction) {
   const source = String(req.headers.origin || '') || (() => { try { return new URL(String(req.headers.referer || '')).origin; } catch { return ''; } })();
   if (source && allowedOrigins().includes(source.replace(/\/+$/, ''))) return next();
   res.status(403).json({ statusCode: 403, error: 'Forbidden', code: 'CSRF_ORIGIN', message: 'Origine de la requête non autorisée.' });
+}
+
+/**
+ * Passage automatique au cookie seul, navigateur par navigateur (main.ts).
+ *
+ * Une requête qui porte À LA FOIS le jeton Bearer et le MÊME jeton dans le cookie HttpOnly prouve que ce navigateur envoie bien
+ * le cookie à l'API (API et site sur le même site). L'API répond alors « X-Session-Cookie: active » et l'interface remplace sa
+ * copie lisible du jeton (localStorage) par la valeur factice : une faille XSS ne peut plus voler la session.
+ * Un navigateur sur un autre site (ex. une adresse *.vercel.app quand l'API est sur api.votre-domaine) n'envoie pas le cookie :
+ * il ne reçoit jamais l'en-tête et garde son jeton — sa session continue de fonctionner.
+ */
+export function sessionCookieUpgrade(req: Request, res: Response, next: NextFunction) {
+  if (cookieUpgradeAvailable()) {
+    const m = /^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization || ''));
+    if (m && m[1] !== COOKIE_SENTINEL && readCookie(req.headers.cookie, SESSION_COOKIE) === m[1]) res.setHeader(SESSION_COOKIE_HEADER, 'active');
+  }
+  next();
 }

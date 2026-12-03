@@ -23,7 +23,8 @@ async function main() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL manquant.');
 
   // Applique les migrations en attente (utile sur une base neuve), sans synchronisation automatique.
-  const ds = new DataSource(buildTypeOrmOptions({ synchronize: false, migrationsRun: true } as any));
+  // Contexte système déclaré dès l'ouverture de chaque connexion (Row-Level Security en refus par défaut).
+  const ds = new DataSource(buildTypeOrmOptions({ synchronize: false, migrationsRun: true, extra: { options: '-c app.user_id=*' } } as any));
   await ds.initialize();
   try {
     const repo = ds.getRepository(User);

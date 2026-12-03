@@ -1,9 +1,11 @@
 import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, Length, Matches, MaxLength, MinLength } from 'class-validator';
 
+import { StrictFields } from '../../../common/validation';
 /**
  * Inscription d'une société. La liste des champs est fermée (ValidationPipe whitelist + forbidNonWhitelisted dans le
  * contrôleur) : envoyer « role », « modules » ou « subscriptionEnd » est refusé avant même d'atteindre le service.
  */
+@StrictFields()
 export class RegisterDto {
   @IsString() @MinLength(2, { message: 'Indiquez votre nom complet.' }) @MaxLength(120) name: string;
   @IsString() @MinLength(2, { message: 'Indiquez le nom de votre société.' }) @MaxLength(160) companyName: string;
@@ -27,6 +29,7 @@ export class RegisterDto {
   @IsOptional() @IsString() @MaxLength(10) language?: string;
 }
 
+@StrictFields()
 export class GoogleAuthDto {
   /** Jeton d'identité remis par Google au navigateur (JWT). */
   @IsString() @MinLength(20) @MaxLength(4096) credential: string;
@@ -42,17 +45,20 @@ export class GoogleAuthDto {
   @IsOptional() @IsString() @MaxLength(10) language?: string;
 }
 
+@StrictFields()
 export class VerifyEmailDto {
   @IsEmail({}, { message: 'Email invalide' }) email: string;
   @IsString() @MinLength(20) @MaxLength(200) token: string;
 }
 
+@StrictFields()
 export class VerifyEmailCodeDto {
   /** Code à 6 chiffres reçu par email. */
   @IsString() @Matches(/^\d{6}$/, { message: 'Le code comporte 6 chiffres.' }) code: string;
 }
 
 /** Corrige l'adresse email (faute de frappe à l'inscription) : le mot de passe confirme que c'est bien le titulaire. */
+@StrictFields()
 export class ChangeEmailDto {
   @IsEmail({}, { message: 'Email invalide' }) @MaxLength(190) email: string;
   @IsString() @MinLength(1, { message: 'Mot de passe requis' }) @MaxLength(128) password: string;
@@ -60,6 +66,7 @@ export class ChangeEmailDto {
 }
 
 /** Renvoi d'un code : la langue de l'écran peut être précisée. */
+@StrictFields()
 export class ResendVerificationDto {
   @IsOptional() @IsString() @MaxLength(10) language?: string;
 }

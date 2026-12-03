@@ -23,6 +23,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAppSettings } from "@/hooks/useAppSettings";
 import { AI_CHAT_BUTTON_EVENT, AI_CHAT_BUTTON_KEY, readAiChatButton } from "@/lib/aiChatButton";
+import { getToken } from "@/lib/token";
 
 // Chargé à la demande : le code du chat (Markdown, graphiques…) n'alourdit pas les autres pages.
 const AssistantChat = dynamic(() => import("./AssistantChat"), { ssr: false });
@@ -43,7 +44,7 @@ const ENDPOINTS: Record<string, string> = {
 async function loadDataset(): Promise<Record<string, any[]>> {
   const API = process.env.NEXT_PUBLIC_API_URL;
   let token: string | null = null;
-  try { token = localStorage.getItem("token"); } catch { token = null; }
+  try { token = getToken(); } catch { token = null; }
   const entries = await Promise.all(
     Object.entries(ENDPOINTS).map(async ([key, path]) => {
       try {

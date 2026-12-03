@@ -11,6 +11,7 @@ import { apiMessage, readApiError } from "@/lib/apiError";
 import { useDialog } from "@/components/ui/useDialog";
 import { fm, validateForm, focusField, parseNumber } from "@/lib/formValidation";
 import FlashHolder from "@/components/ui/FlashHolder";
+import { getToken } from "@/lib/token";
 
 // --- Interfaces ----------------------------------------------------------------
 
@@ -258,7 +259,7 @@ export default function OrdersPage() {
   const inputPadding = isMobile ? "13px 12px" : "10px 12px";
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) router.push("/auth/login");
     fetchOrders();
     fetchClients();
@@ -273,7 +274,7 @@ export default function OrdersPage() {
   }, [filterStatus, searchTerm, allOrders]);
 
   const fetchOrders = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setLoading(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders`, {
@@ -312,7 +313,7 @@ export default function OrdersPage() {
   };
 
   const fetchClients = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/clients`, { headers: { Authorization: `Bearer ${token}` } });
       const data: Client[] = await res.json();
@@ -321,7 +322,7 @@ export default function OrdersPage() {
   };
 
   const fetchProducts = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/products`, { headers: { Authorization: `Bearer ${token}` } });
       const data: Product[] = await res.json();
@@ -341,7 +342,7 @@ export default function OrdersPage() {
     if (problem) { setFormError(problem); focusField(`order-${problem.key}`); return; }
     setFormError(null);
     setSaving(true);
-    const token = localStorage.getItem("token");
+    const token = getToken();
     const f = modal.form;
     const quantity = parseNumber(f.quantity);
     const unitPrice = parseNumber(f.unitPrice);
@@ -374,7 +375,7 @@ export default function OrdersPage() {
   };
 
   const updateStatus = async (id: number, newStatus: string) => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setUpdatingStatus(id);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders/${id}/status`, {
@@ -413,7 +414,7 @@ export default function OrdersPage() {
 
   // Commande → document commercial (brouillon) : la pièce suit ensuite le circuit habituel (validation, stock, comptabilité).
   const convertOrder = async (order: any, type: "invoice" | "delivery_note" | "quote") => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders/${order.id}/convert`, {
       method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ type }),
     });
@@ -430,7 +431,7 @@ export default function OrdersPage() {
 
   const deleteOrder = async (id: number) => {
     if (!confirm(t("orders.confirmDelete"))) return;
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders/${id}`, {
         method: "DELETE",
@@ -448,7 +449,7 @@ export default function OrdersPage() {
   const deleteSelected = async () => {
     if (selectedIds.length === 0) return;
     if (!confirm(t("orders.confirmBulkDelete").replace("{count}", String(selectedIds.length)))) return;
-    const token = localStorage.getItem("token");
+    const token = getToken();
     let ok = 0;
     let failed = 0;
     let reason = "";

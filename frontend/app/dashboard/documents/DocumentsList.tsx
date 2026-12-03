@@ -2,37 +2,24 @@
 /**
  * Liste des documents commerciaux d'un type : factures, devis, bons de livraison, avoirs, et leurs équivalents fournisseurs.
  * Chaque type a sa page (/dashboard/documents, /quotes, /delivery-notes…, voir DOCUMENT_LIST_PATHS dans lib/moduleNav.ts),
- * ouverte depuis la barre latérale (pages du module Factures & devis).
+ * ouverte depuis la barre latérale (pages du module Factures & devis). Textes en FR/EN/ES : lib/documentsText.ts.
  */
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, Btn, Card, Empty, ErrorBox, fmtDate, inputStyle, Loading, money, num, Page, Row, StatusBadge, TableWrap, td, th, useLoad, useNotice, useRequireAuth } from "@/components/erp/kit";
 import ImportButton from "@/components/ui/ImportButton";
+import { useDocText, type DocType } from "@/lib/documentsText";
 
-export type DocumentType =
-  | "invoice" | "quote" | "delivery_note" | "credit_note"
-  | "supplier_invoice" | "purchase_order" | "goods_receipt" | "supplier_credit_note";
+export type { DocType as DocumentType };
 
-/** Titre de la page de chaque type (le même libellé que dans la barre latérale). */
-const PLURAL: Record<DocumentType, string> = {
-  invoice: "Factures", quote: "Devis", delivery_note: "Bons de livraison", credit_note: "Avoirs",
-  supplier_invoice: "Factures fournisseurs", purchase_order: "Bons de commande", goods_receipt: "Réceptions", supplier_credit_note: "Avoirs fournisseurs",
-};
 const PURCHASE_TYPES = new Set<string>(["supplier_invoice", "purchase_order", "goods_receipt", "supplier_credit_note"]);
 const SETTLES = new Set(["invoice", "credit_note", "supplier_invoice", "supplier_credit_note"]);
-const SINGULAR: Record<string, string> = {
-  invoice: "facture", quote: "devis", delivery_note: "bon de livraison", credit_note: "avoir",
-  supplier_invoice: "facture fournisseur", purchase_order: "bon de commande", goods_receipt: "bon de réception", supplier_credit_note: "avoir fournisseur",
-};
-// Libellé du bouton de création, accordé au genre du mot (« Nouvelle facture », « Nouvel avoir »…).
-const NEW_LABEL: Record<string, string> = {
-  invoice: "+ Nouvelle facture", quote: "+ Nouveau devis", delivery_note: "+ Nouveau bon de livraison", credit_note: "+ Nouvel avoir",
-  supplier_invoice: "+ Nouvelle facture fournisseur", purchase_order: "+ Nouveau bon de commande", goods_receipt: "+ Nouveau bon de réception", supplier_credit_note: "+ Nouvel avoir fournisseur",
-};
+const CREDIT_TYPES = new Set(["credit_note", "supplier_credit_note"]);
 
-export default function DocumentsList({ type }: { type: DocumentType }) {
+export default function DocumentsList({ type }: { type: DocType }) {
   useRequireAuth();
+  const L = useDocText();
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -48,7 +35,7 @@ export default function DocumentsList({ type }: { type: DocumentType }) {
       const r = await api<any>("/invoices/import", { method: "POST", body: { invoices: rows } });
       const n = Number(r?.migrated?.imported ?? r?.success ?? 0);
       const failed = Number(r?.errors ?? 0) + Number(r?.migrated?.skipped?.length ?? 0);
-      notify(`${n} facture(s) reprise(s)${failed ? `, ${failed} ligne(s) ignorée(s)` : ""}.`, failed && !n ? "err" : "ok");
+      notify(L.list.imported(n, failed), failed && !n ? "err" : "ok");
       list.reload();
     } catch (e: any) { notify(e.message, "err"); }
   }
@@ -60,28 +47,28 @@ export default function DocumentsList({ type }: { type: DocumentType }) {
 
   return (
     <Page
-      eyebrow={side === "sales" ? "Documents commerciaux · Ventes" : "Documents commerciaux · Achats"}
-      title={PLURAL[type]}
-      subtitle="Devis, livraisons, factures et avoirs — achats et ventes, numérotation légale sans trou"
+      eyebrow={side === "sales" ? L.list.eyebrowSales : L.list.eyebrowPurchases}
+      title={L.plural[type]}
+      subtitle={L.list.subtitle}
       actions={
         <>
-          {settles && !SINGULAR[type].includes("avoir") && <ImportButton onImport={importHistory} label="Importer un historique (Excel)" />}
-          <Link href="/dashboard/documents/payments"><Btn>Règlements</Btn></Link>
-          <Btn variant="primary" onClick={() => router.push(`/dashboard/documents/new?type=${type}`)}>{NEW_LABEL[type] || `+ Nouveau ${SINGULAR[type]}`}</Btn>
+          {settles && !CREDIT_TYPES.has(type) && <ImportButton onImport={importHistory} label={L.list.importHistory} />}
+          <Link href="/dashboard/documents/payments"><Btn>{L.list.payments}</Btn></Link>
+          <Btn variant="primary" onClick={() => router.push(`/dashboard/documents/new?type=${type}`)}>+ {L.newDoc[type]}</Btn>
         </>
       }
     >
       {notice}
       <Card pad>
         <Row>
-          <input aria-label="Rechercher" style={{ ...inputStyle, flex: "1 1 240px" }} placeholder="Numéro, tiers, référence…" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(50); }} />
-          <select aria-label="Statut" style={{ ...inputStyle, width: 190 }} value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">Tous les statuts</option><option value="draft">Brouillons</option><option value="validated">Validés</option>
-            <option value="sent">Envoyés</option><option value="cancelled">Annulés</option>
+          <input aria-label={L.list.search} style={{ ...inputStyle, flex: "1 1 240px" }} placeholder={L.list.searchPlaceholder} value={search} onChange={(e) => { setSearch(e.target.value); setLimit(50); }} />
+          <select aria-label={L.common.status} style={{ ...inputStyle, width: 190 }} value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">{L.list.allStatuses}</option><option value="draft">{L.list.drafts}</option><option value="validated">{L.list.validated}</option>
+            <option value="sent">{L.list.sent}</option><option value="cancelled">{L.list.cancelled}</option>
           </select>
           {settles && (
             <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 14, whiteSpace: "nowrap", flex: "0 0 auto" }}>
-              <input type="checkbox" style={{ width: "auto", margin: 0 }} checked={overdue} onChange={(e) => setOverdue(e.target.checked)} /> En retard uniquement
+              <input type="checkbox" style={{ width: "auto", margin: 0 }} checked={overdue} onChange={(e) => setOverdue(e.target.checked)} /> {L.list.overdueOnly}
             </label>
           )}
         </Row>
@@ -89,24 +76,24 @@ export default function DocumentsList({ type }: { type: DocumentType }) {
 
       {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
       <Card pad={false}>
-        {list.loading && !list.data ? <Loading /> : !list.data?.items.length ? <Empty>Aucun {SINGULAR[type]} pour ces critères.</Empty> : (
+        {list.loading && !list.data ? <Loading /> : !list.data?.items.length ? <Empty>{L.list.empty}</Empty> : (
           <TableWrap>
             <thead>
               <tr>
-                <th style={th}>Numéro</th><th style={th}>{side === "sales" ? "Client" : "Fournisseur"}</th><th style={th}>Date</th>
-                {settles && <th style={th}>Échéance</th>}<th style={{ ...th, ...num }}>Total TTC</th>
-                {settles && <th style={{ ...th, ...num }}>Reste dû</th>}<th style={th}>Statut</th>
+                <th style={th}>{L.common.number}</th><th style={th}>{side === "sales" ? L.common.client : L.common.supplier}</th><th style={th}>{L.common.date}</th>
+                {settles && <th style={th}>{L.common.due}</th>}<th style={{ ...th, ...num }}>{L.common.totalTTC}</th>
+                {settles && <th style={{ ...th, ...num }}>{L.list.balanceDue}</th>}<th style={th}>{L.common.status}</th>
               </tr>
             </thead>
             <tbody>
               {list.data.items.map((d) => (
                 <tr key={d.id} onClick={() => router.push(`/dashboard/documents/${d.id}`)} style={{ cursor: "pointer" }}>
-                  <td style={{ ...td, fontWeight: 600 }}><Link href={`/dashboard/documents/${d.id}`} style={{ color: "inherit" }}>{d.number || "Brouillon"}</Link></td>
+                  <td style={{ ...td, fontWeight: 600 }}><Link href={`/dashboard/documents/${d.id}`} style={{ color: "inherit" }}>{d.number || L.common.draft}</Link></td>
                   <td style={td}>{d.partyName}</td>
                   <td style={td}>{fmtDate(d.issueDate)}</td>
                   {settles && <td style={{ ...td, color: d.overdue ? "var(--theme-danger, #ef4444)" : undefined, fontWeight: d.overdue ? 700 : 400 }}>{fmtDate(d.dueDate)}</td>}
                   <td style={{ ...td, ...num }}>{money(d.totalTTC)}</td>
-                  {settles && <td style={{ ...td, ...num }}>{d.lockedAt ? money(d.balanceDue) : "—"}</td>}
+                  {settles && <td style={{ ...td, ...num }}>{d.lockedAt ? money(d.balanceDue) : L.common.none}</td>}
                   <td style={td}>
                     <span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}>
                       <StatusBadge status={d.status} />{d.lockedAt && settles && <StatusBadge status={d.paymentStatus} />}
@@ -118,7 +105,7 @@ export default function DocumentsList({ type }: { type: DocumentType }) {
           </TableWrap>
         )}
         {list.data && list.data.total > list.data.items.length && (
-          <div style={{ padding: 12, textAlign: "center" }}><Btn onClick={() => setLimit(limit + 50)}>Afficher plus ({list.data.items.length}/{list.data.total})</Btn></div>
+          <div style={{ padding: 12, textAlign: "center" }}><Btn onClick={() => setLimit(limit + 50)}>{L.list.showMore(list.data.items.length, list.data.total)}</Btn></div>
         )}
       </Card>
     </Page>

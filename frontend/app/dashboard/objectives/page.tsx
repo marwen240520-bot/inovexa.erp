@@ -5,6 +5,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useAppSettings } from "@/hooks/useAppSettings";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useTheme } from "@/contexts/ThemeContext";
+import { getToken } from "@/lib/token";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 
@@ -107,7 +108,7 @@ export default function ObjectivesPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
-  const headers = () => ({ "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` });
+  const headers = () => ({ "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` });
   const notify = (text: string, type: "success" | "error" = "success") => { setMessage({ text, type }); setTimeout(() => setMessage(null), 3500); };
   const money = (m: Metric, v: number, unit?: string | null) => MONEY_METRICS.includes(m) ? formatCurrency(v) : `${(Number.isInteger(v) ? v : Math.round(v * 10) / 10).toLocaleString()}${m === "manual" && unit ? " " + unit : ""}`;
 
@@ -122,7 +123,7 @@ export default function ObjectivesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router, language]);
 
-  useEffect(() => { if (!localStorage.getItem("token")) { router.push("/auth/login"); return; } load(); }, [load, router]);
+  useEffect(() => { if (!getToken()) { router.push("/auth/login"); return; } load(); }, [load, router]);
 
   const today = todayIso();
   const counts = useMemo(() => ({

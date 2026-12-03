@@ -16,6 +16,14 @@ export interface SecurityFacts {
   backups: boolean;
   /** Administrateurs actifs sans double authentification ; null = non vérifié. */
   adminsWithoutTwoFactor: number | null;
+  /** Cloisonnement par société (Row-Level Security) activé côté API — par défaut en production. */
+  rlsEnabled: boolean;
+  /** Ce que la base applique vraiment ; null = non vérifié (RLS coupé ou base injoignable). */
+  rlsDatabase: { bypass: boolean; notForced: number; protectedTables: number } | null;
+  /** Session par cookie HttpOnly active (par défaut en production). */
+  sessionCookie: boolean;
+  /** Les navigateurs peuvent abandonner leur copie lisible du jeton (AUTH_COOKIE_DOMAIN défini, ou jeton jamais renvoyé). */
+  tokenLeavesBrowser: boolean;
 }
 
 export interface SecurityCheck {
@@ -56,6 +64,22 @@ export function securityChecks(f: SecurityFacts): SecurityCheck[] {
     add('backups', f.backups, 'warn',
       'Sauvegardes chiffrées envoyées hors du serveur.',
       'Sauvegardes hors serveur non configurées (BACKUP_PASSPHRASE et BACKUP_S3_URI) : voir docs/OPERATIONS.md.');
+    add('session', f.sessionCookie && f.tokenLeavesBrowser, 'warn',
+      'Session par cookie HttpOnly : le jeton ne reste pas lisible par les scripts de la page.',
+      !f.sessionCookie
+        ? 'AUTH_COOKIE=false : le jeton de session reste dans le navigateur (localStorage), lisible en cas de faille XSS. Retirez la variable (docs/SESSION-COOKIE.md).'
+        : 'Le jeton de session reste lisible dans le navigateur (localStorage) : placez l’API sur un sous-domaine du site (ex. api.votre-domaine) et définissez AUTH_COOKIE_DOMAIN (docs/SESSION-COOKIE.md).');
+    add('rls', f.rlsEnabled, 'warn',
+      'Cloisonnement par société (Row-Level Security) activé.',
+      'RLS_ENABLED=false : le cloisonnement par société dans la base est coupé, seule la vérification du code protège les données des clients. Retirez la variable (docs/RLS.md).');
+  }
+  if (f.rlsEnabled && f.rlsDatabase) {
+    const db = f.rlsDatabase;
+    add('rlsRole', !db.bypass && db.notForced === 0, strict,
+      `La base applique le cloisonnement par société : rôle ordinaire, ${db.protectedTables} tables protégées.`,
+      db.bypass
+        ? 'Le rôle de connexion de l’API est super-utilisateur ou BYPASSRLS : PostgreSQL ignore le cloisonnement par société. Connectez l’API avec un rôle ordinaire (docs/RLS.md).'
+        : `${db.notForced} table(s) protégée(s) sans FORCE ROW LEVEL SECURITY : leur propriétaire passe outre le cloisonnement.`);
   }
   return checks;
 }

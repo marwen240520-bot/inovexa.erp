@@ -215,7 +215,13 @@ const avatarFiles = () => { try { return fs.readdirSync(path.join(process.cwd(),
   check('adresses locales (http) : erreur bloquante en production', byKey.https.ok === false && byKey.https.level === 'error', byKey.https);
   check('schéma géré par les migrations : en règle', byKey.schema.ok === true, byKey.schema);
   check('emails, double authentification de l’administrateur, sauvegardes : avertissements (l’ERP est gratuit : aucun contrôle de paiement)', ['mail', 'admin2fa', 'backups'].every((k) => byKey[k].ok === false && byKey[k].level === 'warn'), byKey);
-  check('le résumé compte les erreurs et les avertissements', r.body.ok === false && r.body.errors === 1 && r.body.warnings >= 3, [r.body.ok, r.body.errors, r.body.warnings]);
+  // RLS est actif par défaut en production. Avec le super-utilisateur « postgres » (lancement normal), la base l'ignore : le rapport
+  // DOIT le dire (erreur bloquante), sans quoi on croirait les données cloisonnées. Avec E2E_RLS=1, l'API tourne avec le rôle
+  // ordinaire rls_app : le contrôle passe.
+  const ordinaryRole = process.env.E2E_RLS === '1';
+  check(ordinaryRole ? 'rôle ordinaire : la base applique le cloisonnement par société' : 'production avec un rôle super-utilisateur : le cloisonnement par société ignoré est signalé en erreur',
+    byKey.rls?.ok === true && (ordinaryRole ? byKey.rlsRole?.ok === true : byKey.rlsRole?.ok === false && byKey.rlsRole.level === 'error' && /super-utilisateur/.test(byKey.rlsRole.message)), [byKey.rls, byKey.rlsRole]);
+  check('le résumé compte les erreurs et les avertissements', r.body.ok === false && r.body.errors === (ordinaryRole ? 1 : 2) && r.body.warnings >= 3, [r.body.ok, r.body.errors, r.body.warnings]);
   check('jamais de valeur secrète dans la réponse', !r.text.includes(SECRET) && !/e2e-secret/.test(r.text), r.text.slice(0, 300));
   await db.query(`UPDATE users SET "twoFactorEnabled" = true WHERE email = 'admin@test.tn'`);
   r = await call('GET', '/admin/security', { token: admin });

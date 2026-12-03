@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "../../../contexts/LanguageContext";
 import Spinner from "@/components/ui/Spinner";
 import { invalidateApiCache } from "@/lib/apiCache";
+import { getToken } from "@/lib/token";
 
 // Types
 interface Shipment {
@@ -229,7 +230,7 @@ export default function TransporteurDashboard() {
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     const userData = localStorage.getItem("user");
     if (!token) { router.push("/auth/login"); return; }
     if (userData) {
@@ -296,7 +297,7 @@ export default function TransporteurDashboard() {
   };
 
   const fetchData = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setLoading(true);
     try {
       // Les deux appels partent en même temps (avant : l'un après l'autre)
@@ -420,7 +421,7 @@ export default function TransporteurDashboard() {
   };
 
   const updateStatus = async (id: number, newStatus: string) => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/transporteur/shipments/${id}/status`, {
         method: "PATCH",

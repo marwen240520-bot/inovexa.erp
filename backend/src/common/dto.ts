@@ -7,8 +7,11 @@ import { IsEmail, IsIn, MaxLength, ValidateIf, registerDecorator, type Validatio
  * dépenses…). Elles acceptent ce que le site envoie réellement (nombres saisis en texte « 12,5 », champs vides)
  * et répondent 400 avec un message français plutôt que de laisser la base de données échouer en 500.
  *
- * Le ValidationPipe global ne retire pas les champs inconnus (pas de `whitelist`) : un formulaire qui renvoie toute
- * la fiche (id, createdAt…) continue de fonctionner ; seuls les champs déclarés dans un DTO sont contrôlés.
+ * Le ValidationPipe global fonctionne en LISTE BLANCHE (`whitelist: true`) : seuls les champs déclarés dans un DTO
+ * arrivent au service, les autres (id, userId, createdAt, totaux…) sont retirés en silence. Un formulaire qui renvoie toute
+ * la fiche continue donc de fonctionner, mais une nouvelle colonne n'est modifiable que si on l'ajoute au DTO.
+ * ⚠️ Chaque propriété d'un DTO doit porter au moins un décorateur de validation (@IsOptional, @Text, @Amount…) :
+ *    sinon elle est retirée elle aussi.
  */
 
 const blank = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');

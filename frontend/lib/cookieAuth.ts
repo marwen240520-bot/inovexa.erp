@@ -1,19 +1,36 @@
 // lib/cookieAuth.ts
 // Session par cookie HttpOnly (voir backend/src/common/security/session-cookie.ts).
 //
-// Activée par NEXT_PUBLIC_AUTH_COOKIE=true (au moment du build) ET AUTH_COOKIE=true côté API. Quand elle est active :
-//  • le vrai jeton vit dans un cookie que JavaScript ne peut pas lire (plus de copie volable dans localStorage si
-//    AUTH_TOKEN_IN_BODY=false côté API) ;
-//  • le navigateur garde seulement une valeur factice (COOKIE_SENTINEL) pour que les écrans sachent « une session existe » ;
-//  • chaque appel vers l'API part avec credentials: "include" pour que le cookie soit envoyé.
-// Désactivée (par défaut) : rien ne change, le jeton reste dans localStorage comme avant.
+// Active par défaut (NEXT_PUBLIC_AUTH_COOKIE=false au build pour la couper) ; côté API, active par défaut en production.
+//  • chaque appel vers l'API part avec credentials: "include" : le cookie HttpOnly est envoyé quand l'API est sur le même
+//    site que l'interface (ex. api.votre-domaine) ; sinon le navigateur ne l'envoie pas et le jeton Bearer prend le relais ;
+//  • dès que l'API confirme que le cookie lui parvient (en-tête X-Session-Cookie), la copie lisible du jeton est remplacée par
+//    une valeur factice (COOKIE_SENTINEL) : une faille XSS ne peut plus voler la session. Navigateur par navigateur, sans
+//    réglage : une adresse sur un autre site (*.vercel.app) garde son jeton et continue de fonctionner ;
+//  • avec AUTH_TOKEN_IN_BODY=false côté API, la valeur factice est posée dès la connexion.
 
-export const COOKIE_AUTH = process.env.NEXT_PUBLIC_AUTH_COOKIE === "true";
+import { getToken, setToken } from "@/lib/token";
+
+export const COOKIE_AUTH = process.env.NEXT_PUBLIC_AUTH_COOKIE !== "false";
 /** Renouvellement automatique de la session (cookie de rafraîchissement) : NEXT_PUBLIC_AUTH_REFRESH=true ET session par cookie. */
 export const REFRESH_AUTH = COOKIE_AUTH && process.env.NEXT_PUBLIC_AUTH_REFRESH === "true";
 /** Valeur sans valeur secrète mise à la place du jeton quand la vraie session est dans le cookie. */
 export const COOKIE_SENTINEL = "cookie-session";
 export const SESSION_COOKIE = "inovexa_session";
+/** En-tête par lequel l'API confirme que ce navigateur lui envoie bien le cookie HttpOnly (voir backend session-cookie.ts). */
+export const SESSION_COOKIE_HEADER = "x-session-cookie";
+
+/**
+ * L'API a confirmé que le cookie HttpOnly lui parvient : la copie lisible du jeton est remplacée par la valeur factice.
+ * Renvoie true si la copie vient d'être retirée. Sans effet si la session par cookie est coupée ou déjà en place.
+ */
+export function adoptCookieSession(headerValue: string | null | undefined): boolean {
+  if (!COOKIE_AUTH || headerValue !== "active" || typeof localStorage === "undefined") return false;
+  const current = getToken();
+  if (!current || current === COOKIE_SENTINEL) return false;
+  setToken(COOKIE_SENTINEL);
+  return getToken() === COOKIE_SENTINEL;
+}
 
 /** Options de requête vers l'API : envoie le cookie de session quand la session par cookie est active. */
 export function withCredentials(init?: RequestInit): RequestInit | undefined {

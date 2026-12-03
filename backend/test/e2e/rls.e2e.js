@@ -1,7 +1,8 @@
 // Row-Level Security : l'API tourne avec un rôle ORDINAIRE (rls_app) et RLS_ENABLED=true (voir run.sh).
 //  1. l'API fonctionne comme avant, deux sociétés ne se voient pas ;
 //  2. la BASE elle-même refuse l'accès aux lignes d'une autre société, même sans « WHERE userId » (cas d'un oubli dans le code) ;
-//  3. sans société définie (migrations, scripts, administrateurs), rien n'est bloqué.
+//  3. REFUS PAR DÉFAUT : sans contexte déclaré, la base ne montre rien ; « * » (contexte système déclaré : migrations, scripts,
+//     administrateurs) montre tout ; le contexte « * » n'est jamais celui d'un client authentifié.
 const { Client } = require('pg');
 const BASE = process.env.BASE || 'http://127.0.0.1:4101';
 let passes = 0, failures = 0;
@@ -72,6 +73,7 @@ const PASSWORD = 'Essai#2026ok';
   const sup = new Client({ connectionString: process.env.SUPER_DATABASE_URL });
   await sup.connect();
   const as = async (id, fn) => { await db.query(`SELECT set_config('app.user_id', $1, false)`, [id === null ? '' : String(id)]); return fn(); };
+  const ALL = '*';
   const count = async (t) => Number((await db.query(`SELECT count(*)::int AS n FROM ${t}`)).rows[0].n);
   const roleInfo = (await db.query(`SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user`)).rows[0];
   check('le rôle de test n’est ni super-utilisateur ni BYPASSRLS (sinon le test ne prouverait rien)', roleInfo.rolsuper === false && roleInfo.rolbypassrls === false, roleInfo);
@@ -79,7 +81,8 @@ const PASSWORD = 'Essai#2026ok';
   const total = async (t) => Number((await sup.query(`SELECT count(*)::int AS n FROM ${t}`)).rows[0].n);
   for (const t of ['products', 'categories', 'clients']) {
     const all = await total(t), mineA = Number((await sup.query(`SELECT count(*)::int AS n FROM ${t} WHERE "userId" = $1`, [A.id])).rows[0].n), mineB = all - mineA;
-    check(`${t} : sans société définie, tout est visible (comportement d’avant)`, (await as(null, () => count(t))) === all);
+    check(`${t} : sans contexte déclaré → 0 ligne (refus par défaut)`, (await as(null, () => count(t))) === 0 && all > 0);
+    check(`${t} : contexte système déclaré (*) → toutes les lignes`, (await as(ALL, () => count(t))) === all);
     check(`${t} : société A → seulement ses ${mineA} ligne(s)`, (await as(A.id, () => count(t))) === mineA && mineA > 0);
     check(`${t} : société B → seulement ses ${mineB} ligne(s)`, (await as(B.id, () => count(t))) === mineB && mineB > 0);
     check(`${t} : société inconnue → 0 ligne`, (await as(999999, () => count(t))) === 0);
@@ -94,7 +97,22 @@ const PASSWORD = 'Essai#2026ok';
   check('UPDATE sans WHERE sous A : ne touche que 1 ligne (celle de A)', upd.rowCount === 1, upd.rowCount);
   const del = await as(B.id, () => db.query(`DELETE FROM products WHERE id = $1`, [prodA]));
   check('DELETE du produit de A sous B : 0 ligne supprimée', del.rowCount === 0, del.rowCount);
-  check('le produit de B n’a pas été renommé', (await as(null, () => db.query(`SELECT name FROM products WHERE "userId" = $1`, [B.id]))).rows[0].name === 'Produit B');
+  check('le produit de B n’a pas été renommé', (await as(ALL, () => db.query(`SELECT name FROM products WHERE "userId" = $1`, [B.id]))).rows[0].name === 'Produit B');
+  const blindUpdate = await as(null, () => db.query(`UPDATE products SET name = 'Hors contexte'`));
+  check('UPDATE sans contexte déclaré : 0 ligne touchée', blindUpdate.rowCount === 0, blindUpdate.rowCount);
+  let errNoCtx = null;
+  try { await as(null, () => db.query(`INSERT INTO categories ("userId", name) VALUES ($1, 'Sans contexte')`, [A.id])); } catch (e) { errNoCtx = e; }
+  check('INSERT sans contexte déclaré : refusé (row-level security)', !!errNoCtx && /row-level security/i.test(errNoCtx.message), errNoCtx && errNoCtx.message);
+  const fresh = new Client({ connectionString: process.env.APP_DATABASE_URL });
+  await fresh.connect();
+  const neverSet = Number((await fresh.query(`SELECT count(*)::int AS n FROM products`)).rows[0].n);
+  await fresh.end();
+  check('connexion neuve où rien n’a jamais été posé : 0 ligne', neverSet === 0, neverSet);
+  const viaOptions = new Client({ connectionString: process.env.APP_DATABASE_URL, options: '-c app.user_id=*' });
+  await viaOptions.connect();
+  const allViaOptions = Number((await viaOptions.query(`SELECT count(*)::int AS n FROM products`)).rows[0].n);
+  await viaOptions.end();
+  check('outil qui déclare * au démarrage (PGOPTIONS, pg_dump, migrations en ligne de commande) : tout est visible', allViaOptions === await total('products'), allViaOptions);
   await as(null, async () => {});
   await db.end();
 
@@ -110,9 +128,11 @@ const PASSWORD = 'Essai#2026ok';
     await dbs.query(`SELECT set_config('app.user_id', '999999', false)`);
     const none = Number((await dbs.query(`SELECT count(*)::int AS n FROM "${t}"`)).rows[0].n);
     await dbs.query(`SELECT set_config('app.user_id', '', false)`);
+    const blind = Number((await dbs.query(`SELECT count(*)::int AS n FROM "${t}"`)).rows[0].n);
+    await dbs.query(`SELECT set_config('app.user_id', '*', false)`);
     const all = Number((await dbs.query(`SELECT count(*)::int AS n FROM "${t}"`)).rows[0].n);
     const real = Number((await sup.query(`SELECT count(*)::int AS n FROM "${t}"`)).rows[0].n);
-    check(`${t} : société inconnue → 0 ligne ; sans société → ${real} ligne(s) (comme avant)`, none === 0 && all === real, { none, all, real });
+    check(`${t} : société inconnue → 0 ; sans contexte → 0 ; système (*) → ${real} ligne(s)`, none === 0 && blind === 0 && all === real, { none, blind, all, real });
   }
   await dbs.end();
 

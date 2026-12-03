@@ -6,6 +6,10 @@
 # Par sécurité, le script refuse de restaurer dans une base qui contient déjà des tables.
 # Pour remplacer une base existante : créez-en une nouvelle, restaurez, vérifiez, puis basculez DATABASE_URL.
 set -euo pipefail
+# Row-Level Security : les outils travaillent pour TOUTES les sociétés. Avec un rôle ordinaire, les tables protégées ne montrent
+# rien sans contexte déclaré (refus par défaut) : on déclare le contexte système à l'ouverture de chaque connexion (pg_dump, psql,
+# pg_restore). Sans effet pour un super-utilisateur.
+export PGOPTIONS="${PGOPTIONS:+$PGOPTIONS }-c app.user_id=*"
 FILE="${1:?Usage : restore.sh <fichier de sauvegarde>}"
 : "${TARGET_DATABASE_URL:?Définissez TARGET_DATABASE_URL (base cible vide)}"
 [ -f "$FILE" ] || { echo "Fichier introuvable : $FILE" >&2; exit 1; }

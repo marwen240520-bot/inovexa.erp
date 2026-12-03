@@ -11,10 +11,11 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\" --max-warnings 460",
+    "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\" --max-warnings 456",
     "test": "jest",
     "test:cov": "jest --coverage",
     "test:e2e": "bash test/e2e/run.sh",
+    "test:e2e:cov": "bash test/e2e/coverage.sh",
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
     "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/database/data-source.ts",
     "migration:show": "typeorm-ts-node-commonjs migration:show -d src/database/data-source.ts",
@@ -114,6 +115,6 @@
     "fill-range": "^7.1.1"
   },
   "engines": {
-    "node": ">=20"
+    "node": "22.x || 24.x"
   }
 }

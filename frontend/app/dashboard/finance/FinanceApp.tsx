@@ -19,6 +19,7 @@ import { translations } from "./finance.translations";
 import { Icon } from "./FinanceIcons";
 import { animations, STORAGE_KEYS, EXPENSE_CATEGORIES, bankAccountTypes, paymentMethods, EXTRA_TEXTS } from "./finance.constants";
 import { KpiCard, StatBadge, SectionCard, Modal, FormField, FormAlert, ActionButton, FilterBar } from "./FinanceUi";
+import { getToken } from "@/lib/token";
 
 
 /** Adresse de chaque page (ouverte depuis la barre latérale, voir lib/moduleNav.ts) : /dashboard/finance (vue d'ensemble),
@@ -173,7 +174,7 @@ export default function FinanceApp() {
   }, [tCommon]);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) { router.push("/auth/login"); return; }
     loadLocalData();
     fetchAllModuleData();
@@ -182,7 +183,7 @@ export default function FinanceApp() {
 
   // Chiffres réels et budgets dépendent de l'année choisie : rechargés à chaque changement (avant : une seule fois à l'ouverture).
   useEffect(() => {
-    if (!localStorage.getItem("token")) return;
+    if (!getToken()) return;
     loadServerFinance(selectedYear);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedYear]);
@@ -193,7 +194,7 @@ export default function FinanceApp() {
   }, [selectedPeriod, selectedYear, selectedMonth, selectedQuarter, expenses, budgets, bankAccounts]);
 
   // Dépenses : enregistrées sur le serveur (chaque dépense génère son écriture comptable) ; synthèse réelle des pièces validées.
-  const authHeaders = () => ({ "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token") || ""}` });
+  const authHeaders = () => ({ "Content-Type": "application/json", Authorization: `Bearer ${getToken() || ""}` });
   const [ledger, setLedger] = useState<any>(null);
   // Le chargement le plus récent gagne : en changeant d'année vite, la réponse de l'année précédente ne doit pas écraser la nouvelle.
   const serverLoadId = useRef(0);
@@ -288,7 +289,7 @@ export default function FinanceApp() {
   }, [selectedPeriod, selectedMonth, selectedYear, selectedQuarter]);
 
   const fetchAllModuleData = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setLoading(true);
     try {
       const fw = async (url: string, def: any[] = []) => {

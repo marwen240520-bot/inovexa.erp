@@ -6,10 +6,11 @@ import { useResponsive } from "@/hooks/useResponsive";
 import { useTheme } from "@/contexts/ThemeContext";
 import Spinner from "@/components/ui/Spinner";
 import { useAppSettings } from "@/hooks/useAppSettings";
-import { readApiError } from "@/lib/apiError";
+import { ApiError, api } from "@/lib/api";
 import { useDialog } from "@/components/ui/useDialog";
 import { fm, focusField } from "@/lib/formValidation";
 import FlashHolder from "@/components/ui/FlashHolder";
+import { getToken } from "@/lib/token";
 
 // -- SVG Icons ----------------------------------------------
 const IconTag = ({ size = 20 }: { size?: number }) => (
@@ -223,7 +224,7 @@ export default function CategoriesPage() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) router.push("/auth/login");
     fetchCategories();
     fetchAllProducts();
@@ -239,11 +240,9 @@ export default function CategoriesPage() {
   }, [products]);
 
   const fetchCategories = async () => {
-    const token = localStorage.getItem("token");
     setLoading(true);
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/categories`, { headers: { Authorization: `Bearer ${token}` } });
-      const data = await res.json();
+      const data = await api<Category[]>("/categories");
       const categoriesData = Array.isArray(data) ? data : [];
       setCategories(categoriesData.map(cat => ({ ...cat, productCount: getProductCountForCategory(cat.id) })));
     } catch(e) { console.error(e); }
@@ -251,10 +250,8 @@ export default function CategoriesPage() {
   };
 
   const fetchAllProducts = async () => {
-    const token = localStorage.getItem("token");
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/products`, { headers: { Authorization: `Bearer ${token}` } });
-      const data = await res.json();
+      const data = await api<Product[]>("/products");
       setProducts(Array.isArray(data) ? data : []);
     } catch(e) { console.error(e); }
   };
@@ -270,25 +267,24 @@ export default function CategoriesPage() {
     }
     setFormError(null);
     setSaving(true);
-    const token = localStorage.getItem("token");
     const editing = modal.editMode;
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/categories${editing ? `/${modal.editId}` : ""}`, {
+      await api(`/categories${editing ? `/${modal.editId}` : ""}`, {
         method: editing ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ name, description: String(modal.form?.description ?? "").trim() })
+        body: { name, description: String(modal.form?.description ?? "").trim() },
       });
-      if (res.ok) {
-        closeModal();
-        await fetchCategories();
-        if (!editing) await fetchAllProducts();
-        showMessage(editing ? t("categories.categoryUpdated") : t("categories.categoryCreated"), "success");
+      closeModal();
+      await fetchCategories();
+      if (!editing) await fetchAllProducts();
+      showMessage(editing ? t("categories.categoryUpdated") : t("categories.categoryCreated"), "success");
+    } catch (e) {
+      // ApiError : message du serveur (déjà mis en forme) ; statut 0 ou autre erreur : réseau.
+      if (e instanceof ApiError && e.status > 0) {
+        const msg = e.message || t("common.error");
+        setFormError({ message: msg.includes("already exists") || msg.includes("existe déjà") ? t("categories.categoryExists") : msg });
       } else {
-        const msg = await readApiError(res, t("common.error"));
-        setFormError({ message: msg.includes("already exists") ? t("categories.categoryExists") : msg });
+        setFormError({ message: fm(language, "network") });
       }
-    } catch {
-      setFormError({ message: fm(language, "network") });
     } finally {
       setSaving(false);
     }
@@ -297,16 +293,17 @@ export default function CategoriesPage() {
   const deleteCategory = async (id: number | string, hasProducts: boolean = false) => {
     if (hasProducts) { showMessage(t("categories.cannotDelete"), "error"); return; }
     if (!confirm(t("categories.confirmDelete"))) return;
-    const token = localStorage.getItem("token");
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/categories/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
-      if (res.ok) { await fetchCategories(); showMessage(t("categories.categoryDeleted"), "success"); }
-      else {
-        const msg = await readApiError(res, t("common.error"));
+      await api(`/categories/${id}`, { method: "DELETE" });
+      await fetchCategories();
+      showMessage(t("categories.categoryDeleted"), "success");
+    } catch (e) {
+      if (e instanceof ApiError && e.status > 0) {
+        const msg = e.message || t("common.error");
         showMessage(msg.includes("products") ? t("categories.cannotDelete") : msg, "error");
+      } else {
+        showMessage(fm(language, "network"), "error");
       }
-    } catch {
-      showMessage(fm(language, "network"), "error");
     }
   };
 

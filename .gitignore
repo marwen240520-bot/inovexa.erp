@@ -33,5 +33,8 @@ backups/
 *.db
 *.sqlite
 *.sqlite3
+# Seule exception : le script (sans aucune donnée) qui crée le rôle PostgreSQL ordinaire de l'API (docs/RLS.md).
+# Toute autre exception doit aussi figurer dans scripts/ci/forbidden-files.sh.
+!backend/scripts/db/create-app-role.sql
 # Rapports de session (peuvent contenir des adresses, des mots de passe de test, des chemins locaux)
 RAPPORT-*.md

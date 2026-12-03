@@ -37,6 +37,7 @@ for suite in test/e2e/*.e2e.js; do
   case "$(basename "$suite")" in
     saas.e2e.js|modules.e2e.js|contact.e2e.js|team-invitations.e2e.js) EXTRA=("${MAIL[@]}") ;;
     cookie-session.e2e.js) EXTRA=(AUTH_COOKIE=true AUTH_TOKEN_IN_BODY=false) ;;
+    cookie-upgrade.e2e.js) EXTRA=(AUTH_COOKIE_DOMAIN=.test.tn) ;;
     refresh-session.e2e.js) EXTRA=(AUTH_COOKIE=true AUTH_REFRESH=true AUTH_TOKEN_IN_BODY=false JWT_EXPIRES_IN=3s REFRESH_REUSE_GRACE_MS=1500) ;;
   esac
   # Row-Level Security : migrations en super-utilisateur, puis l'API tourne avec un rôle ORDINAIRE (un super-utilisateur ignore les
@@ -59,5 +60,9 @@ for suite in test/e2e/*.e2e.js; do
   grep -q "Server running" "$LOG" || { echo "Démarrage trop long :"; tail -20 "$LOG"; exit 1; }
   node test/e2e/seed.js || exit 1
   node "$suite" || failed=1
+  # Une politique RLS qui refuse une écriture de l'API = un code qui travaille hors de son contexte de société : à corriger.
+  if grep -qi "row-level security policy" "$LOG"; then
+    echo "  FAIL le journal de l'API contient une erreur Row-Level Security :"; grep -i -m3 "row-level security policy" "$LOG"; failed=1
+  fi
 done
 exit $failed

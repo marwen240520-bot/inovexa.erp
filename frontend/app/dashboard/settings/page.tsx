@@ -10,6 +10,7 @@ import { currencyLabel, useCompanyProfile } from "@/lib/company-profile";
 import { readAiChatButton, writeAiChatButton } from "@/lib/aiChatButton";
 import { clearSession } from "@/lib/session";
 import FlashHolder from "@/components/ui/FlashHolder";
+import { getToken } from "@/lib/token";
 
 // ─── SVG Icons ────────────────────────────────────────────────────────────────
 
@@ -143,7 +144,7 @@ export default function SettingsPage() {
   const flagCodes = { fr: "fr", en: "gb", es: "es" };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) router.push("/auth/login");
 
     const storedLanguage = localStorage.getItem("language");

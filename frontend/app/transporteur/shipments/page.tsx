@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "../../../contexts/LanguageContext";
 import Spinner from "@/components/ui/Spinner";
+import { clearToken, getToken } from "@/lib/token";
 
 interface Shipment {
   id: number;
@@ -238,7 +239,7 @@ export default function TransporteurShipmentsPage() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     const userData = localStorage.getItem("user");
     if (!token) { router.push("/auth/login"); return; }
     if (userData) {
@@ -252,14 +253,14 @@ export default function TransporteurShipmentsPage() {
   }, []);
 
   const fetchShipments = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setLoading(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/transporteur/shipments`, { 
         headers: { Authorization: "Bearer " + token } 
       });
       if (res.status === 401) { 
-        localStorage.removeItem("token"); 
+        clearToken(); 
         localStorage.removeItem("user"); 
         router.push("/auth/login"); 
         return; 
@@ -274,7 +275,7 @@ export default function TransporteurShipmentsPage() {
   };
 
   const updateStatus = async (id: number, status: string) => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setUpdating(id);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/transporteur/shipments/${id}/status`, {

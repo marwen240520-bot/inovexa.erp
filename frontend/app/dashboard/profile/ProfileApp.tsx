@@ -14,6 +14,7 @@ import { formatDateTime } from "@/lib/saas";
 import { isEmail, readApiError } from "@/lib/apiError";
 import { fm } from "@/lib/formValidation";
 import FlashHolder from "@/components/ui/FlashHolder";
+import { getToken } from "@/lib/token";
 
 // Seuls ces champs du profil sont gardés dans le navigateur : la réponse complète de /users/profile (dates, état du
 // compte, réglages internes) n'a rien à y faire. Les champs posés à la connexion (secteur, droits…) sont conservés,
@@ -410,7 +411,7 @@ export default function ProfileApp() {
   const contentMarginLeft = isMobile ? "0" : "0px";
 
   const loadUserFromBackend = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) return null;
     try {
       const res = await fetch(`${API_URL}/users/profile`, {
@@ -428,7 +429,7 @@ export default function ProfileApp() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) { router.push("/auth/login"); return; }
     const initPage = async () => {
       const freshUser = await loadUserFromBackend();
@@ -453,7 +454,7 @@ export default function ProfileApp() {
   }, []);
 
   const fetchUserStats = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
     try {
       const salesRes = await fetch(`${API_URL}/sales`, { headers: { Authorization: `Bearer ${token}` } });
@@ -505,7 +506,7 @@ export default function ProfileApp() {
   const emailChanging = !!user && form.email.trim().toLowerCase() !== String(user.email || "").trim().toLowerCase();
 
   const updateProfile = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (emailChanging && !emailPassword) { showMessage(profileT.profile.emailNeedsPassword, "error"); return; }
     // Contrôle avant l'envoi (le serveur revérifie : nom non vide, email valide, texte et non objet).
     if (!form.name.trim()) { showMessage(fm(language, "required", { label: t("common.name") }), "error"); return; }
@@ -532,7 +533,7 @@ export default function ProfileApp() {
   };
 
   const uploadProfileImage = async (file: File) => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setUploadingImage(true);
     try {
       const formData = new FormData();
@@ -569,7 +570,7 @@ export default function ProfileApp() {
   };
 
   const deleteProfileImage = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setDeletingImage(true);
     try {
       const res = await fetch(`${API_URL}/upload/avatar`, {
@@ -630,7 +631,7 @@ export default function ProfileApp() {
       showMessage(profileT.profile.passwordMinLength || "Le mot de passe doit contenir au moins 8 caractères, avec une lettre et un chiffre", "error");
       return;
     }
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${API_URL}/users/change-password`, {
         method: "PATCH",
@@ -660,7 +661,7 @@ export default function ProfileApp() {
 
   const logoutAllDevices = async () => {
     if (!confirm(profileT.profile.logoutAllConfirm || "Se déconnecter de tous les appareils ?")) return;
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setLoggingOutAll(true);
     try {
       const res = await fetch(`${API_URL}/auth/logout-all`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });

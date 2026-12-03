@@ -14,6 +14,7 @@ import { readApiError } from "@/lib/apiError";
 import { useDialog } from "@/components/ui/useDialog";
 import { fm } from "@/lib/formValidation";
 import FlashHolder from "@/components/ui/FlashHolder";
+import { getToken } from "@/lib/token";
 // --- Interfaces ----------------------------------------------------------------
 
 interface Purchase {
@@ -329,7 +330,7 @@ export default function PurchasesPage() {
   `;
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) router.push("/auth/login");
     fetchPurchases();
     fetchSuppliers();
@@ -346,7 +347,7 @@ export default function PurchasesPage() {
   // -- Data fetching ----------------------------------------------------------
 
   const fetchPurchases = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setLoading(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/purchases`, {
@@ -382,7 +383,7 @@ export default function PurchasesPage() {
   };
 
   const fetchSuppliers = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/suppliers`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -393,7 +394,7 @@ export default function PurchasesPage() {
   };
 
   const fetchProducts = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/products`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -418,7 +419,7 @@ export default function PurchasesPage() {
     }
     setFormError(null);
     setSaving(true);
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/purchases`, {
         method: "POST",
@@ -443,7 +444,7 @@ export default function PurchasesPage() {
   };
 
   const updateStatus = async (id: number, newStatus: string) => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setUpdatingStatus(id);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/purchases/${id}/status`, {
@@ -481,7 +482,7 @@ export default function PurchasesPage() {
 
   const deletePurchase = async (id: number) => {
     if (!confirm(t("purchases.confirmDelete") || "Supprimer cet achat ?")) return;
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/purchases/${id}`, {
         method: "DELETE",
@@ -502,7 +503,7 @@ export default function PurchasesPage() {
   const deleteSelected = async () => {
     if (selectedIds.length === 0) return;
     if (!confirm(`${t("purchases.confirmBulkDelete") || "Supprimer"} ${selectedIds.length} achat(s) ?`)) return;
-    const token = localStorage.getItem("token");
+    const token = getToken();
     let ok = 0;
     let failed = 0;
     let reason = "";
@@ -530,7 +531,7 @@ export default function PurchasesPage() {
 
   const importPurchases = async (data: Partial<Purchase>[]) => {
     setImporting(true);
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/purchases/import`, {
         method: "POST",

@@ -2,9 +2,10 @@
 // Textes de l'accueil des nouveaux clients — visite guidée, guide de démarrage, astuces de page, guides pas à pas et
 // questions fréquentes — en français, anglais et espagnol.
 // Dans les étapes des guides : **Module › Page** = nom d'un module et d'une de ses pages, tels qu'ils apparaissent dans la
-// barre latérale (lib/moduleNav.ts), en gras ; [[Bouton]] = bouton (affiché comme à l'écran). Les boutons de certains
-// écrans n'existent qu'en français (Factures & devis, Sessions de caisse, Comptabilité, Paie) : les guides anglais et
-// espagnols y citent le bouton français, suivi de sa traduction.
+// barre latérale (lib/moduleNav.ts), en gras ; [[Bouton]] = bouton (affiché comme à l'écran). Les boutons du module
+// Factures & devis sont traduits (lib/documentsText.ts) : chaque guide cite le bouton dans sa langue, mot pour mot. Ceux de
+// certains écrans n'existent encore qu'en français (Sessions de caisse, Comptabilité, Paie, cloche des alertes) : les guides
+// anglais et espagnols y citent le bouton français, suivi de sa traduction.
 "use client";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -742,11 +743,11 @@ const en: OnboardingTexts = {
         title: "From quote to invoice",
         summary: "The full sales cycle, with gapless legal numbering.",
         steps: [
-          "Open **Invoices & quotes › Quotes**, then click [[+ Nouveau devis]] (new quote).",
-          "Choose the client and add lines: product, quantity, price, discount. Totals and VAT are calculated for you. Click [[Enregistrer le brouillon]] (save draft).",
-          "Open the quote and click [[Valider]] (validate): it gets its number and can no longer be changed. [[Envoyer]] emails it to the client, [[PDF]] opens it for printing.",
-          "The client accepts? Click [[Devis accepté]] (quote accepted), then [[Convertir en bon de livraison]] or [[Convertir en facture]] (convert to delivery note / invoice).",
-          "Validate the invoice: it gets its legal number and becomes final. Mistakes are fixed with [[Créer un avoir]] (create a credit note).",
+          "Open **Invoices & quotes › Quotes**, then click [[+ New quote]].",
+          "Choose the client and add lines: product, quantity, price, discount. Totals and VAT are calculated for you. Click [[Save draft]].",
+          "Open the quote and click [[Validate]]: it gets its number and can no longer be changed. [[Send]] emails it to the client, [[PDF]] opens it for printing.",
+          "The client accepts? Click [[Quote accepted]], then [[Convert to delivery note]] or [[Convert to invoice]].",
+          "Validate the invoice: it gets its legal number and becomes final. Mistakes are fixed with [[Create a credit note]].",
         ],
         tip: "Stock goes out when the delivery note is validated, or the invoice if you invoice directly. The sale’s journal entry is generated automatically.",
         linkLabel: "Create a quote",
@@ -755,10 +756,10 @@ const en: OnboardingTexts = {
         title: "Collect payments and track unpaid invoices",
         summary: "Partial payments, aged balance and email reminders.",
         steps: [
-          "Open a validated invoice and click [[Encaisser]] (collect): amount, payment method and date. A payment can be partial.",
+          "Open a validated invoice and click [[Record payment]]: amount, payment method and date. A payment can be partial.",
           "The invoice status follows automatically: unpaid, partial, paid.",
           "In **Invoices & quotes**, the Payments section groups the **Payment journal**, **Customer receivables** and **Supplier payables**: the aged balance is shown there and exports to Excel.",
-          "An overdue invoice? Open it and click [[Relancer]] (remind) to send an email reminder.",
+          "An overdue invoice? Open it and click [[Send reminder]] to send an email reminder.",
           "Overdue invoices and supplier due dates also arrive in the bell on your dashboard.",
         ],
         tip: "In the bell, [[Envoyer par email]] (send by email) sends you a summary of the important alerts.",
@@ -793,9 +794,9 @@ const en: OnboardingTexts = {
         summary: "The full supplier cycle, with stock intake.",
         steps: [
           "Add your **Suppliers**, in the Procurement section: contact details, tax ID, terms.",
-          "Open **Invoices & quotes › Purchase orders**, then click [[+ Nouveau bon de commande]] (new purchase order).",
-          "On delivery, open the order and click [[Convertir en bon de réception]] (convert to goods receipt): only remaining quantities are carried over, and stock comes in on validation.",
-          "Then record the supplier invoice in **Invoices & quotes › Supplier invoices** and click [[Payer]] (pay) when it is due.",
+          "Open **Invoices & quotes › Purchase orders**, then click [[+ New purchase order]].",
+          "On delivery, open the order and click [[Convert to goods receipt]]: only remaining quantities are carried over, and stock comes in on validation.",
+          "Then record the supplier invoice in **Invoices & quotes › Supplier invoices** and click [[Pay]] when it is due.",
         ],
         tip: "Supplier invoices due within 7 days are flagged in the bell.",
         linkLabel: "Create a purchase order",
@@ -1174,11 +1175,11 @@ const es: OnboardingTexts = {
         title: "Del presupuesto a la factura",
         summary: "El ciclo de venta completo, con numeración legal sin huecos.",
         steps: [
-          "Abra **Facturas y presupuestos › Presupuestos** y haga clic en [[+ Nouveau devis]] (nuevo presupuesto).",
-          "Elija el cliente y añada las líneas: producto, cantidad, precio, descuento. Los totales y el IVA se calculan solos. Haga clic en [[Enregistrer le brouillon]] (guardar borrador).",
-          "Abra el presupuesto y haga clic en [[Valider]] (validar): recibe su número y ya no se modifica. [[Envoyer]] lo envía por correo al cliente y [[PDF]] lo abre para imprimirlo.",
-          "¿El cliente acepta? Haga clic en [[Devis accepté]] (presupuesto aceptado) y luego en [[Convertir en bon de livraison]] o [[Convertir en facture]] (convertir en albarán / factura).",
-          "Valide la factura: recibe su número legal y pasa a ser definitiva. Un error se corrige con [[Créer un avoir]] (crear una nota de crédito).",
+          "Abra **Facturas y presupuestos › Presupuestos** y haga clic en [[+ Nuevo presupuesto]].",
+          "Elija el cliente y añada las líneas: producto, cantidad, precio, descuento. Los totales y el IVA se calculan solos. Haga clic en [[Guardar borrador]].",
+          "Abra el presupuesto y haga clic en [[Validar]]: recibe su número y ya no se modifica. [[Enviar]] lo envía por correo al cliente y [[PDF]] lo abre para imprimirlo.",
+          "¿El cliente acepta? Haga clic en [[Presupuesto aceptado]] y luego en [[Convertir en albarán]] o [[Convertir en factura]].",
+          "Valide la factura: recibe su número legal y pasa a ser definitiva. Un error se corrige con [[Crear una nota de crédito]].",
         ],
         tip: "El stock sale al validar el albarán, o la factura si factura directamente. El asiento contable de la venta se genera automáticamente.",
         linkLabel: "Crear un presupuesto",
@@ -1187,10 +1188,10 @@ const es: OnboardingTexts = {
         title: "Cobrar y seguir los impagos",
         summary: "Cobros parciales, antigüedad de saldos y recordatorios por correo.",
         steps: [
-          "Abra una factura validada y haga clic en [[Encaisser]] (cobrar): importe, forma de pago y fecha. Un cobro puede ser parcial.",
+          "Abra una factura validada y haga clic en [[Cobrar]]: importe, forma de pago y fecha. Un cobro puede ser parcial.",
           "El estado de la factura se actualiza solo: impagada, parcial, pagada.",
           "En **Facturas y presupuestos**, la sección Pagos reúne el **Diario de pagos**, las **Cuentas por cobrar** y las **Cuentas por pagar**: la antigüedad de saldos se consulta ahí y se exporta a Excel.",
-          "¿Una factura vencida? Ábrala y haga clic en [[Relancer]] (reclamar) para enviar un recordatorio por correo.",
+          "¿Una factura vencida? Ábrala y haga clic en [[Reclamar]] para enviar un recordatorio por correo.",
           "Las facturas vencidas y los vencimientos de proveedores también llegan a la campana del panel.",
         ],
         tip: "En la campana, [[Envoyer par email]] (enviar por correo) le envía el resumen de las alertas importantes.",
@@ -1225,9 +1226,9 @@ const es: OnboardingTexts = {
         summary: "El circuito de proveedor completo, con entrada en stock.",
         steps: [
           "Añada sus **Proveedores**, en la sección Aprovisionamiento: datos de contacto, identificación fiscal, condiciones.",
-          "Abra **Facturas y presupuestos › Órdenes de compra** y haga clic en [[+ Nouveau bon de commande]] (nuevo pedido).",
-          "A la entrega, abra el pedido y haga clic en [[Convertir en bon de réception]] (convertir en recepción): solo se retoman las cantidades pendientes y el stock entra al validar.",
-          "Registre después la factura de proveedor en **Facturas y presupuestos › Facturas de proveedores** y haga clic en [[Payer]] (pagar) a su vencimiento.",
+          "Abra **Facturas y presupuestos › Órdenes de compra** y haga clic en [[+ Nueva orden de compra]].",
+          "A la entrega, abra el pedido y haga clic en [[Convertir en recepción]]: solo se retoman las cantidades pendientes y el stock entra al validar.",
+          "Registre después la factura de proveedor en **Facturas y presupuestos › Facturas de proveedores** y haga clic en [[Pagar]] a su vencimiento.",
         ],
         tip: "Las facturas de proveedor que vencen en 7 días se señalan en la campana.",
         linkLabel: "Crear un pedido",

@@ -7,6 +7,7 @@ import { formatMoney, useCompanyProfile } from "@/lib/company-profile";
 import { moduleMenuById, pickLabel, visiblePages } from "@/lib/moduleNav";
 import { useOnboardingTexts } from "@/lib/onboardingTexts";
 import { GUIDE_ORDER, guideAvailable, guideHref } from "@/components/onboarding/shared";
+import { getToken } from "@/lib/token";
 
 type SearchType =
   | "pages" | "guides"
@@ -303,7 +304,7 @@ export default function GlobalSearch({ isMobile = false }: { isMobile?: boolean 
       const controller = new AbortController();
       abortRef.current = controller;
       try {
-        const token = localStorage.getItem("token");
+        const token = getToken();
         const modules = getCachedModules();
         const allowed = (type: SearchType) =>
           !modules || Object.keys(modules).length === 0 || modules[MODULE_OF[type]] === true;

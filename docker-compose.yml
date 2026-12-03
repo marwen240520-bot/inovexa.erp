@@ -1,17 +1,26 @@
 # Pile complète : PostgreSQL + API + interface.
-#   cp .env.example .env   # puis renseigner POSTGRES_PASSWORD et JWT_SECRET (aucune valeur par défaut volontairement)
+#   cp .env.example .env   # puis renseigner POSTGRES_PASSWORD, APP_DB_PASSWORD et JWT_SECRET (aucune valeur par défaut volontairement)
 #   docker compose up -d --build
+#
+# L'API se connecte avec un rôle ORDINAIRE (APP_DB_USER), propriétaire de la base : PostgreSQL lui applique le cloisonnement
+# par société (Row-Level Security, actif par défaut en production). Le super-utilisateur (POSTGRES_USER) ne sert qu'à
+# l'administration. Volume créé avec une version précédente : voir docs/RLS.md, « Docker Compose : volume existant ».
 services:
   postgres:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-inovexa}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Renseignez POSTGRES_PASSWORD dans .env}
-      POSTGRES_DB: ${POSTGRES_DB:-inovexa_erp}
+      POSTGRES_DB: postgres
+      # Rôle ordinaire de l'API et sa base, créés au premier démarrage par le script monté ci-dessous.
+      APP_DB_USER: ${APP_DB_USER:-inovexa_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Renseignez APP_DB_PASSWORD dans .env}
+      APP_DB_NAME: ${APP_DB_NAME:-inovexa_erp}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./backend/scripts/db/docker-init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${APP_DB_NAME}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -24,7 +33,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3001
-      DATABASE_URL: postgres://${POSTGRES_USER:-inovexa}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-inovexa_erp}
+      DATABASE_URL: postgres://${APP_DB_USER:-inovexa_app}:${APP_DB_PASSWORD}@postgres:5432/${APP_DB_NAME:-inovexa_erp}
       JWT_SECRET: ${JWT_SECRET:?Renseignez JWT_SECRET dans .env}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       FRONTEND_URLS: ${FRONTEND_URLS:-}
@@ -36,7 +45,7 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      AUTH_COOKIE: ${AUTH_COOKIE:-false}
+      AUTH_COOKIE: ${AUTH_COOKIE:-true}
       AUTH_COOKIE_SAMESITE: ${AUTH_COOKIE_SAMESITE:-lax}
       AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
       AUTH_TOKEN_IN_BODY: ${AUTH_TOKEN_IN_BODY:-true}
@@ -44,7 +53,8 @@ services:
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
       REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-30}
       REFRESH_ABSOLUTE_DAYS: ${REFRESH_ABSOLUTE_DAYS:-90}
-      RLS_ENABLED: ${RLS_ENABLED:-false}
+      # Actif par défaut en production ; RLS_ENABLED=false seulement en retour arrière d'urgence.
+      RLS_ENABLED: ${RLS_ENABLED:-true}
     volumes:
       - uploads:/app/uploads
     ports:
@@ -60,7 +70,7 @@ services:
       dockerfile: Dockerfile.frontend
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
-        NEXT_PUBLIC_AUTH_COOKIE: ${NEXT_PUBLIC_AUTH_COOKIE:-false}
+        NEXT_PUBLIC_AUTH_COOKIE: ${NEXT_PUBLIC_AUTH_COOKIE:-true}
         NEXT_PUBLIC_AUTH_REFRESH: ${NEXT_PUBLIC_AUTH_REFRESH:-false}
     ports:
       - "3000:3000"

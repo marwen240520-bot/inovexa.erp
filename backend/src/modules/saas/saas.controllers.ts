@@ -3,8 +3,8 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { User } from '../users/entities/user.entity';
 import { AuditLog } from '../../common/audit/audit-log.entity';
@@ -197,6 +197,7 @@ export class AdminSaasController {
     private readonly mail: MailService,
     private readonly auth: AuthService,
     private readonly audits: AuditService,
+    @InjectDataSource() private readonly ds: DataSource,
   ) {}
 
   // ── Tableau de bord ──
@@ -274,7 +275,7 @@ export class AdminSaasController {
   @Get('security')
   @ApiOperation({ summary: 'Contrôles de sécurité de la configuration du serveur (jamais de secret dans la réponse)' })
   async security() {
-    const checks = securityChecks(await buildSecurityFacts({ mail: this.mail, users: this.users }));
+    const checks = securityChecks(await buildSecurityFacts({ mail: this.mail, users: this.users, db: this.ds }));
     return { ...securitySummary(checks), production: process.env.NODE_ENV === 'production', checks };
   }
 

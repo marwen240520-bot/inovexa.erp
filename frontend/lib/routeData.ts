@@ -8,6 +8,7 @@
 // Les pages n'ont rien à changer : elles font leurs fetch habituels, et lib/apiCache.ts leur
 // renvoie la réponse déjà reçue (ou en cours de réception) au lieu de refaire la requête.
 // ⚠️ L'URL doit être EXACTEMENT celle utilisée par la page : `${NEXT_PUBLIC_API_URL}/chemin`.
+import { getToken } from "@/lib/token";
 
 const ROUTE_ENDPOINTS: Record<string, string[]> = {
   "/dashboard": ["/users/profile", "/sales", "/purchases", "/clients", "/products", "/invoices", "/orders", "/employees"],
@@ -45,7 +46,7 @@ const ROUTE_ALIASES: Array<[RegExp, string]> = [
 
 function readAuth(): { token: string | null; userId: string | null } {
   try {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     let userId: string | null = null;
     const raw = localStorage.getItem("user");
     if (raw) userId = String(JSON.parse(raw)?.id ?? "") || null;

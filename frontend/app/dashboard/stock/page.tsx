@@ -8,6 +8,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import Spinner from "@/components/ui/Spinner";
 import { useDialog } from "@/components/ui/useDialog";
 import { makeTr, reasonLabel } from "@/components/stock/i18n";
+import { getToken } from "@/lib/token";
 
 // --- Types --------------------------------------------------------------------
 interface Product {
@@ -365,7 +366,7 @@ export default function StockPage() {
   const tableFontSize = isMobile ? "12px" : "13px";
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) router.push("/auth/login");
     fetchAllData();
     setTimeout(() => setAnimateCards(true), 0);
@@ -373,7 +374,7 @@ export default function StockPage() {
   }, [selectedPeriod]);
 
   const fetchAllData = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setLoading(true);
     try {
       const productsRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/products`, {

@@ -14,6 +14,7 @@ import { readApiError } from "@/lib/apiError";
 import { useDialog } from "@/components/ui/useDialog";
 import { fm, validateForm, focusField, parseNumber } from "@/lib/formValidation";
 import FlashHolder from "@/components/ui/FlashHolder";
+import { getToken } from "@/lib/token";
 // --- Translations ------------------------------------------------------------
 const translations = {
   fr: {
@@ -310,7 +311,7 @@ export default function SalesPage() {
   const modalPadding = isMobile ? "20px" : "32px";
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) router.push("/auth/login");
     fetchSales();
     fetchProducts();
@@ -325,7 +326,7 @@ export default function SalesPage() {
   }, [filterPeriod, filterStatus, searchTerm, allSales]);
 
   const fetchSales = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setLoading(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/sales`, { headers: { Authorization: `Bearer ${token}` } });
@@ -363,7 +364,7 @@ export default function SalesPage() {
   };
 
   const fetchProducts = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/products`, { headers: { Authorization: `Bearer ${token}` } });
       const data = await res.json();
@@ -372,7 +373,7 @@ export default function SalesPage() {
   };
 
   const fetchClients = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/clients`, { headers: { Authorization: `Bearer ${token}` } });
       const data = await res.json();
@@ -382,7 +383,7 @@ export default function SalesPage() {
 
   const importSales = async (data: any[]) => {
     setImporting(true);
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/sales/import`, {
         method: "POST",
@@ -427,7 +428,7 @@ export default function SalesPage() {
     }
     setFormError(null);
     setSaving(true);
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/sales`, {
         method: "POST",
@@ -458,7 +459,7 @@ export default function SalesPage() {
   };
 
   const updateSaleStatus = async (id: string | number, newStatus: string) => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     setUpdatingStatus(id);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/sales/${id}/status`, {
@@ -479,7 +480,7 @@ export default function SalesPage() {
 
   const deleteSale = async (id: string | number) => {
     if (!confirm(t("sales.confirmDelete"))) return;
-    const token = localStorage.getItem("token");
+    const token = getToken();
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/sales/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok) { showMessage(await readApiError(res, fm(language, "cannotDelete")), "error"); return; }
@@ -495,7 +496,7 @@ export default function SalesPage() {
   const deleteSelected = async () => {
     if (selectedIds.length === 0) return;
     if (!confirm(t("sales.confirmBulkDelete").replace("{count}", String(selectedIds.length)))) return;
-    const token = localStorage.getItem("token");
+    const token = getToken();
     let ok = 0;
     let failed = 0;
     let reason = "";

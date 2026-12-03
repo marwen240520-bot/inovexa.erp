@@ -18,7 +18,8 @@ export class AdminGuard implements CanActivate {
 }
 
 /**
- * Retire d'un corps de requête les champs qu'un client ne doit jamais fixer lui-même : l'identité de la ligne (`id`) et
+ * Deuxième barrière (la première est la liste blanche des DTO, voir main.ts) : retire d'un corps de requête les champs
+ * qu'un client ne doit jamais fixer lui-même, même si un DTO les déclarait par erreur — l'identité de la ligne (`id`) et
  * son rattachement à une société (`userId`, `ownerId`). Sans cela, « créer » avec l'id d'une ligne existante écraserait
  * la ligne d'une autre société, et « modifier » avec un autre userId la ferait changer de société.
  * `extra` : autres champs à protéger pour une route donnée (dates techniques, totaux calculés par le serveur…).
