@@ -19,10 +19,14 @@ interface NeroProps {
   alt?: string;
   className?: string;
   style?: CSSProperties;
+  /** Image sous la ligne de flottaison : chargée à l'approche de l'écran. */
+  lazy?: boolean;
+  /** « low » : un décor ne passe pas devant les images du premier écran. */
+  fetchPriority?: "high" | "low" | "auto";
 }
 
 /** Nero en entier. */
-export function Nero({ pose = "idle", size = 96, alt = "", className, style }: NeroProps) {
+export function Nero({ pose = "idle", size = 96, alt = "", className, style, lazy, fetchPriority }: NeroProps) {
   return (
     <img
       src={NERO_POSES[pose]}
@@ -30,6 +34,9 @@ export function Nero({ pose = "idle", size = 96, alt = "", className, style }: N
       width={Math.round(size * NERO_POSE_RATIO)}
       height={size}
       draggable={false}
+      decoding="async"
+      loading={lazy ? "lazy" : undefined}
+      fetchPriority={fetchPriority}
       className={className}
       style={{ display: "block", flexShrink: 0, width: "auto", height: size, maxWidth: "none", userSelect: "none", ...style }}
     />
@@ -45,7 +52,7 @@ interface NeroBadgeProps extends NeroProps {
 }
 
 /** Nero devant une pastille aux couleurs du thème. La boîte (size × size·1,14) englobe ce qui dépasse : aucune marge à prévoir. */
-export function NeroBadge({ pose = "idle", size = 64, alt = "", className, style }: NeroBadgeProps) {
+export function NeroBadge({ pose = "idle", size = 64, alt = "", className, style, lazy, fetchPriority }: NeroBadgeProps) {
   const height = Math.round(size * (1 + BADGE_POP));
   const image = Math.round(size * 1.3);
   return (
@@ -67,6 +74,9 @@ export function NeroBadge({ pose = "idle", size = 64, alt = "", className, style
         width={Math.round(image * NERO_POSE_RATIO)}
         height={image}
         draggable={false}
+        decoding="async"
+        loading={lazy ? "lazy" : undefined}
+        fetchPriority={fetchPriority}
         style={{
           position: "absolute", left: "50%", bottom: -Math.round(size * 0.03), height: image, width: "auto", maxWidth: "none",
           transform: "translateX(-50%)", userSelect: "none", filter: "drop-shadow(0 3px 4px rgba(60, 24, 130, .22))",

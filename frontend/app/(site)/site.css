@@ -76,6 +76,12 @@
 .st-hero-body { max-width: 760px; }
 .st-hero-body > p:first-child { font-size: clamp(17px, 1.6vw, 20px); color: var(--st-muted); }
 .st-hero-body > p { color: var(--st-muted); }
+/* Nero (propriété « nero » du bloc hero) : debout en bas à droite, aligné sur la colonne de texte ; derrière le texte si les deux se touchent. */
+.st-hero-nero { position: absolute; z-index: 0; right: max(18px, calc((100% - 1100px) / 2)); bottom: 12px; height: clamp(180px, 20vw, 280px) !important; pointer-events: none; filter: drop-shadow(0 16px 22px rgba(46, 16, 101, 0.28)) drop-shadow(0 1px 2px rgba(46, 16, 101, 0.26)); }
+@media (max-width: 760px) {
+  .st-hero-has-nero { padding-bottom: 136px; }
+  .st-hero-nero { height: 116px !important; right: 12px; bottom: 10px; }
+}
 .st-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 18px 0 0; padding: 0; }
 .st-chips li { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--st-glass-border); background: var(--st-surface); font-size: 13.5px; font-weight: 600; }
 
@@ -100,6 +106,8 @@
 .st-card-title { margin: 0 0 8px; font-size: 18px; line-height: 1.3; font-weight: 700; }
 .st-card-title a { color: var(--st-text); text-decoration: none; }
 .st-card-title a:hover { color: var(--st-accent); text-decoration: underline; }
+.st-card-title-nero { display: flex; align-items: center; gap: 10px; }
+.st-card-nero { flex-shrink: 0; }
 .st-card p { color: var(--st-muted); font-size: 15px; }
 .st-card .st-actions { margin-top: auto !important; padding-top: 14px; }
 .st-card .st-btn { min-height: 40px; padding: 6px 18px; font-size: 14px; box-shadow: none; }

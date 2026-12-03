@@ -4,6 +4,8 @@ import React from "react";
 import Link from "next/link";
 import type { Block, Inline } from "@/lib/site/content";
 import { CatalogStats, FreeBlock, ModulesBlock, SectorsBlock, StepsBlock } from "@/components/site/CatalogBlocks";
+import { Nero, NeroAvatar } from "@/components/ui/Nero";
+import type { NeroPose } from "@/lib/nero";
 
 export interface BlockExtras {
   /** Rendu du bloc « contact » (formulaire + coordonnées). */
@@ -97,7 +99,7 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
   switch (b.t) {
     case "hero":
       return (
-        <section className="st-hero">
+        <section className={"st-hero" + (b.nero ? " st-hero-has-nero" : "")}>
           <div className="st-wrap">
             {b.eyebrow ? <p className="st-eyebrow">{b.eyebrow}</p> : null}
             <h1 className="st-h1">
@@ -107,6 +109,8 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
               <Blocks blocks={b.blocks} extras={extras} />
             </div>
           </div>
+          {/* « nero » : la pose de Nero (lib/nero.ts) qui se tient en bas à droite du hero ; un décor, sans texte */}
+          {b.nero ? <Nero pose={b.nero as NeroPose} size={280} className="st-hero-nero" fetchPriority="low" /> : null}
         </section>
       );
     case "section":
@@ -134,7 +138,9 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
           {b.items.map((item: any, i: number) => (
             <article key={i} className="st-card">
               {item.badge ? <span className="st-badge">{item.badge}</span> : null}
-              <h3 className="st-card-title">
+              <h3 className={"st-card-title" + (item.icon === "nero" ? " st-card-title-nero" : "")}>
+                {/* « icon: nero » : le visage de Nero devant le titre (la carte de l'assistant IA) */}
+                {item.icon === "nero" ? <NeroAvatar size={32} className="st-card-nero" /> : null}
                 {item.href ? (
                   <SiteLink href={item.href}>
                     <Inlines nodes={item.title} />

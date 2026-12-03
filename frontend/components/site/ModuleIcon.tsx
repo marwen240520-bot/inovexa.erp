@@ -1,7 +1,9 @@
 // components/site/ModuleIcon.tsx
 // Pictogrammes des modules de l'ERP (trait fin, 24 × 24), partagés par la page d'accueil et la page Produits.
 // Pas de "use client" : utilisable par les composants serveur.
+// L'assistant IA (« ai ») n'a pas de pictogramme dessiné : il est représenté par le visage de Nero (components/ui/Nero.tsx).
 import React from "react";
+import { NeroAvatar } from "@/components/ui/Nero";
 
 export type ModuleIconKey =
   | "dashboard" | "products" | "categories" | "stock" | "pos" | "sales" | "purchases" | "orders" | "invoices"
@@ -191,6 +193,8 @@ export function ModuleLabel({ moduleKey, label, size = 16, weight, gap = 7, colo
 
 /** Pictogramme d'un module. `stroke` accepte une couleur ou un dégradé SVG (« url(#id) »). */
 export function ModuleIcon({ name, size = 22, stroke = "currentColor", strokeWidth = 2 }: { name: ModuleIconKey; size?: number | string; stroke?: string; strokeWidth?: number }) {
+  // L'assistant IA, c'est Nero : sa pastille ronde (un peu plus grande qu'un trait de 24 px pour rester lisible) remplace le robot.
+  if (name === "ai") return <NeroAvatar size={typeof size === "number" ? Math.round(size * 1.2) : 26} tight />;
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       {MODULE_ICON_PATHS[name]}

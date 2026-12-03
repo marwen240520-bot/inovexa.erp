@@ -21,7 +21,8 @@ import DemoVideoSection from "@/components/home/DemoVideoSection";
 import { HOME_TEXTS, fillText, type HomeLang } from "@/components/home/homeTexts";
 import { ALL_MODULES, FREE_INCLUDED, MODULE_GROUPS, MODULE_INFO, SECTORS, pick, type CatalogModule } from "@/lib/catalog";
 import { getStoredUser, getToken, homeFor } from "@/lib/session";
-import { NeroAvatar } from "@/components/ui/Nero";
+import { Nero, NeroBadge } from "@/components/ui/Nero";
+import { NERO_FACE } from "@/lib/nero";
 
 const HOME_LANGS: HomeLang[] = ["fr", "en", "es"];
 /** Répartition des groupes de modules (lib/catalog.ts › MODULE_GROUPS) sur deux colonnes. */
@@ -136,9 +137,14 @@ function ModuleOrbit({ lang, label, shipments }: { lang: HomeLang; label: string
               style={{ left: `${(m.x / ORBIT_IMG_W) * 100}%`, top: `${(m.y / ORBIT_IMG_H) * 100}%`, "--i": i } as React.CSSProperties}
             >
               <span className="hp-orbit-tile">
-                <svg viewBox="0 0 24 24" fill="none" stroke="url(#hp-orbit-icon-grad)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                  {MODULE_ICON_PATHS[m.key]}
-                </svg>
+                {m.key === "ai" ? (
+                  // L'assistant IA, c'est Nero : son visage prend la place du robot dessiné.
+                  <span className="hp-orbit-nero" aria-hidden="true"><img src={NERO_FACE} alt="" draggable={false} /></span>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="url(#hp-orbit-icon-grad)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                    {MODULE_ICON_PATHS[m.key]}
+                  </svg>
+                )}
               </span>
               <span className="hp-orbit-tip">{nameOf(m.key)}</span>
             </li>
@@ -304,6 +310,8 @@ export default function HomePage(): React.ReactElement {
           {/* fetchPriority « high » : le navigateur télécharge l'image de fond en premier (le logo tourne en l'attendant) */}
           <img ref={bgRef} className="hp-bg-img" src={BG_IMAGE} alt="" aria-hidden="true" draggable={false} decoding="async" fetchPriority="high" />
           <ModuleOrbit lang={lang} label={text.orbitLabel} shipments={text.shipments} />
+          {/* Nero se tient devant le portable, en bas à droite : un décor (alt vide), qui ne capte aucun clic */}
+          <Nero pose="wave" size={240} className="hp-hero-nero" fetchPriority="low" />
 
           <div className="hp-hero-content">
             <p className="hp-rise hp-d1 hp-badge">
@@ -372,7 +380,7 @@ export default function HomePage(): React.ReactElement {
             </header>
             <ul className="hp-cards">
               <li className="hp-card hp-card-ai">
-                <span className="hp-card-icon hp-ai-icon"><NeroAvatar size={46} background="transparent" tight={false} /></span>
+                <NeroBadge pose="thinking" size={84} className="hp-ai-nero" lazy />
                 <div>
                   <h3 className="hp-card-title">
                     {text.why.ai.title} <span className="hp-ai-badge">{text.why.ai.badge}</span>
@@ -507,6 +515,7 @@ export default function HomePage(): React.ReactElement {
 
         {/* ── Dernier appel ── */}
         <section className="hp-band" aria-labelledby="hp-final-title">
+          <Nero pose="success" size={200} className="hp-band-nero" lazy />
           <div className="hp-wrap">
             <h2 id="hp-final-title" className="hp-h2">{text.final.title}</h2>
             <p className="hp-lead">{text.final.lead}</p>
@@ -619,6 +628,8 @@ const STYLES = `
   /* Aucun voile sur l'image : elle s'affiche telle quelle, avec toutes ses couleurs. Le titre reste lisible parce que la partie
      gauche de l'image est claire ; les petits écrans sont réglés plus bas (voir « Tablette et téléphone »). */
 
+  /* Nero devant le portable, en bas à droite. L'ombre le détache du fond clair ; la hauteur suit celle de l'écran. */
+  .hp-hero-nero { position: absolute; z-index: 2; right: clamp(4px, 0.8vw, 16px); bottom: clamp(6px, 1.4vh, 14px); height: clamp(160px, 27vh, 260px) !important; pointer-events: none; filter: drop-shadow(0 16px 22px rgba(46, 16, 101, 0.3)) drop-shadow(0 1px 2px rgba(46, 16, 101, 0.28)); }
   .hp-hero-content { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; width: 100%; max-width: min(720px, 52vw); }
   .hp-badge { display: inline-flex; align-items: center; gap: 9px; padding: 7px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.86); border: 1px solid rgba(109, 40, 217, 0.18); box-shadow: 0 6px 18px rgba(76, 29, 149, 0.08); color: var(--hp-text); font-size: clamp(14px, 1.05vw, 16px); font-weight: 600; line-height: 1.35; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .hp-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex-shrink: 0; animation: hpPing 2.4s ease-out infinite; }
@@ -665,6 +676,8 @@ const STYLES = `
   .hp-orbit-item:hover { z-index: 3; }
   .hp-orbit-tile { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: calc(13 * var(--u)); background: linear-gradient(150deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.6) 100%); border: 1px solid rgba(255, 255, 255, 0.8); box-shadow: 0 10px 24px rgba(40, 30, 150, 0.14), 0 0 20px rgba(255, 255, 255, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #4B37E2; transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s, border-color 0.22s; }
   .hp-orbit-tile svg { width: 50%; height: 50%; overflow: visible; }
+  .hp-orbit-tile .hp-orbit-nero { display: block; width: 78%; height: 78%; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, #6D28D9 0%, #A21CAF 100%); }
+  .hp-orbit-tile .hp-orbit-nero img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .hp-orbit-item:hover .hp-orbit-tile { transform: translateY(-3px) scale(1.12); border-color: rgba(109, 40, 217, 0.45); box-shadow: 0 16px 32px rgba(40, 30, 150, 0.24), 0 0 26px rgba(255, 255, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.9); }
   .hp-orbit-tip { position: absolute; left: 50%; top: calc(100% + 12px); transform: translate(-50%, -6px); padding: 6px 12px; border-radius: 999px; background: #2E1065; color: #fff; font-size: 15px; font-weight: 600; line-height: 1.2; white-space: nowrap; box-shadow: 0 10px 24px rgba(17, 12, 46, 0.25); opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; }
   .hp-orbit-tip::after { content: ""; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); border: 6px solid transparent; border-bottom-color: #2E1065; }
@@ -684,10 +697,12 @@ const STYLES = `
   @media (max-width: 1199px) {
     .hp-orbit { display: none; }
     .hp-hero-content { max-width: 680px; }
+    .hp-hero-nero { height: clamp(140px, 22vh, 200px) !important; right: 10px; bottom: 10px; }
   }
   @media (max-width: 1199px) and (orientation: portrait) { .hp-bg-img { object-position: 0% center; } }
   @media (max-width: 640px) {
-    .hp-hero { justify-content: flex-start; padding-top: 36px; padding-bottom: 56px; }
+    .hp-hero { justify-content: flex-start; padding-top: 36px; padding-bottom: 150px; }
+    .hp-hero-nero { height: 128px !important; right: 8px; bottom: 8px; }
     .hp-actions { flex-direction: column; align-items: stretch; width: 100%; }
     .hp-cta, .hp-ghost { width: 100%; min-height: 52px; }
     .hp-trust { flex-direction: column; gap: 8px; }
@@ -736,7 +751,6 @@ const STYLES = `
   .hp-card-desc { margin-top: 6px !important; color: var(--hp-muted); font-size: 16.5px; line-height: 1.55; }
   /* Carte mise en avant : pleine largeur, contour aux couleurs de la vague */
   .hp-card.hp-card-ai { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 18px; border: 1.5px solid transparent; background: linear-gradient(120deg, #ffffff 0%, #f5f0ff 55%, #ecfeff 100%) padding-box, var(--hp-wave) border-box; }
-  .hp-ai-icon { background: linear-gradient(140deg, #6D28D9 0%, #A21CAF 100%); color: #fff; overflow: hidden; border-radius: 50%; }
   .hp-ai-badge { display: inline-flex; vertical-align: middle; margin-inline-start: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(91, 63, 224, 0.1); color: var(--hp-accent); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.4; white-space: nowrap; }
 
   /* Modules, par groupe */
@@ -772,8 +786,15 @@ const STYLES = `
   .hp-free-list .hp-trust-check { margin-top: calc((1.45em - 22px) / 2); }
 
   /* Dernier appel */
-  .hp-band { padding: clamp(52px, 7vw, 92px) var(--hp-pad); background: linear-gradient(105deg, #2c21a8 0%, #5a35d6 44%, #a53fd0 72%, #ea4f96 90%, #fda85a 100%); color: #fff; }
-  .hp-band .hp-wrap { max-width: 860px; text-align: center; }
+  .hp-band { position: relative; overflow: hidden; padding: clamp(52px, 7vw, 92px) var(--hp-pad); background: linear-gradient(105deg, #2c21a8 0%, #5a35d6 44%, #a53fd0 72%, #ea4f96 90%, #fda85a 100%); color: #fff; }
+  .hp-band .hp-wrap { position: relative; z-index: 1; max-width: 860px; text-align: center; }
+  /* Nero lève les bras : au-dessus du titre sur petit écran, debout sur le pied de page à droite sur grand écran. */
+  .hp-band-nero { display: block; margin: 0 auto 14px; height: 120px !important; filter: drop-shadow(0 12px 18px rgba(18, 6, 70, 0.4)); }
+  @media (min-width: 1000px) {
+    .hp-band-nero { position: absolute; right: max(var(--hp-pad), calc((100% - 1180px) / 2 + var(--hp-pad))); bottom: 0; margin: 0; height: clamp(150px, 14vw, 230px) !important; }
+    /* Le texte reste à gauche de Nero : la phrase d'appel passe sur deux lignes plutôt que de s'étirer jusque sous lui. */
+    .hp-band .hp-lead { max-width: 580px; margin-inline: auto; text-wrap: balance; }
+  }
   .hp-band .hp-h2 { color: #fff; }
   .hp-band .hp-lead { color: rgba(255, 255, 255, 0.92); }
   .hp-band .hp-actions { justify-content: center; }

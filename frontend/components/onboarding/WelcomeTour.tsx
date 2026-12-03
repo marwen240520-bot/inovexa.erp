@@ -392,10 +392,10 @@ const TOUR_CSS = `
   min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
   padding: 32px 26px 34px; color: #fff; background: ${BRAND_STAGE};
 }
-/* Le logo et Nero côte à côte : Nero flotte doucement, son ombre au sol suit le mouvement. */
+/* Le logo et Nero côte à côte, à bonne distance l'un de l'autre : Nero flotte doucement, son ombre au sol suit le mouvement. */
 .ix-tour-brand { display: flex; align-items: flex-end; justify-content: center; max-width: 100%; }
-.ix-tour-logo { width: 190px; max-width: 100%; height: auto; aspect-ratio: 730 / 619; flex-shrink: 1; min-width: 0; }
-.ix-tour-mascot { position: relative; flex-shrink: 0; margin-inline-start: -14px; padding-bottom: 6px; }
+.ix-tour-logo { width: 150px; max-width: 100%; height: auto; aspect-ratio: 730 / 619; flex-shrink: 1; min-width: 0; }
+.ix-tour-mascot { position: relative; flex-shrink: 0; margin-inline-start: 32px; padding-bottom: 6px; }
 .ix-tour-nero { position: relative; z-index: 1; filter: drop-shadow(0 8px 12px rgba(8, 3, 36, .35)); animation: ix-nero-float 3.6s ease-in-out infinite; }
 .ix-tour-mascot::after {
   content: ""; position: absolute; inset-inline: 22% ; bottom: 0; height: 11px; border-radius: 50%;
@@ -469,7 +469,8 @@ html:not([data-mode="dark"]) .ix-spot-arrow { box-shadow: none; }
   /* Une colonne : la fiche, puis le texte. Les boutons restent en bas de la fenêtre, le texte défile au-dessus. */
   .ix-tour { grid-template-columns: minmax(0, 1fr); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .ix-tour-stage { gap: 18px; padding: 22px 18px 26px; }
-  .ix-tour-logo { width: 150px; }
+  .ix-tour-logo { width: 120px; }
+  .ix-tour-mascot { margin-inline-start: 22px; }
   .ix-tour-nero { width: auto; height: 118px !important; }
   .ix-tour-art { width: min(330px, 100%); }
   .ix-tour-main { padding: 14px 20px 0; overflow: visible; }
@@ -483,7 +484,8 @@ html:not([data-mode="dark"]) .ix-spot-arrow { box-shadow: none; }
 @media (max-width: 820px) and (max-height: 700px) {
   .ix-tour-art { display: none; }
   .ix-tour-stage { padding: 16px; }
-  .ix-tour-logo { width: 130px; }
+  .ix-tour-logo { width: 104px; }
+  .ix-tour-mascot { margin-inline-start: 16px; }
   .ix-tour-nero { height: 100px !important; }
 }
 @media (max-width: 820px) and (max-height: 520px) {
