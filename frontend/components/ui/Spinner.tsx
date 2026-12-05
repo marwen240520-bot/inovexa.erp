@@ -8,7 +8,7 @@ import PageSkeleton, { useInAppShell } from "@/components/ui/PageSkeleton";
  * C'est LA valeur à changer pour agrandir ou réduire le logo de chargement (loader de route et page d'accueil).
  * Le logo fait 256 px : jusqu'à 128 il reste net sur les écrans haute densité.
  */
-export const FULLSCREEN_SPINNER_SIZE = 115;
+export const FULLSCREEN_SPINNER_SIZE = 92;
 
 type SpinnerProps = {
   /** Diamètre en px (défaut 44, FULLSCREEN_SPINNER_SIZE en fullScreen). */
