@@ -1006,14 +1006,16 @@ export default function Sidebar() {
   fontFamily: FONT_STACK,
 },
 
-    header: { padding: "12px 16px 0px", flexShrink: 0 },
-    logoWrapper: { display: "flex", alignItems: "center", gap: "10px", cursor: "pointer" },
+    /* Logo et nom centrés dans la bande, avec 16 px au-dessus et au-dessous (jusqu'au séparateur) : la même marge que sous le séparateur. */
+    header: { padding: "16px", flexShrink: 0 },
+    logoWrapper: { display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", cursor: "pointer" },
     logoImage: {
       width: `${SIDEBAR_LOGO_W}px`, height: `${SIDEBAR_LOGO_H}px`,
       display: "block", flexShrink: 0, objectFit: "contain",
       marginRight: "0px",
     },
-    brandContainer: { flex: 1, minWidth: 0 },
+    /* L'espacement des lettres laisse 4 px après le dernier « P » : on les retire pour que le bloc soit centré sur ce que l'on voit. */
+    brandContainer: { flex: "0 1 auto", minWidth: 0, marginInlineEnd: "-4px" },
     logoTitle: {
       fontFamily: BRAND_FONT,
       fontWeight: 900,
@@ -1702,12 +1704,14 @@ export default function Sidebar() {
                   style={styles.logoImage}
                   onError={(e) => { e.currentTarget.style.display = "none"; }}
                 />
+                {/* Pastille « en ligne » posée sur l'anneau du logo, à 45° en bas à droite (en % du logo : elle suit sa taille). */}
                 <div style={{
                   position: "absolute",
-                  bottom: "0px",
-                  right: "-2px",
-                  width: "8px",
-                  height: "8px",
+                  left: "86.7%",
+                  top: "83.2%",
+                  transform: "translate(-50%, -50%)",
+                  width: "10px",
+                  height: "10px",
                   borderRadius: "50%",
                   background: "#22c55e",
                   border: `2px solid ${ct.surface}`,
