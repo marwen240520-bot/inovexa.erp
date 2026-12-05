@@ -8,7 +8,8 @@ import { api, Badge, Btn, Card, Empty, ErrorBox, Loading, Notice, Page, TableWra
 import { useLanguage } from "@/contexts/LanguageContext";
 import { MODULE_INFO, SECTORS, pick, type CatalogModule } from "@/lib/catalog";
 import { ModuleLabel } from "@/components/site/ModuleIcon";
-import { formatMoney, sectorName, type SectorDetail } from "@/lib/saas";
+import { formatMoney, useCompanyProfile } from "@/lib/company-profile";
+import { sectorName, type SectorDetail } from "@/lib/saas";
 import { fill, useSaasTexts } from "@/lib/saasTexts";
 
 interface SuggestionsResponse extends Partial<SectorDetail> {
@@ -23,6 +24,8 @@ export default function SectorSuggestionsPage() {
   const tx = useSaasTexts();
   const s = tx.suggestions;
   const { language } = useLanguage();
+  // Les montants indicatifs s'affichent dans la devise courante de la société (« 120,000 DT », « 71,96 € »), comme partout dans l'ERP.
+  const { currency } = useCompanyProfile();
   const [notice, notify] = useNotice();
 
   const [sector, setSector] = useState<string>("");
@@ -204,8 +207,8 @@ export default function SectorSuggestionsPage() {
                     </td>
                     <td style={td}>{item.categoryId ? categoryName.get(item.categoryId) || "—" : "—"}</td>
                     <td style={td}>{item.unit}</td>
-                    <td style={{ ...td, ...num }}>{item.purchasePrice === null ? "—" : formatMoney(item.purchasePrice, language)}</td>
-                    <td style={{ ...td, ...num }}>{item.sellingPrice === null ? "—" : formatMoney(item.sellingPrice, language)}</td>
+                    <td style={{ ...td, ...num }}>{item.purchasePrice === null ? "—" : formatMoney(item.purchasePrice, currency)}</td>
+                    <td style={{ ...td, ...num }}>{item.sellingPrice === null ? "—" : formatMoney(item.sellingPrice, currency)}</td>
                     <td style={{ ...td, ...num }}>
                       <input
                         inputMode="decimal"
