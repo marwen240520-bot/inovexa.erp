@@ -538,6 +538,9 @@ function buildSections(items: NavItem[]): { top: NavItem[]; groups: NavGroup[] }
 
 const FONT_STACK = "var(--font-poppins), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 const BRAND_FONT = "var(--font-orbitron), var(--font-poppins), 'Arial Black', sans-serif";
+/** Taille du logo en haut de la barre latérale, en px (le logo source fait 256×214 : il reste net en haute densité). */
+const SIDEBAR_LOGO_W = 48;
+const SIDEBAR_LOGO_H = 40;
 
 // Sections ouvertes. Au chargement, Commercial, Approvisionnement et Stock & logistique sont ouvertes,
 // ainsi que la section de la page ouverte. Ce que l'utilisateur ouvre ou ferme est conservé pendant
@@ -1006,7 +1009,7 @@ export default function Sidebar() {
     header: { padding: "12px 16px 0px", flexShrink: 0 },
     logoWrapper: { display: "flex", alignItems: "center", gap: "10px", cursor: "pointer" },
     logoImage: {
-      width: "80px", height: "67px",
+      width: `${SIDEBAR_LOGO_W}px`, height: `${SIDEBAR_LOGO_H}px`,
       display: "block", flexShrink: 0, objectFit: "contain",
       marginRight: "0px",
     },
@@ -1494,7 +1497,7 @@ export default function Sidebar() {
         <div style={styles.header}>
           <div style={styles.logoWrapper}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/logo.png" alt="" width={80} height={67} style={styles.logoImage} />
+            <img src="/images/logo.png" alt="" width={SIDEBAR_LOGO_W} height={SIDEBAR_LOGO_H} style={styles.logoImage} />
             <div style={styles.brandContainer}>
               <div style={styles.logoTitle} lang="en" dir="ltr">
                 INOVEXA <span style={styles.logoErp}>ERP</span>
@@ -1703,8 +1706,8 @@ export default function Sidebar() {
                   position: "absolute",
                   bottom: "0px",
                   right: "-2px",
-                  width: "12px",
-                  height: "12px",
+                  width: "8px",
+                  height: "8px",
                   borderRadius: "50%",
                   background: "#22c55e",
                   border: `2px solid ${ct.surface}`,
