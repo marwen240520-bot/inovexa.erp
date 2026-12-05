@@ -107,8 +107,9 @@ export const AUTH_BASE_STYLES = `
   .lg-center { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: clamp(72px, 9vh, 96px) 16px clamp(16px, 3vh, 32px); }
 
   .lg-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; margin-bottom: clamp(18px, 3vh, 26px); }
-  .lg-logo { width: clamp(50px, 7vh, 64px); height: clamp(50px, 7vh, 64px); flex-shrink: 0; border-radius: 50%; background: var(--lg-chip-bg); border: 1px solid var(--lg-chip-border); box-shadow: 0 0 28px rgba(168,85,247,0.4); display: flex; align-items: center; justify-content: center; overflow: hidden; }
-  .lg-logo img { width: 82%; height: 82%; object-fit: contain; filter: drop-shadow(0 0 8px rgba(138,43,226,0.6)); }
+  /* Le logo se pose directement sur la carte : pas de pastille, de cadre ni de halo derrière lui. */
+  .lg-logo { width: clamp(58px, 8.2vh, 74px); aspect-ratio: 256 / 214; flex-shrink: 0; display: block; }
+  .lg-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
   .lg-brand-name { font-family: var(--font-orbitron), var(--font-poppins), sans-serif; font-weight: 800; font-size: clamp(17px, 2.3vh, 20px); letter-spacing: 2px; color: var(--lg-text); white-space: nowrap; }
   .lg-brand-erp { color: var(--lg-accent); font-size: 0.7em; letter-spacing: 4px; }
 

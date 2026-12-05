@@ -86,7 +86,7 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: "Inovexa ERP",
     title: "Inovexa ERP",
     description: HOME_SEO[lang].description,
-    icons: { icon: "/images/logo.png" },
+    icons: { icon: "/images/favicon.png" },
     openGraph: { siteName: "Inovexa ERP", type: "website" },
   };
 }
@@ -124,7 +124,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <link rel="icon" href="/logo.png" />
+        <link rel="icon" href="/images/favicon.png" />
         {API_ORIGIN && (
           <link rel="preconnect" href={API_ORIGIN} crossOrigin="anonymous" />
         )}

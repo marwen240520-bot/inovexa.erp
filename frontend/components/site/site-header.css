@@ -52,7 +52,7 @@ html { --st-font-text: var(--font-poppins); --st-font-brand: var(--font-orbitron
 
 /* ── Gauche : logo + nom (aussi utilisés dans le pied de page) ── */
 .st-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; }
-.st-brand img { width: 40px; height: 40px; object-fit: contain; }
+.st-brand img { width: 46px; height: 39px; object-fit: contain; }
 .st-brand-name { font-family: var(--st-font-brand), var(--st-font-text), sans-serif; font-weight: 800; font-size: 18px; letter-spacing: 2px; color: #1a1846; white-space: nowrap; }
 .st-brand-name b { font-weight: 800; }
 .st-brand-name span { color: #4f3fd8; font-size: 0.72em; letter-spacing: 4px; }
@@ -123,7 +123,7 @@ html { --st-font-text: var(--font-poppins); --st-font-brand: var(--font-orbitron
 @media (max-width: 600px) {
   /* Le bouton principal quitte la barre (il reste dans le menu) : logo, langue et menu tiennent sur 320 px */
   .st-header .st-header-cta { display: none; }
-  .st-brand img { width: 36px; height: 36px; }
+  .st-brand img { width: 41px; height: 34px; }
   .st-brand-name { font-size: 15px; letter-spacing: 1.2px; }
   .st-chip-btn { padding: 0 10px; gap: 6px; }
 }

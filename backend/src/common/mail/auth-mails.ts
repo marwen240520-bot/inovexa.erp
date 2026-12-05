@@ -34,10 +34,11 @@ const LOGO_BG = '#2E1065';
 // les images SVG. bimi-logo.svg reste réservé au BIMI.
 // Augmenter v= après chaque changement de l'image : les messageries gardent
 // l'ancienne en cache.
-const LOGO_URL = 'https://www.inovexa-erp.com/images/logo.png?v=1';
+const LOGO_URL = 'https://www.inovexa-erp.com/images/logo.png?v=2';
 
-// 128 px = moitié de l'image (256 px) : net sur les écrans haute densité.
+// Le logo est le repère seul (256 × 214 px) : 128 px de large = moitié de l'image, net sur les écrans haute densité.
 const LOGO_SIZE = 128;
+const LOGO_HEIGHT = 107;
 
 export function escapeHtml(s: unknown): string {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -129,7 +130,7 @@ style="background:${LOGO_BG};padding:16px 28px;border-bottom:1px solid ${LOGO_BG
 src="${LOGO_URL}"
 alt="INOVEXA ERP"
 width="${LOGO_SIZE}"
-height="${LOGO_SIZE}"
+height="${LOGO_HEIGHT}"
 style="display:block;width:${LOGO_SIZE}px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;margin:0 auto;color:#ffffff;font-size:18px;font-weight:700;line-height:1.3"
 />
 

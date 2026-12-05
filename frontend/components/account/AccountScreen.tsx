@@ -298,7 +298,7 @@ const ACCOUNT_CSS = `
 
 .sub-top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; padding: 8px clamp(14px, 4vw, 40px); background: var(--theme-surface); border-bottom: 1px solid var(--theme-border); }
 .sub-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--theme-text); font-family: var(--font-orbitron), var(--font-poppins), sans-serif; font-weight: 800; letter-spacing: 1.5px; font-size: 16px; }
-.sub-brand img { border-radius: 50%; }
+.sub-brand img { width: 46px; height: 39px; object-fit: contain; }
 .sub-brand em { font-style: normal; color: var(--theme-primary, #6d4aff); font-size: .72em; letter-spacing: 3px; }
 .sub-top-right { display: flex; align-items: center; gap: 8px; }
 

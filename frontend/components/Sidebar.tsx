@@ -1004,9 +1004,9 @@ export default function Sidebar() {
 },
 
     header: { padding: "12px 16px 0px", flexShrink: 0 },
-    logoWrapper: { display: "flex", alignItems: "center", gap: "2px", cursor: "pointer" },
+    logoWrapper: { display: "flex", alignItems: "center", gap: "10px", cursor: "pointer" },
     logoImage: {
-      width: "92px", height: "92px",
+      width: "80px", height: "67px",
       display: "block", flexShrink: 0, objectFit: "contain",
       marginRight: "0px",
     },
@@ -1494,7 +1494,7 @@ export default function Sidebar() {
         <div style={styles.header}>
           <div style={styles.logoWrapper}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/logo.png" alt="" width={92} height={92} style={styles.logoImage} />
+            <img src="/images/logo.png" alt="" width={80} height={67} style={styles.logoImage} />
             <div style={styles.brandContainer}>
               <div style={styles.logoTitle} lang="en" dir="ltr">
                 INOVEXA <span style={styles.logoErp}>ERP</span>
@@ -1701,8 +1701,8 @@ export default function Sidebar() {
                 />
                 <div style={{
                   position: "absolute",
-                  bottom: "12px",
-                  right: "12px",
+                  bottom: "0px",
+                  right: "-2px",
                   width: "12px",
                   height: "12px",
                   borderRadius: "50%",
