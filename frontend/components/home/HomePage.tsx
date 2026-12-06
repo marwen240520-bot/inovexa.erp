@@ -245,7 +245,7 @@ function HomeLoader({ imgRef, onGone }: { imgRef: React.RefObject<HTMLImageEleme
     };
   }, [imgRef]);
 
-  // Fondu terminé : l'écran de chargement est retiré de la page (et la page prévenue : le message d'invitation peut compter son délai).
+  // Fondu terminé : l'écran de chargement est retiré de la page (et la page prévenue : le message d'invitation peut apparaître).
   useEffect(() => {
     if (phase !== "leaving") return undefined;
     const timer = window.setTimeout(() => { setPhase("gone"); onGone?.(); }, LOADER_FADE_MS + 50);
@@ -270,14 +270,15 @@ export default function HomePage(): React.ReactElement {
   const text = HOME_TEXTS[lang];
 
   // La session n'est connue que dans le navigateur : le premier rendu est celui d'un visiteur.
-  const [workspace, setWorkspace] = useState<string | null>(null);
+  // undefined = session pas encore vérifiée ; null = visiteur sans session ; sinon l'adresse de son espace de travail.
+  const [workspace, setWorkspace] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     setWorkspace(getToken() ? homeFor(getStoredUser()) : null);
   }, []);
 
   // Image de fond du premier écran : l'écran de chargement (HomeLoader) attend qu'elle soit téléchargée.
   const bgRef = useRef<HTMLImageElement>(null);
-  // La page est visible (écran de chargement retiré) : le message d'invitation ne démarre son délai qu'à partir de là.
+  // La page est visible (écran de chargement retiré) : le message d'invitation peut apparaître à partir de là.
   const [pageShown, setPageShown] = useState(() => loaderDone);
   const onLoaderGone = useCallback(() => setPageShown(true), []);
 
@@ -293,8 +294,10 @@ export default function HomePage(): React.ReactElement {
   return (
     <div className="home-page">
       <HomeLoader imgRef={bgRef} onGone={onLoaderGone} />
-      {/* Message d'invitation, au centre de l'écran, page floutée (inscription ou connexion, avec exemples) : visiteurs sans session seulement */}
-      {!workspace && pageShown && <HomeWelcome text={text.welcome} loginLabel={text.loginCta} />}
+      {/* Message d'invitation, au centre de l'écran, page floutée (« commencez gratuitement », inscription ou connexion), sans délai :
+          visiteurs sans session seulement. « workspace === null » : la session a été vérifiée et il n'y en a pas (jamais pendant l'hydratation,
+          jamais un instant pour un visiteur connecté). */}
+      {workspace === null && pageShown && <HomeWelcome text={text.welcome} loginLabel={text.loginCta} />}
       <SiteHeader
         lang={lang}
         nav={nav}

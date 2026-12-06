@@ -2,8 +2,10 @@
 // components/home/HomeWelcome.tsx
 // Message d'invitation de la page d'accueil. Aux visiteurs sans session, Nero dit « commencez gratuitement » (tous les
 // modules, sans carte bancaire ni abonnement : c'est l'offre du site) et propose de créer un compte ou de se connecter.
-//  - fenêtre au centre de l'écran, page floutée derrière ; elle apparaît quelques secondes après l'affichage de la page
-//    (le visiteur voit d'abord le premier écran) ;
+//  - fenêtre au centre de l'écran, page floutée derrière ; elle apparaît tout de suite, dès que l'écran de chargement a
+//    disparu (aucun délai) ;
+//  - HomePage ne monte ce composant qu'une fois la session vérifiée dans le navigateur (visiteur sans session) et l'écran
+//    de chargement retiré : jamais côté serveur, ni pendant l'hydratation, ni pour un visiteur connecté ;
 //  - vraie fenêtre modale : le clavier reste dedans (Tab), la page derrière ne défile pas (et ne bouge pas : la barre
 //    de défilement du navigateur reste en place) ;
 //  - elle se ferme avec ✕, Échap ou un clic sur le fond flouté, et ne revient pas tant que l'onglet reste ouvert
@@ -17,8 +19,6 @@ import type { HomeText } from "./homeTexts";
 
 /** Clé de sessionStorage : posée quand le visiteur ferme le message ou choisit l'une des deux pages. */
 const CLOSED_KEY = "inovexa:home-welcome-closed";
-/** Délai avant l'apparition, en ms, à partir du moment où la page est visible (écran de chargement retiré). */
-const SHOW_AFTER_MS = 4000;
 /** Durée de l'animation de sortie, en ms (la même que .hw-overlay.is-leaving). */
 const LEAVE_MS = 200;
 /** Éléments qui prennent le focus dans la fenêtre. */
@@ -26,7 +26,7 @@ const FOCUSABLE = "a[href], button:not([disabled])";
 /** Touches qui feraient défiler la page derrière la fenêtre. */
 const SCROLL_KEYS = new Set([" ", "PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown"]);
 
-type Phase = "waiting" | "shown" | "leaving" | "closed";
+type Phase = "shown" | "leaving" | "closed";
 
 interface HomeWelcomeProps {
   text: HomeText["welcome"];
@@ -34,7 +34,7 @@ interface HomeWelcomeProps {
   loginLabel: string;
 }
 
-/** Le visiteur a-t-il déjà fermé le message pendant cette session ? (Faux côté serveur : le rendu y est vide de toute façon.) */
+/** Le visiteur a-t-il déjà fermé le message pendant cette session ? (Faux côté serveur, où ce composant n'est jamais monté.) */
 function wasClosed(): boolean {
   if (typeof window === "undefined") return false;
   try { return sessionStorage.getItem(CLOSED_KEY) !== null; } catch { return false; /* stockage indisponible : on affiche le message */ }
@@ -46,18 +46,11 @@ function markClosed(): void {
 }
 
 export default function HomeWelcome({ text, loginLabel }: HomeWelcomeProps): React.ReactElement | null {
-  // « waiting » et « closed » ne rendent rien : le serveur et le premier rendu du navigateur produisent le même HTML (vide).
-  const [phase, setPhase] = useState<Phase>(() => (wasClosed() ? "closed" : "waiting"));
+  // Affichée dès le montage, sauf si le visiteur l'a déjà fermée dans cet onglet (« closed » ne rend rien).
+  const [phase, setPhase] = useState<Phase>(() => (wasClosed() ? "closed" : "shown"));
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descId = useId();
-
-  // Apparition différée.
-  useEffect(() => {
-    if (phase !== "waiting") return undefined;
-    const timer = window.setTimeout(() => setPhase("shown"), SHOW_AFTER_MS);
-    return () => window.clearTimeout(timer);
-  }, [phase]);
 
   // Sortie : fondu, puis la fenêtre est retirée de la page.
   useEffect(() => {
@@ -113,7 +106,7 @@ export default function HomeWelcome({ text, loginLabel }: HomeWelcomeProps): Rea
     };
   }, [phase, close]);
 
-  if (phase === "waiting" || phase === "closed") return null;
+  if (phase === "closed") return null;
 
   return (
     <>
