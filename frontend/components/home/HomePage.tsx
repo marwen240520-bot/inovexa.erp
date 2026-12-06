@@ -10,7 +10,7 @@
 // ne recouvre pas le contenu. Textes en français, anglais et espagnol (components/home/homeTexts.ts) ;
 // modules, secteurs et contenu de l'offre gratuite viennent du catalogue commun (lib/catalog.ts).
 // À l'ouverture, le logo tourne en plein écran jusqu'à ce que l'image de fond soit téléchargée (voir HomeLoader).
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
 import SiteHeader from "@/components/site/SiteHeader";
@@ -18,6 +18,7 @@ import Spinner, { FULLSCREEN_SPINNER_SIZE } from "@/components/ui/Spinner";
 import { ModuleIcon, MODULE_ICON_PATHS, type ModuleIconKey } from "@/components/site/ModuleIcon";
 import { SectorIcon } from "@/components/site/SectorIcon";
 import DemoVideoSection from "@/components/home/DemoVideoSection";
+import HomeWelcome from "@/components/home/HomeWelcome";
 import { HOME_TEXTS, fillText, type HomeLang } from "@/components/home/homeTexts";
 import { ALL_MODULES, FREE_INCLUDED, MODULE_GROUPS, MODULE_INFO, SECTORS, pick, type CatalogModule } from "@/lib/catalog";
 import { getStoredUser, getToken, homeFor } from "@/lib/session";
@@ -202,7 +203,7 @@ const LOADER_STYLES = `
   @media (prefers-reduced-motion: reduce) { .hp-loader { transition: none; } }
 `;
 
-function HomeLoader({ imgRef }: { imgRef: React.RefObject<HTMLImageElement | null> }) {
+function HomeLoader({ imgRef, onGone }: { imgRef: React.RefObject<HTMLImageElement | null>; onGone?: () => void }) {
   const [phase, setPhase] = useState<LoaderPhase>(() => (loaderDone ? "gone" : "loading"));
   const loaderRef = useRef<HTMLDivElement>(null);
 
@@ -244,12 +245,12 @@ function HomeLoader({ imgRef }: { imgRef: React.RefObject<HTMLImageElement | nul
     };
   }, [imgRef]);
 
-  // Fondu terminé : l'écran de chargement est retiré de la page.
+  // Fondu terminé : l'écran de chargement est retiré de la page (et la page prévenue : le message d'invitation peut compter son délai).
   useEffect(() => {
     if (phase !== "leaving") return undefined;
-    const timer = window.setTimeout(() => setPhase("gone"), LOADER_FADE_MS + 50);
+    const timer = window.setTimeout(() => { setPhase("gone"); onGone?.(); }, LOADER_FADE_MS + 50);
     return () => window.clearTimeout(timer);
-  }, [phase]);
+  }, [phase, onGone]);
 
   if (phase === "gone") return null;
   return (
@@ -276,6 +277,9 @@ export default function HomePage(): React.ReactElement {
 
   // Image de fond du premier écran : l'écran de chargement (HomeLoader) attend qu'elle soit téléchargée.
   const bgRef = useRef<HTMLImageElement>(null);
+  // La page est visible (écran de chargement retiré) : le message d'invitation ne démarre son délai qu'à partir de là.
+  const [pageShown, setPageShown] = useState(() => loaderDone);
+  const onLoaderGone = useCallback(() => setPageShown(true), []);
 
   const year = new Date().getFullYear();
   const nav = [
@@ -288,7 +292,9 @@ export default function HomePage(): React.ReactElement {
 
   return (
     <div className="home-page">
-      <HomeLoader imgRef={bgRef} />
+      <HomeLoader imgRef={bgRef} onGone={onLoaderGone} />
+      {/* Message d'invitation, au centre de l'écran, page floutée (inscription ou connexion, avec exemples) : visiteurs sans session seulement */}
+      {!workspace && pageShown && <HomeWelcome text={text.welcome} loginLabel={text.loginCta} />}
       <SiteHeader
         lang={lang}
         nav={nav}

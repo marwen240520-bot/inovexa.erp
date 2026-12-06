@@ -28,6 +28,13 @@ export interface HomeText {
   footer: { tagline: string; product: string; company: string; account: string; contact: string; signup: string; rights: string; partOf: string; privacy: string; terms: string };
   orbitLabel: string;
   shipments: string;
+  /**
+   * Message d'invitation affiché au centre de l'écran, page floutée derrière, aux visiteurs sans session (components/home/HomeWelcome.tsx) :
+   * accroche « commencez gratuitement » (offerLead) suivie de ce qui est inclus (offerDetail), puis inscription ou connexion.
+   * offerLead se termine par un point : il est lu à la suite de offerDetail. Dans offerDetail, les espaces insécables (\u00A0) empêchent
+   * de couper « carte bancaire » sur deux lignes. Le bouton « Se connecter » reprend loginCta.
+   */
+  welcome: { title: string; offerLead: string; offerDetail: string; newQuestion: string; start: string; hasQuestion: string; close: string };
 }
 
 export const HOME_TEXTS: Record<HomeLang, HomeText> = {
@@ -107,6 +114,15 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
     },
     orbitLabel: "Modules d'Inovexa ERP",
     shipments: "Expéditions",
+    welcome: {
+      title: `Bonjour, je suis ${NERO_NAME} !`,
+      offerLead: "Commencez gratuitement.",
+      offerDetail: "Tous les modules, sans\u00A0carte\u00A0bancaire ni\u00A0abonnement.",
+      newQuestion: "Nouveau ici ?",
+      start: "Créer mon compte",
+      hasQuestion: "Déjà un compte ?",
+      close: "Fermer le message",
+    },
   },
   en: {
     badge: "Free ERP · 100% online · built-in AI",
@@ -184,6 +200,15 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
     },
     orbitLabel: "Inovexa ERP modules",
     shipments: "Shipments",
+    welcome: {
+      title: `Hi, I'm ${NERO_NAME}!`,
+      offerLead: "Start for free.",
+      offerDetail: "Every module, no\u00A0bank\u00A0card, no\u00A0subscription.",
+      newQuestion: "New here?",
+      start: "Create my account",
+      hasQuestion: "Have an account?",
+      close: "Close message",
+    },
   },
   es: {
     badge: "ERP gratuito · 100 % en línea · IA integrada",
@@ -261,6 +286,15 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
     },
     orbitLabel: "Módulos de Inovexa ERP",
     shipments: "Envíos",
+    welcome: {
+      title: `¡Hola, soy ${NERO_NAME}!`,
+      offerLead: "Empiece gratis.",
+      offerDetail: "Todos los módulos, sin\u00A0tarjeta\u00A0bancaria ni\u00A0suscripción.",
+      newQuestion: "¿Es nuevo aquí?",
+      start: "Crear mi cuenta",
+      hasQuestion: "¿Ya tiene cuenta?",
+      close: "Cerrar el mensaje",
+    },
   },
 };
 
