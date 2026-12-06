@@ -539,8 +539,8 @@ function buildSections(items: NavItem[]): { top: NavItem[]; groups: NavGroup[] }
 const FONT_STACK = "var(--font-poppins), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 const BRAND_FONT = "var(--font-orbitron), var(--font-poppins), 'Arial Black', sans-serif";
 /** Taille du logo en haut de la barre latérale, en px (le logo source fait 256×214 : il reste net en haute densité). */
-const SIDEBAR_LOGO_W = 48;
-const SIDEBAR_LOGO_H = 40;
+const SIDEBAR_LOGO_W = 41;
+const SIDEBAR_LOGO_H = 34;
 
 // Sections ouvertes. Au chargement, Commercial, Approvisionnement et Stock & logistique sont ouvertes,
 // ainsi que la section de la page ouverte. Ce que l'utilisateur ouvre ou ferme est conservé pendant
@@ -1006,16 +1006,15 @@ export default function Sidebar() {
   fontFamily: FONT_STACK,
 },
 
-    /* Logo et nom centrés dans la bande, avec 16 px au-dessus et au-dessous (jusqu'au séparateur) : la même marge que sous le séparateur. */
+    /* Logo et nom alignés à gauche, à 16 px du bord (comme le séparateur), avec 16 px au-dessus et au-dessous jusqu'au séparateur. */
     header: { padding: "16px", flexShrink: 0 },
-    logoWrapper: { display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", cursor: "pointer" },
+    logoWrapper: { display: "flex", alignItems: "center", gap: "10px", cursor: "pointer" },
     logoImage: {
       width: `${SIDEBAR_LOGO_W}px`, height: `${SIDEBAR_LOGO_H}px`,
       display: "block", flexShrink: 0, objectFit: "contain",
       marginRight: "0px",
     },
-    /* L'espacement des lettres laisse 4 px après le dernier « P » : on les retire pour que le bloc soit centré sur ce que l'on voit. */
-    brandContainer: { flex: "0 1 auto", minWidth: 0, marginInlineEnd: "-4px" },
+    brandContainer: { flex: 1, minWidth: 0 },
     logoTitle: {
       fontFamily: BRAND_FONT,
       fontWeight: 900,
@@ -1710,8 +1709,8 @@ export default function Sidebar() {
                   left: "86.7%",
                   top: "83.2%",
                   transform: "translate(-50%, -50%)",
-                  width: "10px",
-                  height: "10px",
+                  width: "9px",
+                  height: "9px",
                   borderRadius: "50%",
                   background: "#22c55e",
                   border: `2px solid ${ct.surface}`,
