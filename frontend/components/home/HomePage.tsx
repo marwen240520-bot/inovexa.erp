@@ -560,7 +560,7 @@ export default function HomePage(): React.ReactElement {
               <li><Link href="/auth/login">{text.header.login}</Link></li>
               <li><Link href="/auth/register">{text.footer.signup}</Link></li>
               <li><a href="mailto:contact@inovexa-erp.com" dir="ltr">contact@inovexa-erp.com</a></li>
-              <li><a href="tel:+21622535181" dir="ltr">+216 22 535 181</a></li>
+              <li><a href="tel:+21626583168" dir="ltr">+216 26 583 168</a></li>
             </ul>
           </nav>
         </div>
