@@ -34,3 +34,11 @@ describe('Mouvements de stock et facturation des modules de secteur', () => {
     }
   });
 });
+
+describe('pièces montées (automobile)', () => {
+  it('sort du stock quand la demande est « mounted »', () => {
+    const p = stockPostingOf('automotive.parts_requests');
+    expect(p?.direction).toBe('out');
+    expect(p?.statuses).toContain('mounted');
+  });
+});

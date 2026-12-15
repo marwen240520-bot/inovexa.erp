@@ -201,4 +201,37 @@ export class ManufacturingService {
       return { recordId: rec.id, direction: rule.direction, productId: product.id, product: product.name, quantity: rec.quantity };
     });
   }
+
+  /**
+   * Vente de plats : sort du stock les ingrédients de la fiche technique au prorata des portions servies (portions ÷ portions de la
+   * fiche). Rejouable (chaque service est un mouvement), jamais de stock négatif, tout ou rien. Fiche active uniquement.
+   */
+  async serve(actor: Actor, key: string, id: number, body: unknown) {
+    const { def } = await this.sector.resolve(actor, key, 'edit');
+    if (def.code !== RECIPES) throw new BadRequestException('Seules les fiches techniques se servent ainsi.');
+    this.need(actor, 'stock:edit');
+    this.need(actor, 'products:view');
+    const b = (body && typeof body === 'object' ? body : {}) as { portions?: unknown; warehouseId?: unknown };
+    const portions = Number(b.portions);
+    if (!Number.isFinite(portions) || portions <= 0 || portions > 100000) throw new BadRequestException('Nombre de portions invalide (supérieur à 0).');
+    const warehouseId = b.warehouseId === undefined || b.warehouseId === null || b.warehouseId === '' ? null : Number(b.warehouseId);
+    if (warehouseId !== null && (!Number.isInteger(warehouseId) || warehouseId < 1)) throw new BadRequestException('Dépôt invalide.');
+    return this.ds.transaction(async (em) => {
+      const rec = await em.findOne(SectorRecord, { where: { id, userId: actor.userId, module: RECIPES } });
+      if (!rec) throw new NotFoundException('Enregistrement introuvable.');
+      if (rec.archivedAt) throw new ConflictException('Fiche archivée.');
+      if (rec.status !== 'active') throw new BadRequestException('Seule une fiche technique active peut être servie.');
+      if (!(rec.quantity > 0)) throw new BadRequestException('Renseignez le nombre de portions de la fiche (supérieur à 0).');
+      const lines = await em.find(SectorRecordLine, { where: { userId: actor.userId, recordId: rec.id }, order: { position: 'ASC', id: 'ASC' } });
+      if (!lines.length) throw new BadRequestException('La fiche n’a aucun ingrédient.');
+      const plan = planConsumption(lines, rec.quantity, portions, 0);
+      const names = new Map((await em.find(Product, { where: { userId: actor.userId, id: In(plan.map((p) => p.productId)) } })).map((p) => [p.id, p.name]));
+      for (const p of plan) {
+        if (!names.has(p.productId)) throw new BadRequestException('Un ingrédient de la fiche n’existe plus : corrigez la fiche.');
+        await this.stock.move(em, { userId: actor.userId, productId: p.productId, quantity: -p.quantity, warehouseId, actorId: actor.actorId ?? null, type: 'out', reason: 'production', note: `Service ${rec.reference} × ${portions}`.slice(0, 300), refType: 'sector_recipe', refId: rec.id });
+      }
+      await this.sector.log(em, actor, rec, 'stock', { portionsServies: [null, portions], ingredientsSortis: [null, plan.length] });
+      return { recipeId: rec.id, portions, consumed: plan.map((p) => ({ productId: p.productId, name: names.get(p.productId)!, quantity: p.quantity })) };
+    });
+  }
 }

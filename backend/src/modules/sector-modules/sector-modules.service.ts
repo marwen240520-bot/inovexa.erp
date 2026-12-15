@@ -9,6 +9,7 @@ import { isModuleEnabled } from '../saas/account-access';
 import { SectorRecord } from './entities/sector-record.entity';
 import { SectorRecordEvent } from './entities/sector-record-event.entity';
 import { missingFor, SectorAction } from './sector-modules.access';
+import { nightsBetween } from './sector-modules.tools';
 import { stockPostingOf } from './sector-modules.stock';
 import { billingOf } from './sector-modules.billing';
 import { DocumentsService } from '../documents/documents.service';
@@ -535,6 +536,30 @@ export class SectorModulesService {
     }
   }
 
+  /**
+   * Calculs automatiques à l'enregistrement :
+   *  - réservation : nuits = départ − arrivée, et montant = nuits × tarif de la chambre quand il est laissé à 0 ;
+   *  - loyer : n° de quittance (QUI-AAAA-NNNN) attribué au passage à « Payé », une seule fois.
+   */
+  private async autoFill(em: EntityManager, actor: Actor, def: ModuleDef, r: SectorRecord, previousStatus: string | null) {
+    if (def.code === 'hospitality.bookings' && r.recordDate && r.dueDate) {
+      const nights = nightsBetween(String(r.recordDate), String(r.dueDate));
+      if (nights > 0 && !(r.quantity > 0)) r.quantity = nights;
+      const room = String(r.data?.room ?? '').trim();
+      if (nights > 0 && room && !(r.amount > 0)) {
+        const rows: Array<{ amount: string }> = await em.query(
+          `SELECT "amount" FROM "sector_records" WHERE "userId" = $1 AND "module" = 'hospitality.rooms' AND "archivedAt" IS NULL AND lower(trim("title")) = lower($2) LIMIT 1`, [actor.userId, room]);
+        const rate = Number(rows[0]?.amount ?? 0);
+        if (rate > 0) r.amount = round(rate * nights, 2);
+      }
+    }
+    if (def.code === 'realestate.rent' && r.status === 'paid' && previousStatus !== 'paid' && !String(r.data?.receipt_no ?? '').trim()) {
+      const year = new Date().getUTCFullYear();
+      const next = await this.sequences.next(em, actor.userId, 'sr:receipt', year);
+      r.data = { ...r.data, receipt_no: this.sequences.format('QUI', year, next, 4) };
+    }
+  }
+
   private async assertUnique(em: EntityManager, actor: Actor, def: ModuleDef, data: Record<string, unknown> | undefined, exceptId?: number) {
     for (const f of def.fields.filter((x) => x.unique)) {
       const v = data?.[f.key];
@@ -572,6 +597,7 @@ export class SectorModulesService {
         amount: clean.amount ?? 0, quantity: clean.quantity ?? 0, recordDate: clean.recordDate ?? null, dueDate: clean.dueDate ?? null,
         data: stripNulls(clean.data ?? {}), ...cols,
       });
+      await this.autoFill(em, actor, def, record, null);
       const saved = await em.save(record);
       await this.log(em, actor, saved, 'create', forced && workflowOf(def.code) && clean.status !== def.statuses[0].value ? { workflowOverride: [false, true] } : {});
       return saved;
@@ -610,6 +636,7 @@ export class SectorModulesService {
       assertDateOrder(def, record.recordDate, record.dueDate);
       await this.assertUnique(em, actor, def, data, record.id);
       await this.assertBusinessRules(em, actor, def, record, record.id);
+      await this.autoFill(em, actor, def, record, before.status);
       const changes = diffRecord(before, record);
       if (!Object.keys(changes).length) return record;
       if (overridden) changes.workflowOverride = [false, true];

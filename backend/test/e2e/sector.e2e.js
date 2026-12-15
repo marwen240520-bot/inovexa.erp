@@ -598,6 +598,52 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0
   r = await call('POST', `/sector/records/engagements/${r.body.id}/invoice`, { token: V.token });
   check('mission de conseil : brouillon de facture créé', r.status === 200 && r.body.documentId > 0 && r.body.amountHT === 2500, r.body);
 
+
+  console.log('\n— Calculs automatiques, ventes de plats, rapprochement —');
+  r = await call('POST', '/sector/records/bookings', { token: B.token, body: { title: 'Séjour tarifé', recordDate: plus(20), dueDate: plus(22), data: { room: 'R101' } } });
+  check('réservation : nuits (2) et montant (2 × 90) calculés depuis la chambre', r.status === 201 && r.body.quantity === 2 && r.body.amount === 180, r.body);
+  r = await call('POST', '/sector/records/bookings', { token: B.token, body: { title: 'Séjour négocié', recordDate: plus(25), dueDate: plus(27), amount: 150, data: { room: 'R101' } } });
+  check('un montant saisi n’est jamais écrasé', r.status === 201 && r.body.amount === 150, r.body);
+  const rentPay = async (title) => {
+    const c = (await call('POST', '/sector/records/rent', { token: C.token, body: { title, amount: 300, party: 'Locataire Y' } })).body;
+    return (await call('PUT', `/sector/records/rent/${c.id}`, { token: C.token, body: { status: 'paid' } })).body;
+  };
+  const q1 = await rentPay('Loyer à quittancer 1');
+  const q2 = await rentPay('Loyer à quittancer 2');
+  check('quittances numérotées QUI-AAAA-NNNN, croissantes et uniques', /^QUI-\d{4}-\d{4}$/.test(q1.data.receipt_no) && /^QUI-\d{4}-\d{4}$/.test(q2.data.receipt_no) && q1.data.receipt_no < q2.data.receipt_no, [q1.data, q2.data]);
+  r = await call('PUT', `/sector/records/rent/${q1.id}`, { token: C.token, body: { title: 'Loyer à quittancer 1 bis' } });
+  check('le numéro de quittance ne change plus', r.body.data.receipt_no === q1.data.receipt_no, r.body.data);
+
+  r = await call('POST', `/sector/records/recipes/${recipe.id}/serve`, { token: R.token, body: { portions: 2 } });
+  check('service de 2 portions sur 4 : moitié des ingrédients sortie', r.status === 200 && r.body.consumed.length === 2, r.body);
+  check('stock tomate 45 → 44 et huile 20 → 19,95', (await rlevel(tomate.id)) === 44 && (await rlevel(huile.id)) === 19.95, [await rlevel(tomate.id), await rlevel(huile.id)]);
+  r = await call('POST', `/sector/records/recipes/${recipe.id}/serve`, { token: R.token, body: { portions: 100000 } });
+  check('service supérieur au stock refusé (400), stock intact', r.status === 400 && (await rlevel(tomate.id)) === 44, r.body);
+  r = await call('POST', `/sector/records/recipes/${recipe.id}/serve`, { token: R.token, body: { portions: 0 } });
+  check('portions nulles refusées (400)', r.status === 400, r.body);
+  r = await call('POST', `/sector/records/recipes/${recipe.id}/serve`, { token: A.token, body: { portions: 1 } });
+  check('une autre société ne sert pas cette fiche (404)', r.status === 404, r.status);
+
+  const GA = await signUp('sec-auto@test.tn', 'Garage Z', 'automotive');
+  const gp = (await call('POST', '/products', { token: GA.token, body: { name: 'Plaquettes', sku: 'PLQ-1', price: 40 } })).body;
+  await call('POST', '/stock/adjustments', { token: GA.token, body: { productId: gp.id, quantity: 4, reason: 'opening', unitCost: 20 } });
+  r = await call('POST', '/sector/records/parts_requests', { token: GA.token, body: { title: 'Plaquettes Golf', quantity: 2, productId: gp.id, status: 'mounted' } });
+  r = await call('POST', `/sector/records/parts_requests/${r.body.id}/stock`, { token: GA.token, body: {} });
+  const gq = Number((await call('GET', '/products', { token: GA.token })).body.find((x) => x.id === gp.id).quantity);
+  check('pièce montée : 2 plaquettes sorties du stock (4 → 2)', r.status === 200 && gq === 2, { body: r.body, gq });
+
+  r = await call('GET', '/sector/records/engagements', { token: V.token });
+  const eng = r.body.items.find((e) => e.title === 'Audit');
+  r = await call('GET', '/sector/reconciliation', { token: V.token });
+  check('rapprochement : la mission facturée correspond au brouillon', r.status === 200 && r.body.checked >= 1 && r.body.issues.length === 0, r.body);
+  await call('PUT', `/sector/records/engagements/${eng.id}`, { token: V.token, body: { amount: 3000 } });
+  r = await call('GET', '/sector/reconciliation', { token: V.token });
+  check('rapprochement : l’écart de montant est signalé', r.body.issues.some((i) => /Écart/.test(i.problem)), r.body);
+
+  await call('POST', '/sector/records/rent', { token: C.token, body: { title: 'Loyer bientôt dû', amount: 100, party: 'Z', dueDate: plus(3) } });
+  r = await call('GET', '/notifications', { token: C.token });
+  check('alerte des échéances sous 7 jours', r.body.items.some((n) => n.type === 'sector_late_finance' && /sous 7 jours/.test(n.title)), r.body.items.map((n) => n.title));
+
   console.log(`\n${passes} réussis, ${failures} échecs`);
   process.exit(failures ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

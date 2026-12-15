@@ -1,5 +1,13 @@
 # Journal des modifications
 
+### Secteurs — fonctions métier, rapprochement et alertes (v3)
+- Hôtellerie : nuits et montant calculés depuis le tarif de la chambre quand ils sont laissés vides (un montant saisi n'est jamais écrasé) ; écran « Disponibilités » (du/au) dans les réservations.
+- Immobilier : quittances numérotées `QUI-AAAA-NNNN`, attribuées une seule fois au passage d'un loyer à « Payé ».
+- Restauration : `POST /sector/records/recipes/:id/serve` — sortie de stock des ingrédients au prorata des portions servies (rejouable, jamais de stock négatif, tout ou rien).
+- Automobile : une demande de pièce « montée » sort la pièce du stock (une seule fois).
+- Comptabilité : `GET /sector/reconciliation` (lecture seule) compare les enregistrements facturés aux documents (document supprimé, annulé, écart de montant HT).
+- Notifications : rappel hebdomadaire des échéances à moins de 7 jours, par module, avec les mêmes droits que les retards.
+
 ## Éditions sectorielles — autres secteurs (stock et facturation)
 
 - **Mouvement de stock unique** (`POST …/:id/stock`) pour 5 modules : réapprovisionnement (commerce) et matières reçues (industrie) entrent au coût montant ÷ quantité ; retours clients remis en stock ; pertes de restauration et produits périmés (santé) sortent. Produit lié et quantité obligatoires, une seule fois, jamais de stock négatif, tout ou rien.

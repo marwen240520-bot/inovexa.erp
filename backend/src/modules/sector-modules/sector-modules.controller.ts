@@ -109,6 +109,16 @@ export class SectorModulesController {
     return this.manufacturing.postStock(req.user, module, id, body);
   }
 
+  /** Vente de plats : sort du stock les ingrédients de la fiche technique. */
+  @Post('records/:module/:id/serve') @HttpCode(200)
+  serve(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number, @Body() body: unknown) {
+    return this.manufacturing.serve(req.user, module, id, body);
+  }
+
+  /** Rapprochement : enregistrements facturés ↔ brouillons/factures de Documents. */
+  @Get('reconciliation')
+  reconciliation(@Request() req: AuthedRequest) { return this.tools.reconciliation(req.user); }
+
   /** Termine un ordre de fabrication : sort les matières, entre le produit fini (une seule fois). */
   @Post('records/:module/:id/complete') @HttpCode(200)
   complete(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number, @Body() body: unknown) {

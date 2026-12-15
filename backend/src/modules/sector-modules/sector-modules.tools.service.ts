@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { missingPermissionMessage, PermissionsService } from '../auth/permissions.service';
 import { DataSource } from 'typeorm';
 import PDFDocument = require('pdfkit');
 import { SectorRecord } from './entities/sector-record.entity';
@@ -14,7 +15,7 @@ type Lang = (typeof LANGS)[number];
 /** Outils métier : fiche PDF d'un enregistrement, échéancier de loyers d'un bail, disponibilités des chambres. */
 @Injectable()
 export class SectorToolsService {
-  constructor(private readonly ds: DataSource, private readonly sector: SectorModulesService) {}
+  constructor(private readonly ds: DataSource, private readonly sector: SectorModulesService, private readonly perms: PermissionsService) {}
 
   /** Fiche PDF d'un enregistrement (quittance, situation, réservation…) : mêmes droits que la lecture. */
   async pdf(actor: Actor, key: string, id: number, langIn?: string) {
@@ -120,5 +121,27 @@ export class SectorToolsService {
       return { id: r.id, room: r.title, status: r.status, capacity: Number(r.quantity), rate: Number(r.amount), free: !blocked && b.length === 0, blocked, bookings: b.map((x) => ({ reference: x.reference, from: x.from.slice(0, 10), to: x.to.slice(0, 10) })) };
     });
     return { from: query.from, to: query.to, nights, free: items.filter((i) => i.free).length, total: items.length, items };
+  }
+
+  /**
+   * Rapprochement avec la facturation : pour chaque enregistrement facturé depuis un module de secteur, vérifie que le document existe,
+   * n'est pas annulé et que son total HT égale le montant de l'enregistrement. Lecture seule ; réservé à qui peut lire les documents.
+   */
+  async reconciliation(actor: Actor) {
+    if (!this.perms.allows(actor, 'documents:view')) throw new ForbiddenException(missingPermissionMessage('documents:view'));
+    const pack = await this.sector.definitions(actor);
+    const visible = pack.modules.filter((m) => m.billable).map((m) => m.code);
+    if (!visible.length) return { checked: 0, ok: 0, issues: [] as Array<{ reference: string; module: string; problem: string }> };
+    const rows: Array<{ reference: string; module: string; amount: string; documentId: number; docStatus: string | null; docTotal: string | null; docNumber: string | null }> = await this.ds.query(
+      `SELECT r."reference", r."module", r."amount", r."documentId", d."status" AS "docStatus", d."totalHT" AS "docTotal", d."number" AS "docNumber"
+         FROM "sector_records" r LEFT JOIN "documents" d ON d."id" = r."documentId" AND d."userId" = r."userId"
+        WHERE r."userId" = $1 AND r."documentId" IS NOT NULL AND r."module" = ANY($2::text[]) ORDER BY r."id"`, [actor.userId, visible]);
+    const issues: Array<{ reference: string; module: string; problem: string }> = [];
+    for (const r of rows) {
+      if (r.docStatus === null) issues.push({ reference: r.reference, module: r.module, problem: 'Le document de facturation n’existe plus.' });
+      else if (r.docStatus === 'cancelled') issues.push({ reference: r.reference, module: r.module, problem: `Le document ${r.docNumber ?? r.documentId} est annulé : l’enregistrement n’est plus facturé.` });
+      else if (Math.abs(Number(r.docTotal) - Number(r.amount)) > 0.005) issues.push({ reference: r.reference, module: r.module, problem: `Écart : enregistrement ${Number(r.amount).toFixed(2)} ≠ document ${Number(r.docTotal).toFixed(2)} HT.` });
+    }
+    return { checked: rows.length, ok: rows.length - issues.length, issues };
   }
 }

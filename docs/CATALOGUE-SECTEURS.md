@@ -309,7 +309,7 @@ Un enregistrement = un(e) **demande de pièce**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : Fournisseur (fiche suppliers) ; Produit (fiche products) ; parent : Ordres de réparation
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : mouvement de stock unique (sortie, depuis : mounted), relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Pièces en attente (nombre · non terminés)
 
 #### 4. Garanties et réclamations (`automotive.warranties`, réf. GAR-AAAA-0001)
@@ -1220,6 +1220,7 @@ Un enregistrement = un(e) **loyer**.
 - **Colonnes communes** : Intitulé : Période · Tiers : Locataire · Montant : Montant dû · Échéance : Échéance
 - **Champs propres** :
   - Bien (texte)
+  - N° de quittance (texte ; unique)
   - Mode de paiement (choix ; Espèces / Chèque / Virement)
 - **Statuts** : À encaisser → Payé ✔ (final)
 - **Workflow** (transitions permises) : À encaisser → Payé

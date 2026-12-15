@@ -89,3 +89,61 @@ export function FinishDialog({ moduleKey, record, tx, onClose, onDone }: { modul
     </Modal>
   );
 }
+
+type Avail = Awaited<ReturnType<typeof sectorApi.availability>>;
+
+/** Chambres libres ou occupées sur une période (hôtellerie). */
+export function AvailabilityDialog({ tx, onClose }: { tx: Record<string, string>; onClose: () => void }) {
+  const [from, setFrom] = useState(() => new Date().toISOString().slice(0, 10));
+  const [to, setTo] = useState(() => new Date(new Date().getTime() + 86400000).toISOString().slice(0, 10));
+  const [data, setData] = useState<Avail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true); setError(null);
+    try { setData(await sectorApi.availability(from, to)); } catch (e) { setData(null); setError(e instanceof Error ? e.message : "Erreur"); } finally { setBusy(false); }
+  };
+  return (
+    <Modal title={tx.availability} onClose={onClose} width={640} footer={<Btn onClick={onClose}>{tx.close}</Btn>}>
+      <div className="flex items-end gap-3">
+        <Field label={tx.availFrom}><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} style={inputStyle} /></Field>
+        <Field label={tx.availTo}><input type="date" value={to} onChange={(e) => setTo(e.target.value)} style={inputStyle} /></Field>
+        <div className="pb-1"><Btn variant="primary" busy={busy} onClick={run}>{tx.availCheck}</Btn></div>
+      </div>
+      {error && <ErrorBox message={error} />}
+      {data && (
+        <div className="mt-3">
+          <p className="text-sm">{tx.availSummary.replace("{free}", String(data.free)).replace("{total}", String(data.total)).replace("{nights}", String(data.nights))}</p>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
+            {data.items.map((i) => (
+              <li key={i.id}>
+                <strong>{i.room}</strong> · {i.free ? tx.availFree : i.blocked ? tx.availBlocked : `${tx.availBusy} (${i.bookings.map((b) => `${b.from} → ${b.to}`).join(", ")})`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+/** Vente de plats : nombre de portions servies ; le serveur sort les ingrédients du stock. */
+export function ServeDialog({ moduleKey, record, tx, onClose, onDone }: { moduleKey: string; record: SectorRecord; tx: Record<string, string>; onClose: () => void; onDone: (message: string) => void }) {
+  const [portions, setPortions] = useState("1");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true); setError(null);
+    try {
+      const out = await sectorApi.serve(moduleKey, record.id, Number(portions.replace(",", ".")));
+      onDone(tx.served.replace("{n}", String(out.portions)).replace("{k}", String(out.consumed.length)));
+    } catch (e) { setError(e instanceof Error ? e.message : "Erreur"); } finally { setBusy(false); }
+  };
+  return (
+    <Modal title={`${tx.serve} · ${record.reference}`} onClose={onClose} footer={<><Btn onClick={onClose}>{tx.close}</Btn><Btn variant="primary" busy={busy} onClick={run}>{tx.confirm}</Btn></>}>
+      {error && <ErrorBox message={error} />}
+      <p className="mt-0 text-sm text-[var(--theme-text-secondary)]">{tx.serveHelp}</p>
+      <Field label={tx.portions}><input inputMode="decimal" value={portions} onChange={(e) => setPortions(e.target.value)} style={inputStyle} /></Field>
+    </Modal>
+  );
+}

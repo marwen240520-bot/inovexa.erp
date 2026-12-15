@@ -18,6 +18,7 @@ export const STOCK_POSTINGS: Record<string, StockPosting> = {
   'commerce.replenishment': { direction: 'in', statuses: ['received'], reason: 'receipt', label: 'Réapprovisionnement reçu', costFromAmount: true },
   'manufacturing.material_needs': { direction: 'in', statuses: ['received'], reason: 'receipt', label: 'Matière reçue', costFromAmount: true },
   'commerce.returns': { direction: 'in', statuses: ['refunded'], reason: 'return', label: 'Retour client remis en stock' },
+  'automotive.parts_requests': { direction: 'out', statuses: ['mounted'], reason: 'manual', label: 'Pièce montée sur un véhicule' },
   'restaurant.waste': { direction: 'out', statuses: ['recorded'], reason: 'loss', label: 'Perte ou gaspillage' },
   'healthcare.expiry_watch': { direction: 'out', statuses: ['returned', 'credited', 'destroyed'], reason: 'loss', label: 'Produit périmé retiré du stock' },
 };

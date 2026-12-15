@@ -76,7 +76,7 @@ export const REALESTATE: SectorPack = {
     realestate('rent', 'LOY', L('Loyers', 'Rent collection', 'Cobro de alquileres'), L('loyer', 'rent payment', 'alquiler'), {
       titleLabel: L('Période', 'Period', 'Periodo'),
       party: L('Locataire', 'Tenant', 'Inquilino'), amount: L('Montant dû', 'Amount due', 'Importe adeudado'), due: L('Échéance', 'Due date', 'Vencimiento'),
-      fields: [txt('property', L('Bien', 'Property', 'Inmueble')), sel('method', L('Mode de paiement', 'Payment method', 'Forma de pago'), [['cash', L('Espèces', 'Cash', 'Efectivo')], ['cheque', L('Chèque', 'Cheque', 'Cheque')], ['transfer', L('Virement', 'Transfer', 'Transferencia')]])],
+      fields: [txt('property', L('Bien', 'Property', 'Inmueble')), txt('receipt_no', L('N° de quittance', 'Receipt no.', 'N.º de recibo'), { unique: true }), sel('method', L('Mode de paiement', 'Payment method', 'Forma de pago'), [['cash', L('Espèces', 'Cash', 'Efectivo')], ['cheque', L('Chèque', 'Cheque', 'Cheque')], ['transfer', L('Virement', 'Transfer', 'Transferencia')]])],
       statuses: [st('due', L('À encaisser', 'Due', 'Pendiente'), 'amber'), S.paid],
     }),
     realestate('mandates', 'MAN', L('Mandats', 'Mandates', 'Mandatos'), L('mandat', 'mandate', 'mandato'), {

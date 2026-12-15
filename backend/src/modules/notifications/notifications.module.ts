@@ -140,6 +140,21 @@ export class NotificationsService {
         [userId, week, ...SECTOR_DUE_MODULES.flatMap((m) => [m.code, m.key, m.label, m.type, m.closed])],
       );
     }
+    // Modules de secteur : échéances dans les 7 jours (rappel unique par module et par semaine)
+    if (SECTOR_DUE_MODULES.length) {
+      const values = SECTOR_DUE_MODULES.map((_, i) => `($${i * 5 + 3}, $${i * 5 + 4}, $${i * 5 + 5}, $${i * 5 + 6}, $${i * 5 + 7}::text[])`).join(',');
+      await this.ds.query(
+        `INSERT INTO "notifications" ("userId","type","severity","title","body","link","dedupeKey")
+         SELECT r."userId", v.type, 'info', v.label || ' à échéance sous 7 jours : ' || COUNT(*),
+                COUNT(*) || ' enregistrement(s) arrivent à échéance (le plus proche : ' || to_char(MIN(r."dueDate"),'DD/MM/YYYY') || ').',
+                '/dashboard/sector/' || v.key, 'sector_soon:' || v.code || ':' || $2
+           FROM "sector_records" r JOIN (VALUES ${values}) AS v(code, key, label, type, closed) ON v.code = r."module"
+          WHERE r."userId" = $1 AND r."archivedAt" IS NULL AND r."dueDate" BETWEEN CURRENT_DATE AND CURRENT_DATE + 7 AND NOT (r."status" = ANY(v.closed))
+          GROUP BY r."userId", v.code, v.key, v.label, v.type
+         ON CONFLICT ("userId","dedupeKey") DO NOTHING`,
+        [userId, week, ...SECTOR_DUE_MODULES.flatMap((m) => [m.code, m.key, m.label, m.type, m.closed])],
+      );
+    }
     // Nettoyage : les alertes lues depuis plus de 90 jours disparaissent
     await this.ds.query(`DELETE FROM "notifications" WHERE "userId" = $1 AND "readAt" IS NOT NULL AND "readAt" < now() - interval '90 days'`, [userId]);
     return { refreshed: true };
