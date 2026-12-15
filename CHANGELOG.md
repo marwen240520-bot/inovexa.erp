@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## Éditions sectorielles — phase 2B/3 Industrie
+
+- **Nomenclatures** : composants réels (produits du stock × quantité par lot), coût estimé recalculé avec le coût moyen des produits. Doublon, service, produit fini lui-même, quantité nulle ou produit étranger à la société : refusés.
+- **Terminer la fabrication** (`POST …/work_orders/:id/complete`) : sort les matières au prorata de la production et des rebuts, entre le produit fini au coût de revient, passe l'ordre à « Terminé » et trace l'opération. Une seule fois ; tout ou rien (stock insuffisant → rien ne bouge). Droits : `sector:edit` + `stock:edit`.
+- Le statut d'un enregistrement dont le stock a été mouvementé ne peut plus changer.
+- Migration `SectorModulesManufacturing` : table `sector_record_lines` (RLS, 47 tables protégées) et colonne `stockPostedAt`.
+- Tests : 357 unitaires ; e2e secteur 159 vérifications sous RLS.
+- Pas encore fait : besoins matières générés depuis l'ordre, contrôle qualité lié au lot, coûts de main-d'œuvre, puis les autres secteurs (hôtellerie, BTP, immobilier, restauration), export PDF, notifications.
+
 ## Éditions sectorielles — phase 2B/4 (facturation, export, alertes)
 
 - **Facturer** : 8 modules (situations de travaux, loyers, réservations, ordres de réparation, scolarité, abonnements, contrats de maintenance, événements) créent un **brouillon** de facture client dans Documents (ligne HT = montant du module). Aucun numéro, aucun mouvement de stock, aucune écriture comptable tant que le brouillon n'est pas validé dans Documents. Une seule facture par enregistrement (`documentId`), tracée dans l'historique. Droits : `sector:edit` + `documents:create` ; refus sans client ou sans montant.

@@ -88,3 +88,8 @@ Les libellés des indicateurs doivent dire ce que leur **portée** compte (`open
 - **Facturer** (`POST /sector/records/:module/:id/invoice`) : crée un brouillon de facture client dans Documents. Modules et statuts éligibles : voir `sector-modules.billing.ts`. Le montant du module est traité comme **HT**. Rien n'est numéroté, stocké ni comptabilisé avant la validation dans Documents.
 - **Export Excel** (`GET /sector/records/:module/export?lang=fr|en|es` + filtres de la liste).
 - **Alertes** (`GET /sector/alerts`).
+
+## Industrie : nomenclatures et fabrication (niveau 3)
+
+- `GET|PUT /sector/records/bom/:id/lines` : composants (≤ 200 lignes, un produit une seule fois, produits stockables de la société).
+- `POST /sector/records/work_orders/:id/complete` `{ produced?, scrap?, warehouseId? }` : consommation = quantité par lot × (produites + rebuts) ÷ sortie du lot ; entrée du produit fini au coût de revient (matières ÷ unités bonnes). Prérequis : ordre lancé ou en cours, produit fini et nomenclature **active** rattachés, stock suffisant (jamais de stock négatif).

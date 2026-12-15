@@ -64,6 +64,10 @@ export class SectorRecord {
   @Column({ type: 'int', nullable: true })
   parentId: number | null;
 
+  /** Date à laquelle le stock a été mouvementé (clôture d'un ordre de fabrication) : on ne le fait qu'une fois. */
+  @Column({ type: 'timestamptz', nullable: true })
+  stockPostedAt: Date | null;
+
   /** Brouillon de facture créé depuis cet enregistrement (module Documents) : on ne facture pas deux fois. */
   @Column({ type: 'int', nullable: true })
   documentId: number | null;

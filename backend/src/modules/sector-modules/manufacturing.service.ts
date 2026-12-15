@@ -1,0 +1,160 @@
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { DataSource, In } from 'typeorm';
+import { missingPermissionMessage, PermissionsService } from '../auth/permissions.service';
+import { Product } from '../products/product.entity';
+import { StockService } from '../stock/stock.service';
+import { SectorRecordLine } from './entities/sector-record-line.entity';
+import { SectorRecord } from './entities/sector-record.entity';
+import { Actor, SectorModulesService } from './sector-modules.service';
+import { bomCost, planConsumption, unitCostOf } from './sector-modules.manufacturing';
+
+const BOM = 'manufacturing.bom';
+const WORK_ORDERS = 'manufacturing.work_orders';
+const MAX_LINES = 200;
+
+/**
+ * Industrie : composants des nomenclatures et clôture des ordres de fabrication avec mouvements de stock réels.
+ * Tout se fait dans UNE transaction : si une matière manque, rien n'est sorti, rien n'est entré, le statut ne change pas.
+ */
+@Injectable()
+export class ManufacturingService {
+  constructor(
+    private readonly ds: DataSource,
+    private readonly sector: SectorModulesService,
+    private readonly stock: StockService,
+    private readonly permissions: PermissionsService,
+  ) {}
+
+  private need(actor: Actor, permission: string) {
+    if (!this.permissions.allows(actor, permission)) throw new ForbiddenException(missingPermissionMessage(permission));
+  }
+
+  /** Composants d'une nomenclature, avec nom, référence, unité et coût moyen du produit. */
+  async lines(actor: Actor, key: string, id: number) {
+    const { def } = await this.sector.resolve(actor, key, 'view');
+    if (def.code !== BOM) throw new BadRequestException('Seules les nomenclatures ont des composants.');
+    this.need(actor, 'products:view');
+    const record = await this.ds.getRepository(SectorRecord).findOne({ where: { id, userId: actor.userId, module: BOM } });
+    if (!record) throw new NotFoundException('Enregistrement introuvable.');
+    const lines = await this.ds.getRepository(SectorRecordLine).find({ where: { userId: actor.userId, recordId: id }, order: { position: 'ASC', id: 'ASC' } });
+    const products = lines.length ? await this.ds.getRepository(Product).find({ where: { userId: actor.userId, id: In(lines.map((l) => l.productId)) } }) : [];
+    const byId = new Map(products.map((p) => [p.id, p]));
+    return {
+      recordId: id, output: record.quantity, estimatedCost: record.amount,
+      items: lines.map((l) => { const p = byId.get(l.productId); return { id: l.id, productId: l.productId, name: p?.name ?? null, sku: p?.sku ?? null, unit: p?.unit ?? null, quantity: l.quantity, unitCost: p?.avgCost ?? 0 }; }),
+    };
+  }
+
+  /** Remplace les composants d'une nomenclature et recalcule son coût estimé. */
+  async setLines(actor: Actor, key: string, id: number, body: unknown) {
+    const { def } = await this.sector.resolve(actor, key, 'edit');
+    if (def.code !== BOM) throw new BadRequestException('Seules les nomenclatures ont des composants.');
+    this.need(actor, 'products:view');
+    const raw = (body && typeof body === 'object' ? (body as { lines?: unknown }).lines : undefined);
+    if (!Array.isArray(raw)) throw new BadRequestException('Envoyez { lines: [{ productId, quantity }] }.');
+    if (raw.length > MAX_LINES) throw new BadRequestException(`Au plus ${MAX_LINES} composants par nomenclature.`);
+    const lines = raw.map((l, i) => {
+      const productId = Number((l as { productId?: unknown })?.productId);
+      const quantity = Number((l as { quantity?: unknown })?.quantity);
+      if (!Number.isInteger(productId) || productId < 1) throw new BadRequestException(`Ligne ${i + 1} : produit invalide.`);
+      if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 1e9) throw new BadRequestException(`Ligne ${i + 1} : la quantité doit être supérieure à 0.`);
+      return { productId, quantity: Math.round(quantity * 1000) / 1000 };
+    });
+    if (new Set(lines.map((l) => l.productId)).size !== lines.length) throw new BadRequestException('Un même produit ne peut figurer qu’une fois : additionnez les quantités.');
+
+    return this.ds.transaction(async (em) => {
+      const record = await em.findOne(SectorRecord, { where: { id, userId: actor.userId, module: BOM }, lock: { mode: 'pessimistic_write' } });
+      if (!record) throw new NotFoundException('Enregistrement introuvable.');
+      if (record.archivedAt) throw new ConflictException('Nomenclature archivée : restaurez-la avant de la modifier.');
+      const products = lines.length ? await em.find(Product, { where: { userId: actor.userId, id: In(lines.map((l) => l.productId)) } }) : [];
+      const byId = new Map(products.map((p) => [p.id, p]));
+      for (const l of lines) {
+        const p = byId.get(l.productId);
+        if (!p) throw new BadRequestException(`Produit n° ${l.productId} introuvable dans votre société.`);
+        if (p.isStockable === false) throw new BadRequestException(`« ${p.name} » est un service : il n'a pas de stock à consommer.`);
+        if (record.productId && p.id === record.productId) throw new BadRequestException('Le produit fini ne peut pas être son propre composant.');
+      }
+      const before = await em.count(SectorRecordLine, { where: { userId: actor.userId, recordId: id } });
+      await em.delete(SectorRecordLine, { userId: actor.userId, recordId: id });
+      if (lines.length) await em.insert(SectorRecordLine, lines.map((l, i) => ({ userId: actor.userId, recordId: id, productId: l.productId, quantity: l.quantity, position: i })));
+      const cost = bomCost(lines, (pid) => byId.get(pid)?.avgCost ?? 0);
+      const oldCost = record.amount;
+      record.amount = cost;
+      await em.save(record);
+      await this.sector.log(em, actor, record, 'update', { composants: [before, lines.length], ...(oldCost !== cost ? { amount: [oldCost, cost] } : {}) });
+      return { recordId: id, count: lines.length, estimatedCost: cost };
+    });
+  }
+
+  /**
+   * Termine un ordre de fabrication : sort les composants de la nomenclature rattachée (au prorata de la production et des
+   * rebuts), entre le produit fini au coût de revient, passe l'ordre à « Terminé » et trace l'opération. Une seule fois.
+   */
+  async complete(actor: Actor, key: string, id: number, body: unknown) {
+    const { def } = await this.sector.resolve(actor, key, 'edit');
+    if (def.code !== WORK_ORDERS) throw new BadRequestException('Seuls les ordres de fabrication se terminent ainsi.');
+    this.need(actor, 'stock:edit');
+    this.need(actor, 'products:view');
+    const b = (body && typeof body === 'object' ? body : {}) as { produced?: unknown; scrap?: unknown; warehouseId?: unknown };
+    const num = (v: unknown, label: string, min: number) => {
+      if (v === undefined || v === null || v === '') return undefined;
+      const n = Number(v);
+      if (!Number.isFinite(n) || n < min || n > 1e9) throw new BadRequestException(`${label} invalide.`);
+      return n;
+    };
+    const producedIn = num(b.produced, 'Quantité produite', 0);
+    const scrap = num(b.scrap, 'Rebuts', 0) ?? 0;
+    const warehouseId = b.warehouseId === undefined || b.warehouseId === null || b.warehouseId === '' ? null : Number(b.warehouseId);
+    if (warehouseId !== null && (!Number.isInteger(warehouseId) || warehouseId < 1)) throw new BadRequestException('Dépôt invalide.');
+
+    return this.ds.transaction(async (em) => {
+      const wo = await em.findOne(SectorRecord, { where: { id, userId: actor.userId, module: WORK_ORDERS }, lock: { mode: 'pessimistic_write' } });
+      if (!wo) throw new NotFoundException('Enregistrement introuvable.');
+      if (wo.archivedAt) throw new ConflictException('Ordre archivé : restaurez-le avant de le terminer.');
+      if (wo.stockPostedAt) throw new ConflictException('Cet ordre a déjà été terminé : le stock a déjà été mouvementé.');
+      if (!['released', 'in_progress'].includes(wo.status)) throw new BadRequestException('Lancez l’ordre de fabrication avant de le terminer.');
+      if (!wo.productId) throw new BadRequestException('Rattachez le produit fini (fiche produit) à l’ordre de fabrication.');
+      if (!wo.parentId) throw new BadRequestException('Rattachez une nomenclature à l’ordre de fabrication.');
+      const bom = await em.findOne(SectorRecord, { where: { id: wo.parentId, userId: actor.userId, module: BOM } });
+      if (!bom || bom.archivedAt) throw new BadRequestException('La nomenclature rattachée est introuvable ou archivée.');
+      if (bom.status !== 'active') throw new BadRequestException('La nomenclature rattachée doit être active.');
+      const bomLines = await em.find(SectorRecordLine, { where: { userId: actor.userId, recordId: bom.id }, order: { position: 'ASC', id: 'ASC' } });
+      if (!bomLines.length) throw new BadRequestException('La nomenclature rattachée n’a aucun composant.');
+      const produced = producedIn ?? wo.quantity;
+      let plan;
+      try { plan = planConsumption(bomLines, bom.quantity > 0 ? bom.quantity : 1, produced, scrap); } catch (e) { throw new BadRequestException((e as Error).message); }
+
+      const finished = await em.findOne(Product, { where: { id: wo.productId, userId: actor.userId } });
+      if (!finished) throw new BadRequestException('Produit fini introuvable.');
+      if (finished.isStockable === false) throw new BadRequestException(`« ${finished.name} » est un service : il ne se stocke pas.`);
+      const products = await em.find(Product, { where: { userId: actor.userId, id: In(plan.map((p) => p.productId)) } });
+      const byId = new Map(products.map((p) => [p.id, p]));
+      const consumed: Array<{ productId: number; name: string; quantity: number; unitCost: number }> = [];
+      for (const p of plan) {
+        const prod = byId.get(p.productId);
+        if (!prod) throw new BadRequestException('Un composant de la nomenclature n’existe plus : corrigez la nomenclature.');
+        // Coût lu AVANT la sortie : la sortie n'altère pas le CMUP, mais on fige la valeur utilisée pour le coût de revient.
+        consumed.push({ productId: prod.id, name: prod.name, quantity: p.quantity, unitCost: prod.avgCost ?? 0 });
+        await this.stock.move(em, {
+          userId: actor.userId, productId: prod.id, quantity: -p.quantity, warehouseId, actorId: actor.actorId ?? null,
+          type: 'out', reason: `Consommation OF ${wo.reference}`, refType: 'sector_work_order', refId: wo.id,
+        });
+      }
+      const cost = unitCostOf(consumed, produced);
+      await this.stock.move(em, {
+        userId: actor.userId, productId: finished.id, quantity: produced, warehouseId, actorId: actor.actorId ?? null,
+        type: 'in', reason: `Production OF ${wo.reference}`, unitCost: cost.unit, refType: 'sector_work_order', refId: wo.id,
+      });
+
+      const previous = wo.status;
+      wo.status = 'done';
+      wo.stockPostedAt = new Date();
+      wo.data = { ...wo.data, produced, scrap, actual_cost: cost.total };
+      await em.save(wo);
+      await this.sector.log(em, actor, wo, 'stock', {
+        status: [previous, 'done'], produced: [null, produced], scrap: [null, scrap], actual_cost: [null, cost.total], composantsConsommes: [null, consumed.length],
+      });
+      return { workOrderId: wo.id, produced, scrap, unitCost: cost.unit, totalCost: cost.total, consumed: consumed.map(({ productId, name, quantity }) => ({ productId, name, quantity })) };
+    });
+  }
+}

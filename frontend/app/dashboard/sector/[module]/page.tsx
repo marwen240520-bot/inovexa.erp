@@ -5,6 +5,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import {
   Badge, Btn, Card, Empty, ErrorBox, Field, Loading, Modal, Page, Row, Tabs, TableWrap, fmtDate, inputStyle, money, qty, td, th, todayISO, useLoad, useNotice, useRequireAuth,
 } from "@/components/erp/kit";
+import { BomEditor, FinishDialog } from "@/components/erp/SectorManufacturing";
 import { SectorLinkPicker, PickOption } from "@/components/erp/SectorLinkPicker";
 import { FieldDef, LINK_COLUMN, LinkKind, ModuleDef, RecordEvent, RecordHistory, RecordList, SectorPackInfo, SectorRecord, pick, sectorApi } from "@/lib/sectorModules";
 
@@ -12,6 +13,7 @@ const TX: Record<string, Record<string, string>> = {
   fr: {
     add: "Nouveau", search: "Rechercher…", allStatuses: "Tous les statuts", overdueOnly: "En retard seulement", reference: "Référence", status: "Statut", actions: "Actions",
     edit: "Modifier", del: "Archiver", save: "Enregistrer", cancel: "Annuler", confirmDel: "Archiver cet enregistrement ? Il quitte les listes et les totaux, mais reste restaurable.", saved: "Enregistré", deleted: "Archivé",
+    comps: "Composants", finish: "Terminer la fabrication", finProduced: "Quantité produite", finScrap: "Rebuts (facultatif)", saveComps: "Enregistrer les composants", addComp: "Ajouter un composant", bomCost: "Coût estimé par lot", finHelp: "Terminer = sortir les matières du stock et entrer le produit fini. Action unique.", finished: "Fabrication terminée : {n} composant(s) sortis, coût de revient unitaire {c}.", compsSaved: "Composants enregistrés.", searchProd: "Chercher un produit…", confirm: "Valider", h_stock: "Stock",
     invoice: "Facturer", invoiced: "Brouillon de facture créé (n° interne {id}). Validez-le dans Documents.", confirmInvoice: "Créer un BROUILLON de facture client de {amount} HT ? Il ne sera ni numéroté ni comptabilisé tant que vous ne l'aurez pas validé dans Documents.", invoicedBadge: "Facturé", exportXlsx: "Export Excel", h_invoice: "Facturation",
     restore: "Restaurer", restored: "Restauré", history: "Historique", archivedView: "Archives", archivedBadge: "Archivé", activeView: "Actifs", noHistory: "Aucun changement enregistré.", close: "Fermer",
     h_create: "Création", h_update: "Modification", h_status: "Changement de statut", h_archive: "Archivage", h_restore: "Restauration", by: "par", forbidden: "Ce module n'existe pas pour votre secteur ou vous n'y avez pas accès.",
@@ -22,6 +24,7 @@ const TX: Record<string, Record<string, string>> = {
   en: {
     add: "New", search: "Search…", allStatuses: "All statuses", overdueOnly: "Overdue only", reference: "Reference", status: "Status", actions: "Actions",
     edit: "Edit", del: "Archive", save: "Save", cancel: "Cancel", confirmDel: "Archive this record? It leaves the lists and totals but can be restored.", saved: "Saved", deleted: "Archived",
+    comps: "Components", finish: "Finish production", finProduced: "Quantity produced", finScrap: "Scrap (optional)", saveComps: "Save components", addComp: "Add a component", bomCost: "Estimated cost per batch", finHelp: "Finishing takes the materials out of stock and brings the finished product in. One-time action.", finished: "Production finished: {n} component(s) issued, unit cost {c}.", compsSaved: "Components saved.", searchProd: "Search a product…", confirm: "Confirm", h_stock: "Stock",
     invoice: "Invoice", invoiced: "Draft invoice created (internal no. {id}). Validate it in Documents.", confirmInvoice: "Create a DRAFT customer invoice for {amount} excl. VAT? It will not be numbered or booked until you validate it in Documents.", invoicedBadge: "Invoiced", exportXlsx: "Excel export", h_invoice: "Invoicing",
     restore: "Restore", restored: "Restored", history: "History", archivedView: "Archived", archivedBadge: "Archived", activeView: "Active", noHistory: "No change recorded.", close: "Close",
     h_create: "Created", h_update: "Edited", h_status: "Status change", h_archive: "Archived", h_restore: "Restored", by: "by", forbidden: "This module does not exist for your sector, or you do not have access to it.",
@@ -32,6 +35,7 @@ const TX: Record<string, Record<string, string>> = {
   es: {
     add: "Nuevo", search: "Buscar…", allStatuses: "Todos los estados", overdueOnly: "Solo vencidos", reference: "Referencia", status: "Estado", actions: "Acciones",
     edit: "Editar", del: "Archivar", save: "Guardar", cancel: "Cancelar", confirmDel: "¿Archivar este registro? Sale de las listas y los totales, pero se puede restaurar.", saved: "Guardado", deleted: "Archivado",
+    comps: "Componentes", finish: "Terminar la fabricación", finProduced: "Cantidad producida", finScrap: "Desechos (opcional)", saveComps: "Guardar componentes", addComp: "Añadir un componente", bomCost: "Coste estimado por lote", finHelp: "Terminar saca los materiales del stock y da entrada al producto terminado. Acción única.", finished: "Fabricación terminada: {n} componente(s) retirados, coste unitario {c}.", compsSaved: "Componentes guardados.", searchProd: "Buscar un producto…", confirm: "Confirmar", h_stock: "Stock",
     invoice: "Facturar", invoiced: "Borrador de factura creado (n.º interno {id}). Valídelo en Documentos.", confirmInvoice: "¿Crear un BORRADOR de factura de cliente de {amount} sin IVA? No se numerará ni contabilizará hasta que lo valide en Documentos.", invoicedBadge: "Facturado", exportXlsx: "Exportar a Excel", h_invoice: "Facturación",
     restore: "Restaurar", restored: "Restaurado", history: "Historial", archivedView: "Archivados", archivedBadge: "Archivado", activeView: "Activos", noHistory: "Ningún cambio registrado.", close: "Cerrar",
     h_create: "Creación", h_update: "Modificación", h_status: "Cambio de estado", h_archive: "Archivado", h_restore: "Restaurado", by: "por", forbidden: "Este módulo no existe para su sector o no tiene acceso.",
@@ -136,6 +140,8 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
   const [status, setStatus] = useState("");
   const [overdue, setOverdue] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const [bomFor, setBomFor] = useState<SectorRecord | null>(null);
+  const [finishFor, setFinishFor] = useState<SectorRecord | null>(null);
   const [history, setHistory] = useState<{ record: SectorRecord; data: RecordHistory | null; error: string | null } | null>(null);
   const [page, setPage] = useState(1);
   const [form, setForm] = useState<Form | null>(null);
@@ -349,6 +355,8 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
                         <Btn onClick={() => restore(r)}>{tx.restore}</Btn>
                       ) : (
                         <>
+                          {def.hasLines && <><Btn onClick={() => setBomFor(r)}>{tx.comps}</Btn>{" "}</>}
+                          {def.completes && !r.stockPostedAt && ["released", "in_progress"].includes(r.status) && <><Btn onClick={() => setFinishFor(r)}>{tx.finish}</Btn>{" "}</>}
                           {def.billable && !r.documentId && <><Btn onClick={() => invoice(r)}>{tx.invoice}</Btn>{" "}</>}
                           <Btn onClick={() => setForm(fromRecord(r))}>{tx.edit}</Btn>{" "}
                           <Btn variant="danger" onClick={() => remove(r)}>{tx.del}</Btn>
@@ -375,6 +383,11 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
         )}
       </Card>
 
+      {bomFor && def && <BomEditor moduleKey={def.key} record={bomFor} tx={tx} onClose={() => setBomFor(null)} onSaved={(m) => { notify(m); void load.reload(); }} />}
+      {finishFor && def && (
+        <FinishDialog moduleKey={def.key} record={finishFor} tx={tx} onClose={() => setFinishFor(null)}
+          onDone={(r) => { setFinishFor(null); notify(tx.finished.replace("{n}", String(r.consumed)).replace("{c}", r.unitCost.toLocaleString(language, { maximumFractionDigits: 4 }))); void load.reload(); }} />
+      )}
       {history && (
         <Modal
           title={`${tx.history} · ${history.record.reference}`}

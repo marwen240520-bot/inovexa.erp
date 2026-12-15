@@ -14,7 +14,7 @@ et une société verrait les données d'une autre. Avec RLS, **la base elle-mêm
 3. À chaque connexion prise dans le pool, l'API pose `app.user_id` (`common/security/tenant-context.ts`, un seul aller-retour
    quand la valeur change sur cette connexion). Le crochet est installé **avant** l'initialisation de la base : les migrations
    du démarrage en profitent.
-4. Les 46 tables protégées ont (dont `sector_records` et `sector_record_events`, les modules métier par secteur et leur historique) une politique `tenant_isolation` : `USING / WITH CHECK (app_tenant_matches("userId"))`.
+4. Les 47 tables protégées ont (dont `sector_records`, `sector_record_events` et `sector_record_lines`, les modules métier par secteur et leur historique) une politique `tenant_isolation` : `USING / WITH CHECK (app_tenant_matches("userId"))`.
 
 ### Les trois cas de `app.user_id` (refus par défaut)
 | Valeur | Qui la pose | Ce que la base montre |
@@ -37,7 +37,7 @@ RLS coupé (`RLS_ENABLED=false`) : l'API pose toujours `'*'` — exactement le c
 
 ### Condition indispensable : un rôle de base ORDINAIRE
 PostgreSQL n'applique **jamais** les politiques à un super-utilisateur ni à un rôle `BYPASSRLS`. Au démarrage, l'API vérifie et écrit :
-- ✅ `Cloisonnement par société (Row-Level Security) actif et appliqué par la base : rôle « … », 46 tables protégées.`
+- ✅ `Cloisonnement par société (Row-Level Security) actif et appliqué par la base : rôle « … », 47 tables protégées.`
 - 🔴 `RLS_ENABLED est actif mais le rôle « … » est super-utilisateur ou BYPASSRLS : PostgreSQL IGNORE les politiques.`
   (aussi dans le rapport de sécurité : contrôle `rlsRole`, en erreur en production).
 
@@ -78,12 +78,12 @@ Un outil connecté avec le rôle ordinaire travaille pour toutes les sociétés 
 - `npm run migration:run` / `migration:revert` et `create-admin` : déjà fait (paramètre de démarrage `-c app.user_id=*`).
 - `psql` à la main : `PGOPTIONS="-c app.user_id=*" psql "$DATABASE_URL"` — sinon les tables protégées paraissent vides.
 
-## Tables protégées (46)
+## Tables protégées (47)
 - Pilote : `products`, `categories`, `clients`.
 - Lot 1 : `suppliers`, `warehouses`, `expenses`, `employees`, `departments`, `price_lists`, `budgets`, `appointments`, `objectives`, `projects`, `project_tasks`, `leave_requests`, `payslips`, `bank_accounts`, `saved_reports`, `crm_interactions`.
 - Lot 2 : `documents`, `payments`, `number_sequences`, `invoices`, `sales`, `purchases`, `orders`, `accounts`, `journal_entries`, `journal_lines`, `bank_statement_lines`, `cash_sessions`, `stock_levels`, `stock_lots`, `stock_movements`, `stock_counts`, `production_orders`, `ia_chats`, `companies`, plus les tables sans colonne `userId` (`document_lines`, `document_installments`, `stock_count_lines`, `price_list_items`) protégées par leur table mère (`EXISTS` sur la mère, elle-même filtrée).
 - Lot 3 : `shipments` et `client_modules`, via leur colonne `clientId`.
-- Modules par secteur : `sector_records` et `sector_record_events` (historique des changements, écrit dans la même transaction).
+- Modules par secteur : `sector_records`, `sector_record_events` (historique, écrit dans la même transaction) et `sector_record_lines` (composants des nomenclatures).
 - Exclues volontairement : `audit_logs`, `notifications`, `support_messages`, `subscription_payments`, `paddle_subscriptions`, `refresh_tokens`, `auth_attempts`, `transporteurs`, `users` (accès entre sociétés ou avant identification), et les tables sans société (plans, secteurs, réglages de plateforme).
 - Le test `rls.e2e.js` lit le catalogue PostgreSQL : toute nouvelle table protégée est vérifiée automatiquement.
 

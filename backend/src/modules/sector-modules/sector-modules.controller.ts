@@ -3,6 +3,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { AuthedRequest } from '../../common/authed-request';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { ManufacturingService } from './manufacturing.service';
 import { ListQuery, SectorModulesService } from './sector-modules.service';
 
 /**
@@ -15,7 +16,7 @@ import { ListQuery, SectorModulesService } from './sector-modules.service';
 @Controller('sector')
 @UseGuards(JwtAuthGuard)
 export class SectorModulesController {
-  constructor(private readonly service: SectorModulesService) {}
+  constructor(private readonly service: SectorModulesService, private readonly manufacturing: ManufacturingService) {}
 
   /** Modules, champs et statuts du secteur de la société. */
   @Get('pack')
@@ -72,6 +73,23 @@ export class SectorModulesController {
   @Post('records/:module/:id/invoice') @HttpCode(200)
   invoice(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number) {
     return this.service.invoice(req.user, module, id);
+  }
+
+  /** Composants d'une nomenclature (produits du stock × quantités). */
+  @Get('records/:module/:id/lines')
+  lines(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number) {
+    return this.manufacturing.lines(req.user, module, id);
+  }
+
+  @Put('records/:module/:id/lines')
+  setLines(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number, @Body() body: unknown) {
+    return this.manufacturing.setLines(req.user, module, id, body);
+  }
+
+  /** Termine un ordre de fabrication : sort les matières, entre le produit fini (une seule fois). */
+  @Post('records/:module/:id/complete') @HttpCode(200)
+  complete(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number, @Body() body: unknown) {
+    return this.manufacturing.complete(req.user, module, id, body);
   }
 
   /** Historique des changements d'un enregistrement. */

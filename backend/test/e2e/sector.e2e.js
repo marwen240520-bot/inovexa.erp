@@ -376,6 +376,84 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0
   r = await call('GET', '/sector/alerts');
   check('alertes : sans connexion (401)', r.status === 401, r);
 
+
+  console.log('\n— Industrie : nomenclature et clôture d’un ordre de fabrication —');
+  const mkProd = async (name, extra = {}) => (await call('POST', '/products', { token: A.token, body: { name, sku: `${name.slice(0, 3).toUpperCase()}-${Math.floor(Math.random() * 1e6)}`, price: 10, ...extra } })).body;
+  const farine = await mkProd('Farine');
+  const sucre = await mkProd('Sucre');
+  const pain = await mkProd('Pain');
+  const service = await mkProd('Livraison', { isStockable: false });
+  for (const [p, q, c] of [[farine, 100, 2], [sucre, 10, 4]]) {
+    r = await call('POST', '/stock/adjustments', { token: A.token, body: { productId: p.id, quantity: q, reason: 'opening', unitCost: c } });
+    check(`stock initial de ${p.name}`, r.status === 201, r.body);
+  }
+  const level = async (pid) => Number((await call('GET', '/products', { token: A.token })).body.find((x) => x.id === pid)?.quantity ?? NaN);
+  r = await call('POST', '/sector/records/bom', { token: A.token, body: { title: 'Pain de mie', quantity: 10, status: 'active', productId: pain.id } });
+  const bomRec = r.body;
+  check('nomenclature créée, liée au produit fini', r.status === 201 && bomRec.productId === pain.id, r.body);
+  r = await call('PUT', `/sector/records/bom/${bomRec.id}/lines`, { token: A.token, body: { lines: [{ productId: farine.id, quantity: 5 }, { productId: farine.id, quantity: 1 }] } });
+  check('doublon de produit refusé (400)', r.status === 400, r.body);
+  r = await call('PUT', `/sector/records/bom/${bomRec.id}/lines`, { token: A.token, body: { lines: [{ productId: service.id, quantity: 1 }] } });
+  check('un service ne peut pas être composant (400)', r.status === 400, r.body);
+  r = await call('PUT', `/sector/records/bom/${bomRec.id}/lines`, { token: A.token, body: { lines: [{ productId: farine.id, quantity: 0 }] } });
+  check('quantité nulle refusée (400)', r.status === 400, r.body);
+  r = await call('PUT', `/sector/records/bom/${bomRec.id}/lines`, { token: A.token, body: { lines: [{ productId: pain.id, quantity: 1 }] } });
+  check('le produit fini ne peut pas être son propre composant (400)', r.status === 400, r.body);
+  r = await call('PUT', `/sector/records/bom/${bomRec.id}/lines`, { token: A.token, body: { lines: [{ productId: 999999, quantity: 1 }] } });
+  check('produit d’une autre société ou inexistant refusé (400)', r.status === 400, r.body);
+  r = await call('PUT', `/sector/records/bom/${bomRec.id}/lines`, { token: A.token, body: { lines: [{ productId: farine.id, quantity: 5 }, { productId: sucre.id, quantity: 1 }] } });
+  check('composants enregistrés, coût estimé = 5×2 + 1×4 = 14', r.status === 200 && r.body.count === 2 && r.body.estimatedCost === 14, r.body);
+  r = await call('GET', `/sector/records/bom/${bomRec.id}/lines`, { token: A.token });
+  check('lecture des composants avec noms', r.status === 200 && r.body.items.length === 2 && r.body.items[0].name === 'Farine', r.body);
+  r = await call('GET', `/sector/records/bom/${bomRec.id}/lines`, { token: B.token });
+  check('une autre société ne lit pas la nomenclature (404)', r.status === 404, r.status);
+
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'Pain 20 u', quantity: 20, productId: pain.id, parentId: bomRec.id } });
+  const of1 = r.body;
+  check('ordre de fabrication créé (planifié)', r.status === 201 && of1.status === 'planned', r.body);
+  r = await call('POST', `/sector/records/work_orders/${of1.id}/complete`, { token: A.token, body: {} });
+  check('terminer avant lancement refusé (400)', r.status === 400, r.body);
+  r = await call('PUT', `/sector/records/work_orders/${of1.id}`, { token: A.token, body: { status: 'released' } });
+  const tm = async (email, role) => {
+    const m = await call('POST', '/team/members', { token: A.token, body: { email, name: `Membre ${role}`, role, password: 'Membre#2026' } });
+    if (m.status !== 201) throw new Error(`membre ${role} : ${m.status} ${JSON.stringify(m.body)}`);
+    return (await call('POST', '/auth/login', { body: { email, password: 'Membre#2026' } })).body.access_token;
+  };
+  const aSales = await tm('sec-asales@test.tn', 'sales');
+  r = await call('POST', `/sector/records/work_orders/${of1.id}/complete`, { token: aSales, body: {} });
+  check('sans droit sur le stock : refus (403)', r.status === 403, r.body);
+  check('rien n’a bougé après le refus', (await level(farine.id)) === 100 && (await level(pain.id)) === 0, null);
+
+  r = await call('POST', `/sector/records/work_orders/${of1.id}/complete`, { token: A.token, body: { produced: 20 } });
+  check('clôture : consommation 10 farine + 2 sucre, coût total 28, unitaire 1,4', r.status === 200 && r.body.totalCost === 28 && r.body.unitCost === 1.4 && r.body.consumed.length === 2, r.body);
+  check('stock farine 90, sucre 8, pain 20', (await level(farine.id)) === 90 && (await level(sucre.id)) === 8 && (await level(pain.id)) === 20, null);
+  r = await call('GET', `/sector/records/work_orders/${of1.id}`, { token: A.token }).catch(() => ({}));
+  r = await call('GET', '/sector/records/work_orders', { token: A.token });
+  const doneOf = r.body.items.find((x) => x.id === of1.id);
+  check('l’ordre est terminé avec production et coût réel', doneOf.status === 'done' && doneOf.data.produced === 20 && doneOf.data.actual_cost === 28, doneOf);
+  r = await call('POST', `/sector/records/work_orders/${of1.id}/complete`, { token: A.token, body: {} });
+  check('seconde clôture refusée (409) : pas de double mouvement', r.status === 409 && (await level(farine.id)) === 90, r.body);
+  r = await call('PUT', `/sector/records/work_orders/${of1.id}`, { token: A.token, body: { status: 'cancelled' } });
+  check('statut figé après mouvement de stock (409)', r.status === 409, r.body);
+  r = await call('GET', `/sector/records/work_orders/${of1.id}/history`, { token: A.token });
+  check('historique : action « stock » tracée', r.body.items.some((e) => e.action === 'stock' && e.changes.status[1] === 'done'), r.body.items[0]);
+  r = await call('GET', '/stock/movements', { token: A.token });
+  const mv = (r.body.items || r.body).filter((m) => m.refType === 'sector_work_order');
+  check('journal de stock : 2 sorties et 1 entrée liées à l’ordre', mv.length === 3, mv.length);
+
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'Pain 1000 u', quantity: 1000, productId: pain.id, parentId: bomRec.id } });
+  const of2 = r.body;
+  await call('PUT', `/sector/records/work_orders/${of2.id}`, { token: A.token, body: { status: 'released' } });
+  r = await call('POST', `/sector/records/work_orders/${of2.id}/complete`, { token: A.token, body: { produced: 1000 } });
+  check('stock insuffisant : refus clair (400)', r.status === 400 && /insuffisant/i.test(r.body.message), r.body);
+  check('tout ou rien : aucun stock bougé, ordre toujours lancé', (await level(farine.id)) === 90 && (await level(sucre.id)) === 8 && (await level(pain.id)) === 20, null);
+  r = await call('GET', '/sector/records/work_orders', { token: A.token });
+  check('l’ordre refusé reste « lancé »', r.body.items.find((x) => x.id === of2.id).status === 'released', null);
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'Sans nomenclature', quantity: 1, productId: pain.id } });
+  await call('PUT', `/sector/records/work_orders/${r.body.id}`, { token: A.token, body: { status: 'released' } });
+  r = await call('POST', `/sector/records/work_orders/${r.body.id}/complete`, { token: A.token, body: {} });
+  check('sans nomenclature : refus (400)', r.status === 400, r.body);
+
   console.log(`\n${passes} réussis, ${failures} échecs`);
   process.exit(failures ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

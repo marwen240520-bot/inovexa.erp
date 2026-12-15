@@ -52,8 +52,12 @@ function moduleSection(pack: SectorPack, m: ModuleDef, n: number): string {
   out.push(`- **Relations** : ${rel.length ? rel.join(' ; ') : 'aucune'}`);
   const fam = MODULE_FAMILY[m.code];
   out.push(`- **Droits** : ${fam ? `données sensibles — ${FAMILY_LABEL[fam]}` : 'opérationnel (`sector`)'} · actions voir / créer / modifier / archiver / restaurer`);
-  const level = flow ? 'niveau 2 — suivi structuré avec workflow' : 'niveau 1 — suivi structuré (statuts libres)';
-  out.push(`- **Maturité métier** : ${level}${links.kinds.length || links.parent ? ', relié au cœur de l’ERP' : ''}. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.`);
+  const LEVEL3: Record<string, string> = {
+    'manufacturing.bom': 'composants (produits du stock × quantités) et coût estimé recalculé',
+    'manufacturing.work_orders': 'terminer = sortie des matières, entrée du produit fini au coût de revient, une seule fois (tout ou rien)',
+  };
+  const level = LEVEL3[m.code] ? `niveau 3 — module métier avancé : ${LEVEL3[m.code]}` : flow ? 'niveau 2 — suivi structuré avec workflow' : 'niveau 1 — suivi structuré (statuts libres)';
+  out.push(`- **Maturité métier** : ${level}${links.kinds.length || links.parent ? ', relié au cœur de l’ERP' : ''}. ${LEVEL3[m.code] ? '' : 'Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.'}`);
   const kpis = pack.kpis.filter((k) => k.module === m.key);
   if (kpis.length) out.push(`- **Indicateurs alimentés** : ${kpis.map((k) => `${k.label.fr} (${scopeText(k)})`).join(' ; ')}`);
   return out.join('\n');
@@ -72,7 +76,7 @@ out.push('## Niveaux de maturité (lecture honnête)');
 out.push('');
 out.push('- **Niveau 1** — suivi structuré : champs, statuts, échéances, archivage, historique, droits, indicateurs fiables, liens vers clients/fournisseurs/produits/employés. Ce n’est PAS un module ERP métier complet.');
 out.push('- **Niveau 2** — niveau 1 + workflow : seules les transitions du cycle réel sont permises (ordres de fabrication, réservations, situations de travaux, loyers, subventions…).');
-out.push('- **Niveau 3** — module métier avancé (lignes de détail, calculs, écritures de stock/facturation) : **pas encore réalisé**. Prévu dans cet ordre : industrie (nomenclatures, fabrication, coûts), hôtellerie (chambres, disponibilités), BTP (budgets, métrés, situations), immobilier (baux, échéanciers, quittances), restauration (recettes, coûts, stock).');
+out.push('- **Niveau 3** — module métier avancé (lignes de détail, calculs, écritures de stock/facturation) : **réalisé pour l’Industrie (nomenclatures, ordres de fabrication)** ; pas encore pour les autres. Prévu ensuite dans cet ordre : industrie (suite : besoins matières, qualité), hôtellerie (chambres, disponibilités), BTP (budgets, métrés, situations), immobilier (baux, échéanciers, quittances), restauration (recettes, coûts, stock).');
 out.push('');
 out.push('## Sommaire');
 out.push('');

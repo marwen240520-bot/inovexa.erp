@@ -9,7 +9,7 @@ Chaque module partage les mêmes règles : référence automatique, archivage (j
 
 - **Niveau 1** — suivi structuré : champs, statuts, échéances, archivage, historique, droits, indicateurs fiables, liens vers clients/fournisseurs/produits/employés. Ce n’est PAS un module ERP métier complet.
 - **Niveau 2** — niveau 1 + workflow : seules les transitions du cycle réel sont permises (ordres de fabrication, réservations, situations de travaux, loyers, subventions…).
-- **Niveau 3** — module métier avancé (lignes de détail, calculs, écritures de stock/facturation) : **pas encore réalisé**. Prévu dans cet ordre : industrie (nomenclatures, fabrication, coûts), hôtellerie (chambres, disponibilités), BTP (budgets, métrés, situations), immobilier (baux, échéanciers, quittances), restauration (recettes, coûts, stock).
+- **Niveau 3** — module métier avancé (lignes de détail, calculs, écritures de stock/facturation) : **réalisé pour l’Industrie (nomenclatures, ordres de fabrication)** ; pas encore pour les autres. Prévu ensuite dans cet ordre : industrie (suite : besoins matières, qualité), hôtellerie (chambres, disponibilités), BTP (budgets, métrés, situations), immobilier (baux, échéanciers, quittances), restauration (recettes, coûts, stock).
 
 ## Sommaire
 
@@ -348,7 +348,7 @@ Un enregistrement = un(e) **nomenclature**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : Produit (fiche products)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : composants (produits du stock × quantités) et coût estimé recalculé, relié au cœur de l’ERP. 
 
 #### 2. Ordres de fabrication (`manufacturing.work_orders`, réf. OF-AAAA-0001)
 Un enregistrement = un(e) **ordre de fabrication**.
@@ -356,12 +356,13 @@ Un enregistrement = un(e) **ordre de fabrication**.
 - **Champs propres** :
   - Quantité produite (nombre)
   - Rebuts (nombre)
+  - Coût réel des matières (montant)
   - Nomenclature (texte)
 - **Statuts** : Planifié → Lancé → En cours → Terminé ✔ (final) → Annulé ✖ (neutralisé)
 - **Workflow** (transitions permises) : Planifié → Lancé / Annulé ; Lancé → En cours / Planifié / Annulé ; En cours → Terminé / Annulé
 - **Relations** : Produit (fiche products) ; Employé (fiche employees) ; parent : Nomenclatures
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : terminer = sortie des matières, entrée du produit fini au coût de revient, une seule fois (tout ou rien), relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Fabrications en cours (nombre · statuts released, in_progress) ; Fabrications en retard (nombre · en retard) ; Quantité à produire (quantité · non terminés)
 
 #### 3. Maintenance des machines (`manufacturing.maintenance`, réf. MNT-AAAA-0001)

@@ -334,7 +334,8 @@ export class SectorModulesService {
     if (missing) throw new ForbiddenException(missingPermissionMessage(missing));
   }
 
-  private async resolve(actor: Actor, key: string, action: SectorAction): Promise<{ pack: SectorPack; def: ModuleDef }> {
+  /** @internal partagé avec ManufacturingService */
+  async resolve(actor: Actor, key: string, action: SectorAction): Promise<{ pack: SectorPack; def: ModuleDef }> {
     const pack = packFor(await this.sectorOf(actor.userId));
     const def = findModule(pack, key);
     if (!def) throw new NotFoundException('Ce module n’existe pas pour votre secteur d’activité.');
@@ -342,7 +343,8 @@ export class SectorModulesService {
     return { pack, def };
   }
 
-  private async log(em: EntityManager, actor: Actor, record: Pick<SectorRecord, 'id' | 'module'>, action: string, changes: Record<string, [unknown, unknown]> = {}) {
+  /** @internal partagé avec ManufacturingService */
+  async log(em: EntityManager, actor: Actor, record: Pick<SectorRecord, 'id' | 'module'>, action: string, changes: Record<string, [unknown, unknown]> = {}) {
     await em.insert(SectorRecordEvent, { userId: actor.userId, recordId: record.id, module: record.module, action, actorId: actor.actorId ?? null, actorRole: actor.role ?? null, changes });
   }
 
@@ -354,7 +356,7 @@ export class SectorModulesService {
       // Seuls les liens vers des fiches que la personne a le droit de lire sont proposés.
       const kinds = links.kinds.filter((k) => this.permissions.allows(actor, LINK_INFO[k].permission));
       const flow = workflowOf(m.code);
-      return { ...m, billable: !!billingOf(m.code), links: { kinds, parent: links.parent && pack.modules.some((x) => x.key === links.parent && this.can(actor, x.code, 'view')) ? links.parent : undefined }, workflow: flow };
+      return { ...m, billable: !!billingOf(m.code), hasLines: m.code === 'manufacturing.bom', completes: m.code === 'manufacturing.work_orders', links: { kinds, parent: links.parent && pack.modules.some((x) => x.key === links.parent && this.can(actor, x.code, 'view')) ? links.parent : undefined }, workflow: flow };
     });
     const chart = modules.find((m) => m.key === pack.chart) ?? modules[0];
     return { sector: pack.code, edition: pack.edition, tagline: pack.tagline, chart: chart?.key ?? null, modules };
@@ -537,6 +539,9 @@ export class SectorModulesService {
       const record = await em.findOne(SectorRecord, { where: { id, userId: actor.userId, module: def.code } });
       if (!record) throw new NotFoundException('Enregistrement introuvable.');
       if (record.archivedAt) throw new ConflictException('Enregistrement archivé : restaurez-le avant de le modifier.');
+      if (record.stockPostedAt && clean.status && clean.status !== record.status) {
+        throw new ConflictException('Le stock a déjà été mouvementé pour cet enregistrement : son statut ne peut plus changer.');
+      }
       const before = {
         title: record.title, party: record.party, status: record.status, amount: record.amount, quantity: record.quantity, recordDate: record.recordDate, dueDate: record.dueDate, data: { ...record.data },
         clientId: record.clientId, supplierId: record.supplierId, productId: record.productId, employeeId: record.employeeId, parentId: record.parentId,

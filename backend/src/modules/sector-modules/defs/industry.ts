@@ -21,7 +21,7 @@ export const MANUFACTURING: SectorPack = {
       titleLabel: L('Produit à fabriquer', 'Product to make', 'Producto a fabricar'),
       party: L('Atelier ou ligne', 'Workshop or line', 'Taller o línea'), quantity: L('Quantité à produire', 'Quantity to produce', 'Cantidad a producir'), amount: L('Coût prévu', 'Planned cost', 'Coste previsto'),
       date: L('Début', 'Start', 'Inicio'), due: L('Fin prévue', 'Planned end', 'Fin prevista'),
-      fields: [nb('produced', L('Quantité produite', 'Quantity produced', 'Cantidad producida')), nb('scrap', L('Rebuts', 'Scrap', 'Desechos')), txt('bom_ref', L('Nomenclature', 'Bill of materials', 'Lista de materiales'))],
+      fields: [nb('produced', L('Quantité produite', 'Quantity produced', 'Cantidad producida')), nb('scrap', L('Rebuts', 'Scrap', 'Desechos')), mny('actual_cost', L('Coût réel des matières', 'Actual material cost', 'Coste real de materiales')), txt('bom_ref', L('Nomenclature', 'Bill of materials', 'Lista de materiales'))],
       statuses: [S.planned, st('released', L('Lancé', 'Released', 'Lanzada'), 'blue'), S.inProgress, S.done, S.cancelled],
     }),
     manufacturing('maintenance', 'MNT', L('Maintenance des machines', 'Machine maintenance', 'Mantenimiento de máquinas'), L('intervention', 'intervention', 'intervención'), {

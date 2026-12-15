@@ -18,6 +18,10 @@ export interface ModuleDef {
   party?: Localized; amount?: Localized; quantity?: Localized; date?: Localized; due?: Localized;
   /** Le module peut produire un brouillon de facture (bouton « Facturer »). */
   billable?: boolean;
+  /** Nomenclature : composants (produits du stock × quantités). */
+  hasLines?: boolean;
+  /** Ordre de fabrication : « Terminer » sort les matières et entre le produit fini. */
+  completes?: boolean;
   fields: FieldDef[]; statuses: StatusDef[];
   /** Relations proposées (déjà filtrées par les droits de la personne) et transitions de statut permises (null : cycle libre). */
   links?: { kinds: LinkKind[]; parent?: string };
@@ -30,14 +34,15 @@ export interface SectorRecord {
   amount: number | string; quantity: number | string; recordDate: string | null; dueDate: string | null;
   clientId?: number | null; supplierId?: number | null; productId?: number | null; employeeId?: number | null; parentId?: number | null;
   links?: Partial<Record<LinkKind, { id: number; name: string | null }>> & { parent?: { id: number; reference: string; title: string; module: string } };
-  data: Record<string, unknown>; archivedAt?: string | null; documentId?: number | null; createdAt: string; updatedAt: string;
+  data: Record<string, unknown>; archivedAt?: string | null; documentId?: number | null; stockPostedAt?: string | null; createdAt: string; updatedAt: string;
 }
 export interface RecordList { items: SectorRecord[]; total: number; page: number; pageSize: number; archived: boolean; archivedCount: number; byStatus: Array<{ status: string; count: number }> }
 
 export type KpiTone = "good" | "bad" | "warn" | "info";
 export interface DashKpi { id: string; label: Localized; module?: string; value: number | null; format: "number" | "money"; tone: KpiTone; href?: string }
 export interface DashRow { id: number; module: string; moduleLabel: Localized; reference: string; title: string; party: string | null; status: string; amount: number; dueDate?: string; late?: number; updatedAt?: string }
-export interface RecordEvent { id: number; recordId: number; action: "create" | "update" | "status" | "archive" | "restore" | "invoice"; actorId: number | null; actorRole: string | null; changes: Record<string, [unknown, unknown]>; createdAt: string }
+export interface RecordEvent { id: number; recordId: number; action: "create" | "update" | "status" | "archive" | "restore" | "invoice" | "stock"; actorId: number | null; actorRole: string | null; changes: Record<string, [unknown, unknown]>; createdAt: string }
+export interface BomLines { recordId: number; output: number; estimatedCost: number; items: Array<{ id: number; productId: number; name: string | null; sku: string | null; unit: string | null; quantity: number; unitCost: number }> }
 export interface RecordHistory { record: { id: number; reference: string; title: string; archivedAt: string | null }; items: RecordEvent[] }
 
 export interface SectorDashboard {
@@ -63,6 +68,10 @@ export const sectorApi = {
   restore: (module: string, id: number) => api<SectorRecord>(`/sector/records/${module}/${id}/restore`, { method: "POST" }),
   /** Crée un BROUILLON de facture (module Documents) : rien n'est comptabilisé tant qu'il n'est pas validé. */
   invoice: (module: string, id: number) => api<{ documentId: number; amountHT: number; status: string }>(`/sector/records/${module}/${id}/invoice`, { method: "POST" }),
+  lines: (module: string, id: number) => api<BomLines>(`/sector/records/${module}/${id}/lines`),
+  setLines: (module: string, id: number, lines: Array<{ productId: number; quantity: number }>) => api<{ recordId: number; count: number; estimatedCost: number }>(`/sector/records/${module}/${id}/lines`, { method: "PUT", body: { lines } }),
+  /** Termine l'ordre : sort les matières, entre le produit fini, une seule fois. */
+  complete: (module: string, id: number, body: { produced?: number; scrap?: number }) => api<{ produced: number; scrap: number; unitCost: number; totalCost: number; consumed: Array<{ productId: number; name: string; quantity: number }> }>(`/sector/records/${module}/${id}/complete`, { method: "POST", body }),
   exportXlsx: (module: string, query: Record<string, string | undefined>) => fetchFile(`/sector/records/${module}/export`, { query }),
   alerts: () => api<{ total: number; items: Array<{ id: string; severity: "bad" | "warn"; label: Record<"fr" | "en" | "es", string>; count: number; href: string }> }>("/sector/alerts"),
   history: (module: string, id: number) => api<RecordHistory>(`/sector/records/${module}/${id}/history`),
