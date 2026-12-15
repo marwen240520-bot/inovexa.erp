@@ -63,6 +63,10 @@ const SECTOR_ICON_PATHS: Record<string, React.ReactNode> = {
   ),
   textile: <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" />,
   beauty: <path d="m12 3 1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z" />,
+  hospitality: <path d="M3 21V8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v13M3 21h18M7 11h3M14 11h3M7 15h3M14 15h3M10 21v-3h4v3" />,
+  realestate: <path d="m3 11 9-8 9 8M5 10v11h14V10M10 21v-6h4v6" />,
+  energy: <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />,
+  nonprofit: <path d="M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6.2 5.3 5.3 0 0 1 21.3 12C19 16.6 12 21 12 21z" />,
   other: MODULE_ICON_PATHS.dashboard,
 };
 

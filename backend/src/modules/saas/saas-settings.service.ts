@@ -8,7 +8,7 @@ import { User } from '../users/entities/user.entity';
 import { CORE_MODULES } from './account-access';
 import { runAsSystem } from '../../common/security/tenant-context';
 import {
-  CATALOG_V1, CATALOG_V2, CATALOG_V3, CATALOG_VERSION, DEFAULT_SECTORS, DEFAULT_SERVICE_OFFERS, DefaultCategory, DefaultSector, basisFor, newSectorOffersV2,
+  CATALOG_V1, CATALOG_V2, CATALOG_V3, CATALOG_VERSION, DEFAULT_SECTORS, DEFAULT_SERVICE_OFFERS, DefaultCategory, DefaultSector, basisFor, newSectorOffersV2, newSectorOffersV5,
 } from './saas-defaults';
 
 const CACHE_MS = 30_000;
@@ -146,6 +146,8 @@ export class SaasSettingsService implements OnApplicationBootstrap {
    *
    * Version 4 : le module Production est retiré (voir upgradeToV4).
    *
+   * Version 5 : quatre nouveaux secteurs — hôtellerie, immobilier, énergie, associations (voir upgradeToV5).
+   *
    * (Les anciennes étapes qui touchaient aux formules, aux prix d'abonnement et aux moyens de paiement ont été retirées :
    * l'ERP est gratuit.)
    */
@@ -159,6 +161,7 @@ export class SaasSettingsService implements OnApplicationBootstrap {
       if (from < 2) notes.push(...(await this.upgradeToV2(em)));
       if (from < 3) notes.push(...(await this.upgradeToV3(em)));
       if (from < 4) notes.push(...(await this.upgradeToV4(em)));
+      if (from < 5) notes.push(...(await this.upgradeToV5(em)));
       await em.update(PlatformSettings, { id: 1 }, { catalogVersion: CATALOG_VERSION });
       this.cache = null;
       this.logger.log(`Contenu de départ mis à niveau (version ${from} → ${CATALOG_VERSION})${notes.length ? ` : ${notes.join(' ; ')}` : ''}.`);
@@ -279,6 +282,31 @@ export class SaasSettingsService implements OnApplicationBootstrap {
     }
     if (rows.length) notes.push(`${rows.length} compte(s) nettoyé(s)`);
     return notes;
+  }
+
+  /**
+   * Version 5 : quatre nouveaux secteurs (hôtellerie, immobilier, énergie, associations). Ajoutés avant « Autre activité »,
+   * qui reste le dernier. Un secteur déjà présent (créé par l'administrateur sous le même code) n'est jamais touché.
+   */
+  private async upgradeToV5(em: EntityManager): Promise<string[]> {
+    const wanted = ['hospitality', 'realestate', 'energy', 'nonprofit'];
+    const other = await em.findOne(Sector, { where: { code: 'other' } });
+    const [{ max }] = await em.query(`SELECT COALESCE(MAX("sortOrder"), 0)::int AS max FROM "sectors" WHERE "code" <> 'other'`);
+    let order = Number(max) || 0;
+    const created: string[] = [];
+    for (const def of DEFAULT_SECTORS) {
+      if (!wanted.includes(def.code) || (await em.findOne(Sector, { where: { code: def.code } }))) continue;
+      await this.insertSector(em, def, ++order);
+      created.push(def.code);
+    }
+    if (created.length && other) await em.update(Sector, { id: other.id }, { sortOrder: order + 1 });
+    const [{ maxOffer }] = await em.query(`SELECT COALESCE(MAX("sortOrder"), 0)::int AS "maxOffer" FROM "service_offers"`);
+    let offerOrder = Number(maxOffer) || 0;
+    for (const o of newSectorOffersV5()) {
+      if (!o.sectorCode || !created.includes(o.sectorCode)) continue;
+      await em.save(ServiceOffer, em.create(ServiceOffer, { ...o, isPublic: false, isActive: true, sortOrder: ++offerOrder, basis: 'Proposition de tarif à valider par l’administrateur.' } as Partial<ServiceOffer>));
+    }
+    return created.length ? [`nouveaux secteurs ${created.join(', ')}`] : [];
   }
 
   private async upgradeToV3(em: EntityManager): Promise<string[]> {

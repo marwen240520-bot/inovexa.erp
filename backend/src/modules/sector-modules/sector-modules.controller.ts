@@ -1,0 +1,54 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query, Request, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import type { AuthedRequest } from '../../common/authed-request';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { ListQuery, SectorModulesService } from './sector-modules.service';
+
+/**
+ * Modules métier du secteur de la société (« Inovexa ERP Industrie », « Inovexa ERP Commerce »…).
+ * Droits : ressource « sector » au garde global (la méthode HTTP décide de l'action), PUIS par module et par action dans le service
+ * (finance, rémunérations, données personnelles : voir sector-modules.access.ts). DELETE archive ; rien n'est supprimé.
+ */
+@ApiTags('Modules métier par secteur')
+@ApiBearerAuth()
+@Controller('sector')
+@UseGuards(JwtAuthGuard)
+export class SectorModulesController {
+  constructor(private readonly service: SectorModulesService) {}
+
+  /** Modules, champs et statuts du secteur de la société. */
+  @Get('pack')
+  pack(@Request() req: AuthedRequest) { return this.service.definitions(req.user); }
+
+  /** Tableau de bord du secteur. */
+  @Get('dashboard')
+  dashboard(@Request() req: AuthedRequest) { return this.service.dashboard(req.user, req.user.modules); }
+
+  @Get('records/:module')
+  list(@Request() req: AuthedRequest, @Param('module') module: string, @Query() query: ListQuery) { return this.service.list(req.user, module, query); }
+
+  @Post('records/:module')
+  create(@Request() req: AuthedRequest, @Param('module') module: string, @Body() body: unknown) { return this.service.create(req.user, module, body); }
+
+  @Put('records/:module/:id')
+  update(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number, @Body() body: unknown) {
+    return this.service.update(req.user, module, id, body);
+  }
+
+  @Delete('records/:module/:id')
+  remove(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number) {
+    return this.service.remove(req.user, module, id);
+  }
+
+  /** Restaure un enregistrement archivé. */
+  @Post('records/:module/:id/restore') @HttpCode(200)
+  restore(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number) {
+    return this.service.restore(req.user, module, id);
+  }
+
+  /** Historique des changements d'un enregistrement. */
+  @Get('records/:module/:id/history')
+  history(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number) {
+    return this.service.history(req.user, module, id);
+  }
+}

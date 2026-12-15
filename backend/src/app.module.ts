@@ -54,6 +54,7 @@ import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { runPreSyncFixes } from './common/pre-sync-fixes';
 import { PosModule } from './modules/pos/pos.module';
 import { ObjectivesModule } from './modules/objectives/objectives.module';
+import { SectorModulesModule } from './modules/sector-modules/sector-modules.module';
 import { SaasModule } from './modules/saas/saas.module';
 
 @Module({
@@ -98,6 +99,7 @@ import { SaasModule } from './modules/saas/saas.module';
     BusinessReportsModule,
     PosModule,
     ObjectivesModule,
+    SectorModulesModule,
     AuthModule,
     UsersModule,
     ProductsModule,

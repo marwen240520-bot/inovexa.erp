@@ -17,7 +17,7 @@
  */
 
 /** Version du contenu de départ ci-dessous (platform_settings.catalogVersion). */
-export const CATALOG_VERSION = 4;
+export const CATALOG_VERSION = 5;
 
 /** Modules utiles à toute société, quel que soit son secteur. */
 const BASE = ['products', 'categories', 'clients', 'invoices', 'finance', 'reports', 'analytics', 'ai'];
@@ -356,6 +356,90 @@ export const DEFAULT_SECTORS: DefaultSector[] = [
     ],
   },
   {
+    code: 'hospitality', name: 'Hôtellerie et tourisme', nameEn: 'Hospitality and tourism',
+    description: 'Hôtels, maisons d’hôtes, agences et voyagistes : réservations, chambres, prestations et caisse.',
+    modules: [...BASE, 'stock', 'sales', 'pos', 'purchases', 'suppliers', 'hr', 'appointments', 'objectives'],
+    recommendations: [
+      'Créez vos nuitées, petits-déjeuners et excursions comme prestations : elles se facturent sans mouvement de stock.',
+      'Saisissez chaque réservation dans le module Réservations : l’arrivée, le départ et le solde à payer se suivent d’un coup d’œil.',
+      'Tenez l’état des chambres à jour (libre, occupée, à nettoyer, en travaux) pour préparer les arrivées du jour.',
+      'Enregistrez vos agences partenaires et leurs commissions : le tableau de bord montre ce qui reste à leur régler.',
+    ],
+    categories: [
+      { name: 'Hébergement', items: [
+        { name: 'Nuitée chambre double', unit: 'nuit', price: 120, kind: 'service' }, { name: 'Nuitée chambre simple', unit: 'nuit', price: 85, kind: 'service' },
+        { name: 'Supplément demi-pension', unit: 'personne', price: 25, kind: 'service' },
+      ] },
+      { name: 'Prestations', items: [
+        { name: 'Petit-déjeuner', unit: 'personne', price: 12, kind: 'service' }, { name: 'Transfert aéroport', unit: 'trajet', price: 60, kind: 'service' },
+        { name: 'Excursion à la journée', unit: 'personne', price: 70, kind: 'service' },
+      ] },
+      { name: 'Bar et restauration', items: [
+        { name: 'Boisson fraîche', cost: 1.2, margin: 150 }, { name: 'Café', cost: 0.5, margin: 200 },
+      ] },
+    ],
+  },
+  {
+    code: 'realestate', name: 'Immobilier', nameEn: 'Real estate',
+    description: 'Agences, promoteurs et gestionnaires de biens : biens, prospects, baux, loyers et mandats.',
+    modules: [...BASE, 'sales', 'hr', 'appointments', 'projects', 'objectives'],
+    recommendations: [
+      'Enregistrez chaque bien dans le module Biens avec son adresse, sa surface et son prix : le tableau de bord suit les biens disponibles.',
+      'Ouvrez une fiche prospect par demande et planifiez les visites dans l’agenda.',
+      'Saisissez les baux avec leur date de fin : les échéances à renouveler remontent sur le tableau de bord.',
+      'Suivez les loyers du mois (payé, en retard) et les mandats qui arrivent à échéance.',
+    ],
+    categories: [
+      { name: 'Honoraires', items: [
+        { name: 'Commission de vente', unit: 'dossier', price: 0, kind: 'service', description: 'Montant à fixer selon le mandat' },
+        { name: 'Frais de dossier de location', unit: 'dossier', price: 150, kind: 'service' },
+        { name: 'Gestion locative mensuelle', unit: 'mois', price: 60, kind: 'service' },
+      ] },
+      { name: 'Prestations', items: [
+        { name: 'État des lieux', unit: 'prestation', price: 80, kind: 'service' }, { name: 'Estimation de bien', unit: 'prestation', price: 100, kind: 'service' },
+      ] },
+    ],
+  },
+  {
+    code: 'energy', name: 'Énergie et environnement', nameEn: 'Energy and environment',
+    description: 'Installateurs solaires, bureaux d’études, maintenance et gestion des déchets : chantiers, interventions et contrats.',
+    modules: [...BASE, 'stock', 'sales', 'purchases', 'orders', 'suppliers', 'logistics', 'hr', 'projects', 'objectives'],
+    recommendations: [
+      'Créez un projet par installation et rattachez-y les interventions et le matériel posé.',
+      'Suivez vos contrats de maintenance : les visites à venir et les contrats à renouveler sont signalés sur le tableau de bord.',
+      'Gardez la trace de chaque équipement installé (série, garantie) pour répondre vite au service après-vente.',
+      'Renseignez un seuil d’alerte sur les panneaux, onduleurs et câbles pour ne pas manquer de matériel.',
+    ],
+    categories: [
+      { name: 'Équipements', items: [
+        { name: 'Panneau photovoltaïque', cost: 260, margin: 30 }, { name: 'Onduleur', cost: 900, margin: 25 }, { name: 'Câble solaire (mètre)', unit: 'mètre', cost: 3, margin: 60 },
+      ] },
+      { name: 'Prestations', items: [
+        { name: 'Étude de faisabilité', unit: 'étude', price: 300, kind: 'service' }, { name: 'Installation', unit: 'jour', price: 250, kind: 'service' },
+        { name: 'Visite de maintenance', unit: 'visite', price: 120, kind: 'service' },
+      ] },
+    ],
+  },
+  {
+    code: 'nonprofit', name: 'Associations et ONG', nameEn: 'Non-profits and NGOs',
+    description: 'Associations et organisations : subventions, dons, activités, adhérents et rapports aux bailleurs.',
+    modules: [...BASE, 'hr', 'appointments', 'projects', 'objectives'],
+    recommendations: [
+      'Créez une fiche par subvention avec son montant, son bailleur et sa date de rapport : les échéances remontent sur le tableau de bord.',
+      'Saisissez chaque don et chaque cotisation : le total du mois se lit en un coup d’œil.',
+      'Planifiez vos activités et rattachez-les à un projet pour suivre le budget par programme.',
+      'Tenez la liste des adhérents à jour : les cotisations en retard sont signalées.',
+    ],
+    categories: [
+      { name: 'Cotisations et dons', items: [
+        { name: 'Cotisation annuelle', unit: 'adhérent', price: 20, kind: 'service' }, { name: 'Don ponctuel', unit: 'don', price: 0, kind: 'service', description: 'Montant libre' },
+      ] },
+      { name: 'Activités', items: [
+        { name: 'Atelier de formation', unit: 'séance', price: 0, kind: 'service' }, { name: 'Campagne de sensibilisation', unit: 'campagne', price: 0, kind: 'service' },
+      ] },
+    ],
+  },
+  {
     code: 'other', name: 'Autre activité', nameEn: 'Other businesses',
     description: 'Tous les modules sont proposés : gardez ceux qui vous servent.',
     modules: [...BASE, 'stock', 'sales', 'pos', 'purchases', 'orders', 'suppliers', 'logistics', 'hr', 'appointments', 'projects', 'objectives'],
@@ -393,6 +477,7 @@ export const DEFAULT_SERVICE_OFFERS = [
   { sectorCode: 'manufacturing', category: 'setup', name: 'Industrie : matières et produits finis', description: 'Catégories de stock, coûts, circuit d’achat.', price: 160, priceUnit: 'one_time' },
   { sectorCode: 'services', category: 'setup', name: 'Services : prestations et facturation', description: 'Catalogue d’honoraires, modèles de devis et de factures.', price: 95, priceUnit: 'one_time' },
   ...newSectorOffersV2(),
+  ...newSectorOffersV5(),
 ];
 
 /** Prestations des secteurs ajoutés à la version 2 du catalogue (aussi utilisées par la mise à niveau des bases existantes). */
@@ -403,6 +488,16 @@ export function newSectorOffersV2() {
     { sectorCode: 'ecommerce', category: 'setup', name: 'Vente en ligne : commandes, colis et retours', description: 'Circuit commande → livraison → facture, transporteurs, frais de livraison.', price: 110, priceUnit: 'one_time' },
     { sectorCode: 'textile', category: 'setup', name: 'Textile : tissus, fournitures et façon', description: 'Tissus et fournitures, catégories de stock, travail à façon.', price: 160, priceUnit: 'one_time' },
     { sectorCode: 'beauty', category: 'setup', name: 'Beauté : prestations, produits et caisse', description: 'Carte des prestations, produits en vente, sessions de caisse.', price: 95, priceUnit: 'one_time' },
+  ] as Array<{ sectorCode: string | null; category: string; name: string; description: string; price: number | null; priceUnit: string }>;
+}
+
+/** Prestations des secteurs ajoutés à la version 5 du catalogue (aussi utilisées par la mise à niveau des bases existantes). */
+export function newSectorOffersV5() {
+  return [
+    { sectorCode: 'hospitality', category: 'setup', name: 'Hôtellerie : chambres, réservations et caisse', description: 'Chambres, tarifs, prestations, agences partenaires, caisse du bar.', price: 130, priceUnit: 'one_time' },
+    { sectorCode: 'realestate', category: 'setup', name: 'Immobilier : biens, baux et loyers', description: 'Fiches de biens, prospects, baux, suivi des loyers et des mandats.', price: 130, priceUnit: 'one_time' },
+    { sectorCode: 'energy', category: 'setup', name: 'Énergie : chantiers, équipements et maintenance', description: 'Projets d’installation, matériel posé, contrats de maintenance.', price: 145, priceUnit: 'one_time' },
+    { sectorCode: 'nonprofit', category: 'setup', name: 'Association : subventions, dons et activités', description: 'Subventions et rapports, dons, adhérents, activités par programme.', price: 95, priceUnit: 'one_time' },
   ] as Array<{ sectorCode: string | null; category: string; name: string; description: string; price: number | null; priceUnit: string }>;
 }
 

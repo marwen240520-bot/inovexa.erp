@@ -365,6 +365,46 @@ export const SECTORS: CatalogSector[] = [
     modules: [...BASE, "stock", "sales", "pos", "purchases", "suppliers", "hr", "appointments", "objectives"],
   },
   {
+    code: "hospitality",
+    name: { fr: "Hôtellerie et tourisme", en: "Hospitality and tourism", es: "Hotelería y turismo" },
+    desc: {
+      fr: "Hôtels, maisons d’hôtes, agences et voyagistes : réservations, chambres, prestations et caisse.",
+      en: "Hotels, guest houses, agencies and tour operators: bookings, rooms, services and checkout.",
+      es: "Hoteles, casas de huéspedes, agencias y operadores: reservas, habitaciones, servicios y caja.",
+    },
+    modules: [...BASE, "stock", "sales", "pos", "purchases", "suppliers", "hr", "appointments", "objectives"],
+  },
+  {
+    code: "realestate",
+    name: { fr: "Immobilier", en: "Real estate", es: "Inmobiliaria" },
+    desc: {
+      fr: "Agences, promoteurs et gestionnaires de biens : biens, prospects, baux, loyers et mandats.",
+      en: "Agencies, developers and property managers: properties, leads, leases, rents and mandates.",
+      es: "Agencias, promotores y administradores: inmuebles, clientes potenciales, contratos, alquileres y mandatos.",
+    },
+    modules: [...BASE, "sales", "hr", "appointments", "projects", "objectives"],
+  },
+  {
+    code: "energy",
+    name: { fr: "Énergie et environnement", en: "Energy and environment", es: "Energía y medio ambiente" },
+    desc: {
+      fr: "Installateurs solaires, bureaux d’études, maintenance et gestion des déchets : chantiers, interventions et contrats.",
+      en: "Solar installers, engineering offices, maintenance and waste management: sites, interventions and contracts.",
+      es: "Instaladores solares, oficinas técnicas, mantenimiento y residuos: obras, intervenciones y contratos.",
+    },
+    modules: [...BASE, "stock", "sales", "purchases", "orders", "suppliers", "logistics", "hr", "projects", "objectives"],
+  },
+  {
+    code: "nonprofit",
+    name: { fr: "Associations et ONG", en: "Non-profits and NGOs", es: "Asociaciones y ONG" },
+    desc: {
+      fr: "Associations et organisations : subventions, dons, activités, adhérents et rapports aux bailleurs.",
+      en: "Associations and organisations: grants, donations, activities, members and donor reports.",
+      es: "Asociaciones y organizaciones: subvenciones, donaciones, actividades, socios e informes a donantes.",
+    },
+    modules: [...BASE, "hr", "appointments", "projects", "objectives"],
+  },
+  {
     code: "other",
     name: { fr: "Autre activité", en: "Other businesses", es: "Otra actividad" },
     desc: {

@@ -7,6 +7,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useDeviceHint } from "@/contexts/DeviceContext";
 import { MODULES_CHANGED_EVENT, SESSION_CLEARED_EVENT, clearSession, isPlatformAdmin } from "@/lib/session";
 import { moduleLabel } from "@/lib/sectorLabels";
+import { SECTORS } from "@/lib/catalog";
 import { prefetchRouteData } from "@/lib/routeData";
 import { useCompanyProfile } from "@/lib/company-profile";
 import { activePageKey, findModuleMenu, moduleMenuById, pickLabel, visiblePages, type ModulePage } from "@/lib/moduleNav";
@@ -50,6 +51,8 @@ const EXTRA_LABELS: Record<string, Record<string, string>> = {
   "admin.audit": { fr: "Journal d’activité", en: "Activity log", es: "Registro de actividad" },
   "admin.legacyClients": { fr: "Création et démonstration", en: "Creation and demo data", es: "Creación y demostración" },
   // Titres des sections de la barre latérale
+  "nav.sector": { fr: "Mon métier", en: "My sector", es: "Mi sector" },
+  "nav.groups.sector": { fr: "Votre métier", en: "Your sector", es: "Su sector" },
   "nav.groups.commercial": { fr: "Commercial", en: "Sales & CRM", es: "Comercial" },
   "nav.groups.procurement": { fr: "Approvisionnement", en: "Procurement", es: "Aprovisionamiento" },
   "nav.groups.inventory": { fr: "Stock & livraison", en: "Inventory & delivery", es: "Inventario y entregas" },
@@ -512,6 +515,7 @@ interface NavGroup {
 // Un module qui n'apparaît dans aucune section s'affiche en haut, hors section (ex. le tableau de bord).
 // Une section dont aucun module n'est actif pour le compte n'est pas affichée.
 const NAV_GROUPS: Array<{ id: string; label: string; items: string[] }> = [
+  { id: "sector",      label: "nav.groups.sector",      items: ["sector"] },
   { id: "commercial",  label: "nav.groups.commercial",  items: ["sales", "orders", "documents", "clients", "appointments", "pos", "pos-sessions"] },
   { id: "procurement", label: "nav.groups.procurement", items: ["purchases", "suppliers"] },
   { id: "inventory",   label: "nav.groups.inventory",   items: ["products", "suggestions", "categories", "stock", "logistics"] },
@@ -582,6 +586,8 @@ function storeModules(userId: string | number, modules: Record<string, boolean>)
 // Exportées pour la recherche (Ctrl K, components/GlobalSearch.tsx), qui propose aussi d'aller directement à une page.
 export const CLIENT_MODULES: NavItem[] = [
   { id: "dashboard",  path: "/dashboard",            label: "common.dashboard",  iconKey: "dashboard" },
+  // Modules métier et tableau de bord du secteur (« Inovexa ERP Industrie »…) : toujours ouverts, comme le tableau de bord.
+  { id: "sector",     gate: "dashboard", path: "/dashboard/sector", label: "nav.sector", iconKey: "objectives" },
   { id: "products",   path: "/dashboard/products",   label: "common.products",   iconKey: "products" },
   { id: "suggestions", gate: "products", path: "/dashboard/products/suggestions", label: "nav.suggestions", iconKey: "objectives" },
   { id: "categories", path: "/dashboard/categories", label: "common.categories", iconKey: "categories" },
@@ -627,6 +633,11 @@ export function navLabel(key: string, language: string, t: (key: string) => stri
   // Rendez-vous et Projets portent le nom du métier : « Réservations » au restaurant, « Chantiers » dans le bâtiment…
   const bySector = key === "common.appointments" ? moduleLabel("appointments", sector, language) : key === "common.projects" ? moduleLabel("projects", sector, language) : null;
   if (bySector) return bySector;
+  // Entrée « métier » : porte le nom du secteur (« Industrie et fabrication »…).
+  if (key === "nav.sector") {
+    const own = SECTORS.find((x) => x.code === sector);
+    if (own) return own.name[language as "fr" | "en" | "es"] || own.name.fr;
+  }
   if (EXTRA_LABELS[key]) return EXTRA_LABELS[key][language] || EXTRA_LABELS[key].fr;
   try {
     const v = t(key);

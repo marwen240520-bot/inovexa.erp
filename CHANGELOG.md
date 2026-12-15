@@ -9,6 +9,30 @@
   sous-domaine du site et définissez `AUTH_COOKIE_DOMAIN` (`docs/SESSION-COOKIE.md`) ; `AUTH_COOKIE=false` revient à l'ancien mode.
 - Node.js 24 LTS (Node 20 n'est plus maintenu depuis le 30 avril 2026) : images Docker, CI, `.nvmrc` ; `engines` accepte 22 et 24.
 
+### Éditions par secteur
+- Chaque secteur a ses modules métier et son tableau de bord (« Inovexa ERP Industrie », « Inovexa ERP Commerce »…) : 19 jeux de modules
+  (ordres de fabrication, baux et loyers, subventions, chambres…), entrée « Mon métier » dans le menu, aperçu sur le tableau de bord général.
+- 4 nouveaux secteurs : hôtellerie et tourisme, immobilier, énergie et environnement, associations et ONG (catalogue version 5,
+  insérés automatiquement dans les bases existantes).
+- Nouvelle table `sector_records` (migration `SectorModules`, protégée par RLS) et nouvelle ressource de droits `sector`.
+  Voir `docs/SECTEURS.md`.
+
+### Éditions par secteur — phase 1 : sécurité et fiabilité
+- **Indicateurs fiables** : un statut annulé, refusé, perdu, absent ou retourné ne compte plus dans aucun total (mois, ouvert, réalisé).
+  Les montants « réalisés » ne comptent que les opérations abouties : dons reçus (pas les promesses), remboursements effectués,
+  réparations acceptées, séjours confirmés. Les enregistrements archivés sont exclus partout.
+- **Droits par module et par action** : voir / créer / modifier / archiver / restaurer, avec trois familles de données sensibles
+  (`sector_finance`, `sector_hr`, `sector_personal`) : loyers, scolarité, dons, subventions, situations, commissions, vacations,
+  adhérents, prospects… Un module non autorisé disparaît du menu, du tableau de bord et de l'API (403). Les indicateurs du socle
+  (chiffre d'affaires, créances, employés…) exigent aussi le droit de lecture du module concerné. Nouveau droit `sector:restore`.
+- **Archivage et traçabilité** : plus aucune suppression définitive. « Supprimer » archive ; l'enregistrement se restaure.
+  Nouvelle table `sector_record_events` (RLS) : qui a créé, modifié (avant → après), changé le statut, archivé ou restauré.
+  Migration `SectorModulesTrail` (colonnes `archivedAt`, `archivedBy`).
+- **Validations métier** : montants et quantités non négatifs (sauf écart de caisse et températures), taux bornés à 0–100 %,
+  échéance jamais antérieure à la date de l'opération (y compris en modification partielle), unicité des n° de série, VIN,
+  lots et cartes parmi les enregistrements actifs.
+- 46 tables protégées par RLS.
+
 ### Sécurité
 - RLS fermée par défaut (migration `RowLevelSecurityFailClosed`) : une connexion sans société déclarée ne voit aucune ligne ;
   contexte par requête (`JwtAuthGuard`), `runInTenant` / `runAsSystem` hors requête ; contrôle au démarrage du rôle de

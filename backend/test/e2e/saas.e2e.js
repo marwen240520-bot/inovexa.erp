@@ -68,7 +68,7 @@ const signup = (over = {}) => ({ name: 'Sami Trabelsi', companyName: 'Société'
   check('les nouveaux modules Rendez-vous et Projets sont connus', r.body.modules.includes('appointments') && r.body.modules.includes('projects'), r.body.modules);
   check('Google non configuré : aucun identifiant client exposé ; plus aucun champ de la connexion avec Apple', r.body.googleClientId === null && !('appleClientId' in r.body), r.body);
   r = await call('GET', '/public/sectors');
-  check('15 secteurs proposés, « Autre activité » en dernier', r.status === 200 && r.body.length === 15 && r.body[14].code === 'other' && r.body.every((s) => Array.isArray(s.modules) && s.itemCount > 0), r.body.map((s) => s.code));
+  check('19 secteurs proposés, « Autre activité » en dernier', r.status === 200 && r.body.length === 19 && r.body[18].code === 'other' && r.body.every((s) => Array.isArray(s.modules) && s.itemCount > 0), r.body.map((s) => s.code));
   const bySector = Object.fromEntries(r.body.map((s) => [s.code, s.modules]));
   check('chaque secteur reçoit les modules qui lui correspondent (agenda, projets, caisse, logistique)', bySector.healthcare.includes('appointments') && bySector.beauty.includes('appointments') && bySector.restaurant.includes('appointments') && bySector.construction.includes('projects') && bySector.services.includes('projects') && bySector.services.includes('appointments') && !bySector.commerce.includes('appointments') && !bySector.logistics.includes('projects'), bySector);
   check('le module Production n’existe plus : aucun secteur ne le propose', r.body.every((s) => !s.modules.includes('production')), r.body.filter((s) => s.modules.includes('production')).map((s) => s.code));
@@ -406,7 +406,7 @@ const signup = (over = {}) => ({ name: 'Sami Trabelsi', companyName: 'Société'
   check('ancienne liste des clients : uniquement les propriétaires (pas les membres d’équipe), sans dates d’abonnement', r.status === 200 && r.body.length === 5 && r.body.every((c) => !('password' in c) && !('subscriptionEnd' in c) && !('planCode' in c)), r.body.length);
 
   r = await call('GET', '/admin/settings', { token: admin });
-  check('réglages de départ : code de vérification actif, aucun réglage d’essai, de formule ni de paiement', r.status === 200 && r.body.requireEmailVerification === true && r.body.emailVerificationActive === true && r.body.catalogVersion === 4 && ['currency', 'vatRate', 'trialHours', 'manualPayments', 'paymentMethods', 'paymentInstructions', 'paymentLink', 'onlinePayment', 'issuerName', 'paymentMethodOptions'].every((k) => !(k in r.body)), r.body);
+  check('réglages de départ : code de vérification actif, aucun réglage d’essai, de formule ni de paiement', r.status === 200 && r.body.requireEmailVerification === true && r.body.emailVerificationActive === true && r.body.catalogVersion === 5 && ['currency', 'vatRate', 'trialHours', 'manualPayments', 'paymentMethods', 'paymentInstructions', 'paymentLink', 'onlinePayment', 'issuerName', 'paymentMethodOptions'].every((k) => !(k in r.body)), r.body);
   r = await call('PUT', '/admin/settings', { token: admin, body: { requireEmailVerification: false } });
   check('code de vérification désactivé par l’administrateur : accepté', r.status === 200 && r.body.requireEmailVerification === false, r);
   r = await call('GET', '/public/config');
@@ -608,12 +608,12 @@ const signup = (over = {}) => ({ name: 'Sami Trabelsi', companyName: 'Société'
   check('secteur resté d’origine (industrie) : ses modules sont gardés, sans Production', !sectorBy('manufacturing').modules.includes('production') && V1_MANUFACTURING.every((m) => sectorBy('manufacturing').modules.includes(m)), sectorBy('manufacturing').modules);
   check('secteur resté de la version 2 : l’agenda est ajouté au restaurant', sectorBy('restaurant').modules.includes('appointments') && V2_RESTAURANT.every((m) => sectorBy('restaurant').modules.includes(m)), sectorBy('restaurant').modules);
   check('secteur personnalisé par l’administrateur : laissé tel quel', sectorBy('healthcare').modules.join() === 'products,sales', sectorBy('healthcare').modules);
-  check('nouveaux secteurs créés avec leurs suggestions, « Autre activité » reste en dernier', sectorsNow.length === 15 && NEW.every((c) => sectorBy(c) && sectorBy(c).itemCount > 0) && sectorsNow[14].code === 'other', sectorsNow.map((s) => s.code));
+  check('nouveaux secteurs créés avec leurs suggestions, « Autre activité » reste en dernier', sectorsNow.length === 19 && NEW.every((c) => sectorBy(c) && sectorBy(c).itemCount > 0) && sectorsNow[18].code === 'other', sectorsNow.map((s) => s.code));
   check('les nouveaux secteurs reçoivent d’emblée l’agenda (beauté) ou les projets', sectorBy('beauty').modules.includes('appointments') && sectorBy('automotive').modules.includes('appointments'), [sectorBy('beauty').modules, sectorBy('automotive').modules]);
   row = await one(`SELECT COUNT(*)::int AS n, BOOL_OR("isPublic") AS public, MAX(price) AS max FROM service_offers WHERE "sectorCode" = ANY($1)`, [NEW]);
   check('leurs prestations de mise en service sont créées en brouillon', row.n === 5 && row.public === false && Number(row.max) <= 160, row);
   r = await call('GET', '/admin/settings', { token: admin });
-  check('version 4, code de vérification par email réactivé', r.body.catalogVersion === 4 && r.body.requireEmailVerification === true, { version: r.body.catalogVersion, verification: r.body.requireEmailVerification });
+  check('version 5, code de vérification par email réactivé', r.body.catalogVersion === 5 && r.body.requireEmailVerification === true, { version: r.body.catalogVersion, verification: r.body.requireEmailVerification });
   r = await call('GET', '/admin/service-offers', { token: admin });
   const offerBy = (name) => r.body.find((o) => o.name === name);
   check('prestations : leurs tarifs ne sont plus touchés par la mise à niveau (300 et 275 conservés)', Number(offerBy('Mise en service standard').price) === 300 && Number(offerBy('Formation des utilisateurs').price) === 275, [offerBy('Mise en service standard').price, offerBy('Formation des utilisateurs').price]);

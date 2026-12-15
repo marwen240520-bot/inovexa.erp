@@ -56,10 +56,12 @@ export const RESOURCE_BY_PATH: Record<string, string> = {
   transporteur: 'carrier_portal',
   appointments: 'appointments',
   projects: 'projects', objectives: 'projects',
+  // Modules métier du secteur (ordres de fabrication, baux, subventions…) : /sector/…
+  sector: 'sector',
 };
 
 const VIEW_ALL = ['products:view', 'sales:view', 'pos:view', 'clients:view', 'suppliers:view', 'purchases:view', 'orders:view', 'documents:view', 'stock:view',
-  'logistics:view', 'projects:view', 'appointments:view', 'reports:view'];
+  'logistics:view', 'projects:view', 'appointments:view', 'reports:view', 'sector:view'];
 
 /**
  * Droits par défaut de chaque rôle. Règlements et annulations (`documents:pay`, `documents:void_payment`, `documents:cancel`) :
@@ -73,14 +75,21 @@ const ROLE_GRANTS: Record<string, string[]> = {
     'stock:view', 'reports:view', 'projects:view', 'logistics:view',
     // Le commercial tient l'agenda : il prend, déplace et annule les rendez-vous.
     'appointments:*',
+    // Modules métier du secteur : le commercial les saisit et les tient à jour (prospects, adhérents… = données personnelles),
+    // mais ne voit NI la finance NI les rémunérations du secteur.
+    'sector:*', 'sector_personal:*',
   ],
   [ROLES.ACCOUNTANT]: [
     'documents:*', 'accounting:*', 'finance:*', 'reports:*', 'payroll:*', 'hr:view', 'clients:view', 'suppliers:view', 'purchases:view', 'sales:view',
-    'products:view', 'stock:view', 'company:view',
+    'products:view', 'stock:view', 'company:view', 'sector:*',
+    // Finance du secteur (loyers, scolarité, dons, situations…) : tout ; rémunérations : lecture ; pas les données personnelles (moindre privilège).
+    'sector_finance:*', 'sector_hr:view',
   ],
   [ROLES.STOREKEEPER]: [
     'products:view', 'products:edit', 'stock:*', 'purchases:view', 'purchases:create', 'suppliers:view', 'orders:view', 'logistics:*',
     'documents:view', 'documents:create', 'documents:edit', 'documents:validate_stock', 'clients:view',
+    // Le magasinier saisit et corrige les modules du secteur, mais ne les supprime pas.
+    'sector:view', 'sector:create', 'sector:edit',
   ],
   [ROLES.VIEWER]: [...VIEW_ALL],
   [ROLES.EMPLOYEE]: ['products:view', 'sales:view', 'clients:view'],
@@ -88,8 +97,10 @@ const ROLE_GRANTS: Record<string, string[]> = {
 };
 
 export const PERMISSIONS = {
-  RESOURCES: Array.from(new Set([...Object.values(RESOURCE_BY_PATH), 'payroll'])),
-  ACTIONS: ['view', 'create', 'edit', 'delete', 'validate', 'validate_stock', 'send', 'pay', 'void_payment', 'cancel'],
+  // `sector_finance` / `sector_hr` / `sector_personal` : familles de données sensibles des modules de secteur (voir
+  // sector-modules.access.ts). Ce ne sont pas des routes : elles se vérifient dans le service, en plus de `sector`.
+  RESOURCES: Array.from(new Set([...Object.values(RESOURCE_BY_PATH), 'payroll', 'sector_finance', 'sector_hr', 'sector_personal'])),
+  ACTIONS: ['view', 'create', 'edit', 'delete', 'validate', 'validate_stock', 'send', 'pay', 'void_payment', 'cancel', 'restore'],
 };
 
 /** Ressources qu'un propriétaire ne peut pas ouvrir à un membre : l'équipe (réservée au propriétaire) et l'espace des transporteurs. */
@@ -142,6 +153,10 @@ export const ROUTE_RULES: Record<string, RouteRule[]> = {
   ],
   orders: [
     { method: 'POST', path: /^[^/]+\/convert$/, require: ['orders:create', 'documents:create'] },
+  ],
+  // Restaurer un enregistrement archivé : droit propre (le magasinier peut saisir, pas restaurer).
+  sector: [
+    { method: 'POST', path: /^records\/[^/]+\/[^/]+\/restore$/, require: ['sector:restore'] },
   ],
 };
 

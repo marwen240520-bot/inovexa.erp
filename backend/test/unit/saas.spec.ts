@@ -139,8 +139,8 @@ describe('modules : tous gratuits, choisis par le client', () => {
   });
 
   it('chaque secteur par défaut n’utilise que des modules connus et a son catalogue de suggestions', () => {
-    expect(DEFAULT_SECTORS).toHaveLength(15);
-    expect(new Set(DEFAULT_SECTORS.map((s) => s.code)).size).toBe(15);
+    expect(DEFAULT_SECTORS).toHaveLength(19);
+    expect(new Set(DEFAULT_SECTORS.map((s) => s.code)).size).toBe(19);
     for (const s of DEFAULT_SECTORS) {
       for (const m of s.modules) expect(MODULE_KEYS).toContain(m);
       expect(new Set(s.modules).size).toBe(s.modules.length);
@@ -170,7 +170,7 @@ describe('modules : tous gratuits, choisis par le client', () => {
   });
 
   it('versions 1, 2 et 3 du catalogue : repères pour la mise à niveau, sans rien perdre (sauf Production, retiré en version 4)', () => {
-    expect(CATALOG_VERSION).toBe(4);
+    expect(CATALOG_VERSION).toBe(5);
     expect(Object.keys(CATALOG_V1.sectorModules)).toHaveLength(10);
     for (const [code, v1] of Object.entries(CATALOG_V1.sectorModules)) {
       const now = DEFAULT_SECTORS.find((s) => s.code === code)!.modules;
@@ -178,8 +178,10 @@ describe('modules : tous gratuits, choisis par le client', () => {
       for (const m of v1) expect(now).toContain(m);
     }
 
-    // La version 2 couvre les 15 secteurs ; les versions suivantes y ajoutent des modules sans en retirer, sauf Production.
-    expect(Object.keys(CATALOG_V2.sectorModules).sort()).toEqual(DEFAULT_SECTORS.map((s) => s.code).sort());
+    // La version 2 couvre les 15 secteurs d'alors (les 4 de la version 5 s'y ajoutent à part) ; les versions suivantes y ajoutent des modules sans en retirer, sauf Production.
+    expect(Object.keys(CATALOG_V2.sectorModules)).toHaveLength(15);
+    for (const code of Object.keys(CATALOG_V2.sectorModules)) expect(DEFAULT_SECTORS.some((s) => s.code === code)).toBe(true);
+    for (const code of ['hospitality', 'realestate', 'energy', 'nonprofit']) expect(DEFAULT_SECTORS.some((s) => s.code === code)).toBe(true);
     for (const [code, v2] of Object.entries(CATALOG_V2.sectorModules)) {
       const now = DEFAULT_SECTORS.find((s) => s.code === code)!.modules;
       for (const m of v2.filter((k) => k !== 'production')) expect(now).toContain(m);

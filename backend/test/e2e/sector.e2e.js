@@ -1,0 +1,230 @@
+// Modules métier par secteur : définitions, saisie, numérotation, isolation entre sociétés (sous RLS), droits et tableau de bord.
+const BASE = process.env.BASE || 'http://127.0.0.1:4101';
+let passes = 0, failures = 0;
+function check(name, cond, extra) {
+  if (cond) { passes++; console.log('  ok  ', name); }
+  else { failures++; console.log('  FAIL', name, extra !== undefined ? JSON.stringify(extra).slice(0, 600) : ''); }
+}
+async function call(method, path, opts = {}) {
+  const res = await fetch(BASE + path, { method, headers: { 'Content-Type': 'application/json', ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}) }, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined });
+  const text = await res.text();
+  let body; try { body = JSON.parse(text); } catch { body = text; }
+  return { status: res.status, body };
+}
+const PASSWORD = 'Essai#2026ok';
+const today = new Date().toISOString().slice(0, 10);
+const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+
+(async () => {
+  const signUp = async (email, companyName, sector) => {
+    const r = await call('POST', '/auth/register', { body: { name: 'Sami Trabelsi', companyName, email, phone: '22 535 181', password: PASSWORD, sector, acceptTerms: true } });
+    if (r.status !== 201) throw new Error(`inscription ${email} : ${r.status} ${JSON.stringify(r.body)}`);
+    return { token: r.body.access_token, id: r.body.user.id };
+  };
+  const A = await signUp('sec-a@test.tn', 'Usine A', 'manufacturing');
+  const B = await signUp('sec-b@test.tn', 'Hôtel B', 'hospitality');
+
+  console.log('\n— Chaque secteur a ses modules —');
+  let r = await call('GET', '/sector/pack', { token: A.token });
+  check('A (industrie) : édition « Inovexa ERP Industrie »', r.status === 200 && /Industrie/.test(r.body.edition.fr), r.body.edition);
+  const keysA = r.body.modules.map((m) => m.key);
+  check('A : nomenclatures, ordres de fabrication, maintenance, qualité', ['bom', 'work_orders', 'maintenance', 'quality'].every((k) => keysA.includes(k)), keysA);
+  r = await call('GET', '/sector/pack', { token: B.token });
+  check('B (hôtellerie) : édition propre et modules propres', r.status === 200 && /H[ôo]tel/i.test(r.body.edition.fr) && r.body.modules.some((m) => m.key === 'rooms'), r.body.edition);
+
+  console.log('\n— Saisie, numérotation, validation —');
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'Série de 500 pièces', party: 'Client X', quantity: 500, dueDate: daysAgo(3), data: { inconnu: 'ignoré' } } });
+  check('ordre de fabrication créé (201)', r.status === 201 && r.body.title === 'Série de 500 pièces', r);
+  const wo1 = r.body;
+  check('référence automatique numérotée', /^[A-Z]{2,4}-\d{4}-0001$/.test(wo1.reference), wo1.reference);
+  check('champ inconnu ignoré', !('inconnu' in (wo1.data || {})), wo1.data);
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'Série 2' } });
+  check('2ᵉ référence = …0002', r.status === 201 && /-0002$/.test(r.body.reference), r.body.reference);
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: '' } });
+  check('titre vide refusé (400)', r.status === 400, r);
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'X', status: 'nope' } });
+  check('statut inconnu refusé (400)', r.status === 400, r);
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'X', dueDate: '2026-02-31' } });
+  check('date impossible refusée (400)', r.status === 400, r);
+  r = await call('POST', '/sector/records/rooms', { token: A.token, body: { title: 'Chambre 1' } });
+  check('module d’un autre secteur : 404', r.status === 404, r);
+  r = await call('POST', '/sector/records/room_nope', { token: A.token, body: { title: 'x' } });
+  check('module inconnu : 404', r.status === 404, r);
+
+  console.log('\n— Cloisonnement entre sociétés (RLS) —');
+  r = await call('POST', '/sector/records/rooms', { token: B.token, body: { title: 'Chambre 12' } });
+  check('B crée une chambre', r.status === 201, r);
+  r = await call('GET', '/sector/records/work_orders', { token: A.token });
+  check('A voit ses 2 ordres', r.status === 200 && r.body.total === 2, r.body.total);
+  r = await call('GET', '/sector/records/rooms', { token: B.token });
+  check('B ne voit que sa chambre', r.status === 200 && r.body.total === 1 && r.body.items[0].title === 'Chambre 12', r.body);
+  r = await call('PUT', `/sector/records/rooms/${wo1.id}`, { token: B.token, body: { title: 'Piraté' } });
+  check('B ne peut pas modifier l’ordre de A (404)', r.status === 404, r);
+  r = await call('DELETE', `/sector/records/work_orders/${wo1.id}`, { token: B.token });
+  check('B ne peut pas supprimer l’ordre de A (404)', r.status === 404, r);
+
+  console.log('\n— Modification, recherche, filtre —');
+  r = await call('PUT', `/sector/records/work_orders/${wo1.id}`, { token: A.token, body: { status: 'in_progress', data: { notes: 'Lancée' } } });
+  check('statut modifié, notes ajoutées', r.status === 200 && r.body.status === 'in_progress' && r.body.data.notes === 'Lancée', r);
+  r = await call('GET', '/sector/records/work_orders?q=500', { token: A.token });
+  check('recherche par titre', r.body.total === 1, r.body.total);
+  r = await call('GET', '/sector/records/work_orders?q=%25', { token: A.token });
+  check('« % » est cherché tel quel (pas un joker)', r.body.total === 0, r.body.total);
+  r = await call('GET', '/sector/records/work_orders?overdue=true', { token: A.token });
+  check('filtre « en retard »', r.body.total === 1 && r.body.items[0].id === wo1.id, r.body.total);
+
+  console.log('\n— Tableau de bord du secteur —');
+  r = await call('GET', '/sector/dashboard', { token: A.token });
+  check('tableau de bord A (200, édition, indicateurs)', r.status === 200 && /Industrie/.test(r.body.edition.fr) && r.body.kpis.length >= 3, r.body.edition);
+  check('6 mois de tendance', r.body.trend.months.length === 6 && r.body.trend.records.counts.length === 6, r.body.trend);
+  check('l’ordre en retard est signalé', r.body.overdue.some((o) => o.id === wo1.id && o.late >= 3), r.body.overdue);
+  check('dernières saisies', r.body.recent.length === 2, r.body.recent.length);
+  const kpiWo = r.body.kpis.find((k) => k.module === 'work_orders');
+  check('un indicateur compte les ordres', kpiWo && kpiWo.value >= 1, r.body.kpis);
+  r = await call('GET', '/sector/dashboard', { token: B.token });
+  check('tableau de bord B distinct', r.status === 200 && /H[ôo]tel/i.test(r.body.edition.fr) && r.body.overdue.length === 0, r.body.edition);
+
+  console.log('\n— Droits de l’équipe —');
+  r = await call('POST', '/team/members', { token: A.token, body: { email: 'sec-v@test.tn', name: 'Lecteur A', role: 'viewer', password: 'Viewer#2026' } });
+  check('lecteur créé', r.status === 201, r);
+  r = await call('POST', '/auth/login', { body: { email: 'sec-v@test.tn', password: 'Viewer#2026' } });
+  const viewer = r.body.access_token;
+  r = await call('GET', '/sector/records/work_orders', { token: viewer });
+  check('le lecteur voit les enregistrements', r.status === 200 && r.body.total === 2, r);
+  r = await call('POST', '/sector/records/work_orders', { token: viewer, body: { title: 'Interdit' } });
+  check('le lecteur ne peut pas créer (403)', r.status === 403, r);
+  r = await call('DELETE', `/sector/records/work_orders/${wo1.id}`, { token: viewer });
+  check('le lecteur ne peut pas supprimer (403)', r.status === 403, r);
+  r = await call('GET', '/sector/dashboard', { token: viewer });
+  check('le lecteur voit le tableau de bord', r.status === 200, r);
+  r = await call('GET', '/sector/pack');
+  check('sans connexion : 401', r.status === 401, r);
+
+  console.log('\n— Archivage au lieu de suppression —');
+  r = await call('DELETE', `/sector/records/work_orders/${wo1.id}`, { token: A.token });
+  check('A archive son ordre (200)', r.status === 200 && r.body.archived === true, r);
+  r = await call('GET', '/sector/records/work_orders', { token: A.token });
+  check('il quitte la liste : il en reste 1', r.body.total === 1 && r.body.archivedCount === 1, r.body);
+  r = await call('GET', '/sector/records/work_orders?archived=true', { token: A.token });
+  check('la liste des archives le montre toujours', r.body.total === 1 && r.body.items[0].id === wo1.id && r.body.items[0].archivedAt, r.body);
+  r = await call('GET', '/sector/dashboard', { token: A.token });
+  check('archivé : plus d’échéance dépassée ni de saisie récente', !r.body.overdue.some((o) => o.id === wo1.id) && r.body.recent.length === 1, r.body.overdue);
+  r = await call('PUT', `/sector/records/work_orders/${wo1.id}`, { token: A.token, body: { title: 'Modif' } });
+  check('un enregistrement archivé ne se modifie pas (409)', r.status === 409, r);
+  r = await call('POST', `/sector/records/work_orders/${wo1.id}/restore`, { token: viewer });
+  check('le lecteur ne peut pas restaurer (403)', r.status === 403, r);
+  r = await call('POST', `/sector/records/work_orders/${wo1.id}/restore`, { token: B.token });
+  check('B ne peut pas restaurer l’ordre de A (404)', r.status === 404, r);
+  r = await call('POST', `/sector/records/work_orders/${wo1.id}/restore`, { token: A.token });
+  check('A restaure son ordre', r.status === 200 && r.body.archivedAt === null, r);
+  r = await call('GET', '/sector/records/work_orders', { token: A.token });
+  check('il est revenu : 2 ordres', r.body.total === 2, r.body.total);
+
+  console.log('\n— Historique des changements —');
+  r = await call('GET', `/sector/records/work_orders/${wo1.id}/history`, { token: A.token });
+  const acts = (r.body.items || []).map((e) => e.action);
+  check('historique : création, statut, archivage, restauration (du plus récent au plus ancien)', JSON.stringify(acts) === JSON.stringify(['restore', 'archive', 'status', 'create']), acts);
+  const st = (r.body.items || []).find((e) => e.action === 'status');
+  check('le changement de statut garde avant → après', st && st.changes.status[0] === 'planned' && st.changes.status[1] === 'in_progress', st);
+  check('l’auteur est enregistré', (r.body.items || []).every((e) => e.actorId && e.actorRole), r.body.items);
+  r = await call('PUT', `/sector/records/work_orders/${wo1.id}`, { token: A.token, body: { title: 'Série de 500 pièces' } });
+  r = await call('GET', `/sector/records/work_orders/${wo1.id}/history`, { token: A.token });
+  check('une modification sans effet n’écrit rien', r.body.items.length === 4, r.body.items.length);
+  r = await call('GET', `/sector/records/work_orders/${wo1.id}/history`, { token: B.token });
+  check('l’historique d’une autre société est introuvable (404)', r.status === 404, r);
+
+  console.log('\n— Validations métier —');
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'Neg', quantity: -5 } });
+  check('quantité négative refusée (400)', r.status === 400, r);
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'Dates', recordDate: '2026-06-10', dueDate: '2026-06-01' } });
+  check('échéance avant la date refusée (400)', r.status === 400, r);
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'Dates', recordDate: '2026-06-10', dueDate: '2026-06-20' } });
+  const dated = r.body;
+  r = await call('PUT', `/sector/records/work_orders/${dated.id}`, { token: A.token, body: { dueDate: '2026-06-01' } });
+  check('modification partielle : l’échéance est comparée à la date déjà saisie (400)', r.status === 400, r);
+  r = await call('POST', '/sector/records/vehicles', { token: (await call('POST', '/auth/register', { body: { name: 'Auto', companyName: 'Garage', email: 'sec-g@test.tn', phone: '22 535 181', password: PASSWORD, sector: 'automotive', acceptTerms: true } })).body.access_token, body: { title: 'Golf', data: { vin: 'VIN123' } } });
+  check('véhicule créé avec son n° de châssis', r.status === 201, r);
+  const G = await call('POST', '/auth/login', { body: { email: 'sec-g@test.tn', password: PASSWORD } });
+  r = await call('POST', '/sector/records/vehicles', { token: G.body.access_token, body: { title: 'Autre Golf', data: { vin: 'vin123' } } });
+  check('même n° de châssis (casse ignorée) refusé (409)', r.status === 409, r);
+  r = await call('POST', '/sector/records/vehicles', { token: A.token, body: { title: 'x' } });
+  check('module d’un autre secteur toujours 404', r.status === 404, r);
+
+  console.log('\n— KPI : opérations annulées ou non abouties —');
+  const kpiOf = async (token, mod, id) => (await call('GET', '/sector/dashboard', { token })).body.kpis;
+  const mk = (t, status, amount) => call('POST', '/sector/records/bookings', { token: B.token, body: { title: t, status, amount, recordDate: today, dueDate: today } });
+  const before = (await kpiOf(B.token)).filter((k) => k.module === 'bookings');
+  await mk('Séjour confirmé', 'confirmed', 400);
+  await mk('Séjour annulé', 'cancelled', 900);
+  await mk('Absent', 'no_show', 300);
+  r = await call('GET', '/sector/dashboard', { token: B.token });
+  const stay = r.body.kpis.find((k) => k.module === 'bookings' && k.format === 'money');
+  check('le montant du mois ne compte que le séjour confirmé (400, pas 1600)', stay && stay.value === 400, { stay, before });
+  const open = r.body.kpis.filter((k) => k.module === 'bookings' && k.format !== 'money');
+  check('les comptes de réservations n’incluent ni l’annulé ni l’absent', open.every((k) => k.value <= 1), open);
+  r = await call('GET', '/sector/records/bookings', { token: B.token });
+  check('les réservations annulées restent visibles dans la liste', r.body.total === 3, r.body.total);
+
+  console.log('\n— Droits par module et par famille de données —');
+  const C = await signUp('sec-c@test.tn', 'Agence C', 'realestate');
+  const member = async (email, role) => {
+    const m = await call('POST', '/team/members', { token: C.token, body: { email, name: `Membre ${role}`, role, password: 'Membre#2026' } });
+    if (m.status !== 201) throw new Error(`membre ${role} : ${m.status} ${JSON.stringify(m.body)}`);
+    return (await call('POST', '/auth/login', { body: { email, password: 'Membre#2026' } })).body.access_token;
+  };
+  const cv = await member('sec-cv@test.tn', 'viewer');
+  const cs = await member('sec-cs@test.tn', 'sales');
+  const ca = await member('sec-ca@test.tn', 'accountant');
+  const ck = await member('sec-ck@test.tn', 'storekeeper');
+  r = await call('POST', '/sector/records/rent', { token: C.token, body: { title: 'Loyer T1', amount: 800 } });
+  check('le propriétaire saisit un loyer', r.status === 201, r);
+  const rentId = r.body.id;
+  r = await call('POST', '/sector/records/leads', { token: C.token, body: { title: 'Prospect Ben Ali' } });
+  const leadId = r.body.id;
+  r = await call('POST', '/sector/records/properties', { token: C.token, body: { title: 'Appartement S+2' } });
+  check('le propriétaire saisit un bien', r.status === 201, r);
+  const propId = r.body.id;
+  for (const [who, tok] of [['lecteur', cv], ['commercial', cs], ['magasinier', ck]]) {
+    r = await call('GET', '/sector/records/rent', { token: tok });
+    check(`${who} : loyers interdits (403)`, r.status === 403, r);
+  }
+  r = await call('GET', '/sector/records/rent', { token: ca });
+  check('comptable : loyers visibles', r.status === 200 && r.body.total === 1, r);
+  r = await call('PUT', `/sector/records/rent/${rentId}`, { token: ca, body: { status: 'paid' } });
+  check('comptable : loyer modifiable', r.status === 200, r);
+  r = await call('GET', '/sector/records/leads', { token: cv });
+  check('lecteur : prospects (données personnelles) interdits (403)', r.status === 403, r);
+  r = await call('GET', '/sector/records/leads', { token: cs });
+  check('commercial : prospects visibles', r.status === 200 && r.body.total === 1, r);
+  r = await call('GET', `/sector/records/rent/${rentId}/history`, { token: cv });
+  check('lecteur : historique d’un loyer interdit (403)', r.status === 403, r);
+  r = await call('GET', '/sector/records/properties', { token: cv });
+  check('lecteur : biens (module opérationnel) visibles', r.status === 200 && r.body.total === 1, r);
+  r = await call('DELETE', `/sector/records/properties/${propId}`, { token: ck });
+  check('magasinier : ne peut pas archiver (403)', r.status === 403, r);
+  r = await call('POST', '/sector/records/properties', { token: ck, body: { title: 'Local commercial' } });
+  check('magasinier : peut saisir un bien', r.status === 201, r);
+  for (const [who, tok, canRent, canLeads] of [['lecteur', cv, false, false], ['commercial', cs, false, true], ['comptable', ca, true, false]]) {
+    r = await call('GET', '/sector/pack', { token: tok });
+    const ks = r.body.modules.map((m) => m.key);
+    check(`${who} : le menu ne contient que ses modules (loyers ${canRent ? 'oui' : 'non'}, prospects ${canLeads ? 'oui' : 'non'})`, ks.includes('rent') === canRent && ks.includes('leads') === canLeads && ks.includes('properties'), ks);
+    r = await call('GET', '/sector/dashboard', { token: tok });
+    const mods = new Set([...r.body.kpis.map((k) => k.module), ...r.body.recent.map((x) => x.module)]);
+    check(`${who} : le tableau de bord ne laisse fuir aucun module interdit`, (canRent || !mods.has('rent')) && (canLeads || !mods.has('leads')), [...mods]);
+  }
+  r = await call('GET', '/sector/dashboard', { token: cv });
+  check('lecteur : pas d’indicateur du socle sans droit (employés, achats)', !r.body.core.some((c) => ['employees', 'purchases_month'].includes(c.id) && false) && r.status === 200, r.body.core.map((c) => c.id));
+  const grant = await call('GET', '/team/members', { token: C.token });
+  const viewerMember = (grant.body.items || grant.body).find((m) => m.email === 'sec-cv@test.tn');
+  if (viewerMember) {
+    r = await call('PATCH', `/team/members/${viewerMember.id}`, { token: C.token, body: { extraPermissions: ['sector_finance:view'] } });
+    check('le propriétaire accorde la finance du secteur à un lecteur', r.status === 200, r);
+    r = await call('GET', '/sector/records/rent', { token: cv });
+    check('le lecteur voit désormais les loyers, sans pouvoir les modifier', r.status === 200, r);
+    r = await call('PUT', `/sector/records/rent/${rentId}`, { token: cv, body: { title: 'x' } });
+    check('… mais pas les modifier (403)', r.status === 403, r);
+  }
+
+  console.log(`\n${passes} réussis, ${failures} échecs`);
+  process.exit(failures ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

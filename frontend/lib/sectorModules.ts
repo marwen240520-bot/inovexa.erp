@@ -1,0 +1,62 @@
+// lib/sectorModules.ts
+// Modules métier par secteur : types de l'API (/sector/…) et petits outils d'affichage.
+// Le serveur envoie les définitions (champs, statuts, indicateurs) dans les trois langues : l'écran n'en connaît aucune.
+import { api } from "@/lib/api";
+
+export type Localized = { fr: string; en: string; es: string };
+export type Tone = "gray" | "blue" | "green" | "amber" | "red";
+export type FieldType = "text" | "longtext" | "number" | "money" | "date" | "select" | "bool";
+
+export interface FieldDef { key: string; type: FieldType; label: Localized; required?: boolean; options?: Array<{ value: string; label: Localized }> }
+export interface StatusDef { value: string; label: Localized; tone: Tone; done?: boolean; void?: boolean }
+export interface ModuleDef {
+  key: string; code: string; sector: string; label: Localized; one: Localized; refPrefix: string; titleLabel?: Localized;
+  party?: Localized; amount?: Localized; quantity?: Localized; date?: Localized; due?: Localized;
+  fields: FieldDef[]; statuses: StatusDef[];
+}
+export interface SectorPackInfo { sector: string; edition: Localized; tagline: Localized; chart: string | null; modules: ModuleDef[] }
+
+export interface SectorRecord {
+  id: number; module: string; reference: string; title: string; party: string | null; status: string;
+  amount: number | string; quantity: number | string; recordDate: string | null; dueDate: string | null;
+  data: Record<string, unknown>; archivedAt?: string | null; createdAt: string; updatedAt: string;
+}
+export interface RecordList { items: SectorRecord[]; total: number; page: number; pageSize: number; archived: boolean; archivedCount: number; byStatus: Array<{ status: string; count: number }> }
+
+export type KpiTone = "good" | "bad" | "warn" | "info";
+export interface DashKpi { id: string; label: Localized; module?: string; value: number | null; format: "number" | "money"; tone: KpiTone; href?: string }
+export interface DashRow { id: number; module: string; moduleLabel: Localized; reference: string; title: string; party: string | null; status: string; amount: number; dueDate?: string; late?: number; updatedAt?: string }
+export interface RecordEvent { id: number; recordId: number; action: "create" | "update" | "status" | "archive" | "restore"; actorId: number | null; actorRole: string | null; changes: Record<string, [unknown, unknown]>; createdAt: string }
+export interface RecordHistory { record: { id: number; reference: string; title: string; archivedAt: string | null }; items: RecordEvent[] }
+
+export interface SectorDashboard {
+  sector: string; edition: Localized; tagline: Localized; generatedAt: string;
+  kpis: DashKpi[]; core: DashKpi[];
+  trend: { months: string[]; revenue: number[] | null; records: { module: string; label: Localized; hasAmount: boolean; counts: number[]; amounts: number[] } | null };
+  breakdown: { module: string; label: Localized; items: Array<{ status: string; label: Localized; tone: Tone; done: boolean; count: number; amount: number }> } | null;
+  overdue: DashRow[]; recent: DashRow[];
+}
+
+/** Texte dans la langue de l'écran (français si la langue est inconnue). */
+export const pick = (text: Localized | undefined | null, lang: string): string => (text ? text[lang as keyof Localized] || text.fr : "");
+
+export const sectorApi = {
+  pack: () => api<SectorPackInfo>("/sector/pack"),
+  dashboard: () => api<SectorDashboard>("/sector/dashboard"),
+  list: (module: string, query: Record<string, string | number | undefined>) => api<RecordList>(`/sector/records/${module}`, { query }),
+  create: (module: string, body: unknown) => api<SectorRecord>(`/sector/records/${module}`, { method: "POST", body }),
+  update: (module: string, id: number, body: unknown) => api<SectorRecord>(`/sector/records/${module}/${id}`, { method: "PUT", body }),
+  /** « Supprimer » archive : rien n'est effacé, l'enregistrement se restaure. */
+  archive: (module: string, id: number) => api<{ archived: boolean; id: number }>(`/sector/records/${module}/${id}`, { method: "DELETE" }),
+  restore: (module: string, id: number) => api<SectorRecord>(`/sector/records/${module}/${id}/restore`, { method: "POST" }),
+  history: (module: string, id: number) => api<RecordHistory>(`/sector/records/${module}/${id}/history`),
+};
+
+/** « 2026-07 » → « juil. 2026 » (dans la langue de l'écran). */
+export function monthLabel(ym: string, locale: string): string {
+  const [y, m] = ym.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(locale, { month: "short", year: "2-digit", timeZone: "UTC" });
+}
+
+/** Jours de retard → texte court (« 3 j »). */
+export const lateText = (days: number | undefined, lang: string) => (days ? `${days} ${lang === "fr" ? "j" : lang === "es" ? "d" : "d"}` : "");
