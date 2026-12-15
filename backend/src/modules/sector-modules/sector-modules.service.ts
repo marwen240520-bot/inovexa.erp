@@ -356,7 +356,7 @@ export class SectorModulesService {
       // Seuls les liens vers des fiches que la personne a le droit de lire sont proposés.
       const kinds = links.kinds.filter((k) => this.permissions.allows(actor, LINK_INFO[k].permission));
       const flow = workflowOf(m.code);
-      return { ...m, billable: !!billingOf(m.code), hasLines: m.code === 'manufacturing.bom', completes: m.code === 'manufacturing.work_orders', links: { kinds, parent: links.parent && pack.modules.some((x) => x.key === links.parent && this.can(actor, x.code, 'view')) ? links.parent : undefined }, workflow: flow };
+      return { ...m, billable: !!billingOf(m.code), hasLines: m.code === 'manufacturing.bom' || m.code === 'restaurant.recipes', schedulable: m.code === 'realestate.leases', completes: m.code === 'manufacturing.work_orders', links: { kinds, parent: links.parent && pack.modules.some((x) => x.key === links.parent && this.can(actor, x.code, 'view')) ? links.parent : undefined }, workflow: flow };
     });
     const chart = modules.find((m) => m.key === pack.chart) ?? modules[0];
     return { sector: pack.code, edition: pack.edition, tagline: pack.tagline, chart: chart?.key ?? null, modules };
@@ -397,7 +397,8 @@ export class SectorModulesService {
 
 
   /** Noms des fiches du cœur et de l'enregistrement parent, pour l'affichage (une requête par type, pas par ligne). */
-  private async withLinks(actor: Actor, def: ModuleDef, items: SectorRecord[]) {
+  /** @internal partagé avec SectorToolsService */
+  async withLinks(actor: Actor, def: ModuleDef, items: SectorRecord[]) {
     const kinds = linksOf(def.code).kinds.filter((k) => this.permissions.allows(actor, LINK_INFO[k].permission));
     const names = new Map<string, string>();
     for (const kind of kinds) {
@@ -490,6 +491,49 @@ export class SectorModulesService {
    * Unicité des champs `unique` (n° de série, VIN, lot, carte…) parmi les enregistrements ACTIFS du module. Le verrou de
    * transaction empêche deux saisies simultanées de la même valeur.
    */
+  /**
+   * Règles métier croisées, vérifiées sur l'état FINAL de l'enregistrement (dans la transaction) :
+   *  - hôtellerie : une chambre ne peut pas être réservée deux fois sur des nuits qui se chevauchent (départ = nuit libre) ;
+   *  - BTP : l'avancement cumulé d'un chantier ne recule pas d'une situation à l'autre, et un n° de situation n'est utilisé qu'une fois.
+   */
+  private async assertBusinessRules(em: EntityManager, actor: Actor, def: ModuleDef, r: Pick<SectorRecord, 'title' | 'status' | 'recordDate' | 'dueDate' | 'data'>, exceptId?: number) {
+    if (def.code === 'hospitality.bookings') {
+      const room = String(r.data?.room ?? '').trim();
+      const live = ['option', 'confirmed', 'checked_in'];
+      if (!room || !live.includes(r.status) || !r.recordDate || !r.dueDate) return;
+      await em.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`sr:${actor.userId}:room:${room.toLowerCase()}`]);
+      const clash: Array<{ reference: string; recordDate: string; dueDate: string }> = await em.query(
+        `SELECT "reference", "recordDate"::text, "dueDate"::text FROM "sector_records"
+          WHERE "userId" = $1 AND "module" = $2 AND "archivedAt" IS NULL AND "status" = ANY($3::text[]) AND lower(trim("data"->>'room')) = lower($4)
+            AND "recordDate" < $6::date AND "dueDate" > $5::date AND ($7::int IS NULL OR "id" <> $7) LIMIT 1`,
+        [actor.userId, def.code, live, room, r.recordDate, r.dueDate, exceptId ?? null]);
+      if (clash.length) throw new ConflictException(`La chambre ${room} est déjà réservée du ${clash[0].recordDate.slice(0, 10)} au ${clash[0].dueDate.slice(0, 10)} (${clash[0].reference}).`);
+    }
+    if (def.code === 'construction.progress_claims') {
+      const n = Number(r.data?.number);
+      const p = Number(r.data?.progress);
+      const site = (r.title ?? '').trim();
+      if (!site) return;
+      await em.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`sr:${actor.userId}:claims:${site.toLowerCase()}`]);
+      const others: Array<{ reference: string; n: string | null; p: string | null }> = await em.query(
+        `SELECT "reference", "data"->>'number' AS n, "data"->>'progress' AS p FROM "sector_records"
+          WHERE "userId" = $1 AND "module" = $2 AND "archivedAt" IS NULL AND lower(trim("title")) = lower($3) AND ($4::int IS NULL OR "id" <> $4)`,
+        [actor.userId, def.code, site, exceptId ?? null]);
+      if (Number.isFinite(n) && n > 0) {
+        const dup = others.find((o) => Number(o.n) === n);
+        if (dup) throw new ConflictException(`Le n° de situation ${n} existe déjà pour ce chantier (${dup.reference}).`);
+      }
+      if (Number.isFinite(n) && n > 0 && Number.isFinite(p)) {
+        const before = others.filter((o) => Number(o.n) < n && o.p !== null && Number.isFinite(Number(o.p)));
+        const max = before.reduce((m, o) => Math.max(m, Number(o.p)), 0);
+        if (p < max) throw new BadRequestException(`L’avancement cumulé (${p} %) ne peut pas être inférieur à celui de la situation précédente (${max} %).`);
+        const after = others.filter((o) => Number(o.n) > n && o.p !== null && Number.isFinite(Number(o.p)));
+        const min = after.reduce((m, o) => Math.min(m, Number(o.p)), 100);
+        if (after.length && p > min) throw new BadRequestException(`L’avancement cumulé (${p} %) dépasse celui d’une situation suivante (${min} %).`);
+      }
+    }
+  }
+
   private async assertUnique(em: EntityManager, actor: Actor, def: ModuleDef, data: Record<string, unknown> | undefined, exceptId?: number) {
     for (const f of def.fields.filter((x) => x.unique)) {
       const v = data?.[f.key];
@@ -513,6 +557,7 @@ export class SectorModulesService {
     }
     return this.ds.transaction(async (em) => {
       await this.assertUnique(em, actor, def, clean.data);
+      await this.assertBusinessRules(em, actor, def, { title: clean.title!, status: clean.status!, recordDate: clean.recordDate ?? null, dueDate: clean.dueDate ?? null, data: clean.data ?? {} });
       const { cols, names } = await this.resolveLinks(em, actor, pack, def, body);
       if (def.party && !clean.party) clean.party = names.client ?? names.supplier ?? null;
       let reference = clean.reference;
@@ -563,6 +608,7 @@ export class SectorModulesService {
       // L'ordre des dates se vérifie sur l'état FINAL (une modification partielle ne doit pas le contourner).
       assertDateOrder(def, record.recordDate, record.dueDate);
       await this.assertUnique(em, actor, def, data, record.id);
+      await this.assertBusinessRules(em, actor, def, record, record.id);
       const changes = diffRecord(before, record);
       if (!Object.keys(changes).length) return record;
       if (overridden) changes.workflowOverride = [false, true];

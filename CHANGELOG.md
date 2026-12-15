@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## Éditions sectorielles — phase 3 (hôtellerie, immobilier, BTP, restauration) et phase 4 (PDF, alertes)
+
+- **Hôtellerie** : une chambre ne peut pas être réservée deux fois sur des nuits qui se chevauchent (le jour de départ est libre ; annulé et absent libèrent la chambre) ; `GET /sector/availability?from&to` donne les chambres libres, occupées ou en travaux.
+- **Immobilier** : `POST …/leases/:id/schedule` génère les loyers à venir d'un bail (1 à 24 mois, rejouable sans doublon, limité à la fin du bail).
+- **BTP** : l'avancement cumulé d'un chantier ne recule pas d'une situation à l'autre ; un n° de situation n'est utilisé qu'une fois par chantier.
+- **Restauration** : les recettes ont des ingrédients (produits du stock × quantités), coût matière et coût par portion.
+- **PDF** : fiche PDF de tout enregistrement (`GET …/:id/pdf`, fr/en/es), mêmes droits que la lecture (quittance de loyer, situation, réservation…).
+- **Alertes** : les échéances dépassées des modules de secteur entrent dans les notifications existantes et le récapitulatif par e-mail, une alerte par module et par semaine ; le droit de les voir suit la famille de données du module (finances, RH, personnelles).
+- Pas encore fait : chambres/tarifs saisonniers et facturation du séjour avec extras, métrés et budgets de chantier détaillés, quittances numérotées, ventes de plats déduisant les ingrédients du stock, les autres secteurs au niveau 3, écritures comptables directes.
+
 ## Éditions sectorielles — phase 2B/3 Industrie
 
 - **Nomenclatures** : composants réels (produits du stock × quantité par lot), coût estimé recalculé avec le coût moyen des produits. Doublon, service, produit fini lui-même, quantité nulle ou produit étranger à la société : refusés.

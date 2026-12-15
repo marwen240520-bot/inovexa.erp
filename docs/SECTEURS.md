@@ -93,3 +93,13 @@ Les libellés des indicateurs doivent dire ce que leur **portée** compte (`open
 
 - `GET|PUT /sector/records/bom/:id/lines` : composants (≤ 200 lignes, un produit une seule fois, produits stockables de la société).
 - `POST /sector/records/work_orders/:id/complete` `{ produced?, scrap?, warehouseId? }` : consommation = quantité par lot × (produites + rebuts) ÷ sortie du lot ; entrée du produit fini au coût de revient (matières ÷ unités bonnes). Prérequis : ordre lancé ou en cours, produit fini et nomenclature **active** rattachés, stock suffisant (jamais de stock négatif).
+
+## Hôtellerie, immobilier, BTP, restauration, PDF, alertes
+
+- Réservation : `data.room` doit correspondre au n° de chambre ; chevauchement → 409 ; contrôle sur l'état final (création et modification), verrou par chambre.
+- `GET /sector/availability?from=AAAA-MM-JJ&to=AAAA-MM-JJ` (366 nuits au plus).
+- `POST /sector/records/leases/:id/schedule { months }` : crée des loyers « À encaisser » via la création normale (droits, validations, historique).
+- Situations de travaux : n° unique par chantier (titre), avancement cumulé croissant avec le n°.
+- Recettes : `GET|PUT /sector/records/recipes/:id/lines` ; `amount` = coût matière total, coût par portion = amount ÷ portions.
+- `GET /sector/records/:module/:id/pdf?lang=fr|en|es`.
+- Notifications : types `sector_late`, `sector_late_finance`, `sector_late_hr`, `sector_late_personal`.

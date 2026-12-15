@@ -5,6 +5,8 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Notification } from './notification.entity';
 import { MailService } from '../../common/mail/mail.service';
+import { ALL_PACKS } from '../sector-modules/sector-modules.defs';
+import { MODULE_FAMILY } from '../sector-modules/sector-modules.access';
 import { CompanyService } from '../company/company.service';
 import { PermissionHolder, PermissionsService } from '../auth/permissions.service';
 import type { AuthedRequest } from '../../common/authed-request';
@@ -22,7 +24,18 @@ const TYPE_PERMISSIONS: Record<string, string[]> = {
   invoice_overdue: ['documents:view'],
   quote_expiring: ['documents:view'],
   payment_due: ['documents:view'],
+  // Échéances dépassées des modules de secteur : le droit suit la famille de données du module (finances, RH, données personnelles).
+  sector_late: ['sector:view'],
+  sector_late_finance: ['sector_finance:view'],
+  sector_late_hr: ['sector_hr:view'],
+  sector_late_personal: ['sector_personal:view'],
 };
+
+/** Modules de secteur qui ont une échéance : code, clé d'URL, libellé, type d'alerte (selon la famille) et statuts qui clôturent. */
+const SECTOR_DUE_MODULES = ALL_PACKS.flatMap((p) => p.modules.filter((m) => m.due).map((m) => {
+  const family = MODULE_FAMILY[m.code];
+  return { code: m.code, key: m.key, label: m.label.fr, type: family ? `sector_late_${family.replace('sector_', '')}` : 'sector_late', closed: m.statuses.filter((s) => s.done || s.void).map((s) => s.value) };
+}));
 
 /** Types d'alertes visibles par la personne connectée ; null = tous (propriétaire). */
 export function visibleAlertTypes(permissions: PermissionsService, holder: PermissionHolder): string[] | null {
@@ -112,6 +125,21 @@ export class NotificationsService {
        ON CONFLICT ("userId","dedupeKey") DO NOTHING`,
       [userId],
     );
+    // Modules de secteur : échéances dépassées (une alerte par module et par semaine ; archives et statuts clos exclus)
+    if (SECTOR_DUE_MODULES.length) {
+      const values = SECTOR_DUE_MODULES.map((_, i) => `($${i * 5 + 3}, $${i * 5 + 4}, $${i * 5 + 5}, $${i * 5 + 6}, $${i * 5 + 7}::text[])`).join(',');
+      await this.ds.query(
+        `INSERT INTO "notifications" ("userId","type","severity","title","body","link","dedupeKey")
+         SELECT r."userId", v.type, 'warning', v.label || ' en retard : ' || COUNT(*),
+                COUNT(*) || ' enregistrement(s) dont l''échéance est dépassée (le plus ancien : ' || to_char(MIN(r."dueDate"),'DD/MM/YYYY') || ').',
+                '/dashboard/sector/' || v.key, 'sector_late:' || v.code || ':' || $2
+           FROM "sector_records" r JOIN (VALUES ${values}) AS v(code, key, label, type, closed) ON v.code = r."module"
+          WHERE r."userId" = $1 AND r."archivedAt" IS NULL AND r."dueDate" < CURRENT_DATE AND NOT (r."status" = ANY(v.closed))
+          GROUP BY r."userId", v.code, v.key, v.label, v.type
+         ON CONFLICT ("userId","dedupeKey") DO NOTHING`,
+        [userId, week, ...SECTOR_DUE_MODULES.flatMap((m) => [m.code, m.key, m.label, m.type, m.closed])],
+      );
+    }
     // Nettoyage : les alertes lues depuis plus de 90 jours disparaissent
     await this.ds.query(`DELETE FROM "notifications" WHERE "userId" = $1 AND "readAt" IS NOT NULL AND "readAt" < now() - interval '90 days'`, [userId]);
     return { refreshed: true };

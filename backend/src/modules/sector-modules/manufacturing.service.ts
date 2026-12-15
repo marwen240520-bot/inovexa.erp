@@ -9,6 +9,9 @@ import { Actor, SectorModulesService } from './sector-modules.service';
 import { bomCost, planConsumption, unitCostOf } from './sector-modules.manufacturing';
 
 const BOM = 'manufacturing.bom';
+const RECIPES = 'restaurant.recipes';
+/** Modules qui ont des lignes de composants/ingrédients (produits du stock × quantité). */
+const LINE_MODULES = [BOM, RECIPES];
 const WORK_ORDERS = 'manufacturing.work_orders';
 const MAX_LINES = 200;
 
@@ -32,15 +35,16 @@ export class ManufacturingService {
   /** Composants d'une nomenclature, avec nom, référence, unité et coût moyen du produit. */
   async lines(actor: Actor, key: string, id: number) {
     const { def } = await this.sector.resolve(actor, key, 'view');
-    if (def.code !== BOM) throw new BadRequestException('Seules les nomenclatures ont des composants.');
+    if (!LINE_MODULES.includes(def.code)) throw new BadRequestException('Ce module n’a pas de lignes de composants.');
     this.need(actor, 'products:view');
-    const record = await this.ds.getRepository(SectorRecord).findOne({ where: { id, userId: actor.userId, module: BOM } });
+    const record = await this.ds.getRepository(SectorRecord).findOne({ where: { id, userId: actor.userId, module: def.code } });
     if (!record) throw new NotFoundException('Enregistrement introuvable.');
     const lines = await this.ds.getRepository(SectorRecordLine).find({ where: { userId: actor.userId, recordId: id }, order: { position: 'ASC', id: 'ASC' } });
     const products = lines.length ? await this.ds.getRepository(Product).find({ where: { userId: actor.userId, id: In(lines.map((l) => l.productId)) } }) : [];
     const byId = new Map(products.map((p) => [p.id, p]));
     return {
       recordId: id, output: record.quantity, estimatedCost: record.amount,
+      ...(def.code === RECIPES ? { costPerPortion: record.quantity > 0 ? Math.round((record.amount / record.quantity) * 100) / 100 : null, sellingPrice: Number(record.data?.selling_price ?? 0) || null } : {}),
       items: lines.map((l) => { const p = byId.get(l.productId); return { id: l.id, productId: l.productId, name: p?.name ?? null, sku: p?.sku ?? null, unit: p?.unit ?? null, quantity: l.quantity, unitCost: p?.avgCost ?? 0 }; }),
     };
   }
@@ -48,7 +52,7 @@ export class ManufacturingService {
   /** Remplace les composants d'une nomenclature et recalcule son coût estimé. */
   async setLines(actor: Actor, key: string, id: number, body: unknown) {
     const { def } = await this.sector.resolve(actor, key, 'edit');
-    if (def.code !== BOM) throw new BadRequestException('Seules les nomenclatures ont des composants.');
+    if (!LINE_MODULES.includes(def.code)) throw new BadRequestException('Ce module n’a pas de lignes de composants.');
     this.need(actor, 'products:view');
     const raw = (body && typeof body === 'object' ? (body as { lines?: unknown }).lines : undefined);
     if (!Array.isArray(raw)) throw new BadRequestException('Envoyez { lines: [{ productId, quantity }] }.');
@@ -63,9 +67,9 @@ export class ManufacturingService {
     if (new Set(lines.map((l) => l.productId)).size !== lines.length) throw new BadRequestException('Un même produit ne peut figurer qu’une fois : additionnez les quantités.');
 
     return this.ds.transaction(async (em) => {
-      const record = await em.findOne(SectorRecord, { where: { id, userId: actor.userId, module: BOM }, lock: { mode: 'pessimistic_write' } });
+      const record = await em.findOne(SectorRecord, { where: { id, userId: actor.userId, module: def.code }, lock: { mode: 'pessimistic_write' } });
       if (!record) throw new NotFoundException('Enregistrement introuvable.');
-      if (record.archivedAt) throw new ConflictException('Nomenclature archivée : restaurez-la avant de la modifier.');
+      if (record.archivedAt) throw new ConflictException('Fiche archivée : restaurez-la avant de la modifier.');
       const products = lines.length ? await em.find(Product, { where: { userId: actor.userId, id: In(lines.map((l) => l.productId)) } }) : [];
       const byId = new Map(products.map((p) => [p.id, p]));
       for (const l of lines) {

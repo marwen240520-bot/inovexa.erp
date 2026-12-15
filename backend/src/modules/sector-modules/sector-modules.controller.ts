@@ -3,6 +3,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { AuthedRequest } from '../../common/authed-request';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { SectorToolsService } from './sector-modules.tools.service';
 import { ManufacturingService } from './manufacturing.service';
 import { ListQuery, SectorModulesService } from './sector-modules.service';
 
@@ -16,7 +17,7 @@ import { ListQuery, SectorModulesService } from './sector-modules.service';
 @Controller('sector')
 @UseGuards(JwtAuthGuard)
 export class SectorModulesController {
-  constructor(private readonly service: SectorModulesService, private readonly manufacturing: ManufacturingService) {}
+  constructor(private readonly service: SectorModulesService, private readonly manufacturing: ManufacturingService, private readonly tools: SectorToolsService) {}
 
   /** Modules, champs et statuts du secteur de la société. */
   @Get('pack')
@@ -74,6 +75,22 @@ export class SectorModulesController {
   invoice(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number) {
     return this.service.invoice(req.user, module, id);
   }
+
+  /** Disponibilité des chambres sur une période (hôtellerie). */
+  @Get('availability')
+  availability(@Request() req: AuthedRequest, @Query() query: { from?: string; to?: string }) { return this.tools.availability(req.user, query); }
+
+  /** Fiche PDF d'un enregistrement. */
+  @Get('records/:module/:id/pdf')
+  async pdf(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number, @Query('lang') lang: string | undefined, @Res() res: Response) {
+    const out = await this.tools.pdf(req.user, module, id, lang);
+    res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${out.filename}"`, 'Content-Length': String(out.buffer.length), 'Cache-Control': 'private, no-store' });
+    res.end(out.buffer);
+  }
+
+  /** Génère les loyers à venir d'un bail (rejouable sans doublon). */
+  @Post('records/:module/:id/schedule') @HttpCode(200)
+  schedule(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number, @Body() body: unknown) { return this.tools.scheduleRent(req.user, module, id, body); }
 
   /** Composants d'une nomenclature (produits du stock × quantités). */
   @Get('records/:module/:id/lines')

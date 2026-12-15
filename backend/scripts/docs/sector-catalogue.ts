@@ -54,6 +54,11 @@ function moduleSection(pack: SectorPack, m: ModuleDef, n: number): string {
   out.push(`- **Droits** : ${fam ? `données sensibles — ${FAMILY_LABEL[fam]}` : 'opérationnel (`sector`)'} · actions voir / créer / modifier / archiver / restaurer`);
   const LEVEL3: Record<string, string> = {
     'manufacturing.bom': 'composants (produits du stock × quantités) et coût estimé recalculé',
+    'restaurant.recipes': 'ingrédients (produits du stock × quantités), coût matière et coût par portion',
+    'hospitality.bookings': 'une chambre ne se réserve pas deux fois (disponibilités), facturation en brouillon',
+    'hospitality.rooms': 'disponibilité par période (chambre libre, occupée, en travaux)',
+    'realestate.leases': 'génération de l’échéancier de loyers (rejouable sans doublon)',
+    'construction.progress_claims': 'avancement cumulé cohérent d’une situation à l’autre, n° unique par chantier, facturation en brouillon',
     'manufacturing.work_orders': 'terminer = sortie des matières, entrée du produit fini au coût de revient, une seule fois (tout ou rien)',
   };
   const level = LEVEL3[m.code] ? `niveau 3 — module métier avancé : ${LEVEL3[m.code]}` : flow ? 'niveau 2 — suivi structuré avec workflow' : 'niveau 1 — suivi structuré (statuts libres)';
@@ -76,7 +81,7 @@ out.push('## Niveaux de maturité (lecture honnête)');
 out.push('');
 out.push('- **Niveau 1** — suivi structuré : champs, statuts, échéances, archivage, historique, droits, indicateurs fiables, liens vers clients/fournisseurs/produits/employés. Ce n’est PAS un module ERP métier complet.');
 out.push('- **Niveau 2** — niveau 1 + workflow : seules les transitions du cycle réel sont permises (ordres de fabrication, réservations, situations de travaux, loyers, subventions…).');
-out.push('- **Niveau 3** — module métier avancé (lignes de détail, calculs, écritures de stock/facturation) : **réalisé pour l’Industrie (nomenclatures, ordres de fabrication)** ; pas encore pour les autres. Prévu ensuite dans cet ordre : industrie (suite : besoins matières, qualité), hôtellerie (chambres, disponibilités), BTP (budgets, métrés, situations), immobilier (baux, échéanciers, quittances), restauration (recettes, coûts, stock).');
+out.push('- **Niveau 3** — module métier avancé (lignes de détail, calculs, écritures de stock/facturation) : **réalisé pour 8 modules : Industrie (nomenclatures, ordres de fabrication), Hôtellerie (réservations, chambres), Immobilier (baux), BTP (situations de travaux), Restauration (recettes)** ; les autres modules restent aux niveaux 1 et 2. Prévu ensuite dans cet ordre : industrie (suite : besoins matières, qualité), hôtellerie (chambres, disponibilités), BTP (budgets, métrés, situations), immobilier (baux, échéanciers, quittances), restauration (recettes, coûts, stock).');
 out.push('');
 out.push('## Sommaire');
 out.push('');

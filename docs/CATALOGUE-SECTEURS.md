@@ -9,7 +9,7 @@ Chaque module partage les mêmes règles : référence automatique, archivage (j
 
 - **Niveau 1** — suivi structuré : champs, statuts, échéances, archivage, historique, droits, indicateurs fiables, liens vers clients/fournisseurs/produits/employés. Ce n’est PAS un module ERP métier complet.
 - **Niveau 2** — niveau 1 + workflow : seules les transitions du cycle réel sont permises (ordres de fabrication, réservations, situations de travaux, loyers, subventions…).
-- **Niveau 3** — module métier avancé (lignes de détail, calculs, écritures de stock/facturation) : **réalisé pour l’Industrie (nomenclatures, ordres de fabrication)** ; pas encore pour les autres. Prévu ensuite dans cet ordre : industrie (suite : besoins matières, qualité), hôtellerie (chambres, disponibilités), BTP (budgets, métrés, situations), immobilier (baux, échéanciers, quittances), restauration (recettes, coûts, stock).
+- **Niveau 3** — module métier avancé (lignes de détail, calculs, écritures de stock/facturation) : **réalisé pour 8 modules : Industrie (nomenclatures, ordres de fabrication), Hôtellerie (réservations, chambres), Immobilier (baux), BTP (situations de travaux), Restauration (recettes)** ; les autres modules restent aux niveaux 1 et 2. Prévu ensuite dans cet ordre : industrie (suite : besoins matières, qualité), hôtellerie (chambres, disponibilités), BTP (budgets, métrés, situations), immobilier (baux, échéanciers, quittances), restauration (recettes, coûts, stock).
 
 ## Sommaire
 
@@ -606,7 +606,7 @@ Un enregistrement = un(e) **situation de travaux**.
 - **Workflow** (transitions permises) : Brouillon → Soumis ; Soumis → Approuvé / Brouillon ; Approuvé → Facturée ; Facturée → Payé
 - **Relations** : Client (fiche clients)
 - **Droits** : données sensibles — Finance (`sector_finance`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : avancement cumulé cohérent d’une situation à l’autre, n° unique par chantier, facturation en brouillon, relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Situations à encaisser (montant · statuts submitted, approved, invoiced) ; Situations en retard (nombre · en retard)
 
 #### 3. Sous-traitants (`construction.subcontractors`, réf. STR-AAAA-0001)
@@ -885,7 +885,7 @@ Un enregistrement = un(e) **fiche technique**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : Produit (fiche products)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : ingrédients (produits du stock × quantités), coût matière et coût par portion, relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Plats à la carte (nombre · statuts active)
 
 #### 2. Pertes et gaspillage (`restaurant.waste`, réf. PRT-AAAA-0001)
@@ -964,7 +964,7 @@ Un enregistrement = un(e) **réservation**.
 - **Workflow** (transitions permises) : Option → Confirmé / Annulé ; Confirmé → En séjour / Annulé / Absent ; En séjour → Parti
 - **Relations** : Client (fiche clients)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : une chambre ne se réserve pas deux fois (disponibilités), facturation en brouillon, relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Clients en séjour (nombre · statuts checked_in) ; Arrivées à venir (nombre · statuts option, confirmed) ; Séjours confirmés du mois (montant · du mois (hors annulés) · seuls : confirmed, checked_in, checked_out)
 
 #### 2. Chambres et ménage (`hospitality.rooms`, réf. CHB-AAAA-0001)
@@ -977,7 +977,7 @@ Un enregistrement = un(e) **chambre**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : aucune
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres). Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : disponibilité par période (chambre libre, occupée, en travaux). 
 - **Indicateurs alimentés** : Chambres à nettoyer (nombre · statuts dirty) ; Chambres hors service (nombre · statuts maintenance)
 
 #### 3. Agences et tour-opérateurs (`hospitality.agencies`, réf. AGE-AAAA-0001)
@@ -1212,7 +1212,7 @@ Un enregistrement = un(e) **bail**.
 - **Workflow** (transitions permises) : Actif → À renouveler / Terminé ; À renouveler → Actif / Terminé
 - **Relations** : Client (fiche clients) ; parent : Biens immobiliers
 - **Droits** : données sensibles — Finance (`sector_finance`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : génération de l’échéancier de loyers (rejouable sans doublon), relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Baux à renouveler (nombre · statuts to_renew)
 
 #### 4. Loyers (`realestate.rent`, réf. LOY-AAAA-0001)
