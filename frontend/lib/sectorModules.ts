@@ -1,7 +1,7 @@
 // lib/sectorModules.ts
 // Modules métier par secteur : types de l'API (/sector/…) et petits outils d'affichage.
 // Le serveur envoie les définitions (champs, statuts, indicateurs) dans les trois langues : l'écran n'en connaît aucune.
-import { api } from "@/lib/api";
+import { api, fetchFile } from "@/lib/api";
 
 export type Localized = { fr: string; en: string; es: string };
 export type Tone = "gray" | "blue" | "green" | "amber" | "red";
@@ -16,6 +16,8 @@ export interface StatusDef { value: string; label: Localized; tone: Tone; done?:
 export interface ModuleDef {
   key: string; code: string; sector: string; label: Localized; one: Localized; refPrefix: string; titleLabel?: Localized;
   party?: Localized; amount?: Localized; quantity?: Localized; date?: Localized; due?: Localized;
+  /** Le module peut produire un brouillon de facture (bouton « Facturer »). */
+  billable?: boolean;
   fields: FieldDef[]; statuses: StatusDef[];
   /** Relations proposées (déjà filtrées par les droits de la personne) et transitions de statut permises (null : cycle libre). */
   links?: { kinds: LinkKind[]; parent?: string };
@@ -28,14 +30,14 @@ export interface SectorRecord {
   amount: number | string; quantity: number | string; recordDate: string | null; dueDate: string | null;
   clientId?: number | null; supplierId?: number | null; productId?: number | null; employeeId?: number | null; parentId?: number | null;
   links?: Partial<Record<LinkKind, { id: number; name: string | null }>> & { parent?: { id: number; reference: string; title: string; module: string } };
-  data: Record<string, unknown>; archivedAt?: string | null; createdAt: string; updatedAt: string;
+  data: Record<string, unknown>; archivedAt?: string | null; documentId?: number | null; createdAt: string; updatedAt: string;
 }
 export interface RecordList { items: SectorRecord[]; total: number; page: number; pageSize: number; archived: boolean; archivedCount: number; byStatus: Array<{ status: string; count: number }> }
 
 export type KpiTone = "good" | "bad" | "warn" | "info";
 export interface DashKpi { id: string; label: Localized; module?: string; value: number | null; format: "number" | "money"; tone: KpiTone; href?: string }
 export interface DashRow { id: number; module: string; moduleLabel: Localized; reference: string; title: string; party: string | null; status: string; amount: number; dueDate?: string; late?: number; updatedAt?: string }
-export interface RecordEvent { id: number; recordId: number; action: "create" | "update" | "status" | "archive" | "restore"; actorId: number | null; actorRole: string | null; changes: Record<string, [unknown, unknown]>; createdAt: string }
+export interface RecordEvent { id: number; recordId: number; action: "create" | "update" | "status" | "archive" | "restore" | "invoice"; actorId: number | null; actorRole: string | null; changes: Record<string, [unknown, unknown]>; createdAt: string }
 export interface RecordHistory { record: { id: number; reference: string; title: string; archivedAt: string | null }; items: RecordEvent[] }
 
 export interface SectorDashboard {
@@ -59,6 +61,10 @@ export const sectorApi = {
   lookup: (kind: LinkKind, q?: string) => api<Lookup[]>(`/sector/lookup/${kind}`, { query: { q: q || undefined } }),
   archive: (module: string, id: number) => api<{ archived: boolean; id: number }>(`/sector/records/${module}/${id}`, { method: "DELETE" }),
   restore: (module: string, id: number) => api<SectorRecord>(`/sector/records/${module}/${id}/restore`, { method: "POST" }),
+  /** Crée un BROUILLON de facture (module Documents) : rien n'est comptabilisé tant qu'il n'est pas validé. */
+  invoice: (module: string, id: number) => api<{ documentId: number; amountHT: number; status: string }>(`/sector/records/${module}/${id}/invoice`, { method: "POST" }),
+  exportXlsx: (module: string, query: Record<string, string | undefined>) => fetchFile(`/sector/records/${module}/export`, { query }),
+  alerts: () => api<{ total: number; items: Array<{ id: string; severity: "bad" | "warn"; label: Record<"fr" | "en" | "es", string>; count: number; href: string }> }>("/sector/alerts"),
   history: (module: string, id: number) => api<RecordHistory>(`/sector/records/${module}/${id}/history`),
 };
 

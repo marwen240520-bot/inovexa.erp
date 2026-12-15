@@ -310,6 +310,72 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0
     check('… mais pas les modifier (403)', r.status === 403, r);
   }
 
+
+  console.log('\n— Facturer : brouillon de facture dans Documents —');
+  const clC = (await call('POST', '/clients', { token: C.token, body: { name: 'Locataire Mansouri', email: 'loc@client.tn', phone: '22000003' } })).body;
+  r = await call('POST', '/sector/records/rent', { token: C.token, body: { title: 'Loyer janvier', amount: 800, clientId: clC.id } });
+  const rentA = r.body;
+  check('loyer lié au locataire (client réel), nom repris', r.status === 201 && rentA.party === 'Locataire Mansouri', r.body);
+  r = await call('POST', '/sector/records/rent', { token: C.token, body: { title: 'Loyer sans client', amount: 500 } });
+  const rentNoClient = r.body;
+  r = await call('POST', `/sector/records/rent/${rentNoClient.id}/invoice`, { token: C.token });
+  check('sans client ni tiers : refus clair (400)', r.status === 400 && /client/i.test(r.body.message), r.body);
+  r = await call('POST', '/sector/records/rent', { token: C.token, body: { title: 'Loyer sans montant', clientId: clC.id } });
+  const rentNoAmount = r.body;
+  r = await call('POST', `/sector/records/rent/${rentNoAmount.id}/invoice`, { token: C.token });
+  check('sans montant : refus (400)', r.status === 400, r.body);
+  r = await call('POST', `/sector/records/rent/${rentA.id}/invoice`, { token: cs });
+  check('commercial : pas de finance du secteur, pas de facturation (403)', r.status === 403, r.body);
+  r = await call('POST', `/sector/records/rent/${rentA.id}/invoice`, { token: cv });
+  check('lecteur : pas de facturation (403)', r.status === 403, r.body);
+  r = await call('POST', `/sector/records/rent/${rentA.id}/invoice`, { token: C.token });
+  check('facturer crée un brouillon (200, identifiant de document)', r.status === 200 && r.body.documentId && r.body.amountHT === 800, r);
+  const docId = r.body.documentId;
+  r = await call('GET', `/documents/${docId}`, { token: C.token });
+  check('le document existe : facture BROUILLON, sans numéro, au client lié, ligne 800 HT', r.status === 200 && r.body.type === 'invoice' && r.body.status === 'draft' && !r.body.number && r.body.lines.length === 1 && Number(r.body.lines[0].unitPriceHT) === 800, r.body && { type: r.body.type, status: r.body.status, number: r.body.number, lines: r.body.lines });
+  r = await call('POST', `/sector/records/rent/${rentA.id}/invoice`, { token: C.token });
+  check('une seule facture par enregistrement (409)', r.status === 409, r.body);
+  r = await call('GET', `/sector/records/rent/${rentA.id}/history`, { token: C.token });
+  check('la facturation est tracée dans l’historique', r.body.items[0].action === 'invoice' && r.body.items[0].changes.documentId[1] === docId, r.body.items[0]);
+  r = await call('POST', `/sector/records/properties/${propId}/invoice`, { token: C.token });
+  check('un module non facturable est refusé (400)', r.status === 400, r.body);
+  r = await call('POST', `/sector/records/rent/${rentA.id}/invoice`, { token: B.token });
+  check('B ne facture pas le loyer de C (404)', r.status === 404, r.body);
+
+  console.log('\n— Export Excel —');
+  const xl = async (token, path) => { const res = await fetch(BASE + path, { headers: { Authorization: `Bearer ${token}` } }); return { status: res.status, type: res.headers.get('content-type') || '', buf: Buffer.from(await res.arrayBuffer()) }; };
+  const ExcelJS = require('exceljs');
+  let x = await xl(B.token, '/sector/records/bookings/export');
+  check('export : fichier Excel (200)', x.status === 200 && /spreadsheetml/.test(x.type) && x.buf.slice(0, 2).toString() === 'PK', { status: x.status, type: x.type });
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(x.buf);
+  const ws = wb.worksheets[0];
+  const lines = []; ws.eachRow((row) => lines.push(row.values.slice(1)));
+  const statusCol = lines[0].indexOf('Statut');
+  const nBook = (await call('GET', '/sector/records/bookings', { token: B.token })).body.total;
+  check('export : une ligne par réservation + en-tête + total', lines.length === nBook + 2 && lines.slice(1, -1).every((l) => l[0]), { lines: lines.length, nBook });
+  check('export : statuts en toutes lettres, pas de codes', lines.slice(1, -1).some((l) => l[statusCol] === 'Annulé') && !lines.some((l) => l[statusCol] === 'cancelled'), lines.map((l) => l[statusCol]));
+  const amountCol = lines[0].indexOf('Montant du séjour');
+  const totalRow = lines[lines.length - 1];
+  check('export : le total exclut annulés et absents', /hors annulés/.test(String(totalRow[0])) && Number(totalRow[amountCol]) > 0 && Number(totalRow[amountCol]) < lines.slice(1, -1).reduce((t, l) => t + Number(l[amountCol] || 0), 0), totalRow);
+  x = await xl(B.token, '/sector/records/bookings/export?status=cancelled&lang=en');
+  const wb2 = new ExcelJS.Workbook(); await wb2.xlsx.load(x.buf);
+  const l2 = []; wb2.worksheets[0].eachRow((row) => l2.push(row.values.slice(1)));
+  check('export : filtre de statut et langue anglaise appliqués', l2[0].includes('Status') && l2.length === 3 && l2[1][l2[0].indexOf('Status')] === 'Cancelled', l2);
+  x = await xl(cs, '/sector/records/rent/export');
+  check('export : le commercial ne sort pas les loyers (403)', x.status === 403, x.status);
+  x = await xl(B.token, '/sector/records/work_orders/export');
+  check('export : module d’un autre secteur (404)', x.status === 404, x.status);
+  x = await xl(null, '/sector/records/bookings/export');
+  check('export : sans connexion (401)', x.status === 401, x.status);
+
+  console.log('\n— Alertes —');
+  r = await call('GET', '/sector/alerts', { token: A.token });
+  check('alertes : l’ordre de fabrication en retard est signalé', r.status === 200 && r.body.items.some((i) => i.id === 'late:work_orders' && i.count >= 1 && i.severity === 'bad'), r.body);
+  r = await call('GET', '/sector/alerts', { token: cs });
+  check('alertes : pas d’alerte sur un module interdit au commercial', !r.body.items.some((i) => i.module === 'rent'), r.body.items);
+  r = await call('GET', '/sector/alerts');
+  check('alertes : sans connexion (401)', r.status === 401, r);
+
   console.log(`\n${passes} réussis, ${failures} échecs`);
   process.exit(failures ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

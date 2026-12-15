@@ -81,3 +81,10 @@ Les libellés des indicateurs doivent dire ce que leur **portée** compte (`open
 - `backend/test/e2e/sector.e2e.js` : API réelle sous RLS avec un rôle ordinaire — modules par secteur, numérotation, validation,
   cloisonnement entre sociétés, archivage / restauration / historique, KPI sans annulés, droits par rôle et par famille (lecteur, commercial, comptable,
   magasinier), tableau de bord. Lancer : `E2E_ADMIN_URL=postgres://… E2E_RLS=1 E2E_ONLY=sector npm run test:e2e`.
+
+
+## Facturer, exporter, alerter
+
+- **Facturer** (`POST /sector/records/:module/:id/invoice`) : crée un brouillon de facture client dans Documents. Modules et statuts éligibles : voir `sector-modules.billing.ts`. Le montant du module est traité comme **HT**. Rien n'est numéroté, stocké ni comptabilisé avant la validation dans Documents.
+- **Export Excel** (`GET /sector/records/:module/export?lang=fr|en|es` + filtres de la liste).
+- **Alertes** (`GET /sector/alerts`).

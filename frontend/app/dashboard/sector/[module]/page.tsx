@@ -12,6 +12,7 @@ const TX: Record<string, Record<string, string>> = {
   fr: {
     add: "Nouveau", search: "Rechercher…", allStatuses: "Tous les statuts", overdueOnly: "En retard seulement", reference: "Référence", status: "Statut", actions: "Actions",
     edit: "Modifier", del: "Archiver", save: "Enregistrer", cancel: "Annuler", confirmDel: "Archiver cet enregistrement ? Il quitte les listes et les totaux, mais reste restaurable.", saved: "Enregistré", deleted: "Archivé",
+    invoice: "Facturer", invoiced: "Brouillon de facture créé (n° interne {id}). Validez-le dans Documents.", confirmInvoice: "Créer un BROUILLON de facture client de {amount} HT ? Il ne sera ni numéroté ni comptabilisé tant que vous ne l'aurez pas validé dans Documents.", invoicedBadge: "Facturé", exportXlsx: "Export Excel", h_invoice: "Facturation",
     restore: "Restaurer", restored: "Restauré", history: "Historique", archivedView: "Archives", archivedBadge: "Archivé", activeView: "Actifs", noHistory: "Aucun changement enregistré.", close: "Fermer",
     h_create: "Création", h_update: "Modification", h_status: "Changement de statut", h_archive: "Archivage", h_restore: "Restauration", by: "par", forbidden: "Ce module n'existe pas pour votre secteur ou vous n'y avez pas accès.",
     pSearch: "Rechercher…", pNone: "Aucun résultat", pRemove: "Retirer", k_client: "Client", k_supplier: "Fournisseur", k_product: "Produit", k_employee: "Employé", k_parent: "Rattaché à", nextOnly: "Statuts suivants possibles uniquement (workflow).",
@@ -21,6 +22,7 @@ const TX: Record<string, Record<string, string>> = {
   en: {
     add: "New", search: "Search…", allStatuses: "All statuses", overdueOnly: "Overdue only", reference: "Reference", status: "Status", actions: "Actions",
     edit: "Edit", del: "Archive", save: "Save", cancel: "Cancel", confirmDel: "Archive this record? It leaves the lists and totals but can be restored.", saved: "Saved", deleted: "Archived",
+    invoice: "Invoice", invoiced: "Draft invoice created (internal no. {id}). Validate it in Documents.", confirmInvoice: "Create a DRAFT customer invoice for {amount} excl. VAT? It will not be numbered or booked until you validate it in Documents.", invoicedBadge: "Invoiced", exportXlsx: "Excel export", h_invoice: "Invoicing",
     restore: "Restore", restored: "Restored", history: "History", archivedView: "Archived", archivedBadge: "Archived", activeView: "Active", noHistory: "No change recorded.", close: "Close",
     h_create: "Created", h_update: "Edited", h_status: "Status change", h_archive: "Archived", h_restore: "Restored", by: "by", forbidden: "This module does not exist for your sector, or you do not have access to it.",
     pSearch: "Search…", pNone: "No result", pRemove: "Remove", k_client: "Customer", k_supplier: "Supplier", k_product: "Product", k_employee: "Employee", k_parent: "Attached to", nextOnly: "Only the next statuses of the workflow are offered.",
@@ -30,6 +32,7 @@ const TX: Record<string, Record<string, string>> = {
   es: {
     add: "Nuevo", search: "Buscar…", allStatuses: "Todos los estados", overdueOnly: "Solo vencidos", reference: "Referencia", status: "Estado", actions: "Acciones",
     edit: "Editar", del: "Archivar", save: "Guardar", cancel: "Cancelar", confirmDel: "¿Archivar este registro? Sale de las listas y los totales, pero se puede restaurar.", saved: "Guardado", deleted: "Archivado",
+    invoice: "Facturar", invoiced: "Borrador de factura creado (n.º interno {id}). Valídelo en Documentos.", confirmInvoice: "¿Crear un BORRADOR de factura de cliente de {amount} sin IVA? No se numerará ni contabilizará hasta que lo valide en Documentos.", invoicedBadge: "Facturado", exportXlsx: "Exportar a Excel", h_invoice: "Facturación",
     restore: "Restaurar", restored: "Restaurado", history: "Historial", archivedView: "Archivados", archivedBadge: "Archivado", activeView: "Activos", noHistory: "Ningún cambio registrado.", close: "Cerrar",
     h_create: "Creación", h_update: "Modificación", h_status: "Cambio de estado", h_archive: "Archivado", h_restore: "Restaurado", by: "por", forbidden: "Este módulo no existe para su sector o no tiene acceso.",
     pSearch: "Buscar…", pNone: "Sin resultados", pRemove: "Quitar", k_client: "Cliente", k_supplier: "Proveedor", k_product: "Producto", k_employee: "Empleado", k_parent: "Vinculado a", nextOnly: "Solo se ofrecen los estados siguientes del flujo.",
@@ -197,6 +200,26 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
     }
   };
 
+  const invoice = async (r: SectorRecord) => {
+    if (!def || !window.confirm(tx.confirmInvoice.replace("{amount}", Number(r.amount).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })))) return;
+    try {
+      const out = await sectorApi.invoice(def.key, r.id);
+      notify(tx.invoiced.replace("{id}", String(out.documentId)));
+      await load.reload();
+    } catch (e) {
+      notify(e instanceof Error ? e.message : "Erreur", "err");
+    }
+  };
+
+  const exportXlsx = async () => {
+    if (!def) return;
+    try {
+      await sectorApi.exportXlsx(def.key, { q: debouncedQ || undefined, status: status || undefined, overdue: overdue ? "true" : undefined, archived: showArchived ? "true" : undefined, lang: language });
+    } catch (e) {
+      notify(e instanceof Error ? e.message : "Erreur", "err");
+    }
+  };
+
   const restore = async (r: SectorRecord) => {
     if (!def) return;
     try {
@@ -270,6 +293,7 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
                 })}
               </select>
             </Field>
+            <div className="pb-1"><Btn onClick={exportXlsx}>{tx.exportXlsx}</Btn></div>
             <label className="flex items-center gap-1.5 pb-2 text-sm">
               <input type="checkbox" checked={showArchived} onChange={(e) => { setShowArchived(e.target.checked); setPage(1); }} /> {tx.archivedView}{list && list.archivedCount > 0 ? ` (${list.archivedCount})` : ""}
             </label>
@@ -316,7 +340,7 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
                         </div>
                       )}
                     </td>
-                    <td style={td}><Badge tone={s?.tone ?? "gray"}>{s ? pick(s.label, language) : r.status}</Badge>{r.archivedAt && <> <Badge tone="gray">{tx.archivedBadge}</Badge></>}</td>
+                    <td style={td}><Badge tone={s?.tone ?? "gray"}>{s ? pick(s.label, language) : r.status}</Badge>{r.archivedAt && <> <Badge tone="gray">{tx.archivedBadge}</Badge></>}{r.documentId ? <> <Badge tone="blue">{tx.invoicedBadge}</Badge></> : null}</td>
                     {def.quantity && <td style={td} className="text-right tabular-nums whitespace-nowrap">{Number(r.quantity) ? qty(r.quantity) : "—"}</td>}
                     {def.amount && <td style={td} className="text-right tabular-nums whitespace-nowrap">{Number(r.amount) ? money(r.amount) : "—"}</td>}
                     {def.due && <td style={td}>{fmtDate(r.dueDate)} {isLate && <Badge tone="red">{tx.late}</Badge>}</td>}
@@ -325,6 +349,7 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
                         <Btn onClick={() => restore(r)}>{tx.restore}</Btn>
                       ) : (
                         <>
+                          {def.billable && !r.documentId && <><Btn onClick={() => invoice(r)}>{tx.invoice}</Btn>{" "}</>}
                           <Btn onClick={() => setForm(fromRecord(r))}>{tx.edit}</Btn>{" "}
                           <Btn variant="danger" onClick={() => remove(r)}>{tx.del}</Btn>
                         </>

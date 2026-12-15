@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## Éditions sectorielles — phase 2B/4 (facturation, export, alertes)
+
+- **Facturer** : 8 modules (situations de travaux, loyers, réservations, ordres de réparation, scolarité, abonnements, contrats de maintenance, événements) créent un **brouillon** de facture client dans Documents (ligne HT = montant du module). Aucun numéro, aucun mouvement de stock, aucune écriture comptable tant que le brouillon n'est pas validé dans Documents. Une seule facture par enregistrement (`documentId`), tracée dans l'historique. Droits : `sector:edit` + `documents:create` ; refus sans client ou sans montant.
+- **Export Excel** de chaque module (`GET /sector/records/:module/export`) : mêmes filtres et mêmes droits que la liste, statuts en toutes lettres, fiches liées par leur nom, total hors statuts annulés, fr/en/es, 5 000 lignes maximum.
+- **Alertes** (`GET /sector/alerts`) : retards et échéances à 7 jours par module visible, plus stock et lots du socle selon les droits ; affichées sur l'accueil du secteur.
+- Migration `SectorModulesInvoice` (colonne `documentId`). Tests : 352 unitaires, 133 vérifications e2e sous RLS pour le secteur.
+- Pas encore fait : mouvements de stock depuis les ordres de fabrication, écritures comptables directes, export PDF, notifications push/e-mail, modules métier avancés de niveau 3 (lignes de détail, calculs).
+
 ## Non publié — correctifs de l'audit de décembre 2026
 
 ### ⚠️ À faire au déploiement

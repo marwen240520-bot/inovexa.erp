@@ -157,6 +157,8 @@ export const ROUTE_RULES: Record<string, RouteRule[]> = {
   // Restaurer un enregistrement archivé : droit propre (le magasinier peut saisir, pas restaurer).
   sector: [
     { method: 'POST', path: /^records\/[^/]+\/[^/]+\/restore$/, require: ['sector:restore'] },
+    // Facturer = créer un brouillon de facture : il faut pouvoir modifier le module ET créer un document.
+    { method: 'POST', path: /^records\/[^/]+\/[^/]+\/invoice$/, require: ['sector:edit', 'documents:create'] },
   ],
 };
 

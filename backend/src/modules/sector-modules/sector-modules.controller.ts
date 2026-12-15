@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query, Request, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query, Request, Res, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { AuthedRequest } from '../../common/authed-request';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -28,6 +29,23 @@ export class SectorModulesController {
   @Get('dashboard')
   dashboard(@Request() req: AuthedRequest) { return this.service.dashboard(req.user, req.user.modules); }
 
+  /** Alertes : échéances dépassées ou proches, stock du socle. */
+  @Get('alerts')
+  alerts(@Request() req: AuthedRequest) { return this.service.alerts(req.user, req.user.modules); }
+
+  /** Export Excel d'un module (mêmes filtres et mêmes droits que la liste). */
+  @Get('records/:module/export')
+  async export(@Request() req: AuthedRequest, @Param('module') module: string, @Query() query: ListQuery & { lang?: string }, @Res() res: Response) {
+    const out = await this.service.exportXlsx(req.user, module, query);
+    res.set({
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="${out.filename}"`,
+      'Content-Length': String(out.buffer.length),
+      'Cache-Control': 'private, no-store',
+    });
+    res.end(out.buffer);
+  }
+
   @Get('records/:module')
   list(@Request() req: AuthedRequest, @Param('module') module: string, @Query() query: ListQuery) { return this.service.list(req.user, module, query); }
 
@@ -48,6 +66,12 @@ export class SectorModulesController {
   @Post('records/:module/:id/restore') @HttpCode(200)
   restore(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number) {
     return this.service.restore(req.user, module, id);
+  }
+
+  /** Crée un BROUILLON de facture (module Documents) à partir de l'enregistrement. */
+  @Post('records/:module/:id/invoice') @HttpCode(200)
+  invoice(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number) {
+    return this.service.invoice(req.user, module, id);
   }
 
   /** Historique des changements d'un enregistrement. */

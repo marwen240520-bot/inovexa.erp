@@ -18,6 +18,7 @@ export default function SectorHomePage() {
   const { language } = useLanguage();
   const tx = TX[language] || TX.fr;
   const { data: pack, error, loading, reload } = useLoad<SectorPackInfo>(() => sectorApi.pack(), []);
+  const { data: alerts } = useLoad(() => sectorApi.alerts(), []);
 
   if (loading && !pack) return <Page title="…"><Loading /></Page>;
   if (error && !pack) return <Page title="…"><ErrorBox message={error} onRetry={reload} /></Page>;
@@ -26,6 +27,19 @@ export default function SectorHomePage() {
   return (
     <Page title={pick(pack.edition, language)} subtitle={pick(pack.tagline, language)}>
       <div className="flex flex-col gap-[18px]">
+        {alerts && alerts.items.length > 0 && (
+          <Card title={`${language === "en" ? "Alerts" : language === "es" ? "Alertas" : "Alertes"} (${alerts.total})`}>
+            <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+              {alerts.items.map((a) => (
+                <li key={a.id}>
+                  <Link href={a.href} className={`text-sm no-underline ${a.severity === "bad" ? "text-red-600" : "text-amber-600"}`}>
+                    <strong>{a.count}</strong> · {pick(a.label, language)} →
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
         <Card title={tx.modules}>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-2.5">
             {pack.modules.map((m) => (

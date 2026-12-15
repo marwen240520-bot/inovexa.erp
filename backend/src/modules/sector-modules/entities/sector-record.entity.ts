@@ -64,6 +64,10 @@ export class SectorRecord {
   @Column({ type: 'int', nullable: true })
   parentId: number | null;
 
+  /** Brouillon de facture créé depuis cet enregistrement (module Documents) : on ne facture pas deux fois. */
+  @Column({ type: 'int', nullable: true })
+  documentId: number | null;
+
   /** Champs propres au module, validés d'après sa définition. */
   @Column({ type: 'jsonb', default: () => "'{}'" })
   data: Record<string, unknown>;

@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import * as ExcelJS from 'exceljs';
+import { DataSource, EntityManager, Repository, SelectQueryBuilder } from 'typeorm';
 import type { AuthUser } from '../../common/authed-request';
 import { SequenceService } from '../../common/sequences/sequence.service';
 import { missingPermissionMessage, PermissionsService } from '../auth/permissions.service';
@@ -8,6 +9,8 @@ import { isModuleEnabled } from '../saas/account-access';
 import { SectorRecord } from './entities/sector-record.entity';
 import { SectorRecordEvent } from './entities/sector-record-event.entity';
 import { missingFor, SectorAction } from './sector-modules.access';
+import { billingOf } from './sector-modules.billing';
+import { DocumentsService } from '../documents/documents.service';
 import { LINK_INFO, LINK_KINDS, LinkKind, linksOf, transitionError, workflowOf } from './sector-modules.links';
 import { findModule, packFor } from './sector-modules.defs';
 import {
@@ -312,6 +315,7 @@ export class SectorModulesService {
     private readonly ds: DataSource,
     private readonly sequences: SequenceService,
     private readonly permissions: PermissionsService,
+    private readonly documents: DocumentsService,
   ) {}
 
   /** Secteur de la société (null pour un ancien compte sans secteur). */
@@ -350,20 +354,16 @@ export class SectorModulesService {
       // Seuls les liens vers des fiches que la personne a le droit de lire sont proposés.
       const kinds = links.kinds.filter((k) => this.permissions.allows(actor, LINK_INFO[k].permission));
       const flow = workflowOf(m.code);
-      return { ...m, links: { kinds, parent: links.parent && pack.modules.some((x) => x.key === links.parent && this.can(actor, x.code, 'view')) ? links.parent : undefined }, workflow: flow };
+      return { ...m, billable: !!billingOf(m.code), links: { kinds, parent: links.parent && pack.modules.some((x) => x.key === links.parent && this.can(actor, x.code, 'view')) ? links.parent : undefined }, workflow: flow };
     });
     const chart = modules.find((m) => m.key === pack.chart) ?? modules[0];
     return { sector: pack.code, edition: pack.edition, tagline: pack.tagline, chart: chart?.key ?? null, modules };
   }
 
-  async list(actor: Actor, key: string, query: ListQuery) {
-    const { def } = await this.resolve(actor, key, 'view');
-    const companyId = actor.userId;
-    const archived = String(query.archived) === 'true';
-    const page = Math.max(1, Math.floor(Number(query.page) || 1));
-    const pageSize = Math.min(200, Math.max(1, Math.floor(Number(query.pageSize) || 50)));
+  /** Filtres communs à la liste et à l'export : société, module, archives, statut, parent, retard, recherche. */
+  private filtered(def: ModuleDef, companyId: number, query: ListQuery): SelectQueryBuilder<SectorRecord> {
     const done = def.statuses.filter((s) => s.done).map((s) => s.value);
-
+    const archived = String(query.archived) === 'true';
     const qb = this.repo.createQueryBuilder('r').where('r.userId = :companyId AND r.module = :module', { companyId, module: def.code })
       .andWhere(archived ? 'r.archivedAt IS NOT NULL' : 'r.archivedAt IS NULL');
     if (query.status) {
@@ -374,7 +374,17 @@ export class SectorModulesService {
     if (String(query.overdue) === 'true' && done.length) qb.andWhere('r.dueDate < CURRENT_DATE AND r.status NOT IN (:...done)', { done });
     const q = String(query.q ?? '').trim().slice(0, 100);
     if (q) qb.andWhere(`(r.title ILIKE :q OR r.party ILIKE :q OR r.reference ILIKE :q)`, { q: `%${likeEscape(q)}%` });
+    return qb;
+  }
 
+  async list(actor: Actor, key: string, query: ListQuery) {
+    const { def } = await this.resolve(actor, key, 'view');
+    const companyId = actor.userId;
+    const archived = String(query.archived) === 'true';
+    const page = Math.max(1, Math.floor(Number(query.page) || 1));
+    const pageSize = Math.min(200, Math.max(1, Math.floor(Number(query.pageSize) || 50)));
+
+    const qb = this.filtered(def, companyId, query);
     const [items, total] = await qb.orderBy('r.createdAt', 'DESC').addOrderBy('r.id', 'DESC').skip((page - 1) * pageSize).take(pageSize).getManyAndCount();
     const counts: Array<{ status: string; n: number }> = await this.ds.query(
       `SELECT "status", COUNT(*)::int AS n FROM "sector_records" WHERE "userId" = $1 AND "module" = $2 AND ("archivedAt" IS NOT NULL) = $3 GROUP BY "status"`, [companyId, def.code, archived]);
@@ -588,6 +598,139 @@ export class SectorModulesService {
       await this.log(em, actor, saved, 'restore');
       return saved;
     });
+  }
+
+  /**
+   * « Facturer » : crée un BROUILLON de facture client (module Documents) pour l'enregistrement, avec une ligne HT au montant du
+   * module. Le brouillon n'a ni numéro, ni mouvement de stock, ni écriture comptable : la personne habilitée le vérifie puis le
+   * valide dans Documents. Une seule facture par enregistrement.
+   */
+  async invoice(actor: Actor, key: string, id: number) {
+    const { def } = await this.resolve(actor, key, 'edit');
+    const billing = billingOf(def.code);
+    if (!billing) throw new BadRequestException('Ce module ne se facture pas.');
+    if (!this.permissions.allows(actor, 'documents:create')) throw new ForbiddenException(missingPermissionMessage('documents:create'));
+    return this.ds.transaction(async (em) => {
+      const record = await em.findOne(SectorRecord, { where: { id, userId: actor.userId, module: def.code }, lock: { mode: 'pessimistic_write' } });
+      if (!record) throw new NotFoundException('Enregistrement introuvable.');
+      if (record.archivedAt) throw new ConflictException('Enregistrement archivé : restaurez-le avant de le facturer.');
+      if (record.documentId) throw new ConflictException(`Déjà facturé (brouillon de facture n° interne ${record.documentId}).`);
+      const label = (v: string) => def.statuses.find((s) => s.value === v)?.label.fr ?? v;
+      if (!billing.statuses.includes(record.status)) {
+        throw new BadRequestException(`Facturation possible à partir de : ${billing.statuses.map(label).join(', ')} (état actuel : ${label(record.status)}).`);
+      }
+      if (!(record.amount > 0)) throw new BadRequestException(`Renseignez « ${def.amount?.fr ?? 'le montant'} » (supérieur à 0) avant de facturer.`);
+      if (!record.clientId && !record.party) throw new BadRequestException('Rattachez un client (ou renseignez le nom du tiers) avant de facturer.');
+      if (record.clientId && !this.permissions.allows(actor, 'clients:view')) throw new ForbiddenException(missingPermissionMessage('clients:view'));
+      const draft = await this.documents.create(
+        { userId: actor.userId, actorId: actor.actorId, role: actor.role, isTeamMember: actor.isTeamMember, permissions: actor.permissions },
+        {
+          type: 'invoice', ...(record.clientId ? { partyId: record.clientId } : { partyName: record.party! }),
+          issueDate: new Date().toISOString().slice(0, 10), externalRef: record.reference.slice(0, 80),
+          notes: `Généré depuis ${def.label.fr} ${record.reference}.`,
+          lines: [{ description: billing.line(def, record.title).slice(0, 1000), quantity: 1, unitPriceHT: record.amount }],
+        } as never,
+      );
+      const before = { status: record.status };
+      record.documentId = draft.id;
+      if (billing.then && record.status !== billing.then && !transitionError(def, record.status, billing.then)) record.status = billing.then;
+      await em.save(record);
+      await this.log(em, actor, record, 'invoice', { documentId: [null, draft.id], ...(record.status !== before.status ? { status: [before.status, record.status] } : {}) });
+      return { documentId: draft.id, amountHT: record.amount, status: record.status };
+    });
+  }
+
+
+  /**
+   * Export Excel d'un module : mêmes filtres que la liste (recherche, statut, retard, archives), mêmes droits (module + famille de
+   * données), colonnes du module dans la langue demandée, fiches liées par leur NOM. Le total exclut les statuts neutralisés
+   * (annulé, refusé…) comme les indicateurs. 5 000 lignes au plus.
+   */
+  async exportXlsx(actor: Actor, key: string, query: ListQuery & { lang?: string }) {
+    const { pack, def } = await this.resolve(actor, key, 'view');
+    const lang = (['fr', 'en', 'es'] as const).find((l) => l === query.lang) ?? 'fr';
+    const t = (x: Localized | undefined) => (x ? x[lang] || x.fr : '');
+    const MAX = 5000;
+    const items = await this.filtered(def, actor.userId, query).orderBy('r.createdAt', 'DESC').addOrderBy('r.id', 'DESC').take(MAX + 1).getMany();
+    const truncated = items.length > MAX;
+    const rows = await this.withLinks(actor, def, items.slice(0, MAX));
+    const label = (v: string) => { const s = def.statuses.find((x) => x.value === v); return s ? t(s.label) : v; };
+    const voided = new Set(def.statuses.filter((s) => s.void).map((s) => s.value));
+    const linkKinds = linksOf(def.code).kinds.filter((k) => this.permissions.allows(actor, LINK_INFO[k].permission));
+    const KIND_LABEL: Record<LinkKind, Localized> = { client: L('Client', 'Customer', 'Cliente'), supplier: L('Fournisseur', 'Supplier', 'Proveedor'), product: L('Produit', 'Product', 'Producto'), employee: L('Employé', 'Employee', 'Empleado') };
+    const cols: Array<{ header: string; width: number; money?: boolean; value: (r: (typeof rows)[number]) => unknown }> = [
+      { header: lang === 'en' ? 'Reference' : lang === 'es' ? 'Referencia' : 'Référence', width: 18, value: (r) => r.reference },
+      { header: t(def.titleLabel) || (lang === 'en' ? 'Title' : lang === 'es' ? 'Título' : 'Titre'), width: 34, value: (r) => r.title },
+      ...(def.party ? [{ header: t(def.party), width: 26, value: (r: (typeof rows)[number]) => r.party ?? '' }] : []),
+      { header: lang === 'en' ? 'Status' : lang === 'es' ? 'Estado' : 'Statut', width: 18, value: (r) => label(r.status) },
+      ...(def.quantity ? [{ header: t(def.quantity), width: 14, value: (r: (typeof rows)[number]) => Number(r.quantity) }] : []),
+      ...(def.amount ? [{ header: t(def.amount), width: 16, money: true, value: (r: (typeof rows)[number]) => Number(r.amount) }] : []),
+      ...(def.date ? [{ header: t(def.date), width: 14, value: (r: (typeof rows)[number]) => r.recordDate ?? '' }] : []),
+      ...(def.due ? [{ header: t(def.due), width: 14, value: (r: (typeof rows)[number]) => r.dueDate ?? '' }] : []),
+      ...linkKinds.map((k) => ({ header: t(KIND_LABEL[k]), width: 24, value: (r: (typeof rows)[number]) => (r.links as Record<string, { name: string | null } | undefined>)[k]?.name ?? '' })),
+      ...def.fields.map((f) => ({
+        header: t(f.label), width: 20, money: f.type === 'money',
+        value: (r: (typeof rows)[number]) => {
+          const v = r.data?.[f.key];
+          if (v === undefined || v === null || v === '') return '';
+          if (f.type === 'select') return t(f.options?.find((o) => o.value === v)?.label) || String(v);
+          if (f.type === 'bool') return v === true ? (lang === 'fr' ? 'Oui' : lang === 'es' ? 'Sí' : 'Yes') : (lang === 'fr' ? 'Non' : lang === 'es' ? 'No' : 'No');
+          return f.type === 'number' || f.type === 'money' ? Number(v) : String(v);
+        },
+      })),
+    ];
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'Inovexa ERP';
+    wb.created = new Date();
+    const ws = wb.addWorksheet(t(def.label).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || 'Export');
+    ws.columns = cols.map((c) => ({ header: c.header, width: c.width }));
+    const head = ws.getRow(1);
+    head.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    head.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4F46E5' } };
+    ws.views = [{ state: 'frozen', ySplit: 1 }];
+    for (const r of rows) ws.addRow(cols.map((c) => c.value(r)));
+    cols.forEach((c, i) => { if (c.money) ws.getColumn(i + 1).numFmt = '#,##0.00'; });
+    const amountIdx = cols.findIndex((c) => def.amount && c.header === t(def.amount));
+    if (amountIdx >= 0 && rows.length) {
+      const total = rows.filter((r) => !voided.has(r.status)).reduce((s, r) => s + Number(r.amount), 0);
+      const tr = ws.addRow([]);
+      tr.getCell(1).value = lang === 'en' ? 'Total (excl. cancelled)' : lang === 'es' ? 'Total (sin anulados)' : 'Total (hors annulés)';
+      tr.getCell(amountIdx + 1).value = round(total, 2);
+      tr.font = { bold: true };
+    }
+    if (truncated) ws.addRow([lang === 'en' ? `Export limited to ${MAX} rows: narrow the filters.` : lang === 'es' ? `Exportación limitada a ${MAX} filas: afine los filtros.` : `Export limité à ${MAX} lignes : affinez les filtres.`]);
+    const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+    return { buffer, filename: `${pack.code}-${def.key}-${new Date().toISOString().slice(0, 10)}.xlsx`, rows: rows.length, truncated };
+  }
+
+  /**
+   * Alertes du secteur : par module visible, les enregistrements en retard et ceux qui arrivent à échéance sous 7 jours (statuts
+   * finaux et neutralisés exclus, archives exclues), plus les alertes de stock du socle si la personne peut les lire.
+   */
+  async alerts(actor: Actor, modules: Record<string, boolean> | null | undefined) {
+    const companyId = actor.userId;
+    const pack = packFor(await this.sectorOf(companyId));
+    const visible = pack.modules.filter((m) => m.due && this.can(actor, m.code, 'view'));
+    const closed = visible.flatMap((m) => m.statuses.filter((s) => s.done || s.void).map((s) => `${m.code}|${s.value}`));
+    const rows: Array<{ module: string; late: number; soon: number }> = visible.length ? await this.ds.query(
+      `SELECT "module", COUNT(*) FILTER (WHERE "dueDate" < CURRENT_DATE)::int AS late,
+              COUNT(*) FILTER (WHERE "dueDate" >= CURRENT_DATE AND "dueDate" <= CURRENT_DATE + 7)::int AS soon
+       FROM "sector_records" WHERE "userId" = $1 AND "archivedAt" IS NULL AND "module" = ANY($2::text[]) AND "dueDate" IS NOT NULL
+         AND ("module" || '|' || "status") <> ALL($3::text[]) GROUP BY "module"`, [companyId, visible.map((m) => m.code), closed]) : [];
+    const items: Array<{ id: string; severity: 'bad' | 'warn'; module?: string; label: Localized; count: number; href: string }> = [];
+    for (const r of rows) {
+      const m = visible.find((x) => x.code === r.module)!;
+      if (r.late) items.push({ id: `late:${m.key}`, severity: 'bad', module: m.key, label: L(`${m.label.fr} en retard`, `${m.label.en} overdue`, `${m.label.es} vencidos`), count: r.late, href: `/dashboard/sector/${m.key}` });
+      if (r.soon) items.push({ id: `soon:${m.key}`, severity: 'warn', module: m.key, label: L(`${m.label.fr} à échéance sous 7 jours`, `${m.label.en} due within 7 days`, `${m.label.es} con vencimiento en 7 días`), count: r.soon, href: `/dashboard/sector/${m.key}` });
+    }
+    for (const id of pack.core.filter((c) => c === 'stock_alerts' || c === 'lots_expiring')) {
+      const meta = CORE_META[id];
+      if (!isModuleEnabled(modules, meta.module) || !this.permissions.allows(actor, meta.perm)) continue;
+      const v = await this.ds.query(meta.sql, [companyId]).then((r: Array<{ v: number }>) => Number(r[0]?.v ?? 0), () => 0);
+      if (v > 0) items.push({ id: `core:${id}`, severity: id === 'lots_expiring' ? 'bad' : 'warn', label: meta.label, count: v, href: meta.href });
+    }
+    items.sort((a, b) => (a.severity === b.severity ? b.count - a.count : a.severity === 'bad' ? -1 : 1));
+    return { generatedAt: new Date().toISOString(), total: items.reduce((t, i) => t + i.count, 0), items };
   }
 
   /** Historique d'un enregistrement (le plus récent d'abord), même archivé. */
