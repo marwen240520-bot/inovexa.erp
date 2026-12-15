@@ -33,6 +33,17 @@
   lots et cartes parmi les enregistrements actifs.
 - 46 tables protégées par RLS.
 
+### Éditions par secteur — phase 2 : intégration avec le cœur de l'ERP (première partie)
+- **Relations réelles** : un enregistrement se rattache à une fiche client, fournisseur, produit ou employé (identifiant vérifié dans la société, droit de
+  lecture exigé, jamais une fiche d'une autre société) et à un enregistrement parent d'un autre module (nomenclature → ordre de fabrication, bail → loyer,
+  réservation → demande client…). 60 modules reliés, nouveau sélecteur dans le formulaire, noms affichés dans les listes, filtre `?parent=`.
+  Le client ou fournisseur lié renseigne la colonne « Client » quand elle est vide. Un parent qui a des enfants actifs ne s'archive pas.
+- **Workflows de statut** pour 13 modules clés (ordres de fabrication, besoins matières, contrôles qualité, réservations, situations BTP, retours, commandes web,
+  ordres de réparation, subventions, dons, baux, loyers, inscriptions) : transitions permises seulement, état final non rouvrable, démarrage au premier statut.
+  Correction possible avec `forceStatus` et le droit `sector:restore`, tracée dans l'historique.
+- Migration `SectorModulesLinks` (5 colonnes + index sur `sector_records`, aucune donnée modifiée) ; les enregistrements existants gardent leur statut.
+- Pas encore fait : écritures vers le stock, les ventes, les achats, les factures et la comptabilité (suite de la phase 2).
+
 ### Sécurité
 - RLS fermée par défaut (migration `RowLevelSecurityFailClosed`) : une connexion sans société déclarée ne voit aucune ligne ;
   contexte par requête (`JwtAuthGuard`), `runInTenant` / `runAsSystem` hors requête ; contrôle au démarrage du rôle de

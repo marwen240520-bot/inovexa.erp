@@ -64,6 +64,7 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0
   check('B ne peut pas supprimer l’ordre de A (404)', r.status === 404, r);
 
   console.log('\n— Modification, recherche, filtre —');
+  r = await call('PUT', `/sector/records/work_orders/${wo1.id}`, { token: A.token, body: { status: 'released' } });
   r = await call('PUT', `/sector/records/work_orders/${wo1.id}`, { token: A.token, body: { status: 'in_progress', data: { notes: 'Lancée' } } });
   check('statut modifié, notes ajoutées', r.status === 200 && r.body.status === 'in_progress' && r.body.data.notes === 'Lancée', r);
   r = await call('GET', '/sector/records/work_orders?q=500', { token: A.token });
@@ -123,13 +124,13 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0
   console.log('\n— Historique des changements —');
   r = await call('GET', `/sector/records/work_orders/${wo1.id}/history`, { token: A.token });
   const acts = (r.body.items || []).map((e) => e.action);
-  check('historique : création, statut, archivage, restauration (du plus récent au plus ancien)', JSON.stringify(acts) === JSON.stringify(['restore', 'archive', 'status', 'create']), acts);
+  check('historique : création, statut, archivage, restauration (du plus récent au plus ancien)', JSON.stringify(acts) === JSON.stringify(['restore', 'archive', 'status', 'status', 'create']), acts);
   const st = (r.body.items || []).find((e) => e.action === 'status');
-  check('le changement de statut garde avant → après', st && st.changes.status[0] === 'planned' && st.changes.status[1] === 'in_progress', st);
+  check('le changement de statut garde avant → après', st && st.changes.status[0] === 'released' && st.changes.status[1] === 'in_progress', st);
   check('l’auteur est enregistré', (r.body.items || []).every((e) => e.actorId && e.actorRole), r.body.items);
   r = await call('PUT', `/sector/records/work_orders/${wo1.id}`, { token: A.token, body: { title: 'Série de 500 pièces' } });
   r = await call('GET', `/sector/records/work_orders/${wo1.id}/history`, { token: A.token });
-  check('une modification sans effet n’écrit rien', r.body.items.length === 4, r.body.items.length);
+  check('une modification sans effet n’écrit rien', r.body.items.length === 5, r.body.items.length);
   r = await call('GET', `/sector/records/work_orders/${wo1.id}/history`, { token: B.token });
   check('l’historique d’une autre société est introuvable (404)', r.status === 404, r);
 
@@ -152,11 +153,16 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0
 
   console.log('\n— KPI : opérations annulées ou non abouties —');
   const kpiOf = async (token, mod, id) => (await call('GET', '/sector/dashboard', { token })).body.kpis;
-  const mk = (t, status, amount) => call('POST', '/sector/records/bookings', { token: B.token, body: { title: t, status, amount, recordDate: today, dueDate: today } });
+  // Les réservations suivent leur workflow : option → confirmée, annulée ; confirmée → absent.
+  const mk = async (t, path, amount) => {
+    const c = await call('POST', '/sector/records/bookings', { token: B.token, body: { title: t, amount, recordDate: today, dueDate: today } });
+    for (const status of path) await call('PUT', `/sector/records/bookings/${c.body.id}`, { token: B.token, body: { status } });
+    return c;
+  };
   const before = (await kpiOf(B.token)).filter((k) => k.module === 'bookings');
-  await mk('Séjour confirmé', 'confirmed', 400);
-  await mk('Séjour annulé', 'cancelled', 900);
-  await mk('Absent', 'no_show', 300);
+  await mk('Séjour confirmé', ['confirmed'], 400);
+  await mk('Séjour annulé', ['cancelled'], 900);
+  await mk('Absent', ['confirmed', 'no_show'], 300);
   r = await call('GET', '/sector/dashboard', { token: B.token });
   const stay = r.body.kpis.find((k) => k.module === 'bookings' && k.format === 'money');
   check('le montant du mois ne compte que le séjour confirmé (400, pas 1600)', stay && stay.value === 400, { stay, before });
@@ -164,6 +170,85 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0
   check('les comptes de réservations n’incluent ni l’annulé ni l’absent', open.every((k) => k.value <= 1), open);
   r = await call('GET', '/sector/records/bookings', { token: B.token });
   check('les réservations annulées restent visibles dans la liste', r.body.total === 3, r.body.total);
+
+
+  console.log('\n— Relations avec le cœur de l’ERP et entre enregistrements —');
+  const cl = (await call('POST', '/clients', { token: A.token, body: { name: 'Société Delta', email: 'delta@client.tn', phone: '22000001' } })).body;
+  const clB = (await call('POST', '/clients', { token: B.token, body: { name: 'Client de B', email: 'b@client.tn', phone: '22000002' } })).body;
+  const prod = (await call('POST', '/products', { token: A.token, body: { name: 'Pièce usinée', sku: 'PU-1', price: 12, quantity: 0, vatRate: 19 } })).body;
+  check('fiches du cœur créées (client, produit)', cl.id && prod.id && clB.id, { cl, prod });
+  r = await call('GET', '/sector/pack', { token: A.token });
+  const woDef = r.body.modules.find((m) => m.key === 'work_orders');
+  check('le pack annonce les liens et le workflow du module', woDef.links.kinds.includes('product') && woDef.links.parent === 'bom' && woDef.workflow.planned.includes('released'), woDef.links);
+  r = await call('POST', '/sector/records/bom', { token: A.token, body: { title: 'Nomenclature pièce PU', productId: prod.id } });
+  check('nomenclature liée à un produit réel', r.status === 201 && r.body.productId === prod.id, r);
+  const bom = r.body;
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'OF lié', quantity: 100, productId: prod.id, parentId: bom.id } });
+  check('ordre de fabrication lié au produit et à sa nomenclature', r.status === 201 && r.body.productId === prod.id && r.body.parentId === bom.id, r);
+  const woLinked = r.body;
+  r = await call('GET', '/sector/records/work_orders', { token: A.token });
+  const listed = r.body.items.find((i) => i.id === woLinked.id);
+  check('la liste renvoie le nom du produit et la nomenclature parente', listed && listed.links.product.name === 'Pièce usinée' && listed.links.parent.reference === bom.reference, listed && listed.links);
+  r = await call('GET', `/sector/records/work_orders?parent=${bom.id}`, { token: A.token });
+  check('filtre par parent : les ordres d’une nomenclature', r.body.total === 1 && r.body.items[0].id === woLinked.id, r.body.total);
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'x', productId: 999999 } });
+  check('produit inexistant refusé (400)', r.status === 400, r);
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'x', productId: clB.id } });
+  check('une fiche d’une autre société n’est jamais acceptée (400)', r.status === 400, r);
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'x', parentId: woLinked.id } });
+  check('le parent doit être du bon module (400)', r.status === 400, r);
+  r = await call('PUT', `/sector/records/work_orders/${woLinked.id}`, { token: A.token, body: { parentId: woLinked.id } });
+  check('un enregistrement n’est pas son propre parent (400)', r.status === 400, r);
+  r = await call('POST', '/sector/records/bom', { token: B.token, body: { title: 'x' } });
+  check('module absent du secteur de B : 404', r.status === 404, r);
+  r = await call('POST', '/sector/records/rooms', { token: B.token, body: { title: 'Ch 7', clientId: cl.id } });
+  check('rooms n’a pas de lien client : le champ est ignoré', r.status === 201 && !r.body.clientId, r.body);
+  r = await call('POST', '/sector/records/bookings', { token: B.token, body: { title: 'Séjour Dupont', clientId: cl.id } });
+  check('le client de A n’existe pas pour B (400)', r.status === 400, r);
+  r = await call('POST', '/sector/records/bookings', { token: B.token, body: { title: 'Séjour du client B', clientId: clB.id } });
+  check('le client est lié et le nom remplit « Client »', r.status === 201 && r.body.clientId === clB.id && r.body.party === 'Client de B', r.body);
+  r = await call('DELETE', `/sector/records/bom/${bom.id}`, { token: A.token });
+  check('archiver une nomenclature utilisée par un ordre actif est refusé (409)', r.status === 409, r);
+  r = await call('GET', `/sector/records/work_orders/${woLinked.id}/history`, { token: A.token });
+  check('les liens sont dans l’historique', r.body.items.length >= 1, r.body);
+  r = await call('PUT', `/sector/records/work_orders/${woLinked.id}`, { token: A.token, body: { productId: null } });
+  check('retirer un lien (null)', r.status === 200 && r.body.productId === null, r.body);
+  r = await call('GET', `/sector/records/work_orders/${woLinked.id}/history`, { token: A.token });
+  check('retirer un lien est tracé avant → après', r.body.items[0].changes.productId && r.body.items[0].changes.productId[1] === null, r.body.items[0]);
+  r = await call('GET', '/sector/lookup/client?q=delta', { token: A.token });
+  check('sélecteur : recherche des clients par nom', r.status === 200 && r.body.length === 1 && r.body[0].name === 'Société Delta', r.body);
+  r = await call('GET', '/sector/lookup/client', { token: B.token });
+  check('sélecteur : B ne voit pas les clients de A', r.body.every((c) => c.id !== cl.id), r.body);
+  r = await call('GET', '/sector/lookup/camion', { token: A.token });
+  check('sélecteur : type inconnu (404)', r.status === 404, r);
+
+  console.log('\n— Workflows de statut —');
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'OF workflow' } });
+  const wf = r.body;
+  r = await call('PUT', `/sector/records/work_orders/${wf.id}`, { token: A.token, body: { status: 'done' } });
+  check('planifié → terminé interdit (400), la suite possible est indiquée', r.status === 400 && /interdit/.test(r.body.message) && /Lancé|Lanc/i.test(r.body.message), r.body);
+  r = await call('PUT', `/sector/records/work_orders/${wf.id}`, { token: A.token, body: { status: 'released' } });
+  check('planifié → lancé permis', r.status === 200 && r.body.status === 'released', r.body);
+  r = await call('PUT', `/sector/records/work_orders/${wf.id}`, { token: A.token, body: { status: 'in_progress' } });
+  r = await call('PUT', `/sector/records/work_orders/${wf.id}`, { token: A.token, body: { status: 'done' } });
+  check('en cours → terminé permis', r.status === 200 && r.body.status === 'done', r.body);
+  r = await call('PUT', `/sector/records/work_orders/${wf.id}`, { token: A.token, body: { status: 'in_progress' } });
+  check('un état final ne se rouvre pas sans correction explicite (400)', r.status === 400, r.body);
+  r = await call('PUT', `/sector/records/work_orders/${wf.id}`, { token: A.token, body: { status: 'in_progress', forceStatus: true } });
+  check('le propriétaire peut forcer explicitement (correction)', r.status === 200 && r.body.status === 'in_progress', r.body);
+  r = await call('GET', `/sector/records/work_orders/${wf.id}/history`, { token: A.token });
+  check('le forçage est tracé dans l’historique', r.body.items[0].action === 'status' && r.body.items[0].changes.workflowOverride, r.body.items[0]);
+  r = await call('PUT', `/sector/records/work_orders/${wf.id}`, { token: viewer, body: { status: 'planned', forceStatus: true } });
+  check('le lecteur ne peut rien modifier (403)', r.status === 403, r);
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'Déjà terminé', status: 'done' } });
+  check('création directement « terminé » interdite sur un module à workflow (400)', r.status === 400, r.body);
+  r = await call('POST', '/sector/records/work_orders', { token: A.token, body: { title: 'Reprise de stock', status: 'done', forceStatus: true } });
+  check('… sauf reprise explicite par un responsable (201, tracée)', r.status === 201 && r.body.status === 'done', r.body);
+  r = await call('PUT', `/sector/records/work_orders/${wf.id}`, { token: A.token, body: { title: 'OF workflow renommé' } });
+  check('modifier sans changer de statut reste permis', r.status === 200, r.body);
+  r = await call('POST', '/sector/records/rooms', { token: B.token, body: { title: 'Ch 8', status: 'occupied' } });
+  r = await call('PUT', `/sector/records/rooms/${r.body.id}`, { token: B.token, body: { status: 'clean' } });
+  check('module sans workflow : statut libre', r.status === 200 && r.body.status === 'clean', r.body);
 
   console.log('\n— Droits par module et par famille de données —');
   const C = await signUp('sec-c@test.tn', 'Agence C', 'realestate');

@@ -8,6 +8,7 @@ import { isModuleEnabled } from '../saas/account-access';
 import { SectorRecord } from './entities/sector-record.entity';
 import { SectorRecordEvent } from './entities/sector-record-event.entity';
 import { missingFor, SectorAction } from './sector-modules.access';
+import { LINK_INFO, LINK_KINDS, LinkKind, linksOf, transitionError, workflowOf } from './sector-modules.links';
 import { findModule, packFor } from './sector-modules.defs';
 import {
   CoreKpiId, FieldDef, KpiFormat, KpiTone, Localized, L, ModuleDef, RecordKpi, SectorPack, StatusDef,
@@ -279,20 +280,21 @@ const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 interface ListedRow { id: number; module: string; reference: string; title: string; party: string | null; status: string; amount: number }
 
-export interface ListQuery { q?: string; status?: string; overdue?: string | boolean; archived?: string | boolean; page?: string | number; pageSize?: string | number }
+export interface ListQuery { q?: string; parent?: string | number; status?: string; overdue?: string | boolean; archived?: string | boolean; page?: string | number; pageSize?: string | number }
 
 /** La personne qui agit : `req.user` (société, personne connectée, rôle et droits). */
 export type Actor = Pick<AuthUser, 'userId' | 'actorId' | 'role' | 'isTeamMember' | 'permissions'>;
 
+type LinkColumn = 'clientId' | 'supplierId' | 'productId' | 'employeeId' | 'parentId';
 const SAME = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** Différences { champ: [avant, après] } entre deux états d'un enregistrement (colonnes communes et champs du module). */
 export function diffRecord(
-  before: Pick<SectorRecord, 'title' | 'party' | 'status' | 'amount' | 'quantity' | 'recordDate' | 'dueDate' | 'data'>,
-  after: Pick<SectorRecord, 'title' | 'party' | 'status' | 'amount' | 'quantity' | 'recordDate' | 'dueDate' | 'data'>,
+  before: Pick<SectorRecord, 'title' | 'party' | 'status' | 'amount' | 'quantity' | 'recordDate' | 'dueDate' | 'data'> & Partial<Pick<SectorRecord, LinkColumn>>,
+  after: Pick<SectorRecord, 'title' | 'party' | 'status' | 'amount' | 'quantity' | 'recordDate' | 'dueDate' | 'data'> & Partial<Pick<SectorRecord, LinkColumn>>,
 ): Record<string, [unknown, unknown]> {
   const out: Record<string, [unknown, unknown]> = {};
-  for (const k of ['title', 'party', 'status', 'amount', 'quantity', 'recordDate', 'dueDate'] as const) {
+  for (const k of ['title', 'party', 'status', 'amount', 'quantity', 'recordDate', 'dueDate', 'clientId', 'supplierId', 'productId', 'employeeId', 'parentId'] as const) {
     if (!SAME(before[k], after[k])) out[k] = [before[k] ?? null, after[k] ?? null];
   }
   const keys = new Set([...Object.keys(before.data ?? {}), ...Object.keys(after.data ?? {})]);
@@ -343,7 +345,13 @@ export class SectorModulesService {
   /** Définitions des modules du secteur que la personne a le droit de voir (libellés dans les trois langues) : l'écran s'en construit. */
   async definitions(actor: Actor) {
     const pack = packFor(await this.sectorOf(actor.userId));
-    const modules = pack.modules.filter((m) => this.can(actor, m.code, 'view'));
+    const modules = pack.modules.filter((m) => this.can(actor, m.code, 'view')).map((m) => {
+      const links = linksOf(m.code);
+      // Seuls les liens vers des fiches que la personne a le droit de lire sont proposés.
+      const kinds = links.kinds.filter((k) => this.permissions.allows(actor, LINK_INFO[k].permission));
+      const flow = workflowOf(m.code);
+      return { ...m, links: { kinds, parent: links.parent && pack.modules.some((x) => x.key === links.parent && this.can(actor, x.code, 'view')) ? links.parent : undefined }, workflow: flow };
+    });
     const chart = modules.find((m) => m.key === pack.chart) ?? modules[0];
     return { sector: pack.code, edition: pack.edition, tagline: pack.tagline, chart: chart?.key ?? null, modules };
   }
@@ -362,6 +370,7 @@ export class SectorModulesService {
       if (!def.statuses.some((s) => s.value === query.status)) throw new BadRequestException('Statut inconnu.');
       qb.andWhere('r.status = :status', { status: query.status });
     }
+    if (query.parent !== undefined && query.parent !== '') qb.andWhere('r.parentId = :parent', { parent: Math.floor(Number(query.parent)) || 0 });
     if (String(query.overdue) === 'true' && done.length) qb.andWhere('r.dueDate < CURRENT_DATE AND r.status NOT IN (:...done)', { done });
     const q = String(query.q ?? '').trim().slice(0, 100);
     if (q) qb.andWhere(`(r.title ILIKE :q OR r.party ILIKE :q OR r.reference ILIKE :q)`, { q: `%${likeEscape(q)}%` });
@@ -371,7 +380,98 @@ export class SectorModulesService {
       `SELECT "status", COUNT(*)::int AS n FROM "sector_records" WHERE "userId" = $1 AND "module" = $2 AND ("archivedAt" IS NOT NULL) = $3 GROUP BY "status"`, [companyId, def.code, archived]);
     const archivedCount: Array<{ n: number }> = await this.ds.query(
       `SELECT COUNT(*)::int AS n FROM "sector_records" WHERE "userId" = $1 AND "module" = $2 AND "archivedAt" IS NOT NULL`, [companyId, def.code]);
-    return { items, total, page, pageSize, archived, archivedCount: archivedCount[0]?.n ?? 0, byStatus: counts.map((c) => ({ status: c.status, count: c.n })) };
+    return { items: await this.withLinks(actor, def, items), total, page, pageSize, archived, archivedCount: archivedCount[0]?.n ?? 0, byStatus: counts.map((c) => ({ status: c.status, count: c.n })) };
+  }
+
+
+  /** Noms des fiches du cœur et de l'enregistrement parent, pour l'affichage (une requête par type, pas par ligne). */
+  private async withLinks(actor: Actor, def: ModuleDef, items: SectorRecord[]) {
+    const kinds = linksOf(def.code).kinds.filter((k) => this.permissions.allows(actor, LINK_INFO[k].permission));
+    const names = new Map<string, string>();
+    for (const kind of kinds) {
+      const info = LINK_INFO[kind];
+      const ids = [...new Set(items.map((i) => i[info.column]).filter((v): v is number => !!v))];
+      if (!ids.length) continue;
+      const rows: Array<{ id: number; name: string }> = await this.ds.query(`SELECT "id", "name" FROM "${info.table}" WHERE "userId" = $1 AND "id" = ANY($2::int[])`, [actor.userId, ids]);
+      for (const row of rows) names.set(`${kind}:${row.id}`, row.name);
+    }
+    const parentIds = [...new Set(items.map((i) => i.parentId).filter((v): v is number => !!v))];
+    const parents = new Map<number, { id: number; reference: string; title: string; module: string }>();
+    if (parentIds.length) {
+      const rows: Array<{ id: number; reference: string; title: string; module: string }> = await this.ds.query(
+        `SELECT "id", "reference", "title", "module" FROM "sector_records" WHERE "userId" = $1 AND "id" = ANY($2::int[])`, [actor.userId, parentIds]);
+      for (const row of rows) parents.set(row.id, row);
+    }
+    return items.map((item) => ({
+      ...item,
+      links: {
+        ...Object.fromEntries(kinds.filter((k) => item[LINK_INFO[k].column]).map((k) => [k, { id: item[LINK_INFO[k].column], name: names.get(`${k}:${item[LINK_INFO[k].column]}`) ?? null }])),
+        ...(item.parentId ? { parent: parents.get(item.parentId) ?? { id: item.parentId, reference: '', title: '', module: '' } } : {}),
+      },
+    }));
+  }
+
+  /**
+   * Relations demandées dans la saisie : chaque identifiant est vérifié DANS LA SOCIÉTÉ (jamais une fiche d'une autre société), le
+   * droit de lecture de la fiche est exigé, le parent doit être un enregistrement actif du bon module. Renvoie les colonnes à écrire
+   * et le nom de la fiche liée (qui renseigne « client/fournisseur » quand il est vide).
+   */
+  private async resolveLinks(em: EntityManager, actor: Actor, pack: SectorPack, def: ModuleDef, body: unknown, selfId?: number) {
+    const b: Record<string, unknown> = body && typeof body === 'object' && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
+    const has = (k: string) => Object.prototype.hasOwnProperty.call(b, k);
+    const links = linksOf(def.code);
+    const cols: Partial<Record<'clientId' | 'supplierId' | 'productId' | 'employeeId' | 'parentId', number | null>> = {};
+    const names: Partial<Record<LinkKind, string>> = {};
+    const idOf = (v: unknown, label: string): number | null => {
+      if (v === null || v === undefined || v === '' || v === 0 || v === '0') return null;
+      const n = Number(v);
+      if (!Number.isInteger(n) || n < 1) throw new BadRequestException(`${label} : identifiant invalide.`);
+      return n;
+    };
+    for (const kind of links.kinds) {
+      const info = LINK_INFO[kind];
+      if (!has(info.column)) continue;
+      const id = idOf(b[info.column], info.column);
+      if (id === null) { cols[info.column] = null; continue; }
+      if (!this.permissions.allows(actor, info.permission)) throw new ForbiddenException(missingPermissionMessage(info.permission));
+      const rows: Array<{ id: number; name: string }> = await em.query(`SELECT "id", "name" FROM "${info.table}" WHERE "id" = $1 AND "userId" = $2`, [id, actor.userId]);
+      if (!rows.length) throw new BadRequestException(`${kind === 'client' ? 'Client' : kind === 'supplier' ? 'Fournisseur' : kind === 'product' ? 'Produit' : 'Employé'} introuvable.`);
+      cols[info.column] = id;
+      names[kind] = rows[0].name;
+    }
+    if (links.parent && has('parentId')) {
+      const id = idOf(b.parentId, 'parentId');
+      if (id === null) cols.parentId = null;
+      else {
+        const parentDef = findModule(pack, links.parent)!;
+        if (id === selfId) throw new BadRequestException('Un enregistrement ne peut pas être son propre parent.');
+        this.assertCan(actor, parentDef.code, 'view');
+        const rows: Array<{ id: number }> = await em.query(
+          `SELECT "id" FROM "sector_records" WHERE "id" = $1 AND "userId" = $2 AND "module" = $3 AND "archivedAt" IS NULL`, [id, actor.userId, parentDef.code]);
+        if (!rows.length) throw new BadRequestException(`${parentDef.one.fr[0].toUpperCase()}${parentDef.one.fr.slice(1)} parent introuvable (ou archivé).`);
+        cols.parentId = id;
+      }
+    }
+    return { cols, names };
+  }
+
+  /** Droit de FORCER un statut hors workflow (corrections) : le droit de restauration, et une demande explicite `forceStatus`. */
+  private canForce(actor: Actor, def: ModuleDef, body: unknown): boolean {
+    const b = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+    return (b.forceStatus === true || b.forceStatus === 'true') && this.can(actor, def.code, 'restore');
+  }
+
+  /** Recherche (nom) dans le cœur pour remplir un sélecteur : limitée aux fiches que la personne a le droit de lire. */
+  async lookup(actor: Actor, kindRaw: string, q?: string) {
+    const kind = LINK_KINDS.find((k) => k === kindRaw);
+    if (!kind) throw new NotFoundException('Type de fiche inconnu.');
+    const info = LINK_INFO[kind];
+    if (!this.permissions.allows(actor, info.permission)) throw new ForbiddenException(missingPermissionMessage(info.permission));
+    const term = String(q ?? '').trim().slice(0, 100);
+    const rows: Array<{ id: number; name: string }> = await this.ds.query(
+      `SELECT "id", "name" FROM "${info.table}" WHERE "userId" = $1 ${term ? `AND "name" ILIKE $2` : ''} ORDER BY "name" ASC LIMIT 20`,
+      term ? [actor.userId, `%${likeEscape(term)}%`] : [actor.userId]);
+    return rows;
   }
 
   /**
@@ -391,11 +491,18 @@ export class SectorModulesService {
   }
 
   async create(actor: Actor, key: string, body: unknown) {
-    const { def } = await this.resolve(actor, key, 'create');
+    const { pack, def } = await this.resolve(actor, key, 'create');
     const companyId = actor.userId;
     const clean = cleanRecordInput(def, body, false);
+    const forced = this.canForce(actor, def, body);
+    // Un module à workflow démarre à son premier statut ; un autre point de départ est une correction explicite.
+    if (workflowOf(def.code) && clean.status !== def.statuses[0].value && !forced) {
+      throw new BadRequestException(`Un nouvel enregistrement démarre à « ${def.statuses[0].label.fr} ». Faites-le avancer ensuite.`);
+    }
     return this.ds.transaction(async (em) => {
       await this.assertUnique(em, actor, def, clean.data);
+      const { cols, names } = await this.resolveLinks(em, actor, pack, def, body);
+      if (def.party && !clean.party) clean.party = names.client ?? names.supplier ?? null;
       let reference = clean.reference;
       if (!reference) {
         const year = new Date().getUTCFullYear();
@@ -405,30 +512,45 @@ export class SectorModulesService {
       const record = em.create(SectorRecord, {
         userId: companyId, module: def.code, reference, title: clean.title!, party: clean.party ?? null, status: clean.status!,
         amount: clean.amount ?? 0, quantity: clean.quantity ?? 0, recordDate: clean.recordDate ?? null, dueDate: clean.dueDate ?? null,
-        data: stripNulls(clean.data ?? {}),
+        data: stripNulls(clean.data ?? {}), ...cols,
       });
       const saved = await em.save(record);
-      await this.log(em, actor, saved, 'create');
+      await this.log(em, actor, saved, 'create', forced && workflowOf(def.code) && clean.status !== def.statuses[0].value ? { workflowOverride: [false, true] } : {});
       return saved;
     });
   }
 
   async update(actor: Actor, key: string, id: number, body: unknown) {
-    const { def } = await this.resolve(actor, key, 'edit');
+    const { pack, def } = await this.resolve(actor, key, 'edit');
     const clean = cleanRecordInput(def, body, true);
     return this.ds.transaction(async (em) => {
       const record = await em.findOne(SectorRecord, { where: { id, userId: actor.userId, module: def.code } });
       if (!record) throw new NotFoundException('Enregistrement introuvable.');
       if (record.archivedAt) throw new ConflictException('Enregistrement archivé : restaurez-le avant de le modifier.');
-      const before = { title: record.title, party: record.party, status: record.status, amount: record.amount, quantity: record.quantity, recordDate: record.recordDate, dueDate: record.dueDate, data: { ...record.data } };
+      const before = {
+        title: record.title, party: record.party, status: record.status, amount: record.amount, quantity: record.quantity, recordDate: record.recordDate, dueDate: record.dueDate, data: { ...record.data },
+        clientId: record.clientId, supplierId: record.supplierId, productId: record.productId, employeeId: record.employeeId, parentId: record.parentId,
+      };
+      // Workflow : le statut ne change que selon les transitions du module (ou en correction explicite, tracée).
+      let overridden = false;
+      if (clean.status && clean.status !== record.status) {
+        const refused = transitionError(def, record.status, clean.status);
+        if (refused) {
+          if (!this.canForce(actor, def, body)) throw new BadRequestException(refused);
+          overridden = true;
+        }
+      }
+      const { cols, names } = await this.resolveLinks(em, actor, pack, def, body, record.id);
       const { data, ...columns } = clean;
-      Object.assign(record, columns);
+      Object.assign(record, columns, cols);
+      if (def.party && !record.party) record.party = names.client ?? names.supplier ?? null;
       if (data) record.data = stripNulls({ ...record.data, ...data });
       // L'ordre des dates se vérifie sur l'état FINAL (une modification partielle ne doit pas le contourner).
       assertDateOrder(def, record.recordDate, record.dueDate);
       await this.assertUnique(em, actor, def, data, record.id);
       const changes = diffRecord(before, record);
       if (!Object.keys(changes).length) return record;
+      if (overridden) changes.workflowOverride = [false, true];
       const saved = await em.save(record);
       await this.log(em, actor, saved, changes.status ? 'status' : 'update', changes);
       return saved;
@@ -442,6 +564,8 @@ export class SectorModulesService {
       const record = await em.findOne(SectorRecord, { where: { id, userId: actor.userId, module: def.code } });
       if (!record) throw new NotFoundException('Enregistrement introuvable.');
       if (record.archivedAt) return { archived: true, id: record.id };
+      const children: Array<{ n: number }> = await em.query(`SELECT COUNT(*)::int AS n FROM "sector_records" WHERE "userId" = $1 AND "parentId" = $2 AND "archivedAt" IS NULL`, [actor.userId, record.id]);
+      if (children[0]?.n) throw new ConflictException(`${children[0].n} enregistrement(s) actif(s) dépendent de celui-ci : archivez-les d'abord.`);
       record.archivedAt = new Date();
       record.archivedBy = actor.actorId ?? null;
       await em.save(record);

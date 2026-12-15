@@ -10,6 +10,7 @@ import { numericTransformer } from '../../../common/column-transformers';
 @Entity('sector_records')
 @Index('IDX_sector_records_scope', ['userId', 'module', 'status'])
 @Index('IDX_sector_records_created', ['userId', 'module', 'createdAt'])
+@Index('IDX_sector_records_parent', ['userId', 'parentId'])
 export class SectorRecord {
   @PrimaryGeneratedColumn()
   id: number;
@@ -45,6 +46,23 @@ export class SectorRecord {
 
   @Column({ type: 'date', nullable: true })
   dueDate: string | null;
+
+  /** Fiches du cœur de l'ERP auxquelles l'enregistrement se rattache (vérifiées dans la société à l'enregistrement). */
+  @Column({ type: 'int', nullable: true })
+  clientId: number | null;
+
+  @Column({ type: 'int', nullable: true })
+  supplierId: number | null;
+
+  @Column({ type: 'int', nullable: true })
+  productId: number | null;
+
+  @Column({ type: 'int', nullable: true })
+  employeeId: number | null;
+
+  /** Enregistrement parent, d'un autre module du même secteur (ordre de fabrication → nomenclature, loyer → bail…). */
+  @Column({ type: 'int', nullable: true })
+  parentId: number | null;
 
   /** Champs propres au module, validés d'après sa définition. */
   @Column({ type: 'jsonb', default: () => "'{}'" })

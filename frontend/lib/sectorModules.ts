@@ -7,18 +7,27 @@ export type Localized = { fr: string; en: string; es: string };
 export type Tone = "gray" | "blue" | "green" | "amber" | "red";
 export type FieldType = "text" | "longtext" | "number" | "money" | "date" | "select" | "bool";
 
+export type LinkKind = "client" | "supplier" | "product" | "employee";
+export const LINK_COLUMN: Record<LinkKind, "clientId" | "supplierId" | "productId" | "employeeId"> = { client: "clientId", supplier: "supplierId", product: "productId", employee: "employeeId" };
+export interface Lookup { id: number; name: string }
+
 export interface FieldDef { key: string; type: FieldType; label: Localized; required?: boolean; options?: Array<{ value: string; label: Localized }> }
 export interface StatusDef { value: string; label: Localized; tone: Tone; done?: boolean; void?: boolean }
 export interface ModuleDef {
   key: string; code: string; sector: string; label: Localized; one: Localized; refPrefix: string; titleLabel?: Localized;
   party?: Localized; amount?: Localized; quantity?: Localized; date?: Localized; due?: Localized;
   fields: FieldDef[]; statuses: StatusDef[];
+  /** Relations proposées (déjà filtrées par les droits de la personne) et transitions de statut permises (null : cycle libre). */
+  links?: { kinds: LinkKind[]; parent?: string };
+  workflow?: Record<string, string[]> | null;
 }
 export interface SectorPackInfo { sector: string; edition: Localized; tagline: Localized; chart: string | null; modules: ModuleDef[] }
 
 export interface SectorRecord {
   id: number; module: string; reference: string; title: string; party: string | null; status: string;
   amount: number | string; quantity: number | string; recordDate: string | null; dueDate: string | null;
+  clientId?: number | null; supplierId?: number | null; productId?: number | null; employeeId?: number | null; parentId?: number | null;
+  links?: Partial<Record<LinkKind, { id: number; name: string | null }>> & { parent?: { id: number; reference: string; title: string; module: string } };
   data: Record<string, unknown>; archivedAt?: string | null; createdAt: string; updatedAt: string;
 }
 export interface RecordList { items: SectorRecord[]; total: number; page: number; pageSize: number; archived: boolean; archivedCount: number; byStatus: Array<{ status: string; count: number }> }
@@ -47,6 +56,7 @@ export const sectorApi = {
   create: (module: string, body: unknown) => api<SectorRecord>(`/sector/records/${module}`, { method: "POST", body }),
   update: (module: string, id: number, body: unknown) => api<SectorRecord>(`/sector/records/${module}/${id}`, { method: "PUT", body }),
   /** « Supprimer » archive : rien n'est effacé, l'enregistrement se restaure. */
+  lookup: (kind: LinkKind, q?: string) => api<Lookup[]>(`/sector/lookup/${kind}`, { query: { q: q || undefined } }),
   archive: (module: string, id: number) => api<{ archived: boolean; id: number }>(`/sector/records/${module}/${id}`, { method: "DELETE" }),
   restore: (module: string, id: number) => api<SectorRecord>(`/sector/records/${module}/${id}/restore`, { method: "POST" }),
   history: (module: string, id: number) => api<RecordHistory>(`/sector/records/${module}/${id}/history`),

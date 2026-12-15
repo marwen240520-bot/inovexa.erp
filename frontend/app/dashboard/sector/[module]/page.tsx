@@ -5,7 +5,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import {
   Badge, Btn, Card, Empty, ErrorBox, Field, Loading, Modal, Page, Row, Tabs, TableWrap, fmtDate, inputStyle, money, qty, td, th, todayISO, useLoad, useNotice, useRequireAuth,
 } from "@/components/erp/kit";
-import { FieldDef, ModuleDef, RecordEvent, RecordHistory, RecordList, SectorPackInfo, SectorRecord, pick, sectorApi } from "@/lib/sectorModules";
+import { SectorLinkPicker, PickOption } from "@/components/erp/SectorLinkPicker";
+import { FieldDef, LINK_COLUMN, LinkKind, ModuleDef, RecordEvent, RecordHistory, RecordList, SectorPackInfo, SectorRecord, pick, sectorApi } from "@/lib/sectorModules";
 
 const TX: Record<string, Record<string, string>> = {
   fr: {
@@ -13,6 +14,7 @@ const TX: Record<string, Record<string, string>> = {
     edit: "Modifier", del: "Archiver", save: "Enregistrer", cancel: "Annuler", confirmDel: "Archiver cet enregistrement ? Il quitte les listes et les totaux, mais reste restaurable.", saved: "Enregistré", deleted: "Archivé",
     restore: "Restaurer", restored: "Restauré", history: "Historique", archivedView: "Archives", archivedBadge: "Archivé", activeView: "Actifs", noHistory: "Aucun changement enregistré.", close: "Fermer",
     h_create: "Création", h_update: "Modification", h_status: "Changement de statut", h_archive: "Archivage", h_restore: "Restauration", by: "par", forbidden: "Ce module n'existe pas pour votre secteur ou vous n'y avez pas accès.",
+    pSearch: "Rechercher…", pNone: "Aucun résultat", pRemove: "Retirer", k_client: "Client", k_supplier: "Fournisseur", k_product: "Produit", k_employee: "Employé", k_parent: "Rattaché à", nextOnly: "Statuts suivants possibles uniquement (workflow).",
     empty: "Rien ici pour le moment.", emptyHint: "Créez le premier enregistrement avec le bouton « Nouveau ».", notes: "Notes", yes: "Oui", no: "Non", choose: "— Choisir —",
     prev: "Précédent", next: "Suivant", of: "sur", late: "en retard", back: "Tableau de bord", unknown: "Ce module n'existe pas pour votre secteur d'activité.", total: "au total",
   },
@@ -21,6 +23,7 @@ const TX: Record<string, Record<string, string>> = {
     edit: "Edit", del: "Archive", save: "Save", cancel: "Cancel", confirmDel: "Archive this record? It leaves the lists and totals but can be restored.", saved: "Saved", deleted: "Archived",
     restore: "Restore", restored: "Restored", history: "History", archivedView: "Archived", archivedBadge: "Archived", activeView: "Active", noHistory: "No change recorded.", close: "Close",
     h_create: "Created", h_update: "Edited", h_status: "Status change", h_archive: "Archived", h_restore: "Restored", by: "by", forbidden: "This module does not exist for your sector, or you do not have access to it.",
+    pSearch: "Search…", pNone: "No result", pRemove: "Remove", k_client: "Customer", k_supplier: "Supplier", k_product: "Product", k_employee: "Employee", k_parent: "Attached to", nextOnly: "Only the next statuses of the workflow are offered.",
     empty: "Nothing here yet.", emptyHint: "Create the first record with the “New” button.", notes: "Notes", yes: "Yes", no: "No", choose: "— Choose —",
     prev: "Previous", next: "Next", of: "of", late: "overdue", back: "Dashboard", unknown: "This module does not exist for your business sector.", total: "in total",
   },
@@ -29,6 +32,7 @@ const TX: Record<string, Record<string, string>> = {
     edit: "Editar", del: "Archivar", save: "Guardar", cancel: "Cancelar", confirmDel: "¿Archivar este registro? Sale de las listas y los totales, pero se puede restaurar.", saved: "Guardado", deleted: "Archivado",
     restore: "Restaurar", restored: "Restaurado", history: "Historial", archivedView: "Archivados", archivedBadge: "Archivado", activeView: "Activos", noHistory: "Ningún cambio registrado.", close: "Cerrar",
     h_create: "Creación", h_update: "Modificación", h_status: "Cambio de estado", h_archive: "Archivado", h_restore: "Restaurado", by: "por", forbidden: "Este módulo no existe para su sector o no tiene acceso.",
+    pSearch: "Buscar…", pNone: "Sin resultados", pRemove: "Quitar", k_client: "Cliente", k_supplier: "Proveedor", k_product: "Producto", k_employee: "Empleado", k_parent: "Vinculado a", nextOnly: "Solo se ofrecen los estados siguientes del flujo.",
     empty: "Aún no hay nada aquí.", emptyHint: "Cree el primer registro con el botón «Nuevo».", notes: "Notas", yes: "Sí", no: "No", choose: "— Elegir —",
     prev: "Anterior", next: "Siguiente", of: "de", late: "vencido", back: "Panel", unknown: "Este módulo no existe para su sector de actividad.", total: "en total",
   },
@@ -39,20 +43,29 @@ const TEXTAREA_STYLE: React.CSSProperties = { ...inputStyle, resize: "vertical" 
 
 interface Form {
   id?: number; title: string; party: string; status: string; amount: string; quantity: string; recordDate: string; dueDate: string; data: Record<string, string | boolean>;
+  /** Fiches liées : identifiant + nom affiché ; `parent` = enregistrement parent. */
+  links: Partial<Record<LinkKind | "parent", { id: number; label: string } | null>>;
 }
 
 const emptyForm = (def: ModuleDef): Form => ({
-  title: "", party: "", status: def.statuses[0].value, amount: "", quantity: "", recordDate: def.date ? todayISO() : "", dueDate: "", data: {},
+  title: "", party: "", status: def.statuses[0].value, amount: "", quantity: "", recordDate: def.date ? todayISO() : "", dueDate: "", data: {}, links: {},
 });
 
 const fromRecord = (r: SectorRecord): Form => ({
   id: r.id, title: r.title, party: r.party ?? "", status: r.status, amount: r.amount ? String(r.amount) : "", quantity: r.quantity ? String(r.quantity) : "",
   recordDate: r.recordDate?.slice(0, 10) ?? "", dueDate: r.dueDate?.slice(0, 10) ?? "",
   data: Object.fromEntries(Object.entries(r.data || {}).map(([k, v]) => [k, typeof v === "boolean" ? v : String(v ?? "")])),
+  links: {
+    ...Object.fromEntries((["client", "supplier", "product", "employee"] as LinkKind[]).filter((k) => r.links?.[k]).map((k) => [k, { id: r.links![k]!.id, label: r.links![k]!.name ?? `#${r.links![k]!.id}` }])),
+    ...(r.links?.parent ? { parent: { id: r.links.parent.id, label: `${r.links.parent.reference} · ${r.links.parent.title}` } } : {}),
+  },
 });
 
 /** Corps envoyé à l'API : seules les colonnes que le module utilise ; un champ vidé part à null pour être retiré. */
 function toBody(def: ModuleDef, f: Form, fields: FieldDef[]) {
+  const links: Record<string, number | null> = {};
+  for (const k of def.links?.kinds ?? []) links[LINK_COLUMN[k]] = f.links[k]?.id ?? null;
+  if (def.links?.parent) links.parentId = f.links.parent?.id ?? null;
   const data: Record<string, unknown> = {};
   for (const fd of fields) {
     const v = f.data[fd.key];
@@ -60,7 +73,7 @@ function toBody(def: ModuleDef, f: Form, fields: FieldDef[]) {
     else data[fd.key] = v === undefined || v === "" ? null : v;
   }
   return {
-    title: f.title, status: f.status, data,
+    title: f.title, status: f.status, data, ...links,
     ...(def.party ? { party: f.party } : {}),
     ...(def.amount ? { amount: f.amount } : {}),
     ...(def.quantity ? { quantity: f.quantity } : {}),
@@ -136,6 +149,25 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
 
   const fields = useMemo<FieldDef[]>(() => (def ? [...def.fields, { key: "notes", type: "longtext", label: { fr: tx.notes, en: tx.notes, es: tx.notes } }] : []), [def, tx.notes]);
   const statusOf = useCallback((v: string) => def?.statuses.find((s) => s.value === v), [def]);
+  const parentDef = useMemo(() => (def?.links?.parent ? pack?.modules.find((m) => m.key === def.links!.parent) ?? null : null), [def, pack]);
+  const pickerTx = useMemo(() => ({ search: tx.pSearch, none: tx.pNone, remove: tx.pRemove }), [tx]);
+  /** Un chercheur par type de fiche (référence stable : le sélecteur ne relance pas la recherche à chaque frappe ailleurs). */
+  const searchers = useMemo(() => {
+    const make = (kind: LinkKind) => (q: string): Promise<PickOption[]> => sectorApi.lookup(kind, q).then((rows) => rows.map((r) => ({ id: r.id, label: r.name })));
+    return { client: make("client"), supplier: make("supplier"), product: make("product"), employee: make("employee") };
+  }, []);
+  const searchParent = useCallback(
+    (q: string): Promise<PickOption[]> => (parentDef ? sectorApi.list(parentDef.key, { q: q || undefined, pageSize: 20 }).then((l) => l.items.map((i) => ({ id: i.id, label: `${i.reference} · ${i.title}` }))) : Promise.resolve([])),
+    [parentDef],
+  );
+  /** Statuts proposés : avec un workflow, le statut actuel et ses suites possibles ; à la création, le premier seulement. */
+  const statusChoices = (() => {
+    if (!def) return [];
+    const flow = def.workflow;
+    if (!flow) return def.statuses;
+    const allowed = form?.id ? [form.status, ...(flow[form.status] ?? [])] : [def.statuses[0].value];
+    return def.statuses.filter((s) => allowed.includes(s.value));
+  })();
 
   const save = async () => {
     if (!def || !form) return;
@@ -275,6 +307,14 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
                     <td style={td}>
                       <div className="font-semibold">{r.title}</div>
                       {r.party && <div className="text-xs text-[var(--theme-text-secondary)]">{r.party}</div>}
+                      {r.links && (
+                        <div className="mt-0.5 flex flex-wrap gap-1.5 text-[11px] text-[var(--theme-text-secondary)]">
+                          {(["client", "supplier", "product", "employee"] as LinkKind[]).filter((k) => r.links?.[k]).map((k) => (
+                            <span key={k} className="rounded bg-[var(--theme-surface-hover)] px-1.5 py-0.5">{tx[`k_${k}`]} : {r.links?.[k]?.name ?? "—"}</span>
+                          ))}
+                          {r.links.parent && <span className="rounded bg-[var(--theme-surface-hover)] px-1.5 py-0.5">↳ {r.links.parent.reference}</span>}
+                        </div>
+                      )}
                     </td>
                     <td style={td}><Badge tone={s?.tone ?? "gray"}>{s ? pick(s.label, language) : r.status}</Badge>{r.archivedAt && <> <Badge tone="gray">{tx.archivedBadge}</Badge></>}</td>
                     {def.quantity && <td style={td} className="text-right tabular-nums whitespace-nowrap">{Number(r.quantity) ? qty(r.quantity) : "—"}</td>}
@@ -350,10 +390,28 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
             <Field label={`${pick(def.titleLabel, language) || "Titre"} *`} grow><input value={form.title} onChange={(e) => set("title", e.target.value)} style={inputStyle} maxLength={200} autoFocus /></Field>
             <Field label={tx.status}>
               <select value={form.status} onChange={(e) => set("status", e.target.value)} style={inputStyle}>
-                {def.statuses.map((s) => <option key={s.value} value={s.value}>{pick(s.label, language)}</option>)}
+                {statusChoices.map((s) => <option key={s.value} value={s.value}>{pick(s.label, language)}</option>)}
               </select>
             </Field>
           </Row>
+          {((def.links?.kinds.length ?? 0) > 0 || def.links?.parent) && (
+            <Row>
+              {def.links?.kinds.map((k) => (
+                <SectorLinkPicker
+                  key={k} label={tx[`k_${k}`]} valueId={form.links[k]?.id ?? null} valueLabel={form.links[k]?.label ?? null} tx={pickerTx}
+                  onChange={(id, label) => setForm((f) => (f ? { ...f, links: { ...f.links, [k]: id ? { id, label: label ?? "" } : null } } : f))}
+                  search={searchers[k]}
+                />
+              ))}
+              {def.links?.parent && parentDef && (
+                <SectorLinkPicker
+                  label={`${tx.k_parent} · ${pick(parentDef.one, language)}`} valueId={form.links.parent?.id ?? null} valueLabel={form.links.parent?.label ?? null} tx={pickerTx}
+                  onChange={(id, label) => setForm((f) => (f ? { ...f, links: { ...f.links, parent: id ? { id, label: label ?? "" } : null } } : f))}
+                  search={searchParent}
+                />
+              )}
+            </Row>
+          )}
           <Row>
             {def.party && <Field label={pick(def.party, language)} grow><input value={form.party} onChange={(e) => set("party", e.target.value)} style={inputStyle} maxLength={160} /></Field>}
             {def.quantity && <Field label={pick(def.quantity, language)} grow><input type="number" step="any" value={form.quantity} onChange={(e) => set("quantity", e.target.value)} style={inputStyle} /></Field>}

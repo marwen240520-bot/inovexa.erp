@@ -20,6 +20,10 @@ export class SectorModulesController {
   @Get('pack')
   pack(@Request() req: AuthedRequest) { return this.service.definitions(req.user); }
 
+  /** Sélecteur : fiches du cœur (clients, fournisseurs, produits, employés) que la personne peut lire. */
+  @Get('lookup/:kind')
+  lookup(@Request() req: AuthedRequest, @Param('kind') kind: string, @Query('q') q?: string) { return this.service.lookup(req.user, kind, q); }
+
   /** Tableau de bord du secteur. */
   @Get('dashboard')
   dashboard(@Request() req: AuthedRequest) { return this.service.dashboard(req.user, req.user.modules); }

@@ -45,6 +45,10 @@ créances, employés…) exigent aussi le droit de lecture du module concerné.
 (`POST …/restore`). Chaque création, modification (avant → après), changement de statut, archivage et restauration est écrit dans `sector_record_events`
 (même transaction, RLS) et consultable (`GET …/:id/history`).
 
+**Relations** : chaque module peut se rattacher à une vraie fiche du cœur (client, fournisseur, produit, employé — identifiant vérifié dans la société, droit de lecture exigé) et à un enregistrement parent d’un autre module du même secteur (`sector-modules.links.ts`) ; l’historique trace les liens ajoutés ou retirés, et on n’archive pas un parent qui a des enfants actifs.
+
+**Workflows** : treize modules clés (ordres de fabrication, réservations, situations de travaux, loyers, subventions, retours, commandes web…) n’acceptent que les transitions de leur cycle ; un état final ne se rouvre pas. Une correction passe par `forceStatus: true` et le droit `sector:restore`, et reste tracée (`workflowOverride`). Un nouvel enregistrement démarre au premier statut.
+
 **Indicateurs** : un statut `void` (annulé, refusé, perdu, absent, retourné) ne compte dans aucun total sauf si l'indicateur le nomme ; `counted` limite un montant aux
 opérations abouties (dons reçus, remboursements effectués, séjours confirmés, réparations acceptées).
 
