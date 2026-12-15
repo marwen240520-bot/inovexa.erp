@@ -18,6 +18,12 @@ const BILL = (statuses: string[], prefix: (def: ModuleDef) => string, then?: str
 export const BILLABLE: Record<string, Billing> = {
   'construction.progress_claims': BILL(['approved'], () => 'Situation de travaux', 'invoiced'),
   'realestate.rent': BILL(['due'], () => 'Loyer'),
+  'services.engagements': BILL(['confirmed', 'in_progress', 'delivered'], () => 'Honoraires'),
+  'services.timesheets': BILL(['approved'], () => 'Temps passé', 'billed'),
+  'energy.interventions': BILL(['done'], () => 'Intervention'),
+  'textile.production_orders': BILL(['packed', 'delivered'], () => 'Commande de production'),
+  'agrifood.export_files': BILL(['shipped', 'delivered'], () => 'Dossier export'),
+  'ecommerce.web_orders': BILL(['shipped', 'delivered'], () => 'Commande en ligne'),
   'hospitality.bookings': BILL(['confirmed', 'checked_in', 'checked_out'], () => 'Séjour'),
   'automotive.repair_orders': BILL(['approved', 'in_repair', 'ready', 'delivered'], () => 'Réparation'),
   'education.tuition': BILL(['due', 'partial'], () => 'Scolarité'),

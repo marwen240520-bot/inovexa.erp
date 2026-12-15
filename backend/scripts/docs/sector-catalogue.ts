@@ -2,6 +2,8 @@
  * Génère docs/CATALOGUE-SECTEURS.md à partir des définitions réelles des modules (jamais écrit à la main : il ne peut pas
  * diverger du code).   npx ts-node -T scripts/docs/sector-catalogue.ts
  */
+import { STOCK_POSTINGS } from '../../src/modules/sector-modules/sector-modules.stock';
+import { BILLABLE } from '../../src/modules/sector-modules/sector-modules.billing';
 import { writeFileSync } from 'fs';
 import { join } from 'path';
 import { MODULE_FAMILY } from '../../src/modules/sector-modules/sector-modules.access';
@@ -61,6 +63,10 @@ function moduleSection(pack: SectorPack, m: ModuleDef, n: number): string {
     'construction.progress_claims': 'avancement cumulé cohérent d’une situation à l’autre, n° unique par chantier, facturation en brouillon',
     'manufacturing.work_orders': 'terminer = sortie des matières, entrée du produit fini au coût de revient, une seule fois (tout ou rien)',
   };
+  const posting = STOCK_POSTINGS[m.code];
+  const bill = BILLABLE[m.code];
+  const extra = [posting ? `mouvement de stock unique (${posting.direction === 'in' ? 'entrée' : 'sortie'}, depuis : ${posting.statuses.join(', ')})` : '', bill ? `facturation en brouillon (depuis : ${bill.statuses.join(', ')})` : ''].filter(Boolean).join(' ; ');
+  if (extra && !LEVEL3[m.code]) LEVEL3[m.code] = extra;
   const level = LEVEL3[m.code] ? `niveau 3 — module métier avancé : ${LEVEL3[m.code]}` : flow ? 'niveau 2 — suivi structuré avec workflow' : 'niveau 1 — suivi structuré (statuts libres)';
   out.push(`- **Maturité métier** : ${level}${links.kinds.length || links.parent ? ', relié au cœur de l’ERP' : ''}. ${LEVEL3[m.code] ? '' : 'Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.'}`);
   const kpis = pack.kpis.filter((k) => k.module === m.key);
@@ -81,7 +87,7 @@ out.push('## Niveaux de maturité (lecture honnête)');
 out.push('');
 out.push('- **Niveau 1** — suivi structuré : champs, statuts, échéances, archivage, historique, droits, indicateurs fiables, liens vers clients/fournisseurs/produits/employés. Ce n’est PAS un module ERP métier complet.');
 out.push('- **Niveau 2** — niveau 1 + workflow : seules les transitions du cycle réel sont permises (ordres de fabrication, réservations, situations de travaux, loyers, subventions…).');
-out.push('- **Niveau 3** — module métier avancé (lignes de détail, calculs, écritures de stock/facturation) : **réalisé pour 8 modules : Industrie (nomenclatures, ordres de fabrication), Hôtellerie (réservations, chambres), Immobilier (baux), BTP (situations de travaux), Restauration (recettes)** ; les autres modules restent aux niveaux 1 et 2. Prévu ensuite dans cet ordre : industrie (suite : besoins matières, qualité), hôtellerie (chambres, disponibilités), BTP (budgets, métrés, situations), immobilier (baux, échéanciers, quittances), restauration (recettes, coûts, stock).');
+out.push('- **Niveau 3** — module métier avancé (lignes de détail, calculs, écritures de stock/facturation) : **réalisé pour les modules marqués « niveau 3 » ci-dessous** (Industrie, Hôtellerie, Immobilier, BTP, Restauration, plus les réceptions/retours/pertes qui mouvementent le stock et les modules facturables des autres secteurs) ; les autres modules restent aux niveaux 1 et 2. Prévu ensuite dans cet ordre : industrie (suite : besoins matières, qualité), hôtellerie (chambres, disponibilités), BTP (budgets, métrés, situations), immobilier (baux, échéanciers, quittances), restauration (recettes, coûts, stock).');
 out.push('');
 out.push('## Sommaire');
 out.push('');

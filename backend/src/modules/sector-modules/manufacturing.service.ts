@@ -6,6 +6,7 @@ import { StockService } from '../stock/stock.service';
 import { SectorRecordLine } from './entities/sector-record-line.entity';
 import { SectorRecord } from './entities/sector-record.entity';
 import { Actor, SectorModulesService } from './sector-modules.service';
+import { stockPostingOf, unitCostFrom } from './sector-modules.stock';
 import { bomCost, planConsumption, unitCostOf } from './sector-modules.manufacturing';
 
 const BOM = 'manufacturing.bom';
@@ -141,13 +142,13 @@ export class ManufacturingService {
         consumed.push({ productId: prod.id, name: prod.name, quantity: p.quantity, unitCost: prod.avgCost ?? 0 });
         await this.stock.move(em, {
           userId: actor.userId, productId: prod.id, quantity: -p.quantity, warehouseId, actorId: actor.actorId ?? null,
-          type: 'out', reason: `Consommation OF ${wo.reference}`, refType: 'sector_work_order', refId: wo.id,
+          type: 'out', reason: 'production', note: `Consommation OF ${wo.reference}`.slice(0, 300), refType: 'sector_work_order', refId: wo.id,
         });
       }
       const cost = unitCostOf(consumed, produced);
       await this.stock.move(em, {
         userId: actor.userId, productId: finished.id, quantity: produced, warehouseId, actorId: actor.actorId ?? null,
-        type: 'in', reason: `Production OF ${wo.reference}`, unitCost: cost.unit, refType: 'sector_work_order', refId: wo.id,
+        type: 'in', reason: 'production', note: `Production OF ${wo.reference}`.slice(0, 300), unitCost: cost.unit, refType: 'sector_work_order', refId: wo.id,
       });
 
       const previous = wo.status;
@@ -159,6 +160,45 @@ export class ManufacturingService {
         status: [previous, 'done'], produced: [null, produced], scrap: [null, scrap], actual_cost: [null, cost.total], composantsConsommes: [null, consumed.length],
       });
       return { workOrderId: wo.id, produced, scrap, unitCost: cost.unit, totalCost: cost.total, consumed: consumed.map(({ productId, name, quantity }) => ({ productId, name, quantity })) };
+    });
+  }
+
+  /**
+   * Mouvemente le stock une seule fois pour un enregistrement (réception, retour remis en stock, perte, produit périmé retiré).
+   * Le produit lié et la quantité sont obligatoires ; une sortie ne peut pas rendre le stock négatif ; tout ou rien.
+   */
+  async postStock(actor: Actor, key: string, id: number, body: unknown) {
+    const { def } = await this.sector.resolve(actor, key, 'edit');
+    const rule = stockPostingOf(def.code);
+    if (!rule) throw new BadRequestException('Ce module ne mouvemente pas le stock.');
+    this.need(actor, 'stock:edit');
+    this.need(actor, 'products:view');
+    const w = (body && typeof body === 'object' ? (body as { warehouseId?: unknown }).warehouseId : undefined);
+    const warehouseId = w === undefined || w === null || w === '' ? null : Number(w);
+    if (warehouseId !== null && (!Number.isInteger(warehouseId) || warehouseId < 1)) throw new BadRequestException('Dépôt invalide.');
+    return this.ds.transaction(async (em) => {
+      const rec = await em.findOne(SectorRecord, { where: { id, userId: actor.userId, module: def.code }, lock: { mode: 'pessimistic_write' } });
+      if (!rec) throw new NotFoundException('Enregistrement introuvable.');
+      if (rec.archivedAt) throw new ConflictException('Enregistrement archivé : restaurez-le avant de mouvementer le stock.');
+      if (rec.stockPostedAt) throw new ConflictException('Le stock a déjà été mouvementé pour cet enregistrement.');
+      if (!rule.statuses.includes(rec.status)) {
+        const label = (v: string) => def.statuses.find((s) => s.value === v)?.label.fr ?? v;
+        throw new BadRequestException(`Mouvement de stock possible à partir de : ${rule.statuses.map(label).join(', ')} (état actuel : ${label(rec.status)}).`);
+      }
+      if (!rec.productId) throw new BadRequestException('Rattachez la fiche produit avant de mouvementer le stock.');
+      if (!(rec.quantity > 0)) throw new BadRequestException(`Renseignez « ${def.quantity?.fr ?? 'la quantité'} » (supérieure à 0).`);
+      const product = await em.findOne(Product, { where: { id: rec.productId, userId: actor.userId } });
+      if (!product) throw new BadRequestException('Produit introuvable.');
+      if (product.isStockable === false) throw new BadRequestException(`« ${product.name} » est un service : il ne se stocke pas.`);
+      await this.stock.move(em, {
+        userId: actor.userId, productId: product.id, quantity: rule.direction === 'in' ? rec.quantity : -rec.quantity, warehouseId, actorId: actor.actorId ?? null,
+        type: rule.direction, reason: rule.reason, note: `${rule.label} ${rec.reference}`.slice(0, 300), refType: 'sector_record', refId: rec.id,
+        ...(rule.direction === 'in' && rule.costFromAmount ? { unitCost: unitCostFrom(rec.amount, rec.quantity) } : {}),
+      });
+      rec.stockPostedAt = new Date();
+      await em.save(rec);
+      await this.sector.log(em, actor, rec, 'stock', { stock: [null, `${rule.direction === 'in' ? '+' : '−'}${rec.quantity} ${product.name}`] });
+      return { recordId: rec.id, direction: rule.direction, productId: product.id, product: product.name, quantity: rec.quantity };
     });
   }
 }

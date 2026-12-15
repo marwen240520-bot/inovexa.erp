@@ -559,6 +559,45 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0
   r = await call('GET', '/notifications', { token: A.token });
   check('l’usine voit ses ordres de fabrication en retard', r.body.items.some((n) => n.type === 'sector_late' && /Ordres de fabrication en retard/.test(n.title)), r.body.items.map((n) => n.title));
 
+
+  console.log('\n— Autres secteurs : mouvements de stock et facturation —');
+  const rlevel = async (pid) => Number((await call('GET', '/products', { token: R.token })).body.find((x) => x.id === pid)?.quantity ?? NaN);
+  r = await call('POST', '/sector/records/waste', { token: R.token, body: { title: 'Tomates abîmées', quantity: 5, productId: tomate.id, status: 'recorded', data: { reason: 'expired' } } });
+  const waste1 = r.body;
+  check('perte enregistrée', r.status === 201, r.body);
+  r = await call('POST', `/sector/records/waste/${waste1.id}/stock`, { token: R.token, body: {} });
+  check('perte : 5 tomates sorties du stock (50 → 45)', r.status === 200 && r.body.direction === 'out' && (await rlevel(tomate.id)) === 45, r.body);
+  r = await call('POST', `/sector/records/waste/${waste1.id}/stock`, { token: R.token, body: {} });
+  check('un seul mouvement par enregistrement (409)', r.status === 409 && (await rlevel(tomate.id)) === 45, r.body);
+  r = await call('POST', '/sector/records/waste', { token: R.token, body: { title: 'Huile renversée', quantity: 500, productId: huile.id, status: 'recorded' } });
+  const waste2 = r.body;
+  r = await call('POST', `/sector/records/waste/${waste2.id}/stock`, { token: R.token, body: {} });
+  check('perte supérieure au stock refusée (400), rien ne bouge', r.status === 400 && /insuffisant/i.test(r.body.message) && (await rlevel(huile.id)) === 20, r.body);
+  r = await call('POST', '/sector/records/waste', { token: R.token, body: { title: 'Sans produit', quantity: 1, status: 'recorded' } });
+  r = await call('POST', `/sector/records/waste/${r.body.id}/stock`, { token: R.token, body: {} });
+  check('sans produit lié : refus (400)', r.status === 400, r.body);
+  r = await call('POST', `/sector/records/recipes/${recipe.id}/stock`, { token: R.token, body: {} });
+  check('un module sans mouvement de stock est refusé (400)', r.status === 400, r.body);
+
+  const K = await signUp('sec-k@test.tn', 'Commerce K', 'commerce');
+  const kp = (await call('POST', '/products', { token: K.token, body: { name: 'Cahier', sku: 'CAH-1', price: 3 } })).body;
+  r = await call('POST', '/sector/records/replenishment', { token: K.token, body: { title: 'Cahiers', quantity: 40, amount: 80, productId: kp.id, status: 'ordered' } });
+  const rep = r.body;
+  r = await call('POST', `/sector/records/replenishment/${rep.id}/stock`, { token: K.token, body: {} });
+  check('avant réception : refus (400)', r.status === 400, r.body);
+  await call('PUT', `/sector/records/replenishment/${rep.id}`, { token: K.token, body: { status: 'received' } });
+  r = await call('POST', `/sector/records/replenishment/${rep.id}/stock`, { token: K.token, body: {} });
+  const kq = Number((await call('GET', '/products', { token: K.token })).body.find((x) => x.id === kp.id).quantity);
+  check('réception : +40 en stock au coût 2 (80 ÷ 40)', r.status === 200 && r.body.direction === 'in' && kq === 40, { body: r.body, kq });
+  r = await call('GET', `/stock/card/${kp.id}`, { token: K.token });
+  check('le journal de stock garde la trace du mouvement', JSON.stringify(r.body).includes('sector_record'), null);
+
+  const V = await signUp('sec-svc@test.tn', 'Conseil V', 'services');
+  const clV = (await call('POST', '/clients', { token: V.token, body: { name: 'Client Conseil', email: 'cc@client.tn', phone: '22000009' } })).body;
+  r = await call('POST', '/sector/records/engagements', { token: V.token, body: { title: 'Audit', amount: 2500, clientId: clV.id, status: 'confirmed' } });
+  r = await call('POST', `/sector/records/engagements/${r.body.id}/invoice`, { token: V.token });
+  check('mission de conseil : brouillon de facture créé', r.status === 200 && r.body.documentId > 0 && r.body.amountHT === 2500, r.body);
+
   console.log(`\n${passes} réussis, ${failures} échecs`);
   process.exit(failures ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## Éditions sectorielles — autres secteurs (stock et facturation)
+
+- **Mouvement de stock unique** (`POST …/:id/stock`) pour 5 modules : réapprovisionnement (commerce) et matières reçues (industrie) entrent au coût montant ÷ quantité ; retours clients remis en stock ; pertes de restauration et produits périmés (santé) sortent. Produit lié et quantité obligatoires, une seule fois, jamais de stock négatif, tout ou rien.
+- **Facturer** étendu à 6 modules : missions et temps passés (services), interventions (énergie), commandes de production (textile), dossiers export (agroalimentaire), commandes en ligne (e-commerce).
+- Correction : le motif d'un mouvement de stock est un code de 30 caractères au plus (`production`, `receipt`, `return`, `loss`) ; le détail va dans la note. Une longue référence d'ordre de fabrication faisait échouer la clôture.
+- Pas encore fait : automobile (pièces montées), grossiste (arrivages en colis), nomenclatures textile, traçabilité agroalimentaire par lot, tarification des chambres, écritures comptables directes.
+
 ## Éditions sectorielles — phase 3 (hôtellerie, immobilier, BTP, restauration) et phase 4 (PDF, alertes)
 
 - **Hôtellerie** : une chambre ne peut pas être réservée deux fois sur des nuits qui se chevauchent (le jour de départ est libre ; annulé et absent libèrent la chambre) ; `GET /sector/availability?from&to` donne les chambres libres, occupées ou en travaux.

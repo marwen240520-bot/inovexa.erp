@@ -103,3 +103,7 @@ Les libellés des indicateurs doivent dire ce que leur **portée** compte (`open
 - Recettes : `GET|PUT /sector/records/recipes/:id/lines` ; `amount` = coût matière total, coût par portion = amount ÷ portions.
 - `GET /sector/records/:module/:id/pdf?lang=fr|en|es`.
 - Notifications : types `sector_late`, `sector_late_finance`, `sector_late_hr`, `sector_late_personal`.
+
+## Mouvement de stock depuis un module
+
+`POST /sector/records/:module/:id/stock { warehouseId? }` — modules : `commerce.replenishment` et `manufacturing.material_needs` (entrée, statut Reçu, coût = montant ÷ quantité), `commerce.returns` (entrée, statut Remboursé), `restaurant.waste` (sortie, statut Enregistré), `healthcare.expiry_watch` (sortie, statuts Retourné, Crédité, Détruit). Droits : `sector:edit` + `stock:edit`.

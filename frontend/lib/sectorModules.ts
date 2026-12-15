@@ -22,6 +22,8 @@ export interface ModuleDef {
   hasLines?: boolean;
   /** Bail : génère les loyers à venir. */
   schedulable?: boolean;
+  /** Mouvement de stock unique : « in » (entrée) ou « out » (sortie). */
+  stockPosting?: "in" | "out" | null;
   /** Ordre de fabrication : « Terminer » sort les matières et entre le produit fini. */
   completes?: boolean;
   fields: FieldDef[]; statuses: StatusDef[];
@@ -76,6 +78,7 @@ export const sectorApi = {
   complete: (module: string, id: number, body: { produced?: number; scrap?: number }) => api<{ produced: number; scrap: number; unitCost: number; totalCost: number; consumed: Array<{ productId: number; name: string; quantity: number }> }>(`/sector/records/${module}/${id}/complete`, { method: "POST", body }),
   pdf: (module: string, id: number, lang: string) => fetchFile(`/sector/records/${module}/${id}/pdf`, { query: { lang } }),
   scheduleRent: (module: string, id: number, months: number) => api<{ created: number; skipped: number }>(`/sector/records/${module}/${id}/schedule`, { method: "POST", body: { months } }),
+  postStock: (module: string, id: number) => api<{ direction: "in" | "out"; product: string; quantity: number }>(`/sector/records/${module}/${id}/stock`, { method: "POST", body: {} }),
   exportXlsx: (module: string, query: Record<string, string | undefined>) => fetchFile(`/sector/records/${module}/export`, { query }),
   alerts: () => api<{ total: number; items: Array<{ id: string; severity: "bad" | "warn"; label: Record<"fr" | "en" | "es", string>; count: number; href: string }> }>("/sector/alerts"),
   history: (module: string, id: number) => api<RecordHistory>(`/sector/records/${module}/${id}/history`),

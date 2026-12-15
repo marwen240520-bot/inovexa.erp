@@ -15,6 +15,7 @@ const TX: Record<string, Record<string, string>> = {
     edit: "Modifier", del: "Archiver", save: "Enregistrer", cancel: "Annuler", confirmDel: "Archiver cet enregistrement ? Il quitte les listes et les totaux, mais reste restaurable.", saved: "Enregistré", deleted: "Archivé",
     comps: "Composants", finish: "Terminer la fabrication", finProduced: "Quantité produite", finScrap: "Rebuts (facultatif)", saveComps: "Enregistrer les composants", addComp: "Ajouter un composant", bomCost: "Coût estimé par lot", finHelp: "Terminer = sortir les matières du stock et entrer le produit fini. Action unique.", finished: "Fabrication terminée : {n} composant(s) sortis, coût de revient unitaire {c}.", compsSaved: "Composants enregistrés.", searchProd: "Chercher un produit…", confirm: "Valider", h_stock: "Stock",
     pdfBtn: "PDF", schedule: "Générer les loyers", askMonths: "Combien de mois de loyers générer (1 à 24) ?", scheduled: "{n} loyer(s) créé(s).",
+    stockIn: "Entrer en stock", stockOut: "Sortir du stock", confirmStock: "Mouvementer le stock : {dir} {qty} × {product} ? Action unique.", stockDone: "Stock mouvementé : {dir} {qty} × {product}.", dirIn: "entrée de", dirOut: "sortie de",
     invoice: "Facturer", invoiced: "Brouillon de facture créé (n° interne {id}). Validez-le dans Documents.", confirmInvoice: "Créer un BROUILLON de facture client de {amount} HT ? Il ne sera ni numéroté ni comptabilisé tant que vous ne l'aurez pas validé dans Documents.", invoicedBadge: "Facturé", exportXlsx: "Export Excel", h_invoice: "Facturation",
     restore: "Restaurer", restored: "Restauré", history: "Historique", archivedView: "Archives", archivedBadge: "Archivé", activeView: "Actifs", noHistory: "Aucun changement enregistré.", close: "Fermer",
     h_create: "Création", h_update: "Modification", h_status: "Changement de statut", h_archive: "Archivage", h_restore: "Restauration", by: "par", forbidden: "Ce module n'existe pas pour votre secteur ou vous n'y avez pas accès.",
@@ -27,6 +28,7 @@ const TX: Record<string, Record<string, string>> = {
     edit: "Edit", del: "Archive", save: "Save", cancel: "Cancel", confirmDel: "Archive this record? It leaves the lists and totals but can be restored.", saved: "Saved", deleted: "Archived",
     comps: "Components", finish: "Finish production", finProduced: "Quantity produced", finScrap: "Scrap (optional)", saveComps: "Save components", addComp: "Add a component", bomCost: "Estimated cost per batch", finHelp: "Finishing takes the materials out of stock and brings the finished product in. One-time action.", finished: "Production finished: {n} component(s) issued, unit cost {c}.", compsSaved: "Components saved.", searchProd: "Search a product…", confirm: "Confirm", h_stock: "Stock",
     pdfBtn: "PDF", schedule: "Generate rent", askMonths: "How many months of rent to generate (1 to 24)?", scheduled: "{n} rent record(s) created.",
+    stockIn: "Add to stock", stockOut: "Remove from stock", confirmStock: "Move stock: {dir} {qty} × {product}? One-time action.", stockDone: "Stock moved: {dir} {qty} × {product}.", dirIn: "add", dirOut: "remove",
     invoice: "Invoice", invoiced: "Draft invoice created (internal no. {id}). Validate it in Documents.", confirmInvoice: "Create a DRAFT customer invoice for {amount} excl. VAT? It will not be numbered or booked until you validate it in Documents.", invoicedBadge: "Invoiced", exportXlsx: "Excel export", h_invoice: "Invoicing",
     restore: "Restore", restored: "Restored", history: "History", archivedView: "Archived", archivedBadge: "Archived", activeView: "Active", noHistory: "No change recorded.", close: "Close",
     h_create: "Created", h_update: "Edited", h_status: "Status change", h_archive: "Archived", h_restore: "Restored", by: "by", forbidden: "This module does not exist for your sector, or you do not have access to it.",
@@ -39,6 +41,7 @@ const TX: Record<string, Record<string, string>> = {
     edit: "Editar", del: "Archivar", save: "Guardar", cancel: "Cancelar", confirmDel: "¿Archivar este registro? Sale de las listas y los totales, pero se puede restaurar.", saved: "Guardado", deleted: "Archivado",
     comps: "Componentes", finish: "Terminar la fabricación", finProduced: "Cantidad producida", finScrap: "Desechos (opcional)", saveComps: "Guardar componentes", addComp: "Añadir un componente", bomCost: "Coste estimado por lote", finHelp: "Terminar saca los materiales del stock y da entrada al producto terminado. Acción única.", finished: "Fabricación terminada: {n} componente(s) retirados, coste unitario {c}.", compsSaved: "Componentes guardados.", searchProd: "Buscar un producto…", confirm: "Confirmar", h_stock: "Stock",
     pdfBtn: "PDF", schedule: "Generar alquileres", askMonths: "¿Cuántos meses de alquiler generar (1 a 24)?", scheduled: "{n} alquiler(es) creado(s).",
+    stockIn: "Entrar en stock", stockOut: "Sacar del stock", confirmStock: "¿Mover el stock: {dir} {qty} × {product}? Acción única.", stockDone: "Stock movido: {dir} {qty} × {product}.", dirIn: "entrada de", dirOut: "salida de",
     invoice: "Facturar", invoiced: "Borrador de factura creado (n.º interno {id}). Valídelo en Documentos.", confirmInvoice: "¿Crear un BORRADOR de factura de cliente de {amount} sin IVA? No se numerará ni contabilizará hasta que lo valide en Documentos.", invoicedBadge: "Facturado", exportXlsx: "Exportar a Excel", h_invoice: "Facturación",
     restore: "Restaurar", restored: "Restaurado", history: "Historial", archivedView: "Archivados", archivedBadge: "Archivado", activeView: "Activos", noHistory: "Ningún cambio registrado.", close: "Cerrar",
     h_create: "Creación", h_update: "Modificación", h_status: "Cambio de estado", h_archive: "Archivado", h_restore: "Restaurado", by: "por", forbidden: "Este módulo no existe para su sector o no tiene acceso.",
@@ -220,6 +223,19 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
     }
   };
 
+  const postStock = async (r: SectorRecord) => {
+    if (!def?.stockPosting) return;
+    const dir = def.stockPosting === "in" ? tx.dirIn : tx.dirOut;
+    if (!window.confirm(tx.confirmStock.replace("{dir}", dir).replace("{qty}", String(Number(r.quantity))).replace("{product}", r.links?.product?.name ?? "?"))) return;
+    try {
+      const out = await sectorApi.postStock(def.key, r.id);
+      notify(tx.stockDone.replace("{dir}", dir).replace("{qty}", String(out.quantity)).replace("{product}", out.product));
+      await load.reload();
+    } catch (e) {
+      notify(e instanceof Error ? e.message : "Erreur", "err");
+    }
+  };
+
   const schedule = async (r: SectorRecord) => {
     if (!def) return;
     const answer = window.prompt(tx.askMonths, "12");
@@ -370,6 +386,7 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
                         <Btn onClick={() => restore(r)}>{tx.restore}</Btn>
                       ) : (
                         <>
+                          {def.stockPosting && !r.stockPostedAt && <><Btn onClick={() => postStock(r)}>{def.stockPosting === "in" ? tx.stockIn : tx.stockOut}</Btn>{" "}</>}
                           {def.schedulable && ["active", "to_renew"].includes(r.status) && <><Btn onClick={() => schedule(r)}>{tx.schedule}</Btn>{" "}</>}
                           {def.hasLines && <><Btn onClick={() => setBomFor(r)}>{tx.comps}</Btn>{" "}</>}
                           {def.completes && !r.stockPostedAt && ["released", "in_progress"].includes(r.status) && <><Btn onClick={() => setFinishFor(r)}>{tx.finish}</Btn>{" "}</>}

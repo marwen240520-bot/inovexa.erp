@@ -103,6 +103,12 @@ export class SectorModulesController {
     return this.manufacturing.setLines(req.user, module, id, body);
   }
 
+  /** Mouvemente le stock une seule fois (réception, retour, perte, périmé retiré). */
+  @Post('records/:module/:id/stock') @HttpCode(200)
+  stock(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number, @Body() body: unknown) {
+    return this.manufacturing.postStock(req.user, module, id, body);
+  }
+
   /** Termine un ordre de fabrication : sort les matières, entre le produit fini (une seule fois). */
   @Post('records/:module/:id/complete') @HttpCode(200)
   complete(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number, @Body() body: unknown) {
