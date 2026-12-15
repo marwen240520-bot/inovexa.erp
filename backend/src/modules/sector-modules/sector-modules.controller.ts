@@ -115,6 +115,18 @@ export class SectorModulesController {
     return this.manufacturing.serve(req.user, module, id, body);
   }
 
+  /** BTP : budget, métrés et situations par chantier. */
+  @Get('construction/budget')
+  budget(@Request() req: AuthedRequest) { return this.tools.budgetSummary(req.user); }
+
+  /** Agroalimentaire : traçabilité d'un lot (apports → transformation → export). */
+  @Get('trace')
+  trace(@Request() req: AuthedRequest, @Query('lot') lot: string) { return this.tools.trace(req.user, lot); }
+
+  /** Textile : besoins en matières d'un ordre de production d'après la nomenclature du modèle. */
+  @Get('records/:module/:id/needs')
+  needs(@Request() req: AuthedRequest, @Param('module') module: string, @Param('id', ParseIntPipe) id: number) { return this.manufacturing.needs(req.user, module, id); }
+
   /** Rapprochement : enregistrements facturés ↔ brouillons/factures de Documents. */
   @Get('reconciliation')
   reconciliation(@Request() req: AuthedRequest) { return this.tools.reconciliation(req.user); }

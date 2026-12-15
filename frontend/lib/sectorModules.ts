@@ -60,6 +60,8 @@ export interface SectorDashboard {
 /** Texte dans la langue de l'écran (français si la langue est inconnue). */
 export const pick = (text: Localized | undefined | null, lang: string): string => (text ? text[lang as keyof Localized] || text.fr : "");
 
+export interface TraceItem { id: number; module: string; reference: string; title: string; party: string | null; status: string; quantity: number; date: string | null }
+
 export const sectorApi = {
   pack: () => api<SectorPackInfo>("/sector/pack"),
   dashboard: () => api<SectorDashboard>("/sector/dashboard"),
@@ -81,6 +83,9 @@ export const sectorApi = {
   postStock: (module: string, id: number) => api<{ direction: "in" | "out"; product: string; quantity: number }>(`/sector/records/${module}/${id}/stock`, { method: "POST", body: {} }),
   availability: (from: string, to: string) => api<{ from: string; to: string; nights: number; free: number; total: number; items: Array<{ id: number; room: string; free: boolean; blocked: boolean; bookings: Array<{ reference: string; from: string; to: string }> }> }>("/sector/availability", { query: { from, to } }),
   serve: (module: string, id: number, portions: number) => api<{ portions: number; consumed: Array<{ productId: number; name: string; quantity: number }> }>(`/sector/records/${module}/${id}/serve`, { method: "POST", body: { portions } }),
+  trace: (lot: string) => api<{ lot: string; intakes: TraceItem[]; batches: TraceItem[]; exports: TraceItem[] }>("/sector/trace", { query: { lot } }),
+  budget: () => api<{ claimsIncluded: boolean; items: Array<{ site: string; budget: number; executed: number; claimed: number; remaining: number; progress: number | null; overrun: boolean; unbudgeted: boolean }> }>("/sector/construction/budget"),
+  needs: (module: string, id: number) => api<{ orderId: number; model: string; pieces: number; totalCost: number; items: Array<{ productId: number; name: string | null; unit: string | null; needed: number; available: number; shortage: number; cost: number }> }>(`/sector/records/${module}/${id}/needs`),
   exportXlsx: (module: string, query: Record<string, string | undefined>) => fetchFile(`/sector/records/${module}/export`, { query }),
   alerts: () => api<{ total: number; items: Array<{ id: string; severity: "bad" | "warn"; label: Record<"fr" | "en" | "es", string>; count: number; href: string }> }>("/sector/alerts"),
   history: (module: string, id: number) => api<RecordHistory>(`/sector/records/${module}/${id}/history`),

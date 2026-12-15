@@ -42,3 +42,26 @@ export function nightsBetween(arrival: string, departure: string): number {
 export function overlaps(aFrom: string, aTo: string, bFrom: string, bTo: string): boolean {
   return aFrom < bTo && aTo > bFrom;
 }
+
+/** Numéros de lot d'une saisie « A, B ; C » : minuscules, sans doublon vide. */
+export const lotTokens = (v: unknown): string[] => String(v ?? '').split(/[,;\n]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+
+export interface TraceRow { id: number; module: string; reference: string; title: string; party: string | null; status: string; quantity: number; recordDate: string | null; data: Record<string, unknown> }
+
+/**
+ * Traçabilité d'un numéro de lot, dans les deux sens : apports (récoltes) → lots de transformation → dossiers d'export.
+ * Un lot d'apport retrouve les lots fabriqués avec lui puis leurs expéditions ; un lot fabriqué retrouve ses apports et ses expéditions.
+ */
+export function traceChain(rows: TraceRow[], lot: string) {
+  const key = lot.trim().toLowerCase();
+  const batches = rows.filter((r) => r.module === 'agrifood.batches' && (lotTokens(r.data?.lot_no).includes(key) || lotTokens(r.data?.origin).includes(key)));
+  const intakeLots = new Set<string>([key]);
+  const batchLots = new Set<string>([key]);
+  for (const b of batches) {
+    lotTokens(b.data?.lot_no).forEach((l) => batchLots.add(l));
+    if (lotTokens(b.data?.lot_no).includes(key)) lotTokens(b.data?.origin).forEach((l) => intakeLots.add(l));
+  }
+  const intakes = rows.filter((r) => r.module === 'agrifood.harvests' && lotTokens(r.data?.lot).some((l) => intakeLots.has(l)));
+  const shipments = rows.filter((r) => r.module === 'agrifood.export_files' && lotTokens(r.data?.lots).some((l) => batchLots.has(l)));
+  return { lot, intakes, batches, exports: shipments };
+}

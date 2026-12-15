@@ -358,7 +358,7 @@ export class SectorModulesService {
       // Seuls les liens vers des fiches que la personne a le droit de lire sont proposés.
       const kinds = links.kinds.filter((k) => this.permissions.allows(actor, LINK_INFO[k].permission));
       const flow = workflowOf(m.code);
-      return { ...m, billable: !!billingOf(m.code), hasLines: m.code === 'manufacturing.bom' || m.code === 'restaurant.recipes', schedulable: m.code === 'realestate.leases', stockPosting: stockPostingOf(m.code)?.direction ?? null, completes: m.code === 'manufacturing.work_orders', links: { kinds, parent: links.parent && pack.modules.some((x) => x.key === links.parent && this.can(actor, x.code, 'view')) ? links.parent : undefined }, workflow: flow };
+      return { ...m, billable: !!billingOf(m.code), hasLines: m.code === 'manufacturing.bom' || m.code === 'restaurant.recipes' || m.code === 'textile.collections', schedulable: m.code === 'realestate.leases', stockPosting: stockPostingOf(m.code)?.direction ?? null, completes: m.code === 'manufacturing.work_orders', links: { kinds, parent: links.parent && pack.modules.some((x) => x.key === links.parent && this.can(actor, x.code, 'view')) ? links.parent : undefined }, workflow: flow };
     });
     const chart = modules.find((m) => m.key === pack.chart) ?? modules[0];
     return { sector: pack.code, edition: pack.edition, tagline: pack.tagline, chart: chart?.key ?? null, modules };
@@ -552,6 +552,10 @@ export class SectorModulesService {
         const rate = Number(rows[0]?.amount ?? 0);
         if (rate > 0) r.amount = round(rate * nights, 2);
       }
+    }
+    if (def.code === 'construction.quantities') {
+      const price = Number(r.data?.unit_price ?? 0);
+      if (price > 0 && r.quantity > 0) r.amount = round(r.quantity * price, 2);
     }
     if (def.code === 'realestate.rent' && r.status === 'paid' && previousStatus !== 'paid' && !String(r.data?.receipt_no ?? '').trim()) {
       const year = new Date().getUTCFullYear();

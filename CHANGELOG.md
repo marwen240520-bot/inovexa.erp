@@ -8,6 +8,12 @@
 - Comptabilité : `GET /sector/reconciliation` (lecture seule) compare les enregistrements facturés aux documents (document supprimé, annulé, écart de montant HT).
 - Notifications : rappel hebdomadaire des échéances à moins de 7 jours, par module, avec les mêmes droits que les retards.
 
+### Secteurs — grossiste, BTP, textile, agroalimentaire (v4)
+- Grossiste : un arrivage reçu entre en stock en unités (colis × unités par colis), au coût unitaire déduit de la valeur ; refusé si la conversion n'est pas renseignée.
+- BTP : nouveaux modules « Budgets de chantier » et « Métrés et avancement » (valeur = quantité × prix unitaire) ; `GET /sector/construction/budget` compare budget approuvé, exécuté et situations par chantier, avec alerte de dépassement. Données financières : mêmes droits que les situations.
+- Textile : le modèle porte une nomenclature (tissus et fournitures) avec coût de revient ; `GET /sector/records/production_orders/:id/needs` calcule les besoins matières d'un ordre (modèle × pièces) avec stock disponible et manque.
+- Agroalimentaire : numéros de lot sur les apports, les lots fabriqués (origine) et les dossiers export ; `GET /sector/trace?lot=` reconstitue la chaîne dans les deux sens.
+
 ## Éditions sectorielles — autres secteurs (stock et facturation)
 
 - **Mouvement de stock unique** (`POST …/:id/stock`) pour 5 modules : réapprovisionnement (commerce) et matières reçues (industrie) entrent au coût montant ÷ quantité ; retours clients remis en stock ; pertes de restauration et produits périmés (santé) sortent. Produit lié et quantité obligatoires, une seule fois, jamais de stock négatif, tout ou rien.

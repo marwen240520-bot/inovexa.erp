@@ -122,13 +122,13 @@ export const AGRIFOOD: SectorPack = {
     agrifood('harvests', 'REC', L('Récoltes et apports', 'Harvests and intake', 'Cosechas y recepciones'), L('apport', 'delivery', 'recepción'), {
       titleLabel: L('Produit', 'Product', 'Producto'),
       party: L('Agriculteur ou parcelle', 'Grower or plot', 'Productor o parcela'), quantity: L('Poids (kg)', 'Weight (kg)', 'Peso (kg)'), amount: L('Valeur', 'Value', 'Valor'), date: L('Date de réception', 'Intake date', 'Fecha de recepción'),
-      fields: [txt('variety', L('Variété', 'Variety', 'Variedad')), sel('grade', L('Calibre ou qualité', 'Grade', 'Calidad'), [['extra', L('Extra', 'Extra', 'Extra')], ['first', L('Première', 'First', 'Primera')], ['second', L('Seconde', 'Second', 'Segunda')]]), nb('moisture', L('Humidité (%)', 'Moisture (%)', 'Humedad (%)'), { min: 0, max: 100 })],
+      fields: [txt('lot', L('N° de lot d’apport', 'Intake lot no.', 'N.º de lote de recepción')), txt('variety', L('Variété', 'Variety', 'Variedad')), sel('grade', L('Calibre ou qualité', 'Grade', 'Calidad'), [['extra', L('Extra', 'Extra', 'Extra')], ['first', L('Première', 'First', 'Primera')], ['second', L('Seconde', 'Second', 'Segunda')]]), nb('moisture', L('Humidité (%)', 'Moisture (%)', 'Humedad (%)'), { min: 0, max: 100 })],
       statuses: [S.received, st('processing', L('En transformation', 'In processing', 'En transformación'), 'blue'), st('stored', L('Stocké', 'Stored', 'Almacenado'), 'green', true)],
     }),
     agrifood('batches', 'LOT', L('Lots de transformation', 'Processing batches', 'Lotes de transformación'), L('lot', 'batch', 'lote'), {
       titleLabel: L('Produit fini', 'Finished product', 'Producto terminado'),
       quantity: L('Quantité entrée (kg)', 'Input quantity (kg)', 'Cantidad de entrada (kg)'), amount: L('Coût du lot', 'Batch cost', 'Coste del lote'), date: L('Date de production', 'Production date', 'Fecha de producción'), due: L('DLC / DLUO', 'Best before', 'Caducidad'),
-      fields: [txt('lot_no', L('N° de lot', 'Batch no.', 'N.º de lote'), { required: true, unique: true }), nb('output', L('Quantité obtenue (kg)', 'Output (kg)', 'Cantidad obtenida (kg)')), txt('origin', L('Origine (apports)', 'Origin (intake)', 'Origen (recepciones)'))],
+      fields: [txt('lot_no', L('N° de lot', 'Batch no.', 'N.º de lote'), { required: true, unique: true }), nb('output', L('Quantité obtenue (kg)', 'Output (kg)', 'Cantidad obtenida (kg)')), txt('origin', L('Lots d’apport utilisés (séparés par des virgules)', 'Intake lots used (comma-separated)', 'Lotes de recepción usados (separados por comas)'))],
       statuses: [S.inProgress, st('packed', L('Conditionné', 'Packed', 'Envasado'), 'blue'), st('shipped', L('Expédié', 'Shipped', 'Enviado'), 'green', true)],
     }),
     agrifood('certifications', 'CER', L('Certifications et contrôles', 'Certifications and audits', 'Certificaciones y controles'), L('certification', 'certification', 'certificación'), {
@@ -140,7 +140,7 @@ export const AGRIFOOD: SectorPack = {
     agrifood('export_files', 'EXP', L('Dossiers export', 'Export files', 'Expedientes de exportación'), L('dossier export', 'export file', 'expediente de exportación'), {
       titleLabel: L('Marchandise', 'Goods', 'Mercancía'),
       party: L('Client à l’étranger', 'Foreign customer', 'Cliente en el extranjero'), amount: L('Valeur', 'Value', 'Valor'), quantity: L('Poids (kg)', 'Weight (kg)', 'Peso (kg)'), due: L('Départ prévu', 'Planned departure', 'Salida prevista'),
-      fields: [sel('incoterm', L('Incoterm', 'Incoterm', 'Incoterm'), [['EXW', L('EXW', 'EXW', 'EXW')], ['FOB', L('FOB', 'FOB', 'FOB')], ['CIF', L('CIF', 'CIF', 'CIF')], ['DAP', L('DAP', 'DAP', 'DAP')]]), txt('destination', L('Destination', 'Destination', 'Destino')), txt('container', L('N° de conteneur', 'Container no.', 'N.º de contenedor')), memo('documents', L('Documents (phyto, EUR.1, facture…)', 'Documents (phyto, EUR.1, invoice…)', 'Documentos (fito, EUR.1, factura…)'))],
+      fields: [txt('lots', L('Lots expédiés (séparés par des virgules)', 'Lots shipped (comma-separated)', 'Lotes enviados (separados por comas)')), sel('incoterm', L('Incoterm', 'Incoterm', 'Incoterm'), [['EXW', L('EXW', 'EXW', 'EXW')], ['FOB', L('FOB', 'FOB', 'FOB')], ['CIF', L('CIF', 'CIF', 'CIF')], ['DAP', L('DAP', 'DAP', 'DAP')]]), txt('destination', L('Destination', 'Destination', 'Destino')), txt('container', L('N° de conteneur', 'Container no.', 'N.º de contenedor')), memo('documents', L('Documents (phyto, EUR.1, facture…)', 'Documents (phyto, EUR.1, invoice…)', 'Documentos (fito, EUR.1, factura…)'))],
       statuses: [st('preparing', L('En préparation', 'Preparing', 'En preparación'), 'gray'), st('customs', L('En douane', 'In customs', 'En aduana'), 'amber'), S.shipped, S.delivered],
     }),
   ],
@@ -174,6 +174,18 @@ export const CONSTRUCTION: SectorPack = {
       party: L('Maître d’ouvrage', 'Client', 'Promotor'), amount: L('Montant de la situation', 'Claim amount', 'Importe certificado'), date: L('Date', 'Date', 'Fecha'), due: L('Échéance de paiement', 'Payment due', 'Vencimiento de pago'),
       fields: [nb('number', L('N° de situation', 'Claim no.', 'N.º de certificación')), nb('progress', L('Avancement cumulé (%)', 'Cumulative progress (%)', 'Avance acumulado (%)'), { min: 0, max: 100 }), nb('retention', L('Retenue de garantie (%)', 'Retention (%)', 'Retención (%)'), { min: 0, max: 100 })],
       statuses: [S.draft, S.submitted, S.approved, st('invoiced', L('Facturée', 'Invoiced', 'Facturada'), 'blue'), S.paid],
+    }),
+    construction('budgets', 'BUD', L('Budgets de chantier', 'Site budgets', 'Presupuestos de obra'), L('ligne de budget', 'budget line', 'partida de presupuesto'), {
+      titleLabel: L('Chantier', 'Site', 'Obra'),
+      amount: L('Budget prévu (HT)', 'Planned budget (excl. tax)', 'Presupuesto previsto'), date: L('Date', 'Date', 'Fecha'),
+      fields: [txt('lot', L('Lot ou poste', 'Work package', 'Capítulo'), { required: true })],
+      statuses: [S.draft, S.approved, st('closed', L('Clos', 'Closed', 'Cerrado'), 'gray', true)],
+    }),
+    construction('quantities', 'MET', L('Métrés et avancement', 'Quantities and progress', 'Mediciones'), L('métré', 'measurement', 'medición'), {
+      titleLabel: L('Poste', 'Item', 'Partida'),
+      quantity: L('Quantité exécutée', 'Executed quantity', 'Cantidad ejecutada'), amount: L('Valeur exécutée (HT)', 'Executed value (excl. tax)', 'Valor ejecutado'), date: L('Date du relevé', 'Survey date', 'Fecha de medición'),
+      fields: [txt('site', L('Chantier', 'Site', 'Obra'), { required: true }), txt('unit', L('Unité (m², m³, ml…)', 'Unit (m², m³…)', 'Unidad (m², m³…)')), mny('unit_price', L('Prix unitaire (HT)', 'Unit price (excl. tax)', 'Precio unitario')), nb('planned_quantity', L('Quantité prévue au marché', 'Contract quantity', 'Cantidad contratada'))],
+      statuses: [S.draft, st('validated', L('Validé', 'Validated', 'Validado'), 'green', true)],
     }),
     construction('subcontractors', 'STR', L('Sous-traitants', 'Subcontractors', 'Subcontratistas'), L('situation de sous-traitant', 'subcontractor claim', 'certificación de subcontratista'), {
       titleLabel: L('Lot ou corps d’état', 'Package or trade', 'Paquete u oficio'),

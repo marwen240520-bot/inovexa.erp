@@ -4,7 +4,7 @@ import { DataSource } from 'typeorm';
 import PDFDocument = require('pdfkit');
 import { SectorRecord } from './entities/sector-record.entity';
 import { Actor, SectorModulesService } from './sector-modules.service';
-import { nextMonth, nightsBetween, rentSchedule } from './sector-modules.tools';
+import { nextMonth, nightsBetween, rentSchedule, traceChain, TraceRow } from './sector-modules.tools';
 import type { Localized } from './sector-modules.types';
 
 const LEASES = 'realestate.leases';
@@ -143,5 +143,48 @@ export class SectorToolsService {
       else if (Math.abs(Number(r.docTotal) - Number(r.amount)) > 0.005) issues.push({ reference: r.reference, module: r.module, problem: `Écart : enregistrement ${Number(r.amount).toFixed(2)} ≠ document ${Number(r.docTotal).toFixed(2)} HT.` });
     }
     return { checked: rows.length, ok: rows.length - issues.length, issues };
+  }
+
+  /**
+   * BTP : budget approuvé, métrés validés et situations acceptées, par chantier. Lecture seule ; il faut pouvoir lire les budgets
+   * et les métrés (données financières).
+   */
+  async budgetSummary(actor: Actor) {
+    const pack = await this.sector.definitions(actor);
+    const codes = new Set(pack.modules.map((m) => m.code));
+    if (!codes.has('construction.budgets') || !codes.has('construction.quantities')) throw new ForbiddenException('Droits insuffisants : budgets et métrés de chantier requis.');
+    const claimsVisible = codes.has('construction.progress_claims');
+    const one = (module: string, siteExpr: string, statuses: string[]) => this.ds.query(
+      `SELECT lower(trim(${siteExpr})) AS k, min(trim(${siteExpr})) AS site, COALESCE(sum("amount"),0) AS total FROM "sector_records"
+        WHERE "userId" = $1 AND "module" = $2 AND "archivedAt" IS NULL AND "status" = ANY($3::text[]) AND trim(${siteExpr}) <> '' GROUP BY lower(trim(${siteExpr}))`, [actor.userId, module, statuses]) as Promise<Array<{ k: string; site: string; total: string }>>;
+    const [budgets, done, claims] = await Promise.all([
+      one('construction.budgets', '"title"', ['approved']),
+      one('construction.quantities', `"data"->>'site'`, ['validated']),
+      claimsVisible ? one('construction.progress_claims', '"title"', ['approved', 'invoiced', 'paid']) : Promise.resolve([]),
+    ]);
+    const sites = new Map<string, { site: string; budget: number; executed: number; claimed: number }>();
+    const row = (k: string, site: string) => { if (!sites.has(k)) sites.set(k, { site, budget: 0, executed: 0, claimed: 0 }); return sites.get(k)!; };
+    for (const b of budgets) row(b.k, b.site).budget = Number(b.total);
+    for (const d of done) row(d.k, d.site).executed = Number(d.total);
+    for (const c of claims) row(c.k, c.site).claimed = Number(c.total);
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    const items = [...sites.values()].map((x) => ({ ...x, budget: r2(x.budget), executed: r2(x.executed), claimed: r2(x.claimed), remaining: r2(x.budget - x.executed), progress: x.budget > 0 ? r2((x.executed / x.budget) * 100) : null, overrun: x.executed > x.budget && x.budget > 0, unbudgeted: x.budget === 0 && x.executed > 0 }))
+      .sort((a, b) => a.site.localeCompare(b.site));
+    return { items, claimsIncluded: claimsVisible };
+  }
+
+  /** Traçabilité d'un lot (apports → transformation → export), limitée aux modules que la personne peut lire. */
+  async trace(actor: Actor, lot: string) {
+    const clean = String(lot ?? '').trim();
+    if (!clean || clean.length > 80) throw new BadRequestException('Indiquez un numéro de lot (80 caractères au plus).');
+    const pack = await this.sector.definitions(actor);
+    const codes = pack.modules.map((m) => m.code).filter((c) => c.startsWith('agrifood.'));
+    if (!codes.length) throw new ForbiddenException('Droits insuffisants : modules agroalimentaires requis.');
+    const rows: TraceRow[] = await this.ds.query(
+      `SELECT "id", "module", "reference", "title", "party", "status", "quantity", to_char("recordDate",'YYYY-MM-DD') AS "recordDate", "data" FROM "sector_records"
+        WHERE "userId" = $1 AND "module" = ANY($2::text[]) AND "archivedAt" IS NULL ORDER BY "id" LIMIT 5000`, [actor.userId, codes]);
+    const strip = (r: TraceRow) => ({ id: r.id, module: r.module.split('.')[1], reference: r.reference, title: r.title, party: r.party, status: r.status, quantity: Number(r.quantity), date: r.recordDate });
+    const chain = traceChain(rows.map((r) => ({ ...r, quantity: Number(r.quantity) })), clean);
+    return { lot: clean, intakes: chain.intakes.map(strip), batches: chain.batches.map(strip), exports: chain.exports.map(strip) };
   }
 }

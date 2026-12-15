@@ -18,7 +18,7 @@ export const FAMILIES: readonly Family[] = ['finance', 'hr', 'personal'];
 export const MODULE_FAMILY: Record<string, Family> = {
   // Finance
   'commerce.cash_audit': 'finance', 'wholesale.credit_limits': 'finance', 'wholesale.rebates': 'finance', 'ecommerce.cod_collections': 'finance',
-  'construction.progress_claims': 'finance', 'construction.subcontractors': 'finance', 'healthcare.insurance_claims': 'finance',
+  'construction.progress_claims': 'finance', 'construction.budgets': 'finance', 'construction.quantities': 'finance', 'construction.subcontractors': 'finance', 'healthcare.insurance_claims': 'finance',
   'hospitality.agencies': 'finance', 'education.tuition': 'finance', 'realestate.leases': 'finance', 'realestate.rent': 'finance',
   'nonprofit.grants': 'finance', 'nonprofit.donations': 'finance', 'services.retainers': 'finance',
   // Rémunérations

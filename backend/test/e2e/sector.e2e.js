@@ -644,6 +644,70 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0
   r = await call('GET', '/notifications', { token: C.token });
   check('alerte des échéances sous 7 jours', r.body.items.some((n) => n.type === 'sector_late_finance' && /sous 7 jours/.test(n.title)), r.body.items.map((n) => n.title));
 
+
+  console.log('\n— Grossiste, BTP, textile, agroalimentaire —');
+  const W = await signUp('sec-wh@test.tn', 'Gros Y', 'wholesale');
+  const wp = (await call('POST', '/products', { token: W.token, body: { name: 'Huile 1L', sku: 'HUI-1', price: 5 } })).body;
+  let wa = await call('POST', '/sector/records/arrivals', { token: W.token, body: { title: 'Conteneur huile', quantity: 10, amount: 600, productId: wp.id, status: 'received', data: { units_per_parcel: 12 } } });
+  const wid = wa.body.id;
+  r = await call('POST', `/sector/records/arrivals/${wid}/stock`, { token: W.token, body: {} });
+  const wlevel = async () => Number((await call('GET', '/products', { token: W.token })).body.find((x) => x.id === wp.id)?.quantity);
+  check('10 colis × 12 = 120 unités entrées', r.status === 200 && r.body.quantity === 120 && (await wlevel()) === 120, { b: r.body, lvl: await wlevel() });
+  r = await call('POST', `/sector/records/arrivals/${wid}/stock`, { token: W.token, body: {} });
+  check('un arrivage ne se mouvemente qu’une fois (409)', r.status === 409, r.status);
+  wa = await call('POST', '/sector/records/arrivals', { token: W.token, body: { title: 'Sans conversion', quantity: 3, productId: wp.id, status: 'received' } });
+  r = await call('POST', `/sector/records/arrivals/${wa.body.id}/stock`, { token: W.token, body: {} });
+  check('sans « unités par colis », refusé (400) et stock intact', r.status === 400 && (await wlevel()) === 120, r.body);
+
+  const BT = await signUp('sec-btp@test.tn', 'BTP Y', 'construction');
+  await call('POST', '/sector/records/budgets', { token: BT.token, body: { title: 'Villa Nord', amount: 1000, status: 'approved', data: { lot: 'Gros œuvre' } } });
+  await call('POST', '/sector/records/budgets', { token: BT.token, body: { title: 'Villa Nord', amount: 500, status: 'draft', data: { lot: 'Finitions (brouillon)' } } });
+  r = await call('POST', '/sector/records/quantities', { token: BT.token, body: { title: 'Béton', quantity: 40, status: 'validated', data: { site: 'villa nord', unit: 'm3', unit_price: 20 } } });
+  check('métré : valeur = quantité × prix unitaire (800)', r.status === 201 && r.body.amount === 800, r.body);
+  await call('POST', '/sector/records/quantities', { token: BT.token, body: { title: 'Brouillon', quantity: 100, status: 'draft', data: { site: 'Villa Nord', unit_price: 10 } } });
+  r = await call('GET', '/sector/construction/budget', { token: BT.token });
+  const vn = r.body.items?.find((i) => i.site.toLowerCase() === 'villa nord');
+  check('synthèse : budget approuvé 1000 (brouillon exclu), exécuté 800 (brouillon exclu), reste 200', r.status === 200 && vn && vn.budget === 1000 && vn.executed === 800 && vn.remaining === 200 && vn.overrun === false, r.body);
+  await call('POST', '/sector/records/quantities', { token: BT.token, body: { title: 'Acier', quantity: 20, status: 'validated', data: { site: 'Villa Nord', unit_price: 15 } } });
+  r = await call('GET', '/sector/construction/budget', { token: BT.token });
+  check('dépassement signalé quand le métré dépasse le budget', r.body.items.find((i) => i.site.toLowerCase() === 'villa nord').overrun === true, r.body);
+  r = await call('GET', '/sector/construction/budget', { token: W.token });
+  check('un autre secteur n’y accède pas (403)', r.status === 403, r.status);
+
+  const TX = await signUp('sec-tx@test.tn', 'Textile Y', 'textile');
+  const tf = (await call('POST', '/products', { token: TX.token, body: { name: 'Tissu coton', sku: 'TIS-1', price: 10 } })).body;
+  const tb = (await call('POST', '/products', { token: TX.token, body: { name: 'Boutons', sku: 'BOU-1', price: 1 } })).body;
+  await call('POST', '/stock/adjustments', { token: TX.token, body: { productId: tf.id, quantity: 50, reason: 'opening', unitCost: 4 } });
+  await call('POST', '/stock/adjustments', { token: TX.token, body: { productId: tb.id, quantity: 100, reason: 'opening', unitCost: 0.5 } });
+  const model = (await call('POST', '/sector/records/collections', { token: TX.token, body: { title: 'Chemise été' } })).body;
+  r = await call('PUT', `/sector/records/collections/${model.id}/lines`, { token: TX.token, body: { lines: [{ productId: tf.id, quantity: 1.5 }, { productId: tb.id, quantity: 8 }] } });
+  check('nomenclature du modèle : coût de revient 1,5×4 + 8×0,5 = 10', r.status === 200 && r.body.count === 2 && r.body.estimatedCost === 10, r.body);
+  const po = (await call('POST', '/sector/records/production_orders', { token: TX.token, body: { title: 'Chemise été', quantity: 40, parentId: model.id } })).body;
+  r = await call('GET', `/sector/records/production_orders/${po.id}/needs`, { token: TX.token });
+  const nt = r.body.items?.find((i) => i.productId === tf.id);
+  const nb2 = r.body.items?.find((i) => i.productId === tb.id);
+  check('besoins pour 40 pièces : 60 m de tissu (manque 10) et 320 boutons (manque 220)', r.status === 200 && nt.needed === 60 && nt.shortage === 10 && nb2.needed === 320 && nb2.shortage === 220 && r.body.totalCost === 400, r.body);
+  const po2 = (await call('POST', '/sector/records/production_orders', { token: TX.token, body: { title: 'Sans modèle', quantity: 5 } })).body;
+  r = await call('GET', `/sector/records/production_orders/${po2.id}/needs`, { token: TX.token });
+  check('ordre sans modèle rattaché : 400', r.status === 400, r.body);
+
+  const AG = await signUp('sec-ag@test.tn', 'Agro Y', 'agrifood');
+  await call('POST', '/sector/records/harvests', { token: AG.token, body: { title: 'Olives', quantity: 500, data: { lot: 'OL-01' } } });
+  await call('POST', '/sector/records/harvests', { token: AG.token, body: { title: 'Olives bis', quantity: 300, data: { lot: 'OL-02' } } });
+  await call('POST', '/sector/records/harvests', { token: AG.token, body: { title: 'Autre', quantity: 100, data: { lot: 'OL-99' } } });
+  await call('POST', '/sector/records/batches', { token: AG.token, body: { title: 'Huile vierge', quantity: 800, data: { lot_no: 'HV-2026-01', origin: 'OL-01, ol-02' } } });
+  await call('POST', '/sector/records/export_files', { token: AG.token, body: { title: 'Cargaison Paris', quantity: 700, data: { lots: 'HV-2026-01' } } });
+  r = await call('GET', '/sector/trace?lot=HV-2026-01', { token: AG.token });
+  check('traçabilité d’un lot fabriqué : 2 apports, 1 lot, 1 expédition', r.status === 200 && r.body.intakes.length === 2 && r.body.batches.length === 1 && r.body.exports.length === 1, r.body);
+  r = await call('GET', '/sector/trace?lot=ol-01', { token: AG.token });
+  check('traçabilité d’un lot d’apport : retrouve le lot fabriqué et l’expédition', r.body.batches.length === 1 && r.body.exports.length === 1 && r.body.intakes.length === 1, r.body);
+  r = await call('GET', '/sector/trace?lot=OL-99', { token: AG.token });
+  check('apport non utilisé : aucune expédition', r.body.batches.length === 0 && r.body.exports.length === 0 && r.body.intakes.length === 1, r.body);
+  r = await call('GET', '/sector/trace?lot=', { token: AG.token });
+  check('lot vide refusé (400)', r.status === 400, r.status);
+  r = await call('GET', '/sector/trace?lot=HV-2026-01', { token: W.token });
+  check('autre société/secteur : 403, jamais les lots des autres', r.status === 403, r.status);
+
   console.log(`\n${passes} réussis, ${failures} échecs`);
   process.exit(failures ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

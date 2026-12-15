@@ -5,7 +5,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import {
   Badge, Btn, Card, Empty, ErrorBox, Field, Loading, Modal, Page, Row, Tabs, TableWrap, fmtDate, inputStyle, money, qty, td, th, todayISO, useLoad, useNotice, useRequireAuth,
 } from "@/components/erp/kit";
-import { AvailabilityDialog, BomEditor, FinishDialog, ServeDialog } from "@/components/erp/SectorManufacturing";
+import { AvailabilityDialog, BomEditor, BudgetDialog, FinishDialog, NeedsDialog, ServeDialog, TraceDialog } from "@/components/erp/SectorManufacturing";
 import { SectorLinkPicker, PickOption } from "@/components/erp/SectorLinkPicker";
 import { FieldDef, LINK_COLUMN, LinkKind, ModuleDef, RecordEvent, RecordHistory, RecordList, SectorPackInfo, SectorRecord, pick, sectorApi } from "@/lib/sectorModules";
 
@@ -17,6 +17,7 @@ const TX: Record<string, Record<string, string>> = {
     pdfBtn: "PDF", schedule: "Générer les loyers", askMonths: "Combien de mois de loyers générer (1 à 24) ?", scheduled: "{n} loyer(s) créé(s).",
     stockIn: "Entrer en stock", stockOut: "Sortir du stock", confirmStock: "Mouvementer le stock : {dir} {qty} × {product} ? Action unique.", stockDone: "Stock mouvementé : {dir} {qty} × {product}.", dirIn: "entrée de", dirOut: "sortie de",
     availability: "Disponibilités", availFrom: "Du", availTo: "Au", availCheck: "Vérifier", availSummary: "{free} chambre(s) libre(s) sur {total} pour {nights} nuit(s).", availFree: "Libre", availBlocked: "En travaux", availBusy: "Occupée", serve: "Servir des plats", portions: "Portions servies", serveHelp: "Sortir du stock les ingrédients de la fiche, au prorata des portions servies.", served: "{n} portion(s) servie(s) : {k} ingrédient(s) sortis du stock.", serveBtn: "Servir",
+    trace: "Traçabilité", traceLot: "Numéro de lot", traceIntakes: "Apports (récoltes)", traceBatches: "Lots de transformation", traceExports: "Expéditions (export)", traceNone: "Aucun enregistrement.", budgetSummary: "Synthèse budgétaire", site: "Chantier", budgetCol: "Budget", executedCol: "Exécuté", remainingCol: "Reste", claimedCol: "Situations", overrun: "Dépassement", unbudgeted: "Hors budget", needs: "Besoins matières", totalCost: "Coût total", stockCol: "Stock", shortage: "Manque",
     invoice: "Facturer", invoiced: "Brouillon de facture créé (n° interne {id}). Validez-le dans Documents.", confirmInvoice: "Créer un BROUILLON de facture client de {amount} HT ? Il ne sera ni numéroté ni comptabilisé tant que vous ne l'aurez pas validé dans Documents.", invoicedBadge: "Facturé", exportXlsx: "Export Excel", h_invoice: "Facturation",
     restore: "Restaurer", restored: "Restauré", history: "Historique", archivedView: "Archives", archivedBadge: "Archivé", activeView: "Actifs", noHistory: "Aucun changement enregistré.", close: "Fermer",
     h_create: "Création", h_update: "Modification", h_status: "Changement de statut", h_archive: "Archivage", h_restore: "Restauration", by: "par", forbidden: "Ce module n'existe pas pour votre secteur ou vous n'y avez pas accès.",
@@ -31,6 +32,7 @@ const TX: Record<string, Record<string, string>> = {
     pdfBtn: "PDF", schedule: "Generate rent", askMonths: "How many months of rent to generate (1 to 24)?", scheduled: "{n} rent record(s) created.",
     stockIn: "Add to stock", stockOut: "Remove from stock", confirmStock: "Move stock: {dir} {qty} × {product}? One-time action.", stockDone: "Stock moved: {dir} {qty} × {product}.", dirIn: "add", dirOut: "remove",
     availability: "Availability", availFrom: "From", availTo: "To", availCheck: "Check", availSummary: "{free} of {total} room(s) free for {nights} night(s).", availFree: "Free", availBlocked: "Out of order", availBusy: "Booked", serve: "Serve dishes", portions: "Portions served", serveHelp: "Takes the recipe ingredients out of stock, in proportion to the portions served.", served: "{n} portion(s) served: {k} ingredient(s) issued from stock.", serveBtn: "Serve",
+    trace: "Traceability", traceLot: "Lot number", traceIntakes: "Intakes (harvests)", traceBatches: "Processing batches", traceExports: "Shipments (export)", traceNone: "No record.", budgetSummary: "Budget summary", site: "Site", budgetCol: "Budget", executedCol: "Executed", remainingCol: "Remaining", claimedCol: "Claims", overrun: "Overrun", unbudgeted: "Unbudgeted", needs: "Material needs", totalCost: "Total cost", stockCol: "Stock", shortage: "Short",
     invoice: "Invoice", invoiced: "Draft invoice created (internal no. {id}). Validate it in Documents.", confirmInvoice: "Create a DRAFT customer invoice for {amount} excl. VAT? It will not be numbered or booked until you validate it in Documents.", invoicedBadge: "Invoiced", exportXlsx: "Excel export", h_invoice: "Invoicing",
     restore: "Restore", restored: "Restored", history: "History", archivedView: "Archived", archivedBadge: "Archived", activeView: "Active", noHistory: "No change recorded.", close: "Close",
     h_create: "Created", h_update: "Edited", h_status: "Status change", h_archive: "Archived", h_restore: "Restored", by: "by", forbidden: "This module does not exist for your sector, or you do not have access to it.",
@@ -45,6 +47,7 @@ const TX: Record<string, Record<string, string>> = {
     pdfBtn: "PDF", schedule: "Generar alquileres", askMonths: "¿Cuántos meses de alquiler generar (1 a 24)?", scheduled: "{n} alquiler(es) creado(s).",
     stockIn: "Entrar en stock", stockOut: "Sacar del stock", confirmStock: "¿Mover el stock: {dir} {qty} × {product}? Acción única.", stockDone: "Stock movido: {dir} {qty} × {product}.", dirIn: "entrada de", dirOut: "salida de",
     availability: "Disponibilidad", availFrom: "Del", availTo: "Al", availCheck: "Comprobar", availSummary: "{free} de {total} habitación(es) libre(s) para {nights} noche(s).", availFree: "Libre", availBlocked: "Fuera de servicio", availBusy: "Ocupada", serve: "Servir platos", portions: "Raciones servidas", serveHelp: "Saca del stock los ingredientes de la ficha, en proporción a las raciones servidas.", served: "{n} ración(es) servida(s): {k} ingrediente(s) retirados del stock.", serveBtn: "Servir",
+    trace: "Trazabilidad", traceLot: "Número de lote", traceIntakes: "Recepciones (cosechas)", traceBatches: "Lotes de transformación", traceExports: "Envíos (exportación)", traceNone: "Sin registros.", budgetSummary: "Resumen presupuestario", site: "Obra", budgetCol: "Presupuesto", executedCol: "Ejecutado", remainingCol: "Resto", claimedCol: "Certificaciones", overrun: "Exceso", unbudgeted: "Sin presupuesto", needs: "Necesidades de material", totalCost: "Coste total", stockCol: "Stock", shortage: "Falta",
     invoice: "Facturar", invoiced: "Borrador de factura creado (n.º interno {id}). Valídelo en Documentos.", confirmInvoice: "¿Crear un BORRADOR de factura de cliente de {amount} sin IVA? No se numerará ni contabilizará hasta que lo valide en Documentos.", invoicedBadge: "Facturado", exportXlsx: "Exportar a Excel", h_invoice: "Facturación",
     restore: "Restaurar", restored: "Restaurado", history: "Historial", archivedView: "Archivados", archivedBadge: "Archivado", activeView: "Activos", noHistory: "Ningún cambio registrado.", close: "Cerrar",
     h_create: "Creación", h_update: "Modificación", h_status: "Cambio de estado", h_archive: "Archivado", h_restore: "Restaurado", by: "por", forbidden: "Este módulo no existe para su sector o no tiene acceso.",
@@ -152,6 +155,9 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
   const [bomFor, setBomFor] = useState<SectorRecord | null>(null);
   const [serveFor, setServeFor] = useState<SectorRecord | null>(null);
   const [showAvail, setShowAvail] = useState(false);
+  const [showTrace, setShowTrace] = useState(false);
+  const [showBudget, setShowBudget] = useState(false);
+  const [needsFor, setNeedsFor] = useState<SectorRecord | null>(null);
   const [finishFor, setFinishFor] = useState<SectorRecord | null>(null);
   const [history, setHistory] = useState<{ record: SectorRecord; data: RecordHistory | null; error: string | null } | null>(null);
   const [page, setPage] = useState(1);
@@ -336,6 +342,8 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
               </select>
             </Field>
             <div className="pb-1"><Btn onClick={exportXlsx}>{tx.exportXlsx}</Btn></div>
+            {def.code.startsWith("agrifood.") && <div className="pb-1"><Btn onClick={() => setShowTrace(true)}>{tx.trace}</Btn></div>}
+            {def.code.startsWith("construction.") && (def.code === "construction.budgets" || def.code === "construction.quantities") && <div className="pb-1"><Btn onClick={() => setShowBudget(true)}>{tx.budgetSummary}</Btn></div>}
             {def.code === "hospitality.bookings" && <div className="pb-1"><Btn onClick={() => setShowAvail(true)}>{tx.availability}</Btn></div>}
             <label className="flex items-center gap-1.5 pb-2 text-sm">
               <input type="checkbox" checked={showArchived} onChange={(e) => { setShowArchived(e.target.checked); setPage(1); }} /> {tx.archivedView}{list && list.archivedCount > 0 ? ` (${list.archivedCount})` : ""}
@@ -392,6 +400,7 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
                         <Btn onClick={() => restore(r)}>{tx.restore}</Btn>
                       ) : (
                         <>
+                          {def.code === "textile.production_orders" && <><Btn onClick={() => setNeedsFor(r)}>{tx.needs}</Btn>{" "}</>}
                           {def.code === "restaurant.recipes" && r.status === "active" && <><Btn onClick={() => setServeFor(r)}>{tx.serveBtn}</Btn>{" "}</>}
                           {def.stockPosting && !r.stockPostedAt && <><Btn onClick={() => postStock(r)}>{def.stockPosting === "in" ? tx.stockIn : tx.stockOut}</Btn>{" "}</>}
                           {def.schedulable && ["active", "to_renew"].includes(r.status) && <><Btn onClick={() => schedule(r)}>{tx.schedule}</Btn>{" "}</>}
@@ -424,6 +433,9 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
         )}
       </Card>
 
+      {showTrace && <TraceDialog tx={tx} initialLot="" onClose={() => setShowTrace(false)} />}
+      {showBudget && <BudgetDialog tx={tx} onClose={() => setShowBudget(false)} />}
+      {needsFor && def && <NeedsDialog moduleKey={def.key} record={needsFor} tx={tx} onClose={() => setNeedsFor(null)} />}
       {showAvail && <AvailabilityDialog tx={tx} onClose={() => setShowAvail(false)} />}
       {serveFor && def && <ServeDialog moduleKey={def.key} record={serveFor} tx={tx} onClose={() => setServeFor(null)} onDone={(m) => { setServeFor(null); notify(m); }} />}
       {bomFor && def && <BomEditor moduleKey={def.key} record={bomFor} tx={tx} onClose={() => setBomFor(null)} onSaved={(m) => { notify(m); void load.reload(); }} />}

@@ -1,6 +1,6 @@
 # Catalogue des secteurs et de leurs modules
 
-> Généré automatiquement depuis le code (`backend/scripts/docs/sector-catalogue.ts`) : 19 secteurs, 89 modules.
+> Généré automatiquement depuis le code (`backend/scripts/docs/sector-catalogue.ts`) : 19 secteurs, 91 modules.
 > Ne pas modifier à la main : relancer le script après un changement de définition.
 
 Chaque module partage les mêmes règles : référence automatique, archivage (jamais de suppression), historique des changements, recherche, filtres statut et « en retard », notes libres, isolation par société. Les montants et quantités ne sont jamais négatifs (sauf mention), les échéances ne précèdent jamais la date, les statuts neutralisés (✖) ne comptent dans aucun total.
@@ -22,7 +22,7 @@ Chaque module partage les mêmes règles : référence automatique, archivage (j
 | `manufacturing` | Inovexa ERP Industrie | Nomenclatures, Ordres de fabrication, Maintenance des machines, Contrôle qualité, Besoins matières |
 | `textile` | Inovexa ERP Textile | Collections et modèles, Tissus et fournitures, Ordres de production, Façonniers, Contrôle qualité et seconds choix |
 | `agrifood` | Inovexa ERP Agroalimentaire | Parcelles et campagnes, Récoltes et apports, Lots de transformation, Certifications et contrôles, Dossiers export |
-| `construction` | Inovexa ERP BTP | Journal de chantier, Situations de travaux, Sous-traitants, Matériel et engins, Sécurité (HSE) |
+| `construction` | Inovexa ERP BTP | Journal de chantier, Situations de travaux, Budgets de chantier, Métrés et avancement, Sous-traitants, Matériel et engins, Sécurité (HSE) |
 | `energy` | Inovexa ERP Énergie | Installations, Interventions techniques, Contrats de maintenance, Relevés de compteurs, Dossiers de subvention |
 | `healthcare` | Inovexa ERP Santé | Tiers-payant et remboursements, Péremptions et retours fournisseur, Chaîne du froid, Équipements et étalonnage, Commandes répartiteur |
 | `beauty` | Inovexa ERP Beauté | Carte des prestations, Abonnements et forfaits, Cartes cadeaux, Commissions des praticiens |
@@ -170,14 +170,15 @@ Un enregistrement = un(e) **limite de crédit**.
 Un enregistrement = un(e) **arrivage**.
 - **Colonnes communes** : Intitulé : Marchandise · Tiers : Fournisseur · Quantité : Colis · Montant : Valeur · Échéance : Arrivée prévue
 - **Champs propres** :
+  - Unités par colis (nombre)
   - N° de conteneur (texte)
   - Port (texte)
   - Douane (choix ; En attente / Dédouané)
 - **Statuts** : Attendu → Au port → En douane → Reçu ✔ (final)
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
-- **Relations** : Fournisseur (fiche suppliers)
+- **Relations** : Fournisseur (fiche suppliers) ; Produit (fiche products)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : conversion des colis en unités (colis × unités par colis) et entrée en stock au coût unitaire, relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Arrivages attendus (nombre · non terminés)
 
 #### 5. Remises de fin d’année (`wholesale.rebates`, réf. RFA-AAAA-0001)
@@ -428,9 +429,9 @@ Un enregistrement = un(e) **modèle**.
   - Fiche technique (texte long)
 - **Statuts** : Création → Échantillonnage → Approuvé → Arrêté ✔ (final)
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
-- **Relations** : aucune
+- **Relations** : Produit (fiche products)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres). Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : nomenclature du modèle (tissus et fournitures × quantités) et coût de revient, relié au cœur de l’ERP. 
 
 #### 2. Tissus et fournitures (`textile.fabrics`, réf. TIS-AAAA-0001)
 Un enregistrement = un(e) **tissu**.
@@ -457,9 +458,9 @@ Un enregistrement = un(e) **ordre de production**.
   - Pièces emballées (nombre)
 - **Statuts** : Coupe → Confection → Finition → Emballé → Livré ✔ (final) → Annulé ✖ (neutralisé)
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
-- **Relations** : Client (fiche clients) ; Produit (fiche products)
+- **Relations** : Client (fiche clients) ; Produit (fiche products) ; parent : Collections et modèles
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 3 — module métier avancé : facturation en brouillon (depuis : packed, delivered), relié au cœur de l’ERP. 
+- **Maturité métier** : niveau 3 — module métier avancé : besoins matières = nomenclature du modèle × pièces, avec stock disponible et manque, relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Productions en cours (nombre · statuts cutting, sewing, finishing, packed) ; Pièces en production (quantité · non terminés) ; Livraisons en retard (nombre · en retard)
 
 #### 4. Façonniers (`textile.subcontracting`, réf. FAC-AAAA-0001)
@@ -517,6 +518,7 @@ Un enregistrement = un(e) **parcelle**.
 Un enregistrement = un(e) **apport**.
 - **Colonnes communes** : Intitulé : Produit · Tiers : Agriculteur ou parcelle · Quantité : Poids (kg) · Montant : Valeur · Date : Date de réception
 - **Champs propres** :
+  - N° de lot d’apport (texte)
   - Variété (texte)
   - Calibre ou qualité (choix ; Extra / Première / Seconde)
   - Humidité (%) (nombre ; 0–100)
@@ -524,7 +526,7 @@ Un enregistrement = un(e) **apport**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : aucune
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres). Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : numéro de lot d’apport, base de la traçabilité. 
 - **Indicateurs alimentés** : Récolte du mois (kg) (quantité · du mois (hors annulés)) ; Valeur reçue ce mois (montant · du mois (hors annulés))
 
 #### 3. Lots de transformation (`agrifood.batches`, réf. LOT-AAAA-0001)
@@ -533,12 +535,12 @@ Un enregistrement = un(e) **lot**.
 - **Champs propres** :
   - N° de lot (texte ; obligatoire ; unique)
   - Quantité obtenue (kg) (nombre)
-  - Origine (apports) (texte)
+  - Lots d’apport utilisés (séparés par des virgules) (texte)
 - **Statuts** : En cours → Conditionné → Expédié ✔ (final)
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : Produit (fiche products)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : traçabilité d’un lot dans les deux sens (apports → lot fabriqué → expéditions), relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Lots en cours (nombre · non terminés) ; Lots proches de la DLC (nombre · en retard)
 
 #### 4. Certifications et contrôles (`agrifood.certifications`, réf. CER-AAAA-0001)
@@ -558,6 +560,7 @@ Un enregistrement = un(e) **certification**.
 Un enregistrement = un(e) **dossier export**.
 - **Colonnes communes** : Intitulé : Marchandise · Tiers : Client à l’étranger · Quantité : Poids (kg) · Montant : Valeur · Échéance : Départ prévu
 - **Champs propres** :
+  - Lots expédiés (séparés par des virgules) (texte)
   - Incoterm (choix ; EXW / FOB / CIF / DAP)
   - Destination (texte)
   - N° de conteneur (texte)
@@ -566,14 +569,14 @@ Un enregistrement = un(e) **dossier export**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : Client (fiche clients)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 3 — module métier avancé : facturation en brouillon (depuis : shipped, delivered), relié au cœur de l’ERP. 
+- **Maturité métier** : niveau 3 — module métier avancé : lots expédiés, rattachés à la traçabilité, relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Dossiers export ouverts (montant · non terminés)
 
 ## Inovexa ERP BTP
 
-*Journal de chantier, situations de travaux, sous-traitants, matériel et sécurité.* — code secteur `construction`, 5 modules.
+*Journal de chantier, situations de travaux, sous-traitants, matériel et sécurité.* — code secteur `construction`, 7 modules.
 
-**Étapes du métier (ordre conseillé)** : 1. Journal de chantier → 2. Situations de travaux → 3. Sous-traitants → 4. Matériel et engins → 5. Sécurité (HSE)
+**Étapes du métier (ordre conseillé)** : 1. Journal de chantier → 2. Situations de travaux → 3. Budgets de chantier → 4. Métrés et avancement → 5. Sous-traitants → 6. Matériel et engins → 7. Sécurité (HSE)
 
 **Tableau de bord** : courbe sur « Situations de travaux » (6 mois) et répartition par statut.
 
@@ -609,7 +612,32 @@ Un enregistrement = un(e) **situation de travaux**.
 - **Maturité métier** : niveau 3 — module métier avancé : avancement cumulé cohérent d’une situation à l’autre, n° unique par chantier, facturation en brouillon, relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Situations à encaisser (montant · statuts submitted, approved, invoiced) ; Situations en retard (nombre · en retard)
 
-#### 3. Sous-traitants (`construction.subcontractors`, réf. STR-AAAA-0001)
+#### 3. Budgets de chantier (`construction.budgets`, réf. BUD-AAAA-0001)
+Un enregistrement = un(e) **ligne de budget**.
+- **Colonnes communes** : Intitulé : Chantier · Montant : Budget prévu (HT) · Date : Date
+- **Champs propres** :
+  - Lot ou poste (texte ; obligatoire)
+- **Statuts** : Brouillon → Approuvé → Clos ✔ (final)
+- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Relations** : aucune
+- **Droits** : données sensibles — Finance (`sector_finance`) · actions voir / créer / modifier / archiver / restaurer
+- **Maturité métier** : niveau 3 — module métier avancé : budget approuvé par chantier et lot, comparé aux métrés et aux situations (synthèse budgétaire). 
+
+#### 4. Métrés et avancement (`construction.quantities`, réf. MET-AAAA-0001)
+Un enregistrement = un(e) **métré**.
+- **Colonnes communes** : Intitulé : Poste · Quantité : Quantité exécutée · Montant : Valeur exécutée (HT) · Date : Date du relevé
+- **Champs propres** :
+  - Chantier (texte ; obligatoire)
+  - Unité (m², m³, ml…) (texte)
+  - Prix unitaire (HT) (montant)
+  - Quantité prévue au marché (nombre)
+- **Statuts** : Brouillon → Validé ✔ (final)
+- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Relations** : aucune
+- **Droits** : données sensibles — Finance (`sector_finance`) · actions voir / créer / modifier / archiver / restaurer
+- **Maturité métier** : niveau 3 — module métier avancé : valeur exécutée = quantité × prix unitaire, dépassement de budget signalé. 
+
+#### 5. Sous-traitants (`construction.subcontractors`, réf. STR-AAAA-0001)
 Un enregistrement = un(e) **situation de sous-traitant**.
 - **Colonnes communes** : Intitulé : Lot ou corps d’état · Tiers : Sous-traitant · Montant : Montant · Échéance : Échéance
 - **Champs propres** :
@@ -622,7 +650,7 @@ Un enregistrement = un(e) **situation de sous-traitant**.
 - **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Sous-traitants à payer (montant · statuts approved)
 
-#### 4. Matériel et engins (`construction.equipment`, réf. ENG-AAAA-0001)
+#### 6. Matériel et engins (`construction.equipment`, réf. ENG-AAAA-0001)
 Un enregistrement = un(e) **engin**.
 - **Colonnes communes** : Intitulé : Engin ou matériel · Tiers : Chantier d’affectation · Quantité : Heures ou jours · Montant : Coût de location ou d’usage · Échéance : Retour prévu
 - **Champs propres** :
@@ -635,7 +663,7 @@ Un enregistrement = un(e) **engin**.
 - **Maturité métier** : niveau 1 — suivi structuré (statuts libres). Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Engins sur chantier (nombre · statuts on_site)
 
-#### 5. Sécurité (HSE) (`construction.safety`, réf. HSE-AAAA-0001)
+#### 7. Sécurité (HSE) (`construction.safety`, réf. HSE-AAAA-0001)
 Un enregistrement = un(e) **événement sécurité**.
 - **Colonnes communes** : Intitulé : Constat · Tiers : Responsable · Date : Date · Échéance : Action avant le
 - **Champs propres** :

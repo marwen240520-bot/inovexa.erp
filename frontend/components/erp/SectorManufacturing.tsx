@@ -147,3 +147,85 @@ export function ServeDialog({ moduleKey, record, tx, onClose, onDone }: { module
     </Modal>
   );
 }
+
+type Trace = Awaited<ReturnType<typeof sectorApi.trace>>;
+type Budget = Awaited<ReturnType<typeof sectorApi.budget>>;
+type Needs = Awaited<ReturnType<typeof sectorApi.needs>>;
+
+/** Traçabilité d'un lot : apports → lots de transformation → expéditions. */
+export function TraceDialog({ tx, initialLot, onClose }: { tx: Record<string, string>; initialLot: string; onClose: () => void }) {
+  const [lot, setLot] = useState(initialLot);
+  const [data, setData] = useState<Trace | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true); setError(null);
+    try { setData(await sectorApi.trace(lot.trim())); } catch (e) { setData(null); setError(e instanceof Error ? e.message : "Erreur"); } finally { setBusy(false); }
+  };
+  const block = (title: string, rows: Trace["intakes"]) => (
+    <div className="mt-3">
+      <strong className="text-sm">{title} ({rows.length})</strong>
+      {rows.length === 0 ? <p className="m-0 text-sm text-[var(--theme-text-secondary)]">{tx.traceNone}</p> : (
+        <ul className="m-0 list-none p-0 text-sm">{rows.map((r) => <li key={r.id}>{r.reference} · {r.title}{r.party ? ` · ${r.party}` : ""} · {r.quantity}{r.date ? ` · ${r.date}` : ""}</li>)}</ul>
+      )}
+    </div>
+  );
+  return (
+    <Modal title={tx.trace} onClose={onClose} width={640} footer={<Btn onClick={onClose}>{tx.close}</Btn>}>
+      <div className="flex items-end gap-3">
+        <Field label={tx.traceLot}><input value={lot} onChange={(e) => setLot(e.target.value)} style={inputStyle} /></Field>
+        <div className="pb-1"><Btn variant="primary" busy={busy} onClick={run}>{tx.availCheck}</Btn></div>
+      </div>
+      {error && <ErrorBox message={error} />}
+      {data && <>{block(tx.traceIntakes, data.intakes)}{block(tx.traceBatches, data.batches)}{block(tx.traceExports, data.exports)}</>}
+    </Modal>
+  );
+}
+
+/** BTP : budget approuvé, métrés validés et situations par chantier. */
+export function BudgetDialog({ tx, onClose }: { tx: Record<string, string>; onClose: () => void }) {
+  const [data, setData] = useState<Budget | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { sectorApi.budget().then(setData).catch((e) => setError(e instanceof Error ? e.message : "Erreur")); }, []);
+  const n = (v: number) => v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (
+    <Modal title={tx.budgetSummary} onClose={onClose} width={720} footer={<Btn onClick={onClose}>{tx.close}</Btn>}>
+      {error && <ErrorBox message={error} />}
+      {data && data.items.length === 0 && <p className="text-sm">{tx.traceNone}</p>}
+      {data && data.items.length > 0 && (
+        <table className="w-full text-sm">
+          <thead><tr><th align="left">{tx.site}</th><th align="right">{tx.budgetCol}</th><th align="right">{tx.executedCol}</th><th align="right">{tx.remainingCol}</th>{data.claimsIncluded && <th align="right">{tx.claimedCol}</th>}</tr></thead>
+          <tbody>
+            {data.items.map((i) => (
+              <tr key={i.site}>
+                <td>{i.site}{i.overrun ? ` ⚠ ${tx.overrun}` : i.unbudgeted ? ` ⚠ ${tx.unbudgeted}` : ""}</td>
+                <td align="right">{n(i.budget)}</td><td align="right">{n(i.executed)}{i.progress !== null ? ` (${i.progress}%)` : ""}</td><td align="right">{n(i.remaining)}</td>
+                {data.claimsIncluded && <td align="right">{n(i.claimed)}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Modal>
+  );
+}
+
+/** Textile : matières à prévoir pour un ordre de production. */
+export function NeedsDialog({ moduleKey, record, tx, onClose }: { moduleKey: string; record: SectorRecord; tx: Record<string, string>; onClose: () => void }) {
+  const [data, setData] = useState<Needs | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { sectorApi.needs(moduleKey, record.id).then(setData).catch((e) => setError(e instanceof Error ? e.message : "Erreur")); }, [moduleKey, record.id]);
+  return (
+    <Modal title={`${tx.needs} · ${record.reference}`} onClose={onClose} width={680} footer={<Btn onClick={onClose}>{tx.close}</Btn>}>
+      {error && <ErrorBox message={error} />}
+      {data && (
+        <>
+          <p className="mt-0 text-sm">{data.model} × {data.pieces} · {tx.totalCost} : {data.totalCost.toFixed(2)}</p>
+          <ul className="m-0 list-none p-0 text-sm">
+            {data.items.map((i) => <li key={i.productId}>{i.name} : {i.needed} {i.unit ?? ""} · {tx.stockCol} {i.available}{i.shortage > 0 ? ` · ⚠ ${tx.shortage} ${i.shortage}` : ""}</li>)}
+          </ul>
+        </>
+      )}
+    </Modal>
+  );
+}

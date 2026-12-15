@@ -12,11 +12,14 @@ export interface StockPosting {
   label: string;
   /** Entrée : le coût unitaire est montant ÷ quantité (met à jour le coût moyen). */
   costFromAmount?: boolean;
+  /** Champ du module qui convertit la quantité saisie (colis) en unités de stock : unités = quantité × champ. */
+  unitsField?: string;
 }
 
 export const STOCK_POSTINGS: Record<string, StockPosting> = {
   'commerce.replenishment': { direction: 'in', statuses: ['received'], reason: 'receipt', label: 'Réapprovisionnement reçu', costFromAmount: true },
   'manufacturing.material_needs': { direction: 'in', statuses: ['received'], reason: 'receipt', label: 'Matière reçue', costFromAmount: true },
+  'wholesale.arrivals': { direction: 'in', statuses: ['received'], reason: 'receipt', label: 'Arrivage reçu (colis → unités)', costFromAmount: true, unitsField: 'units_per_parcel' },
   'commerce.returns': { direction: 'in', statuses: ['refunded'], reason: 'return', label: 'Retour client remis en stock' },
   'automotive.parts_requests': { direction: 'out', statuses: ['mounted'], reason: 'manual', label: 'Pièce montée sur un véhicule' },
   'restaurant.waste': { direction: 'out', statuses: ['recorded'], reason: 'loss', label: 'Perte ou gaspillage' },

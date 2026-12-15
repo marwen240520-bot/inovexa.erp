@@ -91,7 +91,7 @@ export const WHOLESALE: SectorPack = {
     wholesale('arrivals', 'ARR', L('Arrivages et import', 'Arrivals and imports', 'Llegadas e importación'), L('arrivage', 'arrival', 'llegada'), {
       titleLabel: L('Marchandise', 'Goods', 'Mercancía'),
       party: L('Fournisseur', 'Supplier', 'Proveedor'), quantity: L('Colis', 'Parcels', 'Bultos'), amount: L('Valeur', 'Value', 'Valor'), due: L('Arrivée prévue', 'Expected arrival', 'Llegada prevista'),
-      fields: [txt('container', L('N° de conteneur', 'Container no.', 'N.º de contenedor')), txt('port', L('Port', 'Port', 'Puerto')), sel('customs', L('Douane', 'Customs', 'Aduana'), [['pending', L('En attente', 'Pending', 'Pendiente')], ['cleared', L('Dédouané', 'Cleared', 'Despachado')]])],
+      fields: [nb('units_per_parcel', L('Unités par colis', 'Units per parcel', 'Unidades por bulto'), { min: 1 }), txt('container', L('N° de conteneur', 'Container no.', 'N.º de contenedor')), txt('port', L('Port', 'Port', 'Puerto')), sel('customs', L('Douane', 'Customs', 'Aduana'), [['pending', L('En attente', 'Pending', 'Pendiente')], ['cleared', L('Dédouané', 'Cleared', 'Despachado')]])],
       statuses: [st('expected', L('Attendu', 'Expected', 'Esperado'), 'gray'), st('at_port', L('Au port', 'At port', 'En puerto'), 'blue'), st('customs', L('En douane', 'In customs', 'En aduana'), 'amber'), S.received],
     }),
     wholesale('rebates', 'RFA', L('Remises de fin d’année', 'Year-end rebates', 'Rappels de fin de año'), L('remise de fin d’année', 'year-end rebate', 'rappel de fin de año'), {

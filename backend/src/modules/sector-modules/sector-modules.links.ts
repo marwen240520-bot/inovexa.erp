@@ -34,7 +34,7 @@ export const MODULE_LINKS: Record<string, ModuleLinks> = {
   'commerce.promotions': L(['product']), 'commerce.loyalty': L(['client']), 'commerce.returns': L(['client', 'product']),
   'commerce.replenishment': L(['supplier', 'product']),
   // Négoce de gros
-  'wholesale.rounds': L(['employee']), 'wholesale.credit_limits': L(['client']), 'wholesale.arrivals': L(['supplier']), 'wholesale.rebates': L(['client']),
+  'wholesale.rounds': L(['employee']), 'wholesale.credit_limits': L(['client']), 'wholesale.arrivals': L(['supplier', 'product']), 'wholesale.rebates': L(['client']),
   'wholesale.reseller_prices': L(['client', 'product']),
   // E-commerce
   'ecommerce.web_orders': L(['client', 'product']), 'ecommerce.returns': L(['client', 'product'], 'web_orders'),
@@ -45,7 +45,7 @@ export const MODULE_LINKS: Record<string, ModuleLinks> = {
   'manufacturing.bom': L(['product']), 'manufacturing.work_orders': L(['product', 'employee'], 'bom'), 'manufacturing.maintenance': L(['employee']),
   'manufacturing.quality': L(['employee', 'product'], 'work_orders'), 'manufacturing.material_needs': L(['supplier', 'product'], 'work_orders'),
   // Textile
-  'textile.fabrics': L(['supplier', 'product']), 'textile.production_orders': L(['client', 'product']), 'textile.quality': L(['employee'], 'production_orders'),
+  'textile.collections': L(['product']), 'textile.fabrics': L(['supplier', 'product']), 'textile.production_orders': L(['client', 'product'], 'collections'), 'textile.quality': L(['employee'], 'production_orders'),
   // Agroalimentaire
   'agrifood.batches': L(['product']), 'agrifood.export_files': L(['client']),
   // BTP

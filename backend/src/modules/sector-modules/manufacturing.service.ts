@@ -12,7 +12,8 @@ import { bomCost, planConsumption, unitCostOf } from './sector-modules.manufactu
 const BOM = 'manufacturing.bom';
 const RECIPES = 'restaurant.recipes';
 /** Modules qui ont des lignes de composants/ingrédients (produits du stock × quantité). */
-const LINE_MODULES = [BOM, RECIPES];
+const TEXTILE_MODEL = 'textile.collections';
+const LINE_MODULES = [BOM, RECIPES, TEXTILE_MODEL];
 const WORK_ORDERS = 'manufacturing.work_orders';
 const MAX_LINES = 200;
 
@@ -187,18 +188,24 @@ export class ManufacturingService {
       }
       if (!rec.productId) throw new BadRequestException('Rattachez la fiche produit avant de mouvementer le stock.');
       if (!(rec.quantity > 0)) throw new BadRequestException(`Renseignez « ${def.quantity?.fr ?? 'la quantité'} » (supérieure à 0).`);
+      let units = rec.quantity;
+      if (rule.unitsField) {
+        const per = Number(rec.data?.[rule.unitsField]);
+        if (!Number.isFinite(per) || per <= 0) throw new BadRequestException('Renseignez « Unités par colis » (supérieur à 0) : le stock se tient en unités.');
+        units = Math.round(rec.quantity * per * 1000) / 1000;
+      }
       const product = await em.findOne(Product, { where: { id: rec.productId, userId: actor.userId } });
       if (!product) throw new BadRequestException('Produit introuvable.');
       if (product.isStockable === false) throw new BadRequestException(`« ${product.name} » est un service : il ne se stocke pas.`);
       await this.stock.move(em, {
-        userId: actor.userId, productId: product.id, quantity: rule.direction === 'in' ? rec.quantity : -rec.quantity, warehouseId, actorId: actor.actorId ?? null,
+        userId: actor.userId, productId: product.id, quantity: rule.direction === 'in' ? units : -units, warehouseId, actorId: actor.actorId ?? null,
         type: rule.direction, reason: rule.reason, note: `${rule.label} ${rec.reference}`.slice(0, 300), refType: 'sector_record', refId: rec.id,
-        ...(rule.direction === 'in' && rule.costFromAmount ? { unitCost: unitCostFrom(rec.amount, rec.quantity) } : {}),
+        ...(rule.direction === 'in' && rule.costFromAmount ? { unitCost: unitCostFrom(rec.amount, units) } : {}),
       });
       rec.stockPostedAt = new Date();
       await em.save(rec);
-      await this.sector.log(em, actor, rec, 'stock', { stock: [null, `${rule.direction === 'in' ? '+' : '−'}${rec.quantity} ${product.name}`] });
-      return { recordId: rec.id, direction: rule.direction, productId: product.id, product: product.name, quantity: rec.quantity };
+      await this.sector.log(em, actor, rec, 'stock', { stock: [null, `${rule.direction === 'in' ? '+' : '−'}${units} ${product.name}`] });
+      return { recordId: rec.id, direction: rule.direction, productId: product.id, product: product.name, quantity: units };
     });
   }
 
@@ -233,5 +240,32 @@ export class ManufacturingService {
       await this.sector.log(em, actor, rec, 'stock', { portionsServies: [null, portions], ingredientsSortis: [null, plan.length] });
       return { recipeId: rec.id, portions, consumed: plan.map((p) => ({ productId: p.productId, name: names.get(p.productId)!, quantity: p.quantity })) };
     });
+  }
+
+  /**
+   * Textile : matières nécessaires à un ordre de production = nomenclature du modèle (parent) × pièces de l'ordre, avec le stock
+   * disponible et le manque éventuel. Lecture seule.
+   */
+  async needs(actor: Actor, key: string, id: number) {
+    const { def } = await this.sector.resolve(actor, key, 'view');
+    if (def.code !== 'textile.production_orders') throw new BadRequestException('Seuls les ordres de production textile ont des besoins matières.');
+    this.need(actor, 'products:view');
+    const order = await this.ds.getRepository(SectorRecord).findOne({ where: { id, userId: actor.userId, module: def.code } });
+    if (!order) throw new NotFoundException('Enregistrement introuvable.');
+    if (!order.parentId) throw new BadRequestException('Rattachez d’abord le modèle (nomenclature) à cet ordre de production.');
+    if (!(order.quantity > 0)) throw new BadRequestException('Renseignez le nombre de pièces (supérieur à 0).');
+    const model = await this.ds.getRepository(SectorRecord).findOne({ where: { id: order.parentId, userId: actor.userId, module: TEXTILE_MODEL } });
+    if (!model) throw new BadRequestException('Modèle introuvable.');
+    const lines = await this.ds.getRepository(SectorRecordLine).find({ where: { userId: actor.userId, recordId: model.id }, order: { position: 'ASC', id: 'ASC' } });
+    if (!lines.length) throw new BadRequestException('Le modèle n’a pas encore de nomenclature (composants).');
+    const plan = planConsumption(lines, 1, order.quantity, 0);
+    const products = await this.ds.getRepository(Product).find({ where: { userId: actor.userId, id: In(plan.map((p) => p.productId)) } });
+    const byId = new Map(products.map((p) => [p.id, p]));
+    const items = plan.map((p) => {
+      const pr = byId.get(p.productId);
+      const available = Number(pr?.quantity ?? 0);
+      return { productId: p.productId, name: pr?.name ?? null, unit: pr?.unit ?? null, needed: p.quantity, available, shortage: Math.max(0, Math.round((p.quantity - available) * 1000) / 1000), cost: Math.round(p.quantity * Number(pr?.avgCost ?? 0) * 100) / 100 };
+    });
+    return { orderId: order.id, model: model.title, pieces: order.quantity, totalCost: Math.round(items.reduce((a, b) => a + b.cost, 0) * 100) / 100, items };
   }
 }
