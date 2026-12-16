@@ -3,7 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import type { Block, Inline } from "@/lib/site/content";
-import { CatalogStats, FreeBlock, ModulesBlock, SectorsBlock, StepsBlock } from "@/components/site/CatalogBlocks";
+import { CatalogStats, FreeBlock, ModulesBlock, StepsBlock } from "@/components/site/CatalogBlocks";
+import { EditionsBlock } from "@/components/site/EditionsBlock";
 import { Nero, NeroAvatar } from "@/components/ui/Nero";
 import type { NeroPose } from "@/lib/nero";
 
@@ -205,7 +206,7 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
     case "modules":
       return <ModulesBlock lang={extras?.lang || "fr"} />;
     case "sectors":
-      return <SectorsBlock lang={extras?.lang || "fr"} labels={b.labels} />;
+      return <EditionsBlock lang={extras?.lang || "fr"} labels={b.labels} />;
     case "free":
       return <FreeBlock lang={extras?.lang || "fr"} />;
     case "steps":

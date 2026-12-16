@@ -176,6 +176,7 @@ export const AUTH_EXTRA_STYLES = `
   .lg-shell .lg-topbar { position: absolute; }
 
   .lg-card-wide { max-width: 660px; }
+  .lg-card-xwide { max-width: 940px; }
 
   /* Deux colonnes, une seule sur téléphone */
   .lg-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }

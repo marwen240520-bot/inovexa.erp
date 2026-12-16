@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseEdition } from "./helpers";
 
 /**
  * Session par cookie HttpOnly + rafraîchissement automatique, dans un vrai navigateur.
@@ -17,12 +18,12 @@ test("cookie HttpOnly, renouvellement après expiration du jeton, déconnexion",
 
   // 1. Inscription par l'écran
   await page.goto("/auth/register");
+  await chooseEdition(page, "commerce"); // l'édition Inovexa se choisit avant le formulaire
   await page.fill("#rg-name", "Sami Cookie");
   await page.fill("#rg-companyName", `Société Cookie ${stamp}`);
   await page.fill("#rg-email", `cookie.${stamp}@exemple.tn`);
   await page.fill("#rg-phone", "22 535 181");
   await page.fill("#rg-password", PASSWORD);
-  await page.selectOption("#rg-sector", { value: "commerce" });
   await page.check("#rg-terms");
   await page.locator("form button[type=submit]").click();
   await page.waitForURL((u) => !u.pathname.startsWith("/auth/register"), { timeout: 30_000 });

@@ -5,8 +5,7 @@
 // Composants serveur (aucun état).
 import React from "react";
 import Link from "next/link";
-import { ModuleIcon, ModuleLabel, type ModuleIconKey } from "@/components/site/ModuleIcon";
-import { SectorIcon } from "@/components/site/SectorIcon";
+import { ModuleIcon, type ModuleIconKey } from "@/components/site/ModuleIcon";
 import { ALL_MODULES, CATALOG_LANGS, FREE_INCLUDED, FREE_TAGLINE, MODULE_GROUPS, MODULE_INFO, SECTORS, pick } from "@/lib/catalog";
 
 const FREE_VALUE = { fr: "Gratuit", en: "Free", es: "Gratis" };
@@ -66,29 +65,6 @@ export function ModulesBlock({ lang }: { lang: string }) {
     </div>
   );
 }
-
-/** Les secteurs proposés à l'inscription, chacun avec les modules activés d'office. */
-export function SectorsBlock({ lang, labels }: { lang: string; labels: { modules: string; cta: string } }) {
-  return (
-    <div className="st-sectors">
-      {SECTORS.map((sector) => (
-        <article key={sector.code} className="st-sector" id={`sector-${sector.code}`}>
-          <header>
-            <span className="st-sector-ico" aria-hidden="true"><SectorIcon code={sector.code} size={22} /></span>
-            <h3>{pick(sector.name, lang)}</h3>
-          </header>
-          <p>{pick(sector.desc, lang)}</p>
-          <p className="st-sector-label">{labels.modules}</p>
-          <ul className="st-sector-mods">
-            {sector.modules.filter((code) => code !== "dashboard").map((code) => <li key={code}><ModuleLabel moduleKey={code} label={pick(MODULE_INFO[code].label, lang)} size={14} gap={5} color="var(--st-accent)" /></li>)}
-          </ul>
-          <Link href={`/auth/register?sector=${sector.code}`} className="st-sector-cta">{labels.cta} →</Link>
-        </article>
-      ))}
-    </div>
-  );
-}
-
 /**
  * « ERP gratuit · 100 % en ligne » : ce que comprend l'ERP, sans formule ni prix, et le bouton pour créer son compte.
  * Le titre est celui de la section qui l'accueille : le bloc ne le répète pas.

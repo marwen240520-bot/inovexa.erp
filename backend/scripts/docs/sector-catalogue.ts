@@ -10,6 +10,7 @@ import { MODULE_FAMILY } from '../../src/modules/sector-modules/sector-modules.a
 import { LINK_INFO, linksOf, workflowOf } from '../../src/modules/sector-modules/sector-modules.links';
 import { ALL_PACKS } from '../../src/modules/sector-modules/sector-modules.defs';
 import { CORE_META } from '../../src/modules/sector-modules/sector-modules.service';
+import { ADVANCED_RULES } from '../../src/modules/sector-modules/sector-modules.maturity';
 import type { FieldDef, ModuleDef, RecordKpi, SectorPack } from '../../src/modules/sector-modules/sector-modules.types';
 
 const FAMILY_LABEL: Record<string, string> = { finance: 'Finance (`sector_finance`)', hr: 'Rémunérations (`sector_hr`)', personal: 'Données personnelles (`sector_personal`)' };
@@ -54,23 +55,7 @@ function moduleSection(pack: SectorPack, m: ModuleDef, n: number): string {
   out.push(`- **Relations** : ${rel.length ? rel.join(' ; ') : 'aucune'}`);
   const fam = MODULE_FAMILY[m.code];
   out.push(`- **Droits** : ${fam ? `données sensibles — ${FAMILY_LABEL[fam]}` : 'opérationnel (`sector`)'} · actions voir / créer / modifier / archiver / restaurer`);
-  const LEVEL3: Record<string, string> = {
-    'manufacturing.bom': 'composants (produits du stock × quantités) et coût estimé recalculé',
-    'restaurant.recipes': 'ingrédients (produits du stock × quantités), coût matière et coût par portion',
-    'hospitality.bookings': 'une chambre ne se réserve pas deux fois (disponibilités), facturation en brouillon',
-    'hospitality.rooms': 'disponibilité par période (chambre libre, occupée, en travaux)',
-    'realestate.leases': 'génération de l’échéancier de loyers (rejouable sans doublon)',
-    'wholesale.arrivals': 'conversion des colis en unités (colis × unités par colis) et entrée en stock au coût unitaire',
-    'construction.budgets': 'budget approuvé par chantier et lot, comparé aux métrés et aux situations (synthèse budgétaire)',
-    'construction.quantities': 'valeur exécutée = quantité × prix unitaire, dépassement de budget signalé',
-    'textile.collections': 'nomenclature du modèle (tissus et fournitures × quantités) et coût de revient',
-    'textile.production_orders': 'besoins matières = nomenclature du modèle × pièces, avec stock disponible et manque',
-    'agrifood.harvests': 'numéro de lot d’apport, base de la traçabilité',
-    'agrifood.batches': 'traçabilité d’un lot dans les deux sens (apports → lot fabriqué → expéditions)',
-    'agrifood.export_files': 'lots expédiés, rattachés à la traçabilité',
-    'construction.progress_claims': 'avancement cumulé cohérent d’une situation à l’autre, n° unique par chantier, facturation en brouillon',
-    'manufacturing.work_orders': 'terminer = sortie des matières, entrée du produit fini au coût de revient, une seule fois (tout ou rien)',
-  };
+  const LEVEL3: Record<string, string> = { ...ADVANCED_RULES };
   const posting = STOCK_POSTINGS[m.code];
   const bill = BILLABLE[m.code];
   const extra = [posting ? `mouvement de stock unique (${posting.direction === 'in' ? 'entrée' : 'sortie'}, depuis : ${posting.statuses.join(', ')})` : '', bill ? `facturation en brouillon (depuis : ${bill.statuses.join(', ')})` : ''].filter(Boolean).join(' ; ');

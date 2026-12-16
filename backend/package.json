@@ -25,7 +25,10 @@
     "restore:check": "bash scripts/ops/verify-restore.sh",
     "admin:create": "ts-node -T src/cli/create-admin.ts",
     "admin:create:prod": "node dist/cli/create-admin.js",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\""
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "docs:catalogue": "ts-node -T scripts/docs/sector-catalogue.ts",
+    "docs:editions": "ts-node -T scripts/docs/edition-modules.ts",
+    "docs:audit": "ts-node -T scripts/docs/audit-inventory.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.9",

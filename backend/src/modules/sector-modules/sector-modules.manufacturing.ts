@@ -1,5 +1,8 @@
 /** Calculs purs de la fabrication (sans base de données : testés à part). */
 
+/** Modules dont les enregistrements portent des lignes de composants ou d'ingrédients (produits du stock × quantités). */
+export const LINE_MODULE_CODES: readonly string[] = ['manufacturing.bom', 'restaurant.recipes', 'textile.collections'];
+
 export interface BomLine { productId: number; quantity: number }
 
 const r3 = (n: number) => Math.round((n + Number.EPSILON) * 1000) / 1000;
