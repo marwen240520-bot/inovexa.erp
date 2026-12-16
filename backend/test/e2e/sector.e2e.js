@@ -552,6 +552,9 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0
 
   console.log('\n— Alertes enregistrées (notifications) —');
   await call('POST', '/sector/records/rent', { token: C.token, body: { title: 'Loyer en retard', amount: 100, party: 'X', dueDate: plus(-5) } });
+  // Les alertes se recalculent au plus une fois toutes les 5 minutes par personne : le loyer « bientôt dû » est créé AVANT le premier
+  // appel, sinon ce test dépendrait de la date du jour (un loyer d'échéancier tombant dans les 7 jours créerait l'alerte à sa place).
+  await call('POST', '/sector/records/rent', { token: C.token, body: { title: 'Loyer bientôt dû', amount: 100, party: 'Z', dueDate: plus(3) } });
   r = await call('GET', '/notifications', { token: C.token });
   check('le propriétaire reçoit l’alerte des loyers en retard', r.body.items.some((n) => n.type === 'sector_late_finance' && /Loyers en retard/.test(n.title)), r.body.items.map((n) => n.type));
   r = await call('GET', '/notifications', { token: cs });
@@ -640,7 +643,6 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0
   r = await call('GET', '/sector/reconciliation', { token: V.token });
   check('rapprochement : l’écart de montant est signalé', r.body.issues.some((i) => /Écart/.test(i.problem)), r.body);
 
-  await call('POST', '/sector/records/rent', { token: C.token, body: { title: 'Loyer bientôt dû', amount: 100, party: 'Z', dueDate: plus(3) } });
   r = await call('GET', '/notifications', { token: C.token });
   check('alerte des échéances sous 7 jours', r.body.items.some((n) => n.type === 'sector_late_finance' && /sous 7 jours/.test(n.title)), r.body.items.map((n) => n.title));
 

@@ -4,15 +4,21 @@ import { expect, type APIRequestContext, type Page } from "@playwright/test";
 export const API = (process.env.E2E_API_URL || "http://localhost:3001").replace(/\/+$/, "");
 export const PASSWORD = "Essai#2026ok";
 
-/** Inscrit une société par le vrai formulaire et renvoie le jeton de session gardé par le navigateur. */
-export async function registerCompany(page: Page, stamp: number, email = `e2e.${stamp}@exemple.tn`): Promise<string> {
+/** Première étape de l'inscription : clique l'édition Inovexa voulue (« Inovexa ERP Commerce »…) ; le formulaire apparaît ensuite. */
+export async function chooseEdition(page: Page, code: string): Promise<void> {
+  await page.locator(`button.ed-card[data-edition="${code}"]`).click();
+  await expect(page.locator("#rg-name"), "le formulaire s'affiche une fois l'édition choisie").toBeVisible();
+}
+
+/** Inscrit une société par le vrai parcours (choix de l'édition, puis formulaire) et renvoie le jeton de session gardé par le navigateur. */
+export async function registerCompany(page: Page, stamp: number, email = `e2e.${stamp}@exemple.tn`, edition = "commerce"): Promise<string> {
   await page.goto("/auth/register");
+  await chooseEdition(page, edition);
   await page.fill("#rg-name", "Sami Trabelsi");
   await page.fill("#rg-companyName", `Société E2E ${stamp}`);
   await page.fill("#rg-email", email);
   await page.fill("#rg-phone", "22 535 181");
   await page.fill("#rg-password", PASSWORD);
-  await page.selectOption("#rg-sector", { value: "commerce" });
   await page.check("#rg-terms");
   await page.locator("form button[type=submit]").click();
   await page.waitForURL((url) => !url.pathname.startsWith("/auth/register"), { timeout: 30_000 });

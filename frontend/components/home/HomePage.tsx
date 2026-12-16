@@ -16,7 +16,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import SiteHeader from "@/components/site/SiteHeader";
 import Spinner, { FULLSCREEN_SPINNER_SIZE } from "@/components/ui/Spinner";
 import { ModuleIcon, MODULE_ICON_PATHS, type ModuleIconKey } from "@/components/site/ModuleIcon";
-import { SectorIcon } from "@/components/site/SectorIcon";
+import { EditionLogo } from "@/components/site/EditionLogo";
+import { editionModules, editionName, editionTagline, sortEditions } from "@/lib/editions";
 import DemoVideoSection from "@/components/home/DemoVideoSection";
 import HomeWelcome from "@/components/home/HomeWelcome";
 import { HOME_TEXTS, fillText, type HomeLang } from "@/components/home/homeTexts";
@@ -453,12 +454,13 @@ export default function HomePage(): React.ReactElement {
               <p className="hp-lead">{text.sectors.lead}</p>
             </header>
             <ul className="hp-sectors">
-              {SECTORS.map((sector) => (
+              {sortEditions(SECTORS).map((sector) => (
                 <li key={sector.code}>
                   <Link href={`/products#sector-${sector.code}`} className="hp-sector">
-                    <span className="hp-sector-icon"><SectorIcon code={sector.code} /></span>
-                    <span className="hp-sector-name">{pick(sector.name, lang)}</span>
-                    <span className="hp-sector-count">{fillText(text.sectors.count, { n: sector.modules.length })}</span>
+                    <EditionLogo code={sector.code} size="md" />
+                    <span className="hp-sector-name">{editionName(sector.code, lang, pick(sector.name, lang))}</span>
+                    <span className="hp-sector-tag">{editionTagline(sector.code, lang)}</span>
+                    <span className="hp-sector-count">{fillText(text.sectors.count, { n: editionModules(sector.code, lang).length || sector.modules.length })}</span>
                   </Link>
                 </li>
               ))}
@@ -765,7 +767,8 @@ const STYLES = `
   .hp-sector:hover { transform: translateY(-3px); border-color: rgba(91, 63, 224, 0.5); box-shadow: 0 14px 30px rgba(62, 84, 190, 0.14); }
   .hp-sector-icon { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(140deg, rgba(106, 84, 231, 0.14), rgba(230, 89, 176, 0.14)); color: var(--hp-accent); }
   .hp-sector-name { font-size: 17px; font-weight: 700; line-height: 1.3; }
-  .hp-sector-count { margin-top: auto; color: var(--hp-muted); font-size: 15px; font-weight: 500; }
+  .hp-sector-tag { color: var(--hp-muted); font-size: 14px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .hp-sector-count { margin-top: auto; color: var(--hp-accent); font-size: 14px; font-weight: 700; }
 
   /* Étapes */
   .hp-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; counter-reset: none; }

@@ -379,10 +379,12 @@ interface AuthShellProps {
   subtitle?: React.ReactNode;
   /** Carte élargie (formulaire d'inscription sur deux colonnes). */
   wide?: boolean;
+  /** Carte large (choix de l'édition : cartes sur deux colonnes). */
+  xwide?: boolean;
   children: React.ReactNode;
 }
 
-export default function AuthShell({ title, subtitle, wide = false, children }: AuthShellProps) {
+export default function AuthShell({ title, subtitle, wide = false, xwide = false, children }: AuthShellProps) {
   const { theme, themeId } = useTheme();
   const { tx } = useAuthTexts();
   const isLight = isLightTheme(theme);
@@ -410,7 +412,7 @@ export default function AuthShell({ title, subtitle, wide = false, children }: A
       </div>
 
       <main className="lg-center">
-        <div className={"lg-card lg-anim" + (wide ? " lg-card-wide" : "")}>
+        <div className={"lg-card lg-anim" + (xwide ? " lg-card-xwide" : wide ? " lg-card-wide" : "")}>
           <Link href="/" aria-label="Inovexa ERP" className="lg-brand">
             <span className="lg-logo">
               <img src="/images/logo.png" alt="" width={64} height={64} />

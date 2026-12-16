@@ -16,10 +16,11 @@ import SocialSignIn, { PROVIDER_NAMES, type SocialCredential } from "@/component
 import {
   clearPendingSocial, finishSignIn, markCodeSent, readPendingSocial, resumeSession, socialBody, type PendingSocial, type SignInResponse,
 } from "@/lib/authFlow";
-import { MODULE_INFO, SECTORS, pick, type CatalogModule } from "@/lib/catalog";
+import { SECTORS, pick } from "@/lib/catalog";
 import { publicGet, publicPost, sectorName, type Sector } from "@/lib/saas";
 import { fill } from "@/lib/saasTexts";
-import { ModuleLabel } from "@/components/site/ModuleIcon";
+import { EditionChip, EditionPicker } from "@/components/auth/EditionPicker";
+import { EDITION_TEXTS, type EditionLang } from "@/lib/editions";
 import { countryOptions, currencyOptions, defaultCurrencyFor } from "@/lib/countries";
 
 interface SectorOption { code: string; label: string; modules: string[] }
@@ -104,9 +105,6 @@ function RegisterForm() {
     setForm((prev) => (prev.sector ? prev : { ...prev, sector: sectorParam }));
   }, [sectorParam, sectors]);
   const chosen = sectors.find((s) => s.code === form.sector) || null;
-  const chosenModules = chosen
-    ? chosen.modules.filter((m) => m !== "dashboard" && m in MODULE_INFO).map((m) => ({ key: m, label: pick(MODULE_INFO[m as CatalogModule].label, language) }))
-    : [];
 
   const providerName = pending ? PROVIDER_NAMES[pending.provider] : "";
 
@@ -244,6 +242,17 @@ function RegisterForm() {
     );
   }
 
+  // Étape 1 : l'édition Inovexa (logo + nom) se choisit AVANT le formulaire. Choisie, elle reste rappelée en haut du formulaire.
+  if (!form.sector) {
+    const t = EDITION_TEXTS[(language === "en" || language === "es" ? language : "fr") as EditionLang];
+    return (
+      <AuthShell title={t.title} subtitle={ui.freeNote} xwide>
+        {problem ? <AuthMessage tone="error" boxRef={messageRef}>{problem.kind === "ui" && problem.key === "socialExpired" ? fill(ui.socialExpired, { provider: providerName || "Google" }) : explain(problem)}</AuthMessage> : null}
+        <EditionPicker options={sectors} language={language} onPick={(code) => { set("sector", code); setErrors((prev) => ({ ...prev, sector: undefined })); }} />
+      </AuthShell>
+    );
+  }
+
   return (
     <AuthShell title={title} subtitle={subtitle} wide>
 
@@ -256,6 +265,8 @@ function RegisterForm() {
           {problem.kind === "ui" && problem.key === "socialExpired" ? fill(ui.socialExpired, { provider: providerName || "Google" }) : explain(problem)}
         </AuthMessage>
       ) : null}
+
+      <EditionChip code={form.sector} label={chosen?.label ?? form.sector} language={language} coreModules={chosen?.modules ?? []} disabled={loading} onChange={() => set("sector", "")} />
 
       {pending ? (
         <AuthMessage tone="success" action={<button type="button" className="lg-linkbtn" onClick={dropPending} disabled={loading}>{ui.otherMethod}</button>}>
@@ -318,35 +329,6 @@ function RegisterForm() {
         {pending ? null : (
           <PasswordField id="rg-password" label={tx.password} value={form.password} onChange={(value) => set("password", value)} autoComplete="new-password" error={errorText("password")} rules disabled={loading} />
         )}
-
-        <div className="lg-field">
-          <label htmlFor="rg-sector" className="lg-label">{tx.sector}</label>
-          <div className="lg-input-wrap">
-            <span className="lg-input-icon"><IconBriefcase /></span>
-            <select
-              id="rg-sector"
-              className="lg-input lg-select"
-              value={form.sector}
-              data-empty={form.sector === ""}
-              onChange={(e) => set("sector", e.target.value)}
-              aria-invalid={errors.sector ? true : undefined}
-              aria-describedby="rg-sector-hint"
-              required
-            >
-              <option value="" disabled>{tx.chooseSector}</option>
-              {sectors.map((s) => <option key={s.code} value={s.code}>{s.label}</option>)}
-            </select>
-            <span className="lg-select-arrow"><IconChevronDown /></span>
-          </div>
-          {errors.sector ? <p className="lg-field-error">{errorText("sector")}</p> : null}
-          <p id="rg-sector-hint" className="lg-hint">
-            {chosenModules.length ? (
-              <span style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", marginTop: 2 }}>
-                {chosenModules.map((x) => <ModuleLabel key={x.key} moduleKey={x.key} label={x.label} size={14} gap={5} />)}
-              </span>
-            ) : tx.sectorHint}
-          </p>
-        </div>
 
         {pending ? null : (
           <details className="lg-more">

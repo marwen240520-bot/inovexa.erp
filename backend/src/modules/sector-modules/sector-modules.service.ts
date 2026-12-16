@@ -11,6 +11,7 @@ import { SectorRecordEvent } from './entities/sector-record-event.entity';
 import { missingFor, SectorAction } from './sector-modules.access';
 import { nightsBetween } from './sector-modules.tools';
 import { stockPostingOf } from './sector-modules.stock';
+import { LINE_MODULE_CODES } from './sector-modules.manufacturing';
 import { billingOf } from './sector-modules.billing';
 import { DocumentsService } from '../documents/documents.service';
 import { LINK_INFO, LINK_KINDS, LinkKind, linksOf, transitionError, workflowOf } from './sector-modules.links';
@@ -358,7 +359,7 @@ export class SectorModulesService {
       // Seuls les liens vers des fiches que la personne a le droit de lire sont proposés.
       const kinds = links.kinds.filter((k) => this.permissions.allows(actor, LINK_INFO[k].permission));
       const flow = workflowOf(m.code);
-      return { ...m, billable: !!billingOf(m.code), hasLines: m.code === 'manufacturing.bom' || m.code === 'restaurant.recipes' || m.code === 'textile.collections', schedulable: m.code === 'realestate.leases', stockPosting: stockPostingOf(m.code)?.direction ?? null, completes: m.code === 'manufacturing.work_orders', links: { kinds, parent: links.parent && pack.modules.some((x) => x.key === links.parent && this.can(actor, x.code, 'view')) ? links.parent : undefined }, workflow: flow };
+      return { ...m, billable: !!billingOf(m.code), hasLines: LINE_MODULE_CODES.includes(m.code), schedulable: m.code === 'realestate.leases', stockPosting: stockPostingOf(m.code)?.direction ?? null, completes: m.code === 'manufacturing.work_orders', links: { kinds, parent: links.parent && pack.modules.some((x) => x.key === links.parent && this.can(actor, x.code, 'view')) ? links.parent : undefined }, workflow: flow };
     });
     const chart = modules.find((m) => m.key === pack.chart) ?? modules[0];
     return { sector: pack.code, edition: pack.edition, tagline: pack.tagline, chart: chart?.key ?? null, modules };

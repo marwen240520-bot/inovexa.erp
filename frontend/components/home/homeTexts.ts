@@ -83,7 +83,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       eyebrow: "{n} secteurs d'activité",
       title: "Adapté à votre métier dès l'inscription",
       lead: "Choisissez votre secteur : les bons modules sont activés et un catalogue d'exemples vous aide à démarrer.",
-      count: "{n} modules",
+      count: "{n} modules métier",
       cta: "Voir les modules de chaque secteur",
     },
     steps: {
@@ -169,7 +169,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       eyebrow: "{n} business sectors",
       title: "Fitted to your trade from sign-up",
       lead: "Pick your sector: the right modules are switched on and a sample catalogue helps you get started.",
-      count: "{n} modules",
+      count: "{n} trade modules",
       cta: "See each sector's modules",
     },
     steps: {
@@ -255,7 +255,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       eyebrow: "{n} sectores de actividad",
       title: "Adaptado a su oficio desde el registro",
       lead: "Elija su sector: se activan los módulos adecuados y un catálogo de ejemplos le ayuda a empezar.",
-      count: "{n} módulos",
+      count: "{n} módulos del sector",
       cta: "Ver los módulos de cada sector",
     },
     steps: {

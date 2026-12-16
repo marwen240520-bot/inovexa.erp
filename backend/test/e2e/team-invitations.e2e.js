@@ -114,6 +114,23 @@ const signup = (over = {}) => ({ name: 'Sami Trabelsi', companyName: 'Société'
   r = await call('POST', '/team/invitations', { token: O.token, body: { email: 'karim@test.tn', name: 'Karim', role: 'viewer' } });
   const inv2 = r.body;
   const token3 = await linkFor('karim@test.tn', seen);
+
+  // La table `team_invitations` est hors RLS (l'acceptation se fait avant toute identification, par jeton) : l'isolation tient
+  // au filtre `ownerId` du code. Une AUTRE société ne doit ni voir, ni renvoyer, ni annuler l'invitation d'autrui.
+  console.log('— Une autre société ne voit ni ne touche les invitations d\'autrui');
+  const X = await signUp({ email: 'etrangere@test.tn', companyName: 'Société Étrangère', sector: 'commerce' });
+  check('seconde société inscrite', X.r?.status === 201 || !!X.token, X.r?.body);
+  r = await call('GET', '/team/invitations', { token: X.token });
+  check('autre société : sa liste ne contient aucune invitation d’autrui', r.status === 200 && Array.isArray(r.body) && r.body.length === 0, r.body);
+  const snap = async () => (await db.query('SELECT "tokenHash", "revokedAt", "resendCount" FROM team_invitations WHERE id = $1', [inv2.id])).rows[0];
+  const before = await snap();
+  r = await call('POST', `/team/invitations/${inv2.id}/resend`, { token: X.token });
+  check('autre société : renvoyer l’invitation d’autrui → 404', r.status === 404, r.body);
+  r = await call('DELETE', `/team/invitations/${inv2.id}`, { token: X.token });
+  check('autre société : annuler l’invitation d’autrui → 404', r.status === 404, r.body);
+  const after = await snap();
+  check('l’invitation d’autrui est intacte (jeton inchangé, non annulée, aucun renvoi compté)', !!before && !!after && after.tokenHash === before.tokenHash && after.revokedAt === null && after.resendCount === before.resendCount, { before, after });
+
   r = await call('DELETE', `/team/invitations/${inv2.id}`, { token: O.token });
   check('annulation d’une invitation en attente', r.status === 200 && r.body.status === 'revoked', r.body);
   r = await call('POST', '/auth/invitation/accept', { body: { token: token3, password: 'Lecteur#2026x' } });

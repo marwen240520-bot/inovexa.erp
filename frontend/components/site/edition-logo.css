@@ -1,0 +1,27 @@
+/* components/site/edition-logo.css — logo d'une édition Inovexa : pictogramme du secteur sur fond dégradé
+   (public/images/editions/<code>.svg) + pastille blanche avec le logo Inovexa. Aucun style en ligne : la taille se règle
+   avec ed-sm / ed-md / ed-lg, l'image avec data-edition. */
+.ed-logo { position: relative; display: inline-block; flex-shrink: 0; width: 56px; height: 56px; border-radius: 26%; background: #6d28d9 center / cover no-repeat url(/images/editions/other.svg); box-shadow: 0 6px 16px rgba(30, 20, 90, 0.28); }
+.ed-logo.ed-sm { width: 40px; height: 40px; }
+.ed-logo.ed-md { width: 56px; height: 56px; }
+.ed-logo.ed-lg { width: 76px; height: 76px; }
+.ed-logo::after { content: ""; position: absolute; right: -6%; bottom: -6%; width: 40%; height: 40%; border-radius: 50%; background: #fff center / 74% no-repeat url(/images/logo-inovexa-mark.svg); box-shadow: 0 2px 6px rgba(20, 10, 70, 0.3); }
+.ed-logo[data-edition="commerce"] { background-image: url(/images/editions/commerce.svg); }
+.ed-logo[data-edition="wholesale"] { background-image: url(/images/editions/wholesale.svg); }
+.ed-logo[data-edition="ecommerce"] { background-image: url(/images/editions/ecommerce.svg); }
+.ed-logo[data-edition="automotive"] { background-image: url(/images/editions/automotive.svg); }
+.ed-logo[data-edition="manufacturing"] { background-image: url(/images/editions/manufacturing.svg); }
+.ed-logo[data-edition="textile"] { background-image: url(/images/editions/textile.svg); }
+.ed-logo[data-edition="agrifood"] { background-image: url(/images/editions/agrifood.svg); }
+.ed-logo[data-edition="construction"] { background-image: url(/images/editions/construction.svg); }
+.ed-logo[data-edition="energy"] { background-image: url(/images/editions/energy.svg); }
+.ed-logo[data-edition="healthcare"] { background-image: url(/images/editions/healthcare.svg); }
+.ed-logo[data-edition="beauty"] { background-image: url(/images/editions/beauty.svg); }
+.ed-logo[data-edition="restaurant"] { background-image: url(/images/editions/restaurant.svg); }
+.ed-logo[data-edition="hospitality"] { background-image: url(/images/editions/hospitality.svg); }
+.ed-logo[data-edition="education"] { background-image: url(/images/editions/education.svg); }
+.ed-logo[data-edition="services"] { background-image: url(/images/editions/services.svg); }
+.ed-logo[data-edition="realestate"] { background-image: url(/images/editions/realestate.svg); }
+.ed-logo[data-edition="nonprofit"] { background-image: url(/images/editions/nonprofit.svg); }
+.ed-logo[data-edition="logistics"] { background-image: url(/images/editions/logistics.svg); }
+.ed-logo[data-edition="other"] { background-image: url(/images/editions/other.svg); }

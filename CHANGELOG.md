@@ -1,5 +1,15 @@
 # Journal des modifications
 
+### Inscription par édition, pages du site et audit d'inventaire (v5)
+- Inscription : le client **choisit son édition d'abord** (« Inovexa ERP Commerce », « … Hôtellerie »… avec logo, slogan et modules métier), puis remplit le formulaire. Recherche dans les 19 éditions, bouton « Je ne sais pas → Polyvalent », édition présélectionnée par `?sector=<code>`, rappel de l'édition choisie (modules inclus) avec « Changer d'édition ».
+- Catalogue des éditions **généré depuis le code** (`frontend/lib/editionModules.ts`, `npm run docs:editions`) : le site ne peut plus annoncer un module qui n'existe pas (test de dérive `sector-modules-editions.spec.ts`).
+- Site public : page Produits (19 éditions, recherche, modules métier, mentions facturation / stock / workflow comptées dans le code, bouton d'inscription par édition), accueil (slogan et nombre de modules par édition, ordre du catalogue), page Contact (titres).
+- Audit de la plateforme (phase 1, lecture seule) : `docs/AUDIT-INVENTAIRE.md` généré par `npm run docs:audit` (routes, corps de requête validés ou non, RLS mesurée sur la base, appels de l'interface sans route, maturité des modules) et `docs/AUDIT-PHASE1-RAPPORT.md` (constats classés, tests réellement exécutés, plan des phases suivantes).
+- Maturité des modules : source unique `sector-modules.maturity.ts` (niveaux 1 / 2 / 3), partagée par le catalogue et l'audit, avec test.
+- RLS : la table `team_invitations` (hors RLS, acceptation avant identification) est désormais documentée dans `docs/RLS.md`, et un test e2e vérifie qu'une autre société ne voit, ne renvoie et n'annule aucune invitation d'autrui.
+- Tests : parcours Playwright `inscription-edition.spec.ts` (6) et helper `chooseEdition` ; la vérification des échéances sous 7 jours (`sector.e2e.js`) ne dépend plus de la date du jour.
+- Audit : l'inventaire mesure aussi l'intégrité référentielle sur la base (clés étrangères déclarées / colonnes de référence) et affiche le garde de chaque contrôleur sans ressource RBAC. Rapport rédigé à la main : `docs/AUDIT-PHASE1-RAPPORT.md` (constats P1/P2/P3 avec preuves, tests réellement lancés, ce qui n'est pas fait, plan des phases 2 à 8).
+
 ### Secteurs — fonctions métier, rapprochement et alertes (v3)
 - Hôtellerie : nuits et montant calculés depuis le tarif de la chambre quand ils sont laissés vides (un montant saisi n'est jamais écrasé) ; écran « Disponibilités » (du/au) dans les réservations.
 - Immobilier : quittances numérotées `QUI-AAAA-NNNN`, attribuées une seule fois au passage d'un loyer à « Payé ».

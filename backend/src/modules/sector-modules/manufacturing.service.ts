@@ -7,13 +7,13 @@ import { SectorRecordLine } from './entities/sector-record-line.entity';
 import { SectorRecord } from './entities/sector-record.entity';
 import { Actor, SectorModulesService } from './sector-modules.service';
 import { stockPostingOf, unitCostFrom } from './sector-modules.stock';
-import { bomCost, planConsumption, unitCostOf } from './sector-modules.manufacturing';
+import { bomCost, LINE_MODULE_CODES, planConsumption, unitCostOf } from './sector-modules.manufacturing';
 
 const BOM = 'manufacturing.bom';
 const RECIPES = 'restaurant.recipes';
 /** Modules qui ont des lignes de composants/ingrédients (produits du stock × quantité). */
 const TEXTILE_MODEL = 'textile.collections';
-const LINE_MODULES = [BOM, RECIPES, TEXTILE_MODEL];
+const LINE_MODULES = LINE_MODULE_CODES;
 const WORK_ORDERS = 'manufacturing.work_orders';
 const MAX_LINES = 200;
 
