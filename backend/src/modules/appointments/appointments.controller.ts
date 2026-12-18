@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AppointmentsService } from './appointments.service';
 import type { AuthedRequest } from '../../common/authed-request';
+import { AppointmentsQuery } from '../../common/query-dtos';
 
 @ApiTags('Rendez-vous')
 @ApiBearerAuth()
@@ -13,7 +14,7 @@ export class AppointmentsController {
 
   @Get()
   @ApiOperation({ summary: 'Rendez-vous d’une période (?from=&to=&status=&resource=&q=)' })
-  findAll(@Request() req: AuthedRequest, @Query() q: any) {
+  findAll(@Request() req: AuthedRequest, @Query() q: AppointmentsQuery) {
     return this.appointments.findAll(req.user.userId, { from: q.from, to: q.to, status: q.status, resource: q.resource, q: q.q });
   }
 

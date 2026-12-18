@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
+import { DateLike, Text } from '../../common/dto';
 import { DOCUMENT_TYPES } from './entities/document.entity';
 import { PAYMENT_METHODS } from './entities/payment.entity';
 
@@ -129,4 +130,10 @@ export class RemindDto {
 
 export class QuoteDecisionDto {
   @IsIn(['accepted', 'rejected']) status: 'accepted' | 'rejected';
+}
+
+/** Référence El Fatoora (TTN) d'une facture validée. Vide ou null = non certifiée. Le format de la référence est contrôlé par le service. */
+export class TtnDto {
+  @IsOptional() @Text({ label: 'Référence TTN', max: 200 }) reference?: string | null;
+  @IsOptional() @DateLike('Date de validation') validatedAt?: string | null;
 }

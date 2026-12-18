@@ -10,6 +10,7 @@ import { PaymentsService } from '../documents/payments.service';
 import { StockModule } from '../stock/stock.module';
 import { StockReportsService } from '../stock/stock-reports.service';
 import type { AuthedRequest } from '../../common/authed-request';
+import { ReportExportQuery } from '../../common/query-dtos';
 
 const num = (v: any) => Number(v) || 0;
 const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
@@ -230,7 +231,7 @@ export class BusinessReportsController {
 
   @Get('export/:kind')
   @ApiOperation({ summary: 'Export Excel : sales, margins, aging-clients, aging-suppliers, stock-valuation' })
-  async export(@Request() req: AuthedRequest, @Param('kind') kind: string, @Query() q: any, @Res() res: Response) {
+  async export(@Request() req: AuthedRequest, @Param('kind') kind: string, @Query() q: ReportExportQuery, @Res() res: Response) {
     const { buffer, filename } = await this.service.exportXlsx(req.user.userId, kind, { from: q.from, to: q.to, asOf: q.asOf });
     res.set({
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

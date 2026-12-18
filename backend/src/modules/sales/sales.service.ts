@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { listOrPage, periodStart, PeriodPageQuery } from '../../common/pagination';
 import { Repository, Between, DataSource } from 'typeorm';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { StockService } from '../stock/stock.service';
@@ -38,21 +39,16 @@ export class SalesService {
   }
 
   async findAll(userId: number, period?: string) {
+    return this.list(userId, { period } as PeriodPageQuery) as Promise<Sale[]>;
+  }
+
+  /** Liste filtrée par période : tableau complet comme avant, ou page { total, limit, offset, items } quand `limit` est fourni. */
+  async list(userId: number, q: PeriodPageQuery) {
     const where: any = { userId };
-    
-    if (period === 'week') {
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - 7);
-      where.createdAt = Between(startDate, new Date());
-    } else if (period === 'month') {
-      const startDate = new Date();
-      startDate.setMonth(startDate.getMonth() - 1);
-      where.createdAt = Between(startDate, new Date());
-    }
-    
-    return this.saleRepository.find({ 
-      where, 
-      order: { createdAt: 'DESC' } 
+    const since = periodStart(q.period);
+    if (since) where.createdAt = Between(since, new Date());
+    return listOrPage(this.saleRepository, {
+      where, order: { createdAt: 'DESC' }, q, searchFields: ['clientName', 'productName', 'ticketNumber'],
     });
   }
 
@@ -128,22 +124,26 @@ export class SalesService {
     return { success: true, message: 'Vente supprimée, stock rétabli' };
   }
 
+  /** Totaux calculés par la base (un seul passage) : on ne charge plus toutes les ventes en mémoire pour les additionner. */
   async getStats(userId: number) {
-    const sales = await this.findAll(userId);
-    // Les colonnes décimales arrivent de la base sous forme de texte (« 20.00 ») : sans Number(), « + » les concaténerait.
-    const total = sales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
     // Une vente de la caisse (« completed ») est encaissée : elle compte comme payée.
-    const paid = sales.filter(s => s.status === 'paid' || s.status === 'completed').length;
-    const pending = sales.filter(s => s.status === 'pending').length;
-    const cancelled = sales.filter(s => s.status === 'cancelled').length;
-    
+    const [r] = await this.saleRepository.query(
+      `SELECT COUNT(*)::int AS total, COALESCE(SUM(total), 0) AS "totalAmount",
+              (COUNT(*) FILTER (WHERE status IN ('paid', 'completed')))::int AS paid,
+              (COUNT(*) FILTER (WHERE status = 'pending'))::int AS pending,
+              (COUNT(*) FILTER (WHERE status = 'cancelled'))::int AS cancelled
+         FROM sales WHERE "userId" = $1`,
+      [userId],
+    );
+    // Les colonnes décimales arrivent de la base sous forme de texte (« 20.00 ») : Number() avant tout calcul.
+    const total = Number(r.totalAmount) || 0;
     return {
-      total: sales.length,
+      total: r.total,
       totalAmount: total,
-      averageAmount: sales.length > 0 ? total / sales.length : 0,
-      paid,
-      pending,
-      cancelled
+      averageAmount: r.total > 0 ? total / r.total : 0,
+      paid: r.paid,
+      pending: r.pending,
+      cancelled: r.cancelled,
     };
   }
 

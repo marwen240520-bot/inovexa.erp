@@ -10,6 +10,7 @@ import { Payslip } from './entities/payslip.entity';
 import { HrService } from './hr.service';
 import { AccountingModule } from '../accounting/accounting.module';
 import type { AuthedRequest } from '../../common/authed-request';
+import { LeavesQuery } from '../../common/query-dtos';
 
 class LeaveDto {
   @IsInt() employeeId: number;
@@ -43,7 +44,7 @@ export class HrController {
   constructor(private readonly hr: HrService) {}
 
   @Get('leave-requests')
-  leaves(@Request() req: AuthedRequest, @Query() q: any) {
+  leaves(@Request() req: AuthedRequest, @Query() q: LeavesQuery) {
     return this.hr.listLeaves(req.user.userId, { employeeId: Number(q.employeeId) || undefined, status: q.status, from: q.from, to: q.to });
   }
 

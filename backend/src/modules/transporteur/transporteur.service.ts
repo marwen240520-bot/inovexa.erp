@@ -4,6 +4,7 @@ import { In, Repository } from 'typeorm';
 import { Shipment } from '../logistics/entities/shipment.entity';
 import { Transporteur } from '../transporteurs/entities/transporteur.entity';
 import { SHIPMENT_STATUSES } from '../logistics/logistics.service';
+import { plainText } from '../../common/plain-text';
 
 /**
  * Espace du transporteur connecté : il ne voit et ne modifie que les expéditions qui lui sont confiées.
@@ -36,12 +37,15 @@ export class TransporteurService {
   }
 
   async updateShipmentStatus(id: number, accountId: number, status: string) {
-    if (!(SHIPMENT_STATUSES as readonly string[]).includes(String(status))) throw new BadRequestException(`Statut invalide (${SHIPMENT_STATUSES.join(', ')}).`);
+    // Le statut est lu comme un TEXTE puis comparé à la liste : une liste ['delivered'] passait ce contrôle (String() la ramenait à « delivered »)
+    // mais l'ORIGINAL était enregistré, d'où un statut « {"delivered"} » qui sortait des filtres.
+    const clean = plainText(status, 'Statut').trim();
+    if (!(SHIPMENT_STATUSES as readonly string[]).includes(clean)) throw new BadRequestException(`Statut invalide (${SHIPMENT_STATUSES.join(', ')}).`);
     const ids = await this.ownIds(accountId);
     if (!ids.length) throw new NotFoundException('Transporteur non trouvé');
     const shipment = await this.shipmentRepository.findOne({ where: { id, transporteurId: In(ids) } });
     if (!shipment) throw new NotFoundException('Expédition non trouvée');
-    shipment.status = status;
+    shipment.status = clean;
     return this.shipmentRepository.save(shipment);
   }
 }

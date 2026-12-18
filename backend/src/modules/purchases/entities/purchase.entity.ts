@@ -1,8 +1,11 @@
-﻿import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
+﻿import { Entity, Index, Column, PrimaryGeneratedColumn, CreateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { QTY } from '../../../common/column-transformers';
 import { Product } from '../../products/product.entity';
 
 @Entity('purchases')
+@Index('IDX_purchases_user_date', ['userId', 'createdAt', 'id'])
+@Index('IDX_purchases_user_product', ['userId', 'productId'])
+@Index('IDX_purchases_pos_session', ['userId', 'posSessionId'], { where: '"posSessionId" IS NOT NULL' })
 export class Purchase {
   @PrimaryGeneratedColumn()
   id: number;

@@ -1,9 +1,11 @@
-﻿import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
+﻿import { Entity, Index, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { User } from '../users/entities/user.entity';
 import { Category } from '../categories/entities/category.entity';
 import { MONEY, QTY, numericTransformer } from '../../common/column-transformers';
 
 @Entity('products')
+@Index('IDX_products_user_date', ['userId', 'createdAt', 'id'])
+@Index('IDX_products_user_category', ['userId', 'categoryId'])
 export class Product {
   @PrimaryGeneratedColumn()
   id: number;
@@ -53,6 +55,11 @@ export class Product {
   // true = suivi par lot / date de péremption (sorties en FEFO : premier périmé, premier sorti).
   @Column({ default: false })
   trackLots: boolean;
+
+  // false = produit ARCHIVÉ : masqué des listes et des choix de vente par défaut, mais l'historique (documents, stock) reste intact.
+  // Un produit déjà utilisé ne peut pas être supprimé : on l'archive (PATCH /products/:id/archive).
+  @Column({ default: true })
+  isActive: boolean;
 
   // Photo du produit : image réduite encodée en « data URL » (data:image/jpeg;base64,...) ou lien http(s).
   // Stockée en base : le disque de l'hébergeur est effacé à chaque déploiement.

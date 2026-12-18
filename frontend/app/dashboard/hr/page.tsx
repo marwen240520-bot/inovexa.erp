@@ -318,6 +318,8 @@ export default function HRPage() {
   const [messageType, setMessageType] = useState("success");
   const [animateCards, setAnimateCards] = useState(false);
   const [viewMode, setViewMode] = useState("list");
+  // Téléphone : le tableau est rogné (nom et email tronqués, statut et boutons hors de l'écran) ; on affiche toujours les cartes, qui montrent tout.
+  const view = isMobile ? "grid" : viewMode;
   const [updatingStatus, setUpdatingStatus] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
   const [stats, setStats] = useState<StatsState>({ total: 0, active: 0, onLeave: 0, totalPayroll: 0, avgSalary: 0, departments: 0 });
@@ -660,8 +662,8 @@ export default function HRPage() {
                 width: isMobile ? "100%" : "auto",
                 flexWrap: isMobile ? "wrap" : "nowrap",
               }}>
-                {/* View toggle */}
-                <div style={{ display: "flex", gap: "4px", flex: isMobile ? "0 0 auto" : "unset" }}>
+                {/* View toggle (inutile sur téléphone : les cartes sont toujours affichées) */}
+                {!isMobile && <div style={{ display: "flex", gap: "4px", flex: "unset" }}>
                   {[
                     { mode: "list", Icon: IconList, label: "Liste" },
                     { mode: "grid", Icon: IconGrid, label: "Grille" }
@@ -686,7 +688,7 @@ export default function HRPage() {
                       {!isMobile && label}
                     </button>
                   ))}
-                </div>
+                </div>}
 
                 {/* Import & Export */}
                 <div style={{ display: "flex", gap: "8px", flex: isMobile ? "0 0 auto" : "unset" }}>
@@ -911,7 +913,7 @@ export default function HRPage() {
           </div>
 
           {/* -- List View -- */}
-          {viewMode === "list" && (
+          {view === "list" && (
             <div style={{
               background: theme.surface, borderRadius: cardRadius, padding: isMobile ? "12px" : "16px",
               border: `1px solid ${theme.border}`, overflowX: "auto",
@@ -945,6 +947,7 @@ export default function HRPage() {
                     {filteredEmployees.map((emp, idx) => (
                       <tr
                         key={emp.id}
+                        data-testid="employee-row"
                         style={{ borderBottom: `1px solid ${theme.surfaceHover}`, transition: "background 0.2s", animation: `slideIn 0.3s ease ${idx * 0.03}s` }}
                         onMouseEnter={(e) => e.currentTarget.style.background = theme.surfaceHover}
                         onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
@@ -1023,7 +1026,7 @@ export default function HRPage() {
           )}
 
           {/* -- Grid View -- */}
-          {viewMode === "grid" && (
+          {view === "grid" && (
             <div style={{
               display: "grid",
               gridTemplateColumns: `repeat(auto-fill, minmax(${gridMinWidth}, 1fr))`,
@@ -1034,6 +1037,7 @@ export default function HRPage() {
               {filteredEmployees.map((emp, idx) => (
                 <div
                   key={emp.id}
+                  data-testid="employee-row"
                   style={{
                     background: theme.surface, borderRadius: cardRadius, padding: "16px",
                     border: `1px solid ${getStatusDotColor(emp.status, theme)}40`,
@@ -1084,7 +1088,7 @@ export default function HRPage() {
                         border: "1px solid #f59e0b40", borderRadius: "8px", cursor: "pointer",
                         fontSize: isMobile ? "10px" : "12px", fontWeight: "600",
                         display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "5px",
-                        transition: "all 0.2s", minHeight: "34px", WebkitTapHighlightColor: "transparent",
+                        transition: "all 0.2s", minHeight: isMobile ? "44px" : "34px", WebkitTapHighlightColor: "transparent",
                       }}
                       onMouseEnter={(e) => { e.currentTarget.style.background = "#f59e0b"; e.currentTarget.style.color = "white"; }}
                       onMouseLeave={(e) => { e.currentTarget.style.background = "#f59e0b20"; e.currentTarget.style.color = "#f59e0b"; }}
@@ -1099,7 +1103,7 @@ export default function HRPage() {
                         border: "1px solid #ef444440", borderRadius: "8px", cursor: "pointer",
                         fontSize: isMobile ? "10px" : "12px", fontWeight: "600",
                         display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "5px",
-                        transition: "all 0.2s", minHeight: "34px", WebkitTapHighlightColor: "transparent",
+                        transition: "all 0.2s", minHeight: isMobile ? "44px" : "34px", WebkitTapHighlightColor: "transparent",
                       }}
                       onMouseEnter={(e) => { e.currentTarget.style.background = "#ef4444"; e.currentTarget.style.color = "white"; }}
                       onMouseLeave={(e) => { e.currentTarget.style.background = "#ef444420"; e.currentTarget.style.color = "#ef4444"; }}

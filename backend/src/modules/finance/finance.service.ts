@@ -6,8 +6,10 @@ import { Budget } from './entities/budget.entity';
 import { BankAccount } from './entities/bank-account.entity';
 import { AccountingService } from '../accounting/accounting.service';
 import { stripProtected } from '../saas/admin.guard';
-import type { ExpenseDto } from './finance.dto';
+import type { ExpenseDto, ExpenseListQuery } from './finance.dto';
+import { listOrPage } from '../../common/pagination';
 import { completeExpense } from './expense-defaults';
+import { assertUnused } from '../../common/integrity/usage';
 
 @Injectable()
 export class FinanceService {
@@ -24,6 +26,12 @@ export class FinanceService {
 
   // Expenses
   async getExpenses(userId: number, year?: number, month?: number) {
+    return this.listExpenses(userId, { year, month } as ExpenseListQuery) as Promise<Expense[]>;
+  }
+
+  /** Dépenses d'une année / d'un mois : tableau complet comme avant, ou page { total, limit, offset, items } quand `limit` est fourni. */
+  async listExpenses(userId: number, q: ExpenseListQuery) {
+    const { year, month } = q;
     const where: any = { userId };
     if (year !== undefined && month !== undefined) {
       const start = new Date(year, month, 1);
@@ -34,7 +42,9 @@ export class FinanceService {
       const end = new Date(year, 11, 31, 23, 59, 59, 999);
       where.date = Between(start, end);
     }
-    return this.expenseRepository.find({ where, order: { date: 'DESC' } });
+    return listOrPage(this.expenseRepository, {
+      where, order: { date: 'DESC' }, q, searchFields: ['description', 'vendor', 'category', 'invoiceNumber'],
+    });
   }
 
   /** Enregistre la dépense et son écriture comptable (charge HT + TVA déductible, réglée par caisse ou banque). */
@@ -107,6 +117,7 @@ export class FinanceService {
   }
 
   async deleteBankAccount(id: number, userId: number) {
+    await assertUnused(this.bankAccountRepository.manager, userId, 'bankAccount', id);
     await this.bankAccountRepository.delete({ id, userId });
     return { success: true };
   }

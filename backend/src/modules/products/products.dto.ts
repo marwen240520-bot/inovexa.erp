@@ -1,6 +1,7 @@
 import { PartialType } from '@nestjs/mapped-types';
 import { IsOptional } from 'class-validator';
-import { Amount, Flag, Text } from '../../common/dto';
+import { Amount, Flag, OneOf, Text } from '../../common/dto';
+import { PageQuery } from '../../common/pagination';
 
 export class CreateProductDto {
   @Text({ label: 'Nom', required: true, max: 160 }) name: string;
@@ -23,3 +24,8 @@ export class CreateProductDto {
 }
 
 export class UpdateProductDto extends PartialType(CreateProductDto) {}
+
+/** Liste des produits : `archived` = « true » (archivés seulement) ou « all » (tous). Par défaut : produits actifs. Pagination optionnelle. */
+export class ProductListQuery extends PageQuery {
+  @IsOptional() @OneOf(['true', 'false', 'all'], 'archived') archived?: string;
+}

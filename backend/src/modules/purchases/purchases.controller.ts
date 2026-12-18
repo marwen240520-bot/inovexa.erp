@@ -1,10 +1,12 @@
 ﻿import { Controller, Get, Post, Delete, Patch, Body, Param, Query, UseGuards, Request } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { PeriodPageQuery } from '../../common/pagination';
 import { PurchasesService } from './purchases.service';
 import { CreatePurchaseDto, PurchaseStatusDto } from './purchases.dto';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import type { AuthedRequest } from '../../common/authed-request';
+import { ImportPurchasesDto } from '../../common/import-dtos';
 @ApiTags('Achats (historique)')
 @ApiBearerAuth()
 @Controller('purchases')
@@ -13,8 +15,8 @@ export class PurchasesController {
   constructor(private readonly purchasesService: PurchasesService) {}
 
   @Get()
-  async findAll(@Request() req: AuthedRequest, @Query('period') period?: string) {
-    return this.purchasesService.findAll(req.user.userId, period);
+  async findAll(@Request() req: AuthedRequest, @Query() q: PeriodPageQuery) {
+    return this.purchasesService.list(req.user.userId, q);
   }
 
   @Get(':id')
@@ -24,8 +26,8 @@ export class PurchasesController {
 
   // ⚠️ Route d'import : le front appelle POST /purchases/import
   @Post('import')
-  async importPurchases(@Request() req: AuthedRequest, @Body() body: { purchases: any[] }) {
-    return this.purchasesService.importPurchases(req.user.userId, body?.purchases);
+  async importPurchases(@Request() req: AuthedRequest, @Body() body: ImportPurchasesDto) {
+    return this.purchasesService.importPurchases(req.user.userId, body.purchases);
   }
 
   @Post()

@@ -1,8 +1,7 @@
 ﻿import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { IsNull, ObjectLiteral, Repository } from 'typeorm';
 import { Sale } from '../sales/entities/sale.entity';
-import { Purchase } from '../purchases/entities/purchase.entity';
 import { Product } from '../products/product.entity';
 import { Client } from '../clients/entities/client.entity';
 import { Order } from '../orders/entities/order.entity';
@@ -26,8 +25,6 @@ export class IaService {
   constructor(
     @InjectRepository(Sale)
     private saleRepository: Repository<Sale>,
-    @InjectRepository(Purchase)
-    private purchaseRepository: Repository<Purchase>,
     @InjectRepository(Product)
     private productRepository: Repository<Product>,
     @InjectRepository(Client)
@@ -46,7 +43,10 @@ export class IaService {
    */
   async getChatHistory(userId: number, actorId: number, includeLegacy = false) {
     const where = includeLegacy ? [{ userId, actorId }, { userId, actorId: IsNull() }] : [{ userId, actorId }];
-    return this.iaChatRepository.find({ where, order: { createdAt: 'ASC' }, take: 50 });
+    // Les 50 DERNIERS messages, relus dans l'ordre chronologique. (Trier par date croissante AVANT de limiter renvoyait les 50
+    // plus anciens : au-delà de 50 messages, la conversation restait figée sur ses débuts et ne montrait plus jamais les récents.)
+    const latest = await this.iaChatRepository.find({ where, order: { createdAt: 'DESC', id: 'DESC' }, take: 50 });
+    return latest.reverse();
   }
 
   async saveChatMessage(userId: number, actorId: number, role: string, content: string) {
@@ -57,20 +57,28 @@ export class IaService {
     return this.iaChatRepository.save(message);
   }
 
-  /** `see` : ce que la personne connectée a le droit de lire — une alerte ne dit rien d'une donnée qui lui est fermée. */
+  /**
+   * `see` : ce que la personne connectée a le droit de lire — une alerte ne dit rien d'une donnée qui lui est fermée.
+   * Comptages faits par la base : aucune liste n'est chargée en mémoire.
+   */
   async getAlerts(userId: number, see: { stock: boolean; orders: boolean; invoices: boolean } = { stock: true, orders: true, invoices: true }) {
-    const products = see.stock ? await this.productRepository.find({ where: { userId } }) : [];
-    const orders = see.orders ? await this.orderRepository.find({ where: { userId } }) : [];
-    const invoices = see.invoices ? await this.invoiceRepository.find({ where: { userId } }) : [];
-
-    const alerts: any[] = [];
     // Seuil d'alerte propre à chaque produit ; les prestations (non stockées) ne comptent pas.
-    const stocked = products.filter((p) => p.isStockable !== false);
-    const outOfStockCount = stocked.filter((p) => num(p.quantity) <= 0).length;
-    const lowStockCount = stocked.filter((p) => num(p.quantity) > 0 && num(p.quantity) <= num(p.minStock)).length;
-    const pendingOrders = orders.filter((o) => o.status === 'pending').length;
-    const pendingInvoices = invoices.filter((i) => i.status === 'pending').length;
+    const [stock] = see.stock
+      ? await this.productRepository.query(
+          `SELECT (COUNT(*) FILTER (WHERE COALESCE(quantity, 0) <= 0))::int AS "out",
+                  (COUNT(*) FILTER (WHERE COALESCE(quantity, 0) > 0 AND COALESCE(quantity, 0) <= COALESCE("minStock", 0)))::int AS low
+             FROM products WHERE "userId" = $1 AND "isStockable" IS DISTINCT FROM false`,
+          [userId],
+        )
+      : [{ out: 0, low: 0 }];
+    const pending = async (repo: Repository<ObjectLiteral>, table: 'orders' | 'invoices', allowed: boolean): Promise<number> =>
+      allowed ? Number((await repo.query(`SELECT COUNT(*)::int AS n FROM ${table} WHERE "userId" = $1 AND status = 'pending'`, [userId]))[0].n) : 0;
+    const pendingOrders = await pending(this.orderRepository, 'orders', see.orders);
+    const pendingInvoices = await pending(this.invoiceRepository, 'invoices', see.invoices);
+    const outOfStockCount = Number(stock.out);
+    const lowStockCount = Number(stock.low);
 
+    const alerts: Array<{ type: 'info' | 'warning' | 'danger'; message: string }> = [];
     if (lowStockCount > 0) alerts.push({ type: 'warning', message: `${lowStockCount} produit(s) en stock faible` });
     if (outOfStockCount > 0) alerts.push({ type: 'danger', message: `${outOfStockCount} produit(s) en rupture` });
     if (pendingOrders > 0) alerts.push({ type: 'info', message: `${pendingOrders} commande(s) en attente` });
@@ -79,19 +87,19 @@ export class IaService {
     return alerts;
   }
 
-  /** Chiffre d'affaires par mois (ventes non annulées). */
-  private async monthlySales(userId: number): Promise<Map<string, { total: number; count: number }>> {
-    const sales = await this.saleRepository.find({ where: { userId } });
-    const map = new Map<string, { total: number; count: number }>();
-    for (const s of sales) {
-      if (s.status === 'cancelled') continue;
-      const key = monthKey(new Date(s.createdAt));
-      const slot = map.get(key) || { total: 0, count: 0 };
-      slot.total += num(s.total);
-      slot.count += 1;
-      map.set(key, slot);
-    }
-    return map;
+  /**
+   * Total et nombre de lignes NON annulées, par mois civil (clé « AAAA-MM »), entre deux mois inclus. Calculé par la base à partir de
+   * l'horodatage enregistré : plus aucune liste n'est chargée en mémoire. `from` et `to` sont des clés « AAAA-MM ».
+   */
+  private async monthSums(table: 'sales' | 'purchases', userId: number, from: string, to: string): Promise<Map<string, { total: number; count: number }>> {
+    const rows: Array<{ key: string; total: string; count: number }> = await this.saleRepository.query(
+      `SELECT to_char("createdAt", 'YYYY-MM') AS key, COALESCE(SUM(total), 0) AS total, COUNT(*)::int AS count
+         FROM ${table}
+        WHERE "userId" = $1 AND status IS DISTINCT FROM 'cancelled' AND "createdAt" >= $2::timestamp AND "createdAt" < $3::timestamp
+        GROUP BY 1`,
+      [userId, `${from}-01`, `${monthKey(shiftMonth(new Date(`${to}-01T00:00:00Z`), 1))}-01`],
+    );
+    return new Map(rows.map((r) => [r.key, { total: num(r.total), count: Number(r.count) }]));
   }
 
   /** Mois en cours comparé au mois précédent (l'ancien calcul mélangeait les années). */
@@ -99,14 +107,18 @@ export class IaService {
     const now = new Date();
     const current = monthKey(now);
     const previous = monthKey(shiftMonth(now, -1));
-    const sales = await this.monthlySales(userId);
+    const sales = await this.monthSums('sales', userId, previous, current);
     const cur = sales.get(current) || { total: 0, count: 0 };
     const prev = sales.get(previous) || { total: 0, count: 0 };
 
-    const purchases = await this.purchaseRepository.find({ where: { userId } });
-    const bought = (key: string) => purchases.filter((p) => p.status !== 'cancelled' && monthKey(new Date(p.createdAt)) === key).reduce((sum, p) => sum + num(p.total), 0);
-    const clients = await this.clientRepository.find({ where: { userId }, select: ['id', 'createdAt'] });
-    const newClients = (key: string) => clients.filter((c) => monthKey(new Date(c.createdAt)) === key).length;
+    const purchases = await this.monthSums('purchases', userId, previous, current);
+    const bought = (key: string) => purchases.get(key)?.total ?? 0;
+    const clientRows: Array<{ key: string; n: number }> = await this.clientRepository.query(
+      `SELECT to_char("createdAt", 'YYYY-MM') AS key, COUNT(*)::int AS n FROM clients
+        WHERE "userId" = $1 AND "createdAt" >= $2::timestamp AND "createdAt" < $3::timestamp GROUP BY 1`,
+      [userId, `${previous}-01`, `${monthKey(shiftMonth(now, 1))}-01`],
+    );
+    const newClients = (key: string) => Number(clientRows.find((r) => r.key === key)?.n ?? 0);
 
     return {
       period: { current, previous },
@@ -120,27 +132,33 @@ export class IaService {
   }
 
   async exportAnalytics(userId: number) {
+    const live = async (table: 'sales' | 'purchases') => {
+      const [r] = await this.saleRepository.query(
+        `SELECT (COUNT(*) FILTER (WHERE status IS DISTINCT FROM 'cancelled'))::int AS count,
+                COALESCE(SUM(total) FILTER (WHERE status IS DISTINCT FROM 'cancelled'), 0) AS total
+           FROM ${table} WHERE "userId" = $1`,
+        [userId],
+      );
+      return { count: Number(r.count), total: round2(num(r.total)) };
+    };
     const [sales, purchases, clients, products] = await Promise.all([
-      this.saleRepository.find({ where: { userId } }),
-      this.purchaseRepository.find({ where: { userId } }),
+      live('sales'),
+      live('purchases'),
       this.clientRepository.count({ where: { userId } }),
       this.productRepository.count({ where: { userId } }),
     ]);
-    const live = <T extends { status?: string }>(rows: T[]) => rows.filter((r) => r.status !== 'cancelled');
-    return {
-      generatedAt: new Date(),
-      sales: { count: live(sales).length, total: round2(live(sales).reduce((sum, s) => sum + num(s.total), 0)) },
-      purchases: { count: live(purchases).length, total: round2(live(purchases).reduce((sum, p) => sum + num(p.total), 0)) },
-      clients,
-      products,
-    };
+    return { generatedAt: new Date(), sales, purchases, clients, products };
   }
 
   /** Les N derniers mois COMPLETS (le mois en cours, incomplet, est exclu), du plus ancien au plus récent. */
   private async completeMonths(userId: number, count: number): Promise<Array<{ month: string; total: number }>> {
-    const sales = await this.monthlySales(userId);
     const now = new Date();
-    const firstKey = Array.from(sales.keys()).sort()[0];
+    const [first] = await this.saleRepository.query(
+      `SELECT to_char(MIN("createdAt"), 'YYYY-MM') AS key FROM sales WHERE "userId" = $1 AND status IS DISTINCT FROM 'cancelled'`,
+      [userId],
+    );
+    const firstKey: string | null = first?.key ?? null;
+    const sales = firstKey ? await this.monthSums('sales', userId, monthKey(shiftMonth(now, -count)), monthKey(shiftMonth(now, -1))) : new Map<string, { total: number; count: number }>();
     const out: Array<{ month: string; total: number }> = [];
     for (let i = count; i >= 1; i--) {
       const key = monthKey(shiftMonth(now, -i));

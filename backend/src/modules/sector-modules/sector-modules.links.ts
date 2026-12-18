@@ -93,6 +93,30 @@ export const WORKFLOWS: Record<string, Record<string, string[]>> = {
   'realestate.leases': { active: ['to_renew', 'ended'], to_renew: ['active', 'ended'], ended: [] },
   'realestate.rent': { due: ['paid'], paid: [] },
   'education.enrollments': { pre: ['enrolled', 'withdrawn'], enrolled: ['suspended', 'graduated', 'withdrawn'], suspended: ['enrolled', 'withdrawn'], graduated: [], withdrawn: [] },
+  // Phase 4 : cycles à conséquence (argent, accord, conformité) où sauter une étape n'a pas de sens. Une correction reste possible
+  // pour les personnes qui ont le droit de restauration (forceStatus), et elle est tracée dans l'historique.
+  'wholesale.rounds': { planned: ['loaded', 'cancelled'], loaded: ['on_route', 'planned', 'cancelled'], on_route: ['delivered', 'cancelled'], delivered: [], cancelled: [] },
+  'wholesale.rebates': { to_compute: ['approved'], approved: ['paid', 'to_compute'], paid: [] },
+  'ecommerce.cod_collections': { to_collect: ['collected', 'disputed'], collected: ['remitted', 'disputed'], disputed: ['collected', 'remitted'], remitted: [] },
+  'ecommerce.returns': { requested: ['received', 'rejected'], received: ['refunded', 'rejected'], refunded: [], rejected: [] },
+  'automotive.warranties': { open: ['approved', 'rejected'], approved: ['closed'], rejected: [], closed: [] },
+  'manufacturing.maintenance': { planned: ['in_progress', 'postponed'], in_progress: ['done', 'postponed'], postponed: ['planned', 'in_progress'], done: [] },
+  'construction.subcontractors': { submitted: ['approved', 'rejected'], approved: ['paid', 'rejected'], paid: [], rejected: [] },
+  'energy.installations': { survey: ['quote', 'cancelled'], quote: ['installing', 'survey', 'cancelled'], installing: ['commissioned', 'cancelled'], commissioned: [], cancelled: [] },
+  'energy.subsidies': { preparing: ['submitted'], submitted: ['approved', 'rejected', 'preparing'], approved: ['paid'], paid: [], rejected: [] },
+  'healthcare.insurance_claims': { to_file: ['submitted'], submitted: ['paid', 'rejected'], paid: [], rejected: [] },
+  'healthcare.wholesaler_orders': { draft: ['ordered', 'cancelled'], ordered: ['received', 'cancelled'], received: [], cancelled: [] },
+  'beauty.commissions': { to_pay: ['paid'], paid: [] },
+  'restaurant.deliveries': { to_check: ['accepted', 'refused'], accepted: [], refused: [] },
+  'education.sessions': { planned: ['open', 'cancelled'], open: ['in_progress', 'cancelled'], in_progress: ['completed', 'cancelled'], completed: [], cancelled: [] },
+  'education.trainers': { to_pay: ['paid'], paid: [] },
+  'education.certificates': { requested: ['issued'], issued: [] },
+  'services.proposals': { lead: ['qualified', 'lost'], qualified: ['sent', 'lost'], sent: ['won', 'lost', 'qualified'], won: [], lost: [] },
+  'nonprofit.donor_reports': { to_write: ['in_review'], in_review: ['sent', 'to_write'], sent: [] },
+  'logistics.rounds': { planned: ['on_route', 'cancelled'], on_route: ['completed', 'cancelled'], completed: [], cancelled: [] },
+  'logistics.claims': { open: ['investigating', 'rejected'], investigating: ['settled', 'rejected'], settled: [], rejected: [] },
+  'logistics.customs': { preparing: ['filed'], filed: ['cleared', 'blocked'], blocked: ['filed', 'cleared'], cleared: [] },
+  'other.contracts': { draft: ['active', 'ended'], active: ['to_renew', 'ended'], to_renew: ['active', 'ended'], ended: [] },
 };
 
 export const workflowOf = (moduleCode: string): Record<string, string[]> | null => WORKFLOWS[moduleCode] ?? null;

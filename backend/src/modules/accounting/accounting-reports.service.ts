@@ -126,7 +126,10 @@ export class AccountingReportsService {
   }
 
   /**
-   * Base de la déclaration de TVA, calculée sur les factures validées de la période (date de facture).
+   * Base de la déclaration de TVA : factures et avoirs validés de la période (date de facture), PLUS les tickets des sessions de
+   * caisse clôturées et les dépenses saisies dans Finances avec leur TVA (les trois sources que la comptabilité écrit sur les
+   * comptes de TVA). Avant, seules les factures comptaient : la TVA des ventes de caisse et la TVA déductible des dépenses
+   * manquaient à la déclaration alors qu'elles figuraient au grand livre. `sources` donne le détail de chaque origine.
    * À adapter si certaines opérations sont taxables à l'encaissement : à valider avec votre expert-comptable.
    */
   async vatReport(userId: number, p: Period) {
@@ -139,21 +142,76 @@ export class AccountingReportsService {
         GROUP BY d."type", (g->>'rate')::numeric ORDER BY 2`,
       [userId, from, to],
     );
-    const side = (plus: string, minus: string) => {
+    // ── Caisse : prix encaissés TTC, TVA extraite au taux du produit (même découpage que l'écriture de caisse, groupe par groupe,
+    // pour que le rapport retombe au millime sur le compte de TVA). Seules les sessions clôturées et non annulées comptent.
+    const posRows = async (table: 'sales' | 'purchases') =>
+      (await this.ds.query(
+        `SELECT COALESCE(p."vatRate", c."defaultVatRate", 0)::float AS rate, COALESCE(t."paymentMethod",'cash') AS method, COALESCE(p."isStockable", true) AS stockable, COALESCE(SUM(t."total"),0)::float AS total
+           FROM "journal_entries" e
+           JOIN "${table}" t ON t."userId" = e."userId" AND t."posSessionId" = e."refId"
+           LEFT JOIN "products" p ON p."id" = t."productId"
+           LEFT JOIN "companies" c ON c."userId" = e."userId"
+          WHERE e."userId" = $1 AND e."refType" = 'cash_session' AND e."reversedBy" IS NULL AND e."date" BETWEEN $2 AND $3
+          GROUP BY 1, 2, 3`,
+        [userId, from, to],
+      )) as Array<{ rate: number; total: number }>;
+    const posSplit = (rows: Array<{ rate: number; total: number }>) => {
+      const out = new Map<number, { baseHT: number; vat: number }>();
+      for (const g of rows) {
+        const ht = round(g.total / (1 + g.rate / 100), 3);
+        const cur = out.get(g.rate) || { baseHT: 0, vat: 0 };
+        cur.baseHT = round(cur.baseHT + ht, 3);
+        cur.vat = round(cur.vat + round(g.total - ht, 3), 3);
+        out.set(g.rate, cur);
+      }
+      return out;
+    };
+    const [posSales, posPurchases] = [posSplit(await posRows('sales')), posSplit(await posRows('purchases'))];
+    // ── Dépenses : seules celles qui portent de la TVA ; écriture non contre-passée (une dépense supprimée est contre-passée).
+    const expenseRows = (await this.ds.query(
+      `SELECT x."amount"::float AS amount, x."taxAmount"::float AS "taxAmount", x."taxRate"::float AS "taxRate"
+         FROM "journal_entries" e JOIN "expenses" x ON x."userId" = e."userId" AND x."id" = e."refId"
+        WHERE e."userId" = $1 AND e."refType" = 'expense' AND e."reversedBy" IS NULL AND e."date" BETWEEN $2 AND $3`,
+      [userId, from, to],
+    )) as Array<{ amount: number; taxAmount: number | null; taxRate: number | null }>;
+    const expenses = new Map<number, { baseHT: number; vat: number }>();
+    for (const x of expenseRows) {
+      const total = round(Number(x.amount) || 0, 3);
+      let vat = round(Number(x.taxAmount) || 0, 3);
+      if (vat < 0 || vat > total) vat = 0; // même règle que l'écriture de la dépense
+      if (vat <= 0) continue;
+      const ht = round(total - vat, 3);
+      const rate = x.taxRate != null && Number(x.taxRate) > 0 ? Number(x.taxRate) : ht > 0 ? round((vat / ht) * 100, 2) : 0;
+      const cur = expenses.get(rate) || { baseHT: 0, vat: 0 };
+      cur.baseHT = round(cur.baseHT + ht, 3);
+      cur.vat = round(cur.vat + vat, 3);
+      expenses.set(rate, cur);
+    }
+    const side = (plus: string, minus: string, extra: Array<Map<number, { baseHT: number; vat: number }>>) => {
       const byRate = new Map<number, { rate: number; baseHT: number; vat: number }>();
+      const slot = (rate: number) => byRate.get(rate) || { rate, baseHT: 0, vat: 0 };
       for (const r of rows) {
         if (r.type !== plus && r.type !== minus) continue;
         const sign = r.type === plus ? 1 : -1;
-        const cur = byRate.get(Number(r.rate)) || { rate: Number(r.rate), baseHT: 0, vat: 0 };
+        const cur = slot(Number(r.rate));
         cur.baseHT = round(cur.baseHT + sign * Number(r.base), 3);
         cur.vat = round(cur.vat + sign * Number(r.vat), 3);
         byRate.set(cur.rate, cur);
       }
+      for (const m of extra) for (const [rate, v] of m) {
+        const cur = slot(rate);
+        cur.baseHT = round(cur.baseHT + v.baseHT, 3);
+        cur.vat = round(cur.vat + v.vat, 3);
+        byRate.set(rate, cur);
+      }
       const list = [...byRate.values()].sort((a, b) => a.rate - b.rate);
       return { byRate: list, baseHT: round(list.reduce((s, x) => s + x.baseHT, 0), 3), vat: round(list.reduce((s, x) => s + x.vat, 0), 3) };
     };
-    const collected = side('invoice', 'credit_note');
-    const deductible = side('supplier_invoice', 'supplier_credit_note');
+    const sum = (m: Map<number, { baseHT: number; vat: number }>) => ({ baseHT: round([...m.values()].reduce((s, x) => s + x.baseHT, 0), 3), vat: round([...m.values()].reduce((s, x) => s + x.vat, 0), 3) });
+    const collectedDocs = side('invoice', 'credit_note', []);
+    const deductibleDocs = side('supplier_invoice', 'supplier_credit_note', []);
+    const collected = side('invoice', 'credit_note', [posSales]);
+    const deductible = side('supplier_invoice', 'supplier_credit_note', [posPurchases, expenses]);
     const [tax] = await this.ds.query(
       `SELECT COALESCE(SUM(CASE WHEN d."type" = 'invoice' THEN d."stampDuty" ELSE 0 END),0) AS stamp,
               COALESCE(SUM(CASE WHEN d."type" IN ('invoice','credit_note') THEN (CASE WHEN d."type" = 'credit_note' THEN -1 ELSE 1 END) * d."withholdingAmount" ELSE 0 END),0) AS suffered,
@@ -163,13 +221,88 @@ export class AccountingReportsService {
     );
     const net = round(collected.vat - deductible.vat, 3);
     return {
-      from, to, basis: 'date de facture',
+      from, to, basis: 'date de facture ; sessions de caisse clôturées et dépenses avec TVA à leur date d’écriture',
       collected, deductible,
+      sources: {
+        collected: { documents: { baseHT: collectedDocs.baseHT, vat: collectedDocs.vat }, pos: sum(posSales) },
+        deductible: { documents: { baseHT: deductibleDocs.baseHT, vat: deductibleDocs.vat }, pos: sum(posPurchases), expenses: sum(expenses) },
+      },
       vatPayable: net > 0 ? net : 0,
       vatCredit: net < 0 ? -net : 0,
       stampDutyCollected: Number(tax.stamp),
       withholdingSuffered: Number(tax.suffered),
       withholdingOperated: Number(tax.operated),
+    };
+  }
+
+  /**
+   * Rapprochement stock ↔ comptabilité (lecture seule, aucune écriture créée).
+   * Compare la valeur du stock (CMUP, même calcul que GET /stock/valuation) au solde du compte de stock (370 par défaut) et classe
+   * les mouvements de stock selon que la comptabilité les écrit d'elle-même ou non. Les factures, avoirs, factures fournisseur et la
+   * clôture de caisse écrivent leurs propres écritures ; les bons de livraison / de réception n'en écrivent qu'à la facture ;
+   * les inventaires, ajustements, pertes, productions, modules métier, stock d'ouverture et ventes/achats « simples » n'en écrivent
+   * aucune : c'est à l'expert-comptable de les régulariser par une écriture manuelle (journal OD), qui est alors déduite de l'écart.
+   */
+  async stockCheck(userId: number) {
+    const stockCode = (await this.accounting.accountsConfig(userId)).map.stock;
+    const [v] = await this.ds.query(
+      `SELECT COALESCE((SELECT SUM(l."quantity" * p."avgCost") FROM "stock_levels" l JOIN "products" p ON p."id" = l."productId" WHERE l."userId" = $1 AND l."quantity" > 0), 0)::float
+            + COALESCE((SELECT SUM(p."quantity" * p."avgCost") FROM "products" p WHERE p."userId" = $1 AND p."isStockable" = true AND p."quantity" > 0
+                          AND NOT EXISTS (SELECT 1 FROM "stock_levels" l WHERE l."productId" = p."id")), 0)::float AS value`,
+      [userId],
+    );
+    const [b] = await this.ds.query(
+      `SELECT COALESCE(SUM(l."debit" - l."credit"), 0)::float AS balance,
+              COALESCE(SUM(CASE WHEN e."refType" = 'manual' THEN l."debit" - l."credit" END), 0)::float AS manual
+         FROM "journal_lines" l JOIN "journal_entries" e ON e."id" = l."entryId" WHERE l."userId" = $1 AND l."accountCode" = $2`,
+      [userId, stockCode],
+    );
+    const rows = (await this.ds.query(
+      `SELECT CASE
+                WHEN m."type" IN ('transfer_in','transfer_out') THEN 'transfer'
+                WHEN m."refType" = 'document' AND regexp_replace(m."reason", '_cancel$', '') IN ('delivery','receipt') THEN 'documents_pending'
+                WHEN m."refType" = 'document' THEN 'documents_posted'
+                WHEN m."refType" IN ('pos_sale','pos_purchase') THEN 'pos'
+                WHEN m."refType" IN ('sale','purchase') THEN 'simple_records'
+                WHEN m."reason" = 'opening' THEN 'opening'
+                ELSE 'adjustments'
+              END AS origin,
+              COUNT(*)::int AS movements, COALESCE(SUM(m."quantity" * m."unitCost"), 0)::float AS value
+         FROM "stock_movements" m WHERE m."userId" = $1 GROUP BY 1`,
+      [userId],
+    )) as Array<{ origin: string; movements: number; value: number }>;
+    const ORIGINS: Array<{ origin: string; label: string; accounting: 'posted' | 'at_invoice' | 'at_cash_close' | 'never' | 'neutral' }> = [
+      { origin: 'documents_posted', label: 'Factures, avoirs et factures fournisseur validés', accounting: 'posted' },
+      { origin: 'documents_pending', label: 'Bons de livraison et de réception (écriture à la facture)', accounting: 'at_invoice' },
+      { origin: 'pos', label: 'Caisse (écriture à la clôture Z)', accounting: 'at_cash_close' },
+      { origin: 'simple_records', label: 'Ventes et achats simples, hors documents', accounting: 'never' },
+      { origin: 'opening', label: 'Stock d’ouverture', accounting: 'never' },
+      { origin: 'adjustments', label: 'Inventaires, ajustements, pertes, productions et modules métier', accounting: 'never' },
+      { origin: 'transfer', label: 'Transferts entre dépôts', accounting: 'neutral' },
+    ];
+    const origins = ORIGINS.map((o) => {
+      const r = rows.find((x) => x.origin === o.origin);
+      return { ...o, movements: r?.movements ?? 0, value: round(Number(r?.value) || 0, 3) };
+    });
+    const stockValue = round(Number(v?.value) || 0, 3);
+    const accountBalance = round(Number(b?.balance) || 0, 3);
+    const manualEntries = round(Number(b?.manual) || 0, 3);
+    const difference = round(stockValue - accountBalance, 3);
+    const unposted = round(origins.filter((o) => o.accounting === 'never').reduce((s, o) => s + o.value, 0), 3);
+    const unexplained = round(difference - (unposted - manualEntries), 3);
+    return {
+      stockAccount: stockCode,
+      stockValue,
+      accountBalance,
+      difference,
+      status: Math.abs(difference) < 0.0005 ? 'aligned' : 'differences',
+      origins,
+      unpostedValue: unposted,
+      manualEntries,
+      unexplained,
+      note: 'Écart = valeur du stock − solde du compte de stock. Les mouvements « jamais écrits » (inventaires, pertes, stock d’ouverture, modules métier, ventes et achats simples) '
+        + 'se régularisent par une écriture manuelle ; les écritures manuelles déjà passées sur ce compte sont déduites. Le reste (« unexplained ») correspond à des bons de livraison / '
+        + 'de réception pas encore facturés, à une session de caisse ouverte ou à une réévaluation de coût : à vérifier avant la clôture.',
     };
   }
 

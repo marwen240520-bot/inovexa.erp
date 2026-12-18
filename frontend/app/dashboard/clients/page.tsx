@@ -227,6 +227,8 @@ export default function ClientsPage() {
   const [messageType, setMessageType] = useState("success");
   const [animateCards, setAnimateCards] = useState(false);
   const [viewMode, setViewMode] = useState("list");
+  // Téléphone : le tableau est rogné (nom et email tronqués, statut et boutons hors de l'écran) ; on affiche toujours les cartes, qui montrent tout.
+  const view = isMobile ? "grid" : viewMode;
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [stats, setStats] = useState({ total: 0, active: 0, inactive: 0, totalSpent: 0 });
@@ -630,8 +632,8 @@ export default function ClientsPage() {
               justifyContent: "flex-end",
               marginLeft: "auto",
             }}>
-              {/* View toggle */}
-              <div style={{
+              {/* View toggle (inutile sur téléphone : les cartes sont toujours affichées) */}
+              {!isMobile && <div style={{
                 display: "flex",
                 gap: "4px",
                 background: theme.surfaceHover,
@@ -652,7 +654,7 @@ export default function ClientsPage() {
                 >
                   <IconGrid size={14} color={viewMode === "grid" ? "white" : theme.textSecondary} />
                 </button>
-              </div>
+              </div>}
 
               {/* Import */}
               <ImportButton onImport={importClients} label={isMobile ? "" : t("common.import")} />
@@ -823,7 +825,7 @@ export default function ClientsPage() {
           </div>
 
           {/* -- LIST VIEW -- */}
-          {viewMode === "list" && (
+          {view === "list" && (
             <div style={{
               background: theme.surface,
               borderRadius: cardRadius,
@@ -861,6 +863,7 @@ export default function ClientsPage() {
                     {filteredClients.map((client, idx) => (
                       <tr
                         key={client.id}
+                        data-testid="client-row"
                         style={{
                           borderBottom: `1px solid ${theme.surfaceHover}`,
                           transition: "background 0.2s",
@@ -974,7 +977,7 @@ export default function ClientsPage() {
           )}
 
           {/* -- GRID VIEW -- */}
-          {viewMode === "grid" && (
+          {view === "grid" && (
             <div style={{
               display: "grid",
               gridTemplateColumns: isMobile
@@ -987,6 +990,7 @@ export default function ClientsPage() {
               {filteredClients.map((client, idx) => (
                 <div
                   key={client.id}
+                  data-testid="client-row"
                   style={{
                     background: theme.surface,
                     borderRadius: cardRadius,
@@ -1057,7 +1061,7 @@ export default function ClientsPage() {
                       onClick={() => openEditModal(client)}
                       style={{
                         flex: 1,
-                        height: "38px",
+                        height: isMobile ? "44px" : "38px",
                         background: "rgba(245,158,11,0.12)",
                         color: "#b45309",
                         border: "1px solid rgba(245,158,11,0.25)",
@@ -1081,7 +1085,7 @@ export default function ClientsPage() {
                       onClick={() => deleteClient(client.id)}
                       style={{
                         flex: 1,
-                        height: "38px",
+                        height: isMobile ? "44px" : "38px",
                         background: "rgba(204,51,51,0.1)",
                         color: "#c33",
                         border: "1px solid rgba(204,51,51,0.2)",

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, Btn, Card, Empty, ErrorBox, fmtDate, inputStyle, Loading, money, num, Page, Row, StatusBadge, TableWrap, td, th, useLoad, useNotice, useRequireAuth } from "@/components/erp/kit";
 import ImportButton from "@/components/ui/ImportButton";
+import { useResponsive } from "@/hooks/useResponsive";
 import { useDocText, type DocType } from "@/lib/documentsText";
 
 export type { DocType as DocumentType };
@@ -21,6 +22,9 @@ export default function DocumentsList({ type }: { type: DocType }) {
   useRequireAuth();
   const L = useDocText();
   const router = useRouter();
+  const { isMobile } = useResponsive();
+  /** Sur téléphone : cellules plus compactes, pour que Numéro / Tiers / Total / Statut tiennent sans défiler horizontalement. */
+  const cell = (base: React.CSSProperties): React.CSSProperties => (isMobile ? { ...base, padding: "9px 7px", fontSize: base.fontSize === 12 ? 11 : 13 } : base);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [overdue, setOverdue] = useState(false);
@@ -77,24 +81,28 @@ export default function DocumentsList({ type }: { type: DocType }) {
       {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
       <Card pad={false}>
         {list.loading && !list.data ? <Loading /> : !list.data?.items.length ? <Empty>{L.list.empty}</Empty> : (
-          <TableWrap>
+          <TableWrap min={isMobile ? 0 : 560}>
             <thead>
               <tr>
-                <th style={th}>{L.common.number}</th><th style={th}>{side === "sales" ? L.common.client : L.common.supplier}</th><th style={th}>{L.common.date}</th>
-                {settles && <th style={th}>{L.common.due}</th>}<th style={{ ...th, ...num }}>{L.common.totalTTC}</th>
-                {settles && <th style={{ ...th, ...num }}>{L.list.balanceDue}</th>}<th style={th}>{L.common.status}</th>
+                <th style={cell(th)}>{L.common.number}</th><th style={cell(th)}>{side === "sales" ? L.common.client : L.common.supplier}</th>
+                {!isMobile && <th style={th}>{L.common.date}</th>}
+                {settles && !isMobile && <th style={th}>{L.common.due}</th>}<th style={{ ...cell(th), ...num }}>{L.common.totalTTC}</th>
+                {settles && !isMobile && <th style={{ ...th, ...num }}>{L.list.balanceDue}</th>}<th style={cell(th)}>{L.common.status}</th>
               </tr>
             </thead>
             <tbody>
               {list.data.items.map((d) => (
                 <tr key={d.id} onClick={() => router.push(`/dashboard/documents/${d.id}`)} style={{ cursor: "pointer" }}>
-                  <td style={{ ...td, fontWeight: 600 }}><Link href={`/dashboard/documents/${d.id}`} style={{ color: "inherit" }}>{d.number || L.common.draft}</Link></td>
-                  <td style={td}>{d.partyName}</td>
-                  <td style={td}>{fmtDate(d.issueDate)}</td>
-                  {settles && <td style={{ ...td, color: d.overdue ? "var(--theme-danger, #ef4444)" : undefined, fontWeight: d.overdue ? 700 : 400 }}>{fmtDate(d.dueDate)}</td>}
-                  <td style={{ ...td, ...num }}>{money(d.totalTTC)}</td>
-                  {settles && <td style={{ ...td, ...num }}>{d.lockedAt ? money(d.balanceDue) : L.common.none}</td>}
-                  <td style={td}>
+                  <td style={{ ...cell(td), fontWeight: 600 }}>
+                    <Link href={`/dashboard/documents/${d.id}`} style={{ color: "inherit", whiteSpace: "nowrap" }}>{d.number || L.common.draft}</Link>
+                    {isMobile && <div style={{ fontSize: 11, fontWeight: 400, color: d.overdue ? "var(--theme-danger, #ef4444)" : "var(--theme-text-secondary)" }}>{fmtDate(d.issueDate)}</div>}
+                  </td>
+                  <td style={cell(td)}>{d.partyName}</td>
+                  {!isMobile && <td style={td}>{fmtDate(d.issueDate)}</td>}
+                  {settles && !isMobile && <td style={{ ...td, color: d.overdue ? "var(--theme-danger, #ef4444)" : undefined, fontWeight: d.overdue ? 700 : 400 }}>{fmtDate(d.dueDate)}</td>}
+                  <td style={{ ...cell(td), ...num }}>{money(d.totalTTC)}</td>
+                  {settles && !isMobile && <td style={{ ...td, ...num }}>{d.lockedAt ? money(d.balanceDue) : L.common.none}</td>}
+                  <td style={cell(td)}>
                     <span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}>
                       <StatusBadge status={d.status} />{d.lockedAt && settles && <StatusBadge status={d.paymentStatus} />}
                     </span>

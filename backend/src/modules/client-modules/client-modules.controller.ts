@@ -5,6 +5,7 @@ import { ClientModulesService } from './client-modules.service';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import type { AuthedRequest } from '../../common/authed-request';
+import { ClientModulesDto } from './client-modules.dto';
 @ApiTags('Modules clients')
 @ApiBearerAuth()
 @Controller('client-modules')
@@ -24,7 +25,7 @@ export class ClientModulesController {
   }
 
   @Put('client/:clientId')
-  async updateClientModules(@Param('clientId') clientId: string, @Request() req: AuthedRequest, @Body() body: any) {
+  async updateClientModules(@Param('clientId') clientId: string, @Request() req: AuthedRequest, @Body() body: ClientModulesDto) {
     if (!isPlatformAdmin(req.user.role)) throw new ForbiddenException('Accès réservé à l’administrateur de la plateforme.');
     const result = await this.clientModulesService.updateModules(parseInt(clientId), body);
     return { success: true, data: result };

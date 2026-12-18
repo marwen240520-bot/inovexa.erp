@@ -80,6 +80,9 @@ export default function DashboardLayout({
           minHeight: "100vh",
           position: "relative",
           minWidth: 0,
+          // Téléphone : la barre du bas, le bouton « Guide » et la bulle de l'assistant flottent au-dessus du contenu (≈ 150 px). Sans cet
+          // espace, les derniers boutons d'une page (Enregistrer, Supprimer…) restent cachés dessous et ne peuvent pas être touchés.
+          paddingBottom: isMobile ? "calc(90px + env(safe-area-inset-bottom, 0px))" : undefined,
         }}
       >
         {/* État du compte : rappel de vérification de l'email, au besoin. ERP gratuit : rien n'est affiché quand tout est en ordre. */}

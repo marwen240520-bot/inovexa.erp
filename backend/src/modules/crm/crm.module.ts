@@ -15,6 +15,7 @@ import { Product } from '../products/product.entity';
 import { validateTaxId } from '../../common/fiscal';
 import { round } from '../../common/money';
 import type { AuthedRequest } from '../../common/authed-request';
+import { InteractionsQuery } from '../../common/query-dtos';
 
 class PriceListDto {
   @IsString() @MaxLength(120) name: string;
@@ -298,7 +299,7 @@ export class CrmController {
   @Get('suppliers/:id/overview')
   supplierOverview(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) { return this.crm.overview(req.user.userId, 'supplier', id); }
 
-  @Get('interactions') interactions(@Request() req: AuthedRequest, @Query() q: any) { return this.crm.interactions(req.user.userId, { partyType: q.partyType, partyId: Number(q.partyId) || undefined, kind: q.kind, limit: Number(q.limit) || undefined }); }
+  @Get('interactions') interactions(@Request() req: AuthedRequest, @Query() q: InteractionsQuery) { return this.crm.interactions(req.user.userId, { partyType: q.partyType, partyId: Number(q.partyId) || undefined, kind: q.kind, limit: Number(q.limit) || undefined }); }
   @Post('interactions') addInteraction(@Request() req: AuthedRequest, @Body() b: InteractionDto) { return this.crm.addInteraction(req.user.userId, req.user.actorId ?? req.user.userId, b); }
   @Delete('interactions/:id') deleteInteraction(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) { return this.crm.deleteInteraction(req.user.userId, id); }
   @Get('follow-ups') followUps(@Request() req: AuthedRequest, @Query('days') days?: string) { return this.crm.followUps(req.user.userId, Number(days) || 7); }

@@ -4,7 +4,13 @@ import { chooseEdition } from "./helpers";
 /**
  * Session par cookie HttpOnly + rafraîchissement automatique, dans un vrai navigateur.
  * Ne tourne que si E2E_COOKIE=1 : l'API doit être lancée avec AUTH_COOKIE=true AUTH_REFRESH=true AUTH_TOKEN_IN_BODY=false
- * JWT_EXPIRES_IN=10s et le site construit avec NEXT_PUBLIC_AUTH_COOKIE=true NEXT_PUBLIC_AUTH_REFRESH=true (voir e2e/README.md).
+ * et le site construit avec NEXT_PUBLIC_AUTH_COOKIE=true NEXT_PUBLIC_AUTH_REFRESH=true (voir e2e/README.md).
+ *
+ * Robustesse (P3-5) : l'expiration du jeton d'accès est SIMULÉE en supprimant son cookie, comme le fait le navigateur à l'échéance.
+ * Le test ne dépend donc plus d'un jeton à durée de vie très courte (JWT_EXPIRES_IN=10s) : sur une machine lente ou au premier
+ * chargement d'une page, le jeton expirait « tout seul » pendant le test et ajoutait des rafraîchissements parasites au décompte.
+ * Avec la durée de vie par défaut, seuls les rafraîchissements provoqués par le test sont comptés. Les pages sont aussi chargées une
+ * première fois avant la mesure, pour que la lenteur d'un premier affichage ne compte pas.
  */
 test.skip(process.env.E2E_COOKIE !== "1", "E2E_COOKIE=1 requis (API et site en mode cookie)");
 
@@ -12,7 +18,11 @@ const API = (process.env.E2E_API_URL || "http://localhost:3001").replace(/\/+$/,
 const PASSWORD = "Essai#2026ok";
 const stamp = Date.now();
 
-test("cookie HttpOnly, renouvellement après expiration du jeton, déconnexion", async ({ page, context }) => {
+test("cookie HttpOnly, renouvellement après expiration du jeton, déconnexion", async ({ page, context, request, baseURL }) => {
+  // Échauffement : premiers affichages du site et de l'API (rendu serveur à froid) hors de la partie mesurée.
+  for (const path of ["/auth/register", "/dashboard"]) await request.get(`${baseURL}${path}`, { maxRedirects: 0, failOnStatusCode: false });
+  await request.get(`${API}/health`, { failOnStatusCode: false });
+
   const refreshCalls: number[] = [];
   page.on("response", (r) => { if (r.url().startsWith(`${API}/auth/refresh`)) refreshCalls.push(r.status()); });
 
@@ -27,6 +37,8 @@ test("cookie HttpOnly, renouvellement après expiration du jeton, déconnexion",
   await page.check("#rg-terms");
   await page.locator("form button[type=submit]").click();
   await page.waitForURL((u) => !u.pathname.startsWith("/auth/register"), { timeout: 30_000 });
+  // Le tableau de bord finit ses chargements (et ses éventuels rafraîchissements) avant que le test ne compte quoi que ce soit.
+  await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
 
   // 2. Le vrai jeton n'est jamais lisible par le JavaScript de la page
   expect(await page.evaluate(() => localStorage.getItem("token"))).toBe("cookie-session");

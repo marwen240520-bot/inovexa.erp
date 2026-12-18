@@ -319,7 +319,8 @@ export default function SettingsPage() {
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <img
                   src={`https://flagcdn.com/w40/${flagCodes[settings.language]}.png`}
-                  alt="flag"
+                  alt=""
+                  onError={(e) => { e.currentTarget.style.display = "none"; }}
                   style={{ borderRadius: "4px", width: isMobile ? "30px" : "40px", height: isMobile ? "20px" : "auto", boxShadow: "0 0 10px rgba(0,0,0,0.5)" }}
                 />
                 <span style={{ color: theme.accent, fontSize: isMobile ? "12px" : "14px", fontWeight: "bold" }}>

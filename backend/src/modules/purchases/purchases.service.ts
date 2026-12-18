@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { listOrPage, periodStart, PeriodPageQuery } from '../../common/pagination';
 import { Repository, Between, DataSource } from 'typeorm';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { StockService } from '../stock/stock.service';
@@ -38,22 +39,16 @@ export class PurchasesService {
   }
 
   async findAll(userId: number, period?: string) {
+    return this.list(userId, { period } as PeriodPageQuery) as Promise<Purchase[]>;
+  }
+
+  /** Liste filtrée par période : tableau complet comme avant, ou page { total, limit, offset, items } quand `limit` est fourni. */
+  async list(userId: number, q: PeriodPageQuery) {
     const where: any = { userId };
-
-    if (period === 'week') {
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - 7);
-      where.createdAt = Between(startDate, new Date());
-    } else if (period === 'month') {
-      const startDate = new Date();
-      startDate.setMonth(startDate.getMonth() - 1);
-      where.createdAt = Between(startDate, new Date());
-    }
-
-    return this.purchaseRepository.find({
-      where,
-      relations: ['product'],
-      order: { createdAt: 'DESC' }
+    const since = periodStart(q.period);
+    if (since) where.createdAt = Between(since, new Date());
+    return listOrPage(this.purchaseRepository, {
+      where, relations: ['product'], order: { createdAt: 'DESC' }, q, searchFields: ['productName', 'supplierName', 'ticketNumber'],
     });
   }
 

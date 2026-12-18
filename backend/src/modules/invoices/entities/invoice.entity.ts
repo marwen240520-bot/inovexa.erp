@@ -2,6 +2,8 @@ import { Entity, Column, Index, PrimaryGeneratedColumn, CreateDateColumn, Update
 
 // Le numéro d'opération est unique dans une société : une société ne peut pas bloquer la numérotation d'une autre.
 @Entity('invoices')
+@Index('IDX_invoices_user_date', ['userId', 'createdAt', 'id'])
+@Index('IDX_invoices_user_client', ['userId', 'clientId'])
 @Index('UQ_invoices_user_operation', ['userId', 'operationNumber'], { unique: true })
 export class Invoice {
   @PrimaryGeneratedColumn()

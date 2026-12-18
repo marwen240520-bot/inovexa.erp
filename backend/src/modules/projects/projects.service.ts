@@ -1,10 +1,12 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { listOrPage, PageQuery } from '../../common/pagination';
 import { DataSource, In, Repository } from 'typeorm';
 import { Project, ProjectTask, PROJECT_STATUSES, TASK_STATUSES } from './entities/project.entity';
+import { plainText } from '../../common/plain-text';
 
 const text = (v: unknown, max: number): string | null => {
-  const s = String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim();
+  const s = plainText(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim();
   return s ? s.slice(0, max) : null;
 };
 const isoDate = (v: unknown, label: string): string | null => {
@@ -104,6 +106,14 @@ export class ProjectsService {
   async findAll(userId: number) {
     const projects = await this.projectRepository.find({ where: { userId }, order: { createdAt: 'DESC' } });
     return this.withTasks(userId, projects);
+  }
+
+  /** Liste : tableau complet comme avant, ou page { total, limit, offset, items } quand `limit` est fourni. */
+  async list(userId: number, q: PageQuery) {
+    return listOrPage(this.projectRepository, {
+      where: { userId }, order: { createdAt: 'DESC' }, q, searchFields: ['name', 'code', 'clientName', 'manager', 'location'],
+      decorate: (items) => this.withTasks(userId, items),
+    });
   }
 
   private async row(id: number, userId: number): Promise<Project> {

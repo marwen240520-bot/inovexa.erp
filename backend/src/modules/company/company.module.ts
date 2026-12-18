@@ -10,6 +10,7 @@ import { localFeatures } from '../../common/countries';
 import { SequenceService } from '../../common/sequences/sequence.service';
 import { NumberSequence } from '../../common/sequences/number-sequence.entity';
 import type { AuthedRequest } from '../../common/authed-request';
+import { UpdateCompanyDto } from './company.dto';
 
 @ApiTags('Société')
 @ApiBearerAuth()
@@ -33,8 +34,8 @@ export class CompanyController {
 
   @Put()
   @ApiOperation({ summary: 'Met à jour la fiche société' })
-  async update(@Request() req: AuthedRequest, @Body() body: any) {
-    const company = await this.company.update(req.user.userId, body);
+  async update(@Request() req: AuthedRequest, @Body() body: UpdateCompanyDto) {
+    const company = await this.company.update(req.user.userId, body as any);
     return { ...company, legalGaps: this.company.legalGaps(company), profile: this.company.profile(company) };
   }
 

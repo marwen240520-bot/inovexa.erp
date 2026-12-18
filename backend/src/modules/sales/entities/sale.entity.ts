@@ -1,7 +1,10 @@
-﻿import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+﻿import { Entity, Index, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { QTY } from '../../../common/column-transformers';
 
 @Entity('sales')
+@Index('IDX_sales_user_date', ['userId', 'createdAt', 'id'])
+@Index('IDX_sales_user_product', ['userId', 'productId'])
+@Index('IDX_sales_pos_session', ['userId', 'posSessionId'], { where: '"posSessionId" IS NOT NULL' })
 export class Sale {
   @PrimaryGeneratedColumn()
   id: number;

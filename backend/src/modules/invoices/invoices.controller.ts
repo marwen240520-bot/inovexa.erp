@@ -9,6 +9,8 @@ import { Document } from '../documents/entities/document.entity';
 import { actorOf } from '../documents/documents.controller';
 import { PAYMENT_METHODS } from '../documents/entities/payment.entity';
 import { InvoicesService } from './invoices.service';
+import { PayInvoiceDto } from './invoices.dto';
+import { ImportInvoicesDto } from '../../common/import-dtos';
 import { PermissionsService } from '../auth/permissions.service';
 import type { AuthedRequest } from '../../common/authed-request';
 
@@ -59,9 +61,9 @@ export class InvoicesController {
   /** Import Excel d'un historique : les lignes importées sont aussitôt reprises comme documents validés. */
   @Post('import')
   @ApiOperation({ summary: 'Importe un historique de factures (Excel) puis le reprend dans Documents' })
-  async importInvoices(@Request() req: AuthedRequest, @Body() body: { invoices: any[] }) {
+  async importInvoices(@Request() req: AuthedRequest, @Body() body: ImportInvoicesDto) {
     // Une ligne « payée » devient une facture soldée avec son règlement : réservé à qui a le droit d'encaisser.
-    const result = await this.invoicesService.importInvoices(req.user.userId, body?.invoices, { allowPaid: this.permissions.allows(req.user, 'documents:pay') });
+    const result = await this.invoicesService.importInvoices(req.user.userId, body.invoices, { allowPaid: this.permissions.allows(req.user, 'documents:pay') });
     const migrated = await this.legacyImport.importAll(req.user.userId);
     return { ...result, migrated };
   }
@@ -72,15 +74,15 @@ export class InvoicesController {
 
   /** Compatibilité : « marquer payée » enregistre un règlement du solde sur le document correspondant. */
   @Patch(':id/pay')
-  async markAsPaid(@Param('id') id: string, @Request() req: AuthedRequest, @Body() body?: { paymentMethod?: string }) {
+  async markAsPaid(@Param('id') id: string, @Request() req: AuthedRequest, @Body() body: PayInvoiceDto) {
     const invoice = await this.invoicesService.findOne(parseInt(id, 10), req.user.userId);
-    return this.settle(req, invoice, body?.paymentMethod);
+    return this.settle(req, invoice, body.paymentMethod);
   }
 
   @Patch('number/:operationNumber/pay')
-  async markAsPaidByOperationNumber(@Param('operationNumber') operationNumber: string, @Request() req: AuthedRequest, @Body() body?: { paymentMethod?: string }) {
+  async markAsPaidByOperationNumber(@Param('operationNumber') operationNumber: string, @Request() req: AuthedRequest, @Body() body: PayInvoiceDto) {
     const invoice = await this.invoicesService.findByOperationNumber(operationNumber, req.user.userId);
-    return this.settle(req, invoice, body?.paymentMethod);
+    return this.settle(req, invoice, body.paymentMethod);
   }
 
   private async settle(req: AuthedRequest, invoice: { id: number; documentId: number | null }, paymentMethod?: string) {

@@ -1,10 +1,17 @@
 import { IsOptional } from 'class-validator';
 import { Amount, DateLike, OneOf, Text } from '../../common/dto';
+import { PageQuery } from '../../common/pagination';
 
 export const BANK_ACCOUNT_TYPES = ['checking', 'savings', 'cash'] as const;
 
 /** ?year=2026&month=0 (mois de 0 à 11, comme le site). Année absente : année en cours. */
 export class YearMonthQuery {
+  @IsOptional() @Amount({ label: 'Année', int: true, min: 2000, max: 2100 }) year?: number;
+  @IsOptional() @Amount({ label: 'Mois', int: true, min: 0, max: 11 }) month?: number;
+}
+
+/** Liste des dépenses : année / mois (comme ci-dessus) + pagination et recherche optionnelles. */
+export class ExpenseListQuery extends PageQuery {
   @IsOptional() @Amount({ label: 'Année', int: true, min: 2000, max: 2100 }) year?: number;
   @IsOptional() @Amount({ label: 'Mois', int: true, min: 0, max: 11 }) month?: number;
 }

@@ -1,19 +1,42 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
 /**
  * Tests de bout en bout dans un vrai navigateur. Ils supposent l'API et le site déjà démarrés (voir e2e/README.md) :
  *   E2E_BASE_URL (défaut http://localhost:3000)  ·  E2E_API_URL (défaut http://localhost:3001)
  * Commande : npm run e2e
+ *
+ * Trois séries :
+ *  - « parcours »  : les parcours qui passent eux-mêmes par l'écran d'inscription (dossier e2e/, un fichier par parcours) ;
+ *  - « bureau »    : les parcours des modules du cœur (e2e/modules) dans un navigateur de bureau (1280 × 800) ;
+ *  - « mobile »    : les parcours essentiels (affichage, clients, produits, caisse, RH, devis → facture → règlement) dans un navigateur de
+ *                    téléphone (412 × 915, tactile).
+ * Chaque série crée ses propres sociétés d'essai : jamais de données partagées entre appareils.
  */
+const launchOptions = process.env.E2E_CHROME_PATH ? { executablePath: process.env.E2E_CHROME_PATH } : {};
+
 export default defineConfig({
   testDir: "./e2e",
   timeout: 90_000,
+  expect: { timeout: 10_000 },
   retries: process.env.CI ? 1 : 0,
   workers: 1,
   reporter: [["list"]],
   use: {
     baseURL: process.env.E2E_BASE_URL || "http://localhost:3000",
     trace: "retain-on-failure",
-    launchOptions: process.env.E2E_CHROME_PATH ? { executablePath: process.env.E2E_CHROME_PATH } : {},
+    screenshot: "only-on-failure",
+    launchOptions,
   },
+  projects: [
+    { name: "parcours", testIgnore: "modules/**" },
+    { name: "bureau", testMatch: "modules/**/*.spec.ts", use: { viewport: { width: 1280, height: 800 } } },
+    {
+      name: "mobile",
+      testMatch: [
+        "modules/affichage.spec.ts", "modules/clients.spec.ts", "modules/produits.spec.ts", "modules/caisse.spec.ts", "modules/rh.spec.ts",
+        "modules/devis-facture-reglement.spec.ts",
+      ],
+      use: { ...devices["Pixel 7"] },
+    },
+  ],
 });

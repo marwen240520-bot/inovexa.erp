@@ -2,6 +2,7 @@
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { IaService } from './ia.service';
 import { PermissionsService } from '../auth/permissions.service';
+import { ChatSaveDto, ForecastQuery } from './ia.dto';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import type { AuthedRequest } from '../../common/authed-request';
@@ -19,8 +20,8 @@ export class IaController {
   }
 
   @Post('chat/save')
-  async saveChatMessage(@Request() req: AuthedRequest, @Body() body: { role: string; content: string }) {
-    return this.iaService.saveChatMessage(req.user.userId, req.user.actorId ?? req.user.userId, body?.role, body?.content);
+  async saveChatMessage(@Request() req: AuthedRequest, @Body() body: ChatSaveDto) {
+    return this.iaService.saveChatMessage(req.user.userId, req.user.actorId ?? req.user.userId, body.role, body.content);
   }
 
   @Get('alerts')
@@ -45,7 +46,7 @@ export class IaController {
   }
 
   @Get('forecast')
-  async getForecast(@Request() req: AuthedRequest, @Query('period') period?: string, @Query('scenario') scenario?: string) {
-    return this.iaService.getForecast(req.user.userId, period, scenario);
+  async getForecast(@Request() req: AuthedRequest, @Query() q: ForecastQuery) {
+    return this.iaService.getForecast(req.user.userId, q.period, q.scenario);
   }
 }

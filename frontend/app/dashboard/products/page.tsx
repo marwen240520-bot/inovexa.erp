@@ -120,6 +120,9 @@ const IconEdit = ({ size = 14, color = "currentColor" }: { size?: number; color?
   </svg>
 );
 
+const IconArchive = ({ size = 14, color = "currentColor" }: { size?: number; color?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="21 8 21 21 3 21 3 8" /><rect x="1" y="3" width="22" height="5" /><line x1="10" y1="12" x2="14" y2="12" /></svg>
+);
 const IconTrash = ({ size = 14, color = "currentColor" }: { size?: number; color?: string }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
     <polyline points="3 6 5 6 21 6"/>
@@ -227,6 +230,12 @@ export default function ProductsPage() {
   const [viewMode, setViewMode] = useState("list");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [importing, setImporting] = useState(false);
+  // Produits archivés : retirés des listes de vente et d'achat, mais gardés avec leur historique (un produit déjà vendu, acheté ou
+  // en stock ne peut pas être supprimé : le serveur répond 409 et propose de l'archiver).
+  const [showArchived, setShowArchived] = useState(false);
+  // Lu par fetchProducts : la référence évite de relire une valeur périmée juste après un changement de vue.
+  const showArchivedRef = useRef(false);
+  const archivedFirstRun = useRef(true);
 
   const headerTitleSize = isMobile ? "20px" : "28px";
   const cardPadding = isMobile ? "12px" : "20px";
@@ -269,7 +278,7 @@ export default function ProductsPage() {
     const token = getToken();
     setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/products`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(`${API_URL}/products${showArchivedRef.current ? "?archived=true" : ""}`, { headers: { Authorization: `Bearer ${token}` } });
       const data = await res.json();
       const list: Product[] = Array.isArray(data) ? data : [];
       setProducts(list);
@@ -319,6 +328,31 @@ export default function ProductsPage() {
       setFormError({ message: fm(language, "network") });
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Bascule actifs / archivés : on recharge la liste (pas au premier affichage, déjà chargé par l'effet de départ).
+  useEffect(() => {
+    showArchivedRef.current = showArchived;
+    if (archivedFirstRun.current) { archivedFirstRun.current = false; return; }
+    setSelectedIds([]);
+    void fetchProducts();
+  }, [showArchived]);
+
+  const setArchived = async (p: Product, archive: boolean) => {
+    if (archive && !confirm(tr3(
+      `Archiver « ${p.name} » ? Il disparaît des ventes et des achats mais son historique est conservé ; vous pourrez le restaurer.`,
+      `Archive "${p.name}"? It disappears from sales and purchases but its history is kept; you can restore it.`,
+      `¿Archivar «${p.name}»? Desaparece de ventas y compras pero se conserva su historial; podrá restaurarlo.`))) return;
+    const token = getToken();
+    try {
+      const res = await fetch(`${API_URL}/products/${p.id}/${archive ? "archive" : "restore"}`, { method: "PATCH", headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) { showMessage(await readApiError(res, fm(language, "network")), "error"); return; }
+      await fetchProducts();
+      showMessage(archive ? tr3("Produit archivé.", "Product archived.", "Producto archivado.") : tr3("Produit restauré.", "Product restored.", "Producto restaurado."), "success");
+      setSelectedIds((ids) => ids.filter((sid) => sid !== p.id));
+    } catch {
+      showMessage(fm(language, "network"), "error");
     }
   };
 
@@ -618,6 +652,12 @@ export default function ProductsPage() {
                 </select>
               </div>
             </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "4px" }}>
+              <button onClick={() => setShowArchived((v) => !v)} aria-pressed={showArchived} data-testid="toggle-archived"
+                style={{ background: showArchived ? theme.primary : theme.surfaceHover, color: showArchived ? "white" : theme.text, border: `1px solid ${theme.border}`, borderRadius: "8px", padding: "6px 12px", cursor: "pointer", fontSize: isMobile ? "11px" : "13px", display: "flex", alignItems: "center", gap: "6px" }}>
+                <IconArchive size={13} />{showArchived ? tr3("Voir les produits actifs", "Show active products", "Ver productos activos") : tr3("Voir les archivés", "Show archived", "Ver archivados")}
+              </button>
+            </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "12px", flexWrap: "wrap", gap: "8px" }}>
               <SelectAllCheckbox items={filteredProducts} selectedIds={selectedIds} onSelect={setSelectedIds} onSelectAll={(ids) => setSelectedIds(ids)} getItemId={(item) => item.id} />
               {selectedIds.length === 1 && (
@@ -669,14 +709,17 @@ export default function ProductsPage() {
                           </div>
                           <span style={{ color: theme.accent, fontWeight: 800, fontSize: "16px", whiteSpace: "nowrap" }}>{formatCurrency(p.price || 0)}</span>
                         </div>
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginTop: "12px" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "8px", marginTop: "12px" }}>
                           <button onClick={() => pickPhotoFor(p)} style={{ minHeight: "44px", background: theme.primary, color: "white", border: "none", borderRadius: "10px", cursor: "pointer", fontSize: "13px", fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>Photo
                           </button>
-                          <button onClick={() => openEditModal(p)} style={{ minHeight: "44px", background: "#f59e0b", color: "white", border: "none", borderRadius: "10px", cursor: "pointer", fontSize: "13px", fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
+                          <button onClick={() => openEditModal(p)} aria-label={`${t("common.edit")} ${p.name}`} style={{ minHeight: "44px", background: "#f59e0b", color: "white", border: "none", borderRadius: "10px", cursor: "pointer", fontSize: "13px", fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
                             <IconEdit size={14} />{t("common.edit")}
                           </button>
-                          <button onClick={() => deleteProduct(p.id)} style={{ minHeight: "44px", background: "#c33", color: "white", border: "none", borderRadius: "10px", cursor: "pointer", fontSize: "13px", fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
+                          <button onClick={() => setArchived(p, !showArchived)} aria-label={`${showArchived ? tr3("Restaurer", "Restore", "Restaurar") : tr3("Archiver", "Archive", "Archivar")} ${p.name}`} style={{ minHeight: "44px", background: showArchived ? "#10b981" : "#64748b", color: "white", border: "none", borderRadius: "10px", cursor: "pointer", fontSize: "13px", fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
+                            <IconArchive size={14} />{showArchived ? tr3("Restaurer", "Restore", "Restaurar") : tr3("Archiver", "Archive", "Archivar")}
+                          </button>
+                          <button onClick={() => deleteProduct(p.id)} aria-label={`${t("common.delete")} ${p.name}`} style={{ minHeight: "44px", background: "#c33", color: "white", border: "none", borderRadius: "10px", cursor: "pointer", fontSize: "13px", fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
                             <IconTrash size={14} />{t("common.delete")}
                           </button>
                         </div>
@@ -738,6 +781,7 @@ export default function ProductsPage() {
                               <div style={{ display: "flex", gap: "4px", justifyContent: "center" }}>
                                 <button onClick={() => pickPhotoFor(p)} title="Photo" aria-label="Photo" style={{ background: theme.primary, color: "white", border: "none", borderRadius: "5px", padding: "4px 6px", cursor: "pointer", display: "flex", alignItems: "center" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg></button>
                                 <button onClick={() => openEditModal(p)} title={t("common.edit")} aria-label={`${t("common.edit")} ${p.name}`} style={{ background: "#f59e0b", color: "white", border: "none", borderRadius: "5px", padding: "4px 6px", cursor: "pointer", display: "flex", alignItems: "center" }}><IconEdit size={11} /></button>
+                                <button onClick={() => setArchived(p, !showArchived)} title={showArchived ? tr3("Restaurer", "Restore", "Restaurar") : tr3("Archiver", "Archive", "Archivar")} aria-label={`${showArchived ? tr3("Restaurer", "Restore", "Restaurar") : tr3("Archiver", "Archive", "Archivar")} ${p.name}`} style={{ background: showArchived ? "#10b981" : "#64748b", color: "white", border: "none", borderRadius: "5px", padding: "4px 6px", cursor: "pointer", display: "flex", alignItems: "center" }}><IconArchive size={11} /></button>
                                 <button onClick={() => deleteProduct(p.id)} title={t("common.delete")} aria-label={`${t("common.delete")} ${p.name}`} style={{ background: "#c33", color: "white", border: "none", borderRadius: "5px", padding: "4px 6px", cursor: "pointer", display: "flex", alignItems: "center" }}><IconTrash size={11} /></button>
                               </div>
                             </td>
@@ -794,6 +838,9 @@ export default function ProductsPage() {
                       <button onClick={() => pickPhotoFor(p)} title="Photo" aria-label="Photo" style={{ flex: 1, padding: isMobile ? "10px 4px" : "5px", background: theme.primary, color: "white", border: "none", borderRadius: "6px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg></button>
                       <button onClick={() => openEditModal(p)} title={t("common.edit")} aria-label={`${t("common.edit")} ${p.name}`} style={{ flex: 1, padding: isMobile ? "10px 4px" : "5px", background: "#f59e0b", color: "white", border: "none", borderRadius: "6px", cursor: "pointer", fontSize: isMobile ? "12px" : "12px", display: "flex", alignItems: "center", justifyContent: "center", gap: "3px" }}>
                         <IconEdit size={isMobile ? 15 : 10} />{!isMobile && t("common.edit")}
+                      </button>
+                      <button onClick={() => setArchived(p, !showArchived)} title={showArchived ? tr3("Restaurer", "Restore", "Restaurar") : tr3("Archiver", "Archive", "Archivar")} aria-label={`${showArchived ? tr3("Restaurer", "Restore", "Restaurar") : tr3("Archiver", "Archive", "Archivar")} ${p.name}`} style={{ flex: 1, padding: isMobile ? "10px 4px" : "5px", background: showArchived ? "#10b981" : "#64748b", color: "white", border: "none", borderRadius: "6px", cursor: "pointer", fontSize: "12px", display: "flex", alignItems: "center", justifyContent: "center", gap: "3px" }}>
+                        <IconArchive size={isMobile ? 15 : 10} />{!isMobile && (showArchived ? tr3("Restaurer", "Restore", "Restaurar") : tr3("Archiver", "Archive", "Archivar"))}
                       </button>
                       <button onClick={() => deleteProduct(p.id)} title={t("common.delete")} aria-label={`${t("common.delete")} ${p.name}`} style={{ flex: 1, padding: isMobile ? "10px 4px" : "5px", background: "#c33", color: "white", border: "none", borderRadius: "6px", cursor: "pointer", fontSize: isMobile ? "12px" : "12px", display: "flex", alignItems: "center", justifyContent: "center", gap: "3px" }}>
                         <IconTrash size={isMobile ? 15 : 10} />{!isMobile && t("common.delete")}

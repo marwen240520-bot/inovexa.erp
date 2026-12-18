@@ -2,7 +2,7 @@ import { Controller, Get, Patch, Body, Param, UseGuards, Request, Post, Delete, 
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UsersService } from './users.service';
-import { UpdateProfileDto } from './users.dto';
+import { ChangePasswordDto, UpdateProfileDto } from './users.dto';
 import { ClientModulesService } from '../client-modules/client-modules.service';
 import { AuthService } from '../auth/auth.service';
 import { isPlatformAdmin } from '../saas/account-access';
@@ -41,9 +41,9 @@ export class UsersController {
   // L'ancien mot de passe se devine sinon à volonté depuis une session volée (et chaque essai coûte un calcul bcrypt).
   @Throttle({ default: { limit: 10, ttl: 600_000 } })
   @Patch('change-password')
-  async changePassword(@Request() req: AuthedRequest, @Body() body: { oldPassword: string; newPassword: string }) {
+  async changePassword(@Request() req: AuthedRequest, @Body() body: ChangePasswordDto) {
     const actorId = req.user.actorId ?? req.user.userId;
-    const result = await this.usersService.changePassword(actorId, body?.oldPassword, body?.newPassword);
+    const result = await this.usersService.changePassword(actorId, body.oldPassword, body.newPassword);
     // Les autres sessions ouvertes sont fermées ; celle-ci continue avec un nouveau jeton.
     const access_token = await this.authService.rotateSession(actorId);
     // Le titulaire est prévenu par email : un mot de passe changé à son insu doit se voir tout de suite.

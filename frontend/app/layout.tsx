@@ -58,6 +58,14 @@ function messagesFor(lang: Lang) {
   return MERGED_MESSAGES[lang];
 }
 
+/**
+ * Mesures d'audience Vercel : leurs scripts (`/_vercel/insights`, `/_vercel/speed-insights`) n'existent que sur Vercel. Ailleurs
+ * (Docker, serveur à soi, intégration continue, développement) ils répondaient 404 à chaque page et laissaient deux erreurs dans la
+ * console du navigateur. On ne les charge donc que sur Vercel (variables système `VERCEL` / `VERCEL_ENV`) ou si
+ * `ENABLE_VERCEL_ANALYTICS=1` les réclame.
+ */
+const VERCEL_ANALYTICS = Boolean(process.env.VERCEL || process.env.VERCEL_ENV || process.env.ENABLE_VERCEL_ANALYTICS === "1");
+
 const API_ORIGIN = (() => {
   try {
     return new URL(process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001").origin;
@@ -147,8 +155,12 @@ export default async function RootLayout({
           </LanguageProvider>
         </DeviceProvider>
 
-        <Analytics />
-        <SpeedInsights />
+        {VERCEL_ANALYTICS && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
       </body>
     </html>
   );

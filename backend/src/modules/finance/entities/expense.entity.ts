@@ -1,7 +1,8 @@
-﻿import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+﻿import { Entity, Index, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { numericTransformer } from '../../../common/column-transformers';
 
 @Entity('expenses')
+@Index('IDX_expenses_user_date', ['userId', 'date', 'id'])
 export class Expense {
   @PrimaryGeneratedColumn()
   id: number;

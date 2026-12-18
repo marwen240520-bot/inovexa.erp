@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Category } from './entities/category.entity';
 import { stripProtected } from '../saas/admin.guard';
+import { assertUnused } from '../../common/integrity/usage';
 
 @Injectable()
 export class CategoriesService {
@@ -57,8 +58,9 @@ export class CategoriesService {
   }
 
   async delete(id: number, userId: number) {
-    const category = await this.findOne(id, userId);
-    await this.categoryRepository.delete(id);
+    await this.findOne(id, userId);
+    await assertUnused(this.categoryRepository.manager, userId, 'category', id);
+    await this.categoryRepository.delete({ id, userId });
     return { success: true };
   }
 

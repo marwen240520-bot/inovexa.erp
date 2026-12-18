@@ -6,6 +6,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SectorToolsService } from './sector-modules.tools.service';
 import { ManufacturingService } from './manufacturing.service';
 import { ListQuery, SectorModulesService } from './sector-modules.service';
+import { DateRangeQuery } from '../../common/query-dtos';
 
 /**
  * Modules métier du secteur de la société (« Inovexa ERP Industrie », « Inovexa ERP Commerce »…).
@@ -78,7 +79,7 @@ export class SectorModulesController {
 
   /** Disponibilité des chambres sur une période (hôtellerie). */
   @Get('availability')
-  availability(@Request() req: AuthedRequest, @Query() query: { from?: string; to?: string }) { return this.tools.availability(req.user, query); }
+  availability(@Request() req: AuthedRequest, @Query() query: DateRangeQuery) { return this.tools.availability(req.user, query); }
 
   /** Fiche PDF d'un enregistrement. */
   @Get('records/:module/:id/pdf')

@@ -1,10 +1,12 @@
 ﻿import { Controller, Get, Post, Patch, Delete, Body, Param, ParseIntPipe, Query, UseGuards, Request } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { PeriodPageQuery } from '../../common/pagination';
 import { SalesService } from './sales.service';
 import { CreateSaleDto, SaleStatusDto } from './sales.dto';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import type { AuthedRequest } from '../../common/authed-request';
+import { ImportSalesDto } from '../../common/import-dtos';
 @ApiTags('Ventes (historique)')
 @ApiBearerAuth()
 @Controller('sales')
@@ -13,8 +15,8 @@ export class SalesController {
   constructor(private readonly salesService: SalesService) {}
 
   @Get()
-  async findAll(@Request() req: AuthedRequest, @Query('period') period?: string) {
-    return this.salesService.findAll(req.user.userId, period);
+  async findAll(@Request() req: AuthedRequest, @Query() q: PeriodPageQuery) {
+    return this.salesService.list(req.user.userId, q);
   }
 
   @Get('stats')
@@ -43,7 +45,7 @@ export class SalesController {
   }
 
   @Post('import')
-  async importSales(@Request() req: AuthedRequest, @Body() body: { sales: any[] }) {
+  async importSales(@Request() req: AuthedRequest, @Body() body: ImportSalesDto) {
     return this.salesService.importSales(req.user.userId, body.sales);
   }
 }

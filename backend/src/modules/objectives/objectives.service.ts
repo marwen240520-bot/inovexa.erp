@@ -123,7 +123,9 @@ export class ObjectivesService {
     // Objectif libre : progression saisie à la main ; indicateurs automatiques : calculée d'après les données
     let currentValue = 0;
     if (metric === 'manual') {
-      currentValue = toNumber(body?.currentValue, 0);
+      // Absent ou vide : 0. Illisible (« abc », objet) : refusé, au lieu de remettre silencieusement la progression à zéro.
+      const raw = body?.currentValue;
+      currentValue = raw === undefined || raw === null || raw === '' ? 0 : toNumber(raw, NaN);
       if (!Number.isFinite(currentValue) || currentValue < 0 || currentValue > 1e12) throw new BadRequestException('La valeur actuelle doit être un nombre positif ou nul');
     }
     const unit = typeof body?.unit === 'string' && body.unit.trim() ? body.unit.trim().slice(0, 20) : null;

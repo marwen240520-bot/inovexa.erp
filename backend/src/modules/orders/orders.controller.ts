@@ -1,5 +1,6 @@
 ﻿import { Controller, Get, Post, Put, Patch, Delete, Body, Param, ParseIntPipe, Query, UseGuards, Request } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { PeriodPageQuery } from '../../common/pagination';
 import { OrdersService } from './orders.service';
 import { ConvertOrderDto, CreateOrderDto, OrderStatusDto, UpdateOrderDto } from './orders.dto';
 import { actorOf } from '../documents/documents.controller';
@@ -14,8 +15,8 @@ export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Get()
-  async findAll(@Request() req: AuthedRequest, @Query('period') period?: string) {
-    return this.ordersService.findAll(req.user.userId, period);
+  async findAll(@Request() req: AuthedRequest, @Query() q: PeriodPageQuery) {
+    return this.ordersService.list(req.user.userId, q);
   }
 
   @Get('stats')

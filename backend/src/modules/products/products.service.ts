@@ -11,6 +11,9 @@ import { Repository, DataSource } from 'typeorm';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { Product } from './product.entity';
 import { StockService } from '../stock/stock.service';
+import { assertUnused } from '../../common/integrity/usage';
+import { listOrPage } from '../../common/pagination';
+import { ProductListQuery } from './products.dto';
 
 import { toNumber } from '../../common/import-utils';
 @Injectable()
@@ -44,6 +47,27 @@ export class ProductsService {
       where: { userId },
       order: { createdAt: 'DESC' },
     });
+  }
+
+  /**
+   * Liste du catalogue. Par défaut : produits ACTIFS (un produit archivé n'est plus proposé à la vente) ;
+   * `archived=true` : archivés seulement ; `archived=all` : tous. Tableau complet comme avant, ou page
+   * { total, limit, offset, items } quand `limit` est fourni (voir common/pagination.ts).
+   */
+  async list(userId: number, q: ProductListQuery) {
+    const where: any = { userId };
+    if (q.archived === 'true') where.isActive = false;
+    else if (q.archived !== 'all') where.isActive = true;
+    return listOrPage(this.productRepository, {
+      where, order: { createdAt: 'DESC' }, q, searchFields: ['name', 'sku', 'barcode'],
+    });
+  }
+
+  /** Archive (`false`) ou restaure (`true`) : jamais de perte de données, le stock et les documents ne bougent pas. */
+  async setActive(id: number, userId: number, isActive: boolean) {
+    await this.findOne(id, userId);
+    await this.productRepository.update({ id, userId }, { isActive });
+    return this.findOne(id, userId);
   }
 
   async findOne(id: number, userId: number) {
@@ -169,9 +193,19 @@ export class ProductsService {
     return this.productRepository.save(product);
   }
 
+  /**
+   * Supprime un produit SANS historique (créé par erreur : au plus son stock initial). Dès qu'un document, une vente, un
+   * achat, un lot, un inventaire ou un mouvement de stock le référence : 409 avec le détail, et on propose de l'archiver.
+   * Le stock initial d'un produit supprimé est retiré avec lui (aucune ligne orpheline dans le journal des mouvements).
+   */
   async delete(id: number, userId: number) {
     await this.findOne(id, userId);
-    await this.productRepository.delete(id);
+    await this.dataSource.transaction(async (em) => {
+      await assertUnused(em, userId, 'product', id);
+      await em.query(`DELETE FROM stock_movements WHERE "userId" = $1 AND "productId" = $2 AND type = 'opening'`, [userId, id]);
+      await em.query(`DELETE FROM stock_levels WHERE "userId" = $1 AND "productId" = $2`, [userId, id]);
+      await em.delete(Product, { id, userId });
+    });
     return { success: true };
   }
 

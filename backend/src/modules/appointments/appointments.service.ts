@@ -2,13 +2,14 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { Appointment, APPOINTMENT_STATUSES } from './entities/appointment.entity';
+import { plainText } from '../../common/plain-text';
 
 const DAY = 24 * 3_600_000;
 /** États qui occupent réellement le créneau (un rendez-vous annulé ou manqué libère la ressource). */
 const BUSY = ['scheduled', 'confirmed', 'done'];
 
 const text = (v: unknown, max: number): string | null => {
-  const s = String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim();
+  const s = plainText(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim();
   return s ? s.slice(0, max) : null;
 };
 

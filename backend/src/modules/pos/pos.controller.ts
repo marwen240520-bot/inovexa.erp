@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, ParseIntPipe, Post, Request, UseGuards } 
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { PosService } from './pos.service';
 import { PermissionsService } from '../auth/permissions.service';
+import { CloseSessionDto, OpenSessionDto } from './pos.dto';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import type { AuthedRequest } from '../../common/authed-request';
@@ -26,10 +27,10 @@ export class PosController {
   current(@Request() req: AuthedRequest) { return this.posService.currentSession(req.user.userId); }
 
   @Post('sessions/open')
-  open(@Request() req: AuthedRequest, @Body() body: any) { return this.posService.openSession(req.user.userId, req.user.actorId ?? req.user.userId, body || {}); }
+  open(@Request() req: AuthedRequest, @Body() body: OpenSessionDto) { return this.posService.openSession(req.user.userId, req.user.actorId ?? req.user.userId, body); }
 
   @Post('sessions/close')
-  close(@Request() req: AuthedRequest, @Body() body: any) { return this.posService.closeSession(req.user.userId, req.user.actorId ?? req.user.userId, body || {}); }
+  close(@Request() req: AuthedRequest, @Body() body: CloseSessionDto) { return this.posService.closeSession(req.user.userId, req.user.actorId ?? req.user.userId, body); }
 
   @Get('sessions')
   sessions(@Request() req: AuthedRequest) { return this.posService.listSessions(req.user.userId); }

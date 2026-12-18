@@ -1,10 +1,12 @@
-﻿import { Controller, Get, Post, Put, Patch, Delete, Body, Param, ParseIntPipe, UseGuards, Request } from '@nestjs/common';
+﻿import { Controller, Get, Post, Put, Patch, Delete, Body, Param, ParseIntPipe, Query, UseGuards, Request } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { PageQuery } from '../../common/pagination';
 import { EmployeesService } from './employees.service';
 import { CreateEmployeeDto, EmployeeStatusDto, UpdateEmployeeDto } from './employees.dto';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import type { AuthedRequest } from '../../common/authed-request';
+import { ImportEmployeesDto } from '../../common/import-dtos';
 @ApiTags('Employés')
 @ApiBearerAuth()
 @Controller('employees')
@@ -13,8 +15,8 @@ export class EmployeesController {
   constructor(private readonly employeesService: EmployeesService) {}
 
   @Get()
-  async findAll(@Request() req: AuthedRequest) {
-    return this.employeesService.findAll(req.user.userId);
+  async findAll(@Request() req: AuthedRequest, @Query() q: PageQuery) {
+    return this.employeesService.list(req.user.userId, q);
   }
 
   @Get('stats')
@@ -48,7 +50,7 @@ export class EmployeesController {
   }
 
   @Post('import')
-  async importEmployees(@Request() req: AuthedRequest, @Body() body: { employees: any[] }) {
+  async importEmployees(@Request() req: AuthedRequest, @Body() body: ImportEmployeesDto) {
     return this.employeesService.importEmployees(req.user.userId, body.employees);
   }
 }

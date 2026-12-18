@@ -1,15 +1,67 @@
 # Tests de bout en bout (Playwright)
 
+## Lancer les tests
+
 1. Démarrer PostgreSQL et l'API (`npm run start:dev` dans `backend/`, avec `.env` prêt).
-2. Démarrer le site (`npm run dev` ou `npm run build && npm start` dans `frontend/`).
+2. Démarrer le site (`npm run dev`, ou mieux `npm run build && npm start` dans `frontend/` : c'est ce que fait la CI).
 3. `npx playwright install chromium` (une fois), puis `npm run e2e`.
 
-Variables : `E2E_BASE_URL`, `E2E_API_URL`, `E2E_CHROME_PATH` (utiliser un Chrome déjà installé).
+Variables : `E2E_BASE_URL` (site, défaut `http://localhost:3000`), `E2E_API_URL` (API, défaut `http://localhost:3001`),
+`E2E_CHROME_PATH` (utiliser un Chrome déjà installé), `E2E_DEBUG=1` (journalise aussi les requêtes tierces qui échouent).
 
-Parcours : `parcours-facture.spec.ts` (inscription → facture → règlement → export TEIF) et `langues-factures.spec.ts`
-(le module Factures & devis s'affiche en français, anglais et espagnol, sans libellé français oublié). La CI les lance à
-chaque envoi (tâche « Parcours dans un navigateur »), sur une base neuve. Aides communes : `helpers.ts`.
+Les tests créent leurs propres comptes par l'API : ils s'exécutent sur une base neuve ou existante sans rien casser, mais
+**jamais sur la production**. L'inscription est limitée à **20 par 10 minutes et par IP** (HTTP 429 au-delà) : chaque
+processus de test n'inscrit qu'une société « avec données » et une société « vide », puis les réutilise.
 Si le site exige la vérification de l'email à l'inscription, désactivez-la dans les réglages de la plateforme pour ce test.
 
-## Mode cookie de session
-`E2E_COOKIE=1 npx playwright test session-cookie` : vérifie les cookies HttpOnly, le rafraîchissement automatique unique et la déconnexion. Le serveur doit tourner avec `AUTH_COOKIE=true AUTH_REFRESH=true` (et `NEXT_PUBLIC_AUTH_COOKIE`/`NEXT_PUBLIC_AUTH_REFRESH`). L'inscription est limitée à 20 par 10 minutes et par IP : au-delà, HTTP 429.
+## Les trois projets (`playwright.config.ts`)
+
+| Projet | Fichiers | Écran | Contenu |
+|---|---|---|---|
+| `parcours` | `*.spec.ts` à la racine de `e2e/` | ordinateur | inscription → facture → règlement → export TEIF, langues FR/EN/ES des factures, choix de l'édition à l'inscription, cookie de session |
+| `bureau` | `modules/**/*.spec.ts` | 1280 × 800 | un fichier par module cœur (voir ci-dessous) |
+| `mobile` | `modules/` : affichage, clients, produits, caisse, rh, devis-facture-reglement | Pixel 7 (412 × 915, tactile) | mêmes parcours, sur téléphone |
+
+`npx playwright test --project=bureau` (ou `mobile`, `parcours`) ; `npx playwright test e2e/modules/rh.spec.ts` pour un fichier.
+
+### Modules couverts (`e2e/modules/`)
+- `clients` : liste vide, ajout, modification, suppression refusée (client utilisé par un document) puis désactivation.
+- `produits` : liste vide, ajout, modification, archivage, liste des archivés, restauration, suppression ; validation du formulaire ; suppression refusée (409) puis archivage.
+- `devis-facture-reglement` : devis → brouillon → validation → « Devis accepté » → conversion en facture → validation (numéro FA-AAAA-NNNNN, stock décrémenté) → encaissement → « Règlement enregistré » → facture payée, reste dû 0, journal des règlements ; trop-perçu refusé avec le message exact du serveur.
+- `caisse` : caisse vide ; vente par carte avec ticket, stock décrémenté, `/pos/today` ; rupture de stock ; erreur serveur simulée (400) qui conserve le panier ; onglet « Achat » qui augmente le stock.
+- `rh` : liste vide, validation, ajout / modification / suppression d'un employé ; refus serveur (nom de 130 caractères) avec le message exact.
+- `achats-statut` (P3-1) : un changement de statut d'achat n'envoie qu'un `PATCH /purchases/:id/status` (jamais de `PUT /purchases/:id`), et un refus du serveur s'affiche tel quel.
+- `affichage` : 20 écrans cœur avec données — pas de page d'erreur technique, un `h1`, **aucun débordement horizontal de la page** (`scrollWidth ≤ innerWidth`), capture d'écran.
+
+## Écrire un test (`fixtures.ts`)
+
+```ts
+import { test, expect, capture } from "../fixtures";
+
+test("…", async ({ page, session, guard }, testInfo) => {
+  // session : société déjà inscrite, édition « commerce », données de base, connectée (jeton posé) ; emptySession : société vide
+  guard.expect(/Achat non trouve/);          // ← AVANT l'action qui provoque l'erreur
+  await page.getByRole("button", { name: "Supprimer" }).click();
+  await capture(page, "achats-refus", testInfo.project.name === "mobile");
+});
+```
+
+- `guard` (automatique) fait échouer le test sur toute **erreur console**, `pageerror`, requête échouée ou réponse HTTP ≥ 400 de l'API/du site. Une erreur *attendue* se déclare avec `guard.expect(regex)` **avant** l'action : le test échoue si elle n'a jamais eu lieu.
+- Les requêtes vers des services tiers (hors site et API) qui échouent ne font pas échouer le test (ex. les drapeaux de `flagcdn.com` derrière un pare-feu) ; `E2E_DEBUG=1` les journalise.
+- `capture(page, nom, mobile)` enregistre `test-results/captures/<nom>-(bureau|mobile).png`. Le dossier `test-results/` est **vidé à chaque lancement de Playwright** : copiez les captures avant de relancer.
+- Un test ne cible jamais un libellé qui dépend de la mise en page : les listes clients/RH sont en tableau sur ordinateur et en cartes sur téléphone, d'où les `data-testid` (`client-row`, `employee-row`) et les noms accessibles (`aria-label`, identiques dans le tableau et dans les cartes des lignes de l'éditeur de documents).
+
+## Mode cookie de session (P3-5)
+`E2E_COOKIE=1 npx playwright test session-cookie --project=parcours` vérifie les cookies HttpOnly, le rafraîchissement automatique
+unique et la déconnexion. Sans `E2E_COOKIE=1` le test est ignoré (la CI ne le lance pas : il exige sa propre pile).
+
+Pile dédiée :
+- API : `AUTH_COOKIE=true AUTH_REFRESH=true AUTH_TOKEN_IN_BODY=false` ;
+- site compilé avec `NEXT_PUBLIC_AUTH_COOKIE=true NEXT_PUBLIC_AUTH_REFRESH=true` (variables lues à la compilation) ;
+- durée de vie du jeton : la valeur par défaut suffit, l'expiration est simulée en supprimant le cookie d'accès.
+
+Le test échoue si l'API tourne avec `AUTH_REFRESH=false` (pas de cookie de rafraîchissement) : il discrimine bien.
+
+## Environnement bridé (sandbox sans Internet)
+- `next build` télécharge Google Fonts : sans accès, utiliser `NEXT_FONT_GOOGLE_MOCKED_RESPONSES=<fichier>` (polices de substitution, uniquement pour tester ; non utilisé en CI ni en production).
+- Les drapeaux du sélecteur de langue viennent de `flagcdn.com` : s'ils ne se chargent pas, ils sont masqués et le nom de la langue reste affiché.

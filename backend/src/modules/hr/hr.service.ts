@@ -55,6 +55,7 @@ export class HrService {
       if (!Array.isArray(b) || !b.length || b.length > 12) throw new BadRequestException('Barème : 1 à 12 tranches.');
       let prev = 0;
       b.forEach((t, i) => {
+        if (!t || typeof t !== 'object' || Array.isArray(t)) throw new BadRequestException('Chaque tranche du barème doit être un objet { upTo, rate }.');
         const last = i === b.length - 1;
         if (!(Number(t.rate) >= 0 && Number(t.rate) <= 100)) throw new BadRequestException('Taux de tranche invalide.');
         if (last ? t.upTo !== null : !(Number(t.upTo) > prev)) throw new BadRequestException('Les plafonds de tranche doivent être croissants, la dernière tranche sans plafond (null).');

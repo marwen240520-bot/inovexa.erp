@@ -1,6 +1,7 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Put, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Put, Query, Request, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { PageQuery } from '../../common/pagination';
 import { ProjectsService } from './projects.service';
 import type { AuthedRequest } from '../../common/authed-request';
 
@@ -13,8 +14,8 @@ export class ProjectsController {
 
   @Get()
   @ApiOperation({ summary: 'Projets de la société, avec le nombre de tâches (total, terminées, en retard)' })
-  findAll(@Request() req: AuthedRequest) {
-    return this.projectsService.findAll(req.user.userId);
+  findAll(@Request() req: AuthedRequest, @Query() q: PageQuery) {
+    return this.projectsService.list(req.user.userId, q);
   }
 
   @Get('tasks/late')

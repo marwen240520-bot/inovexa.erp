@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAppSettings } from "@/hooks/useAppSettings";
 import { useResponsive } from "@/hooks/useResponsive";
+import { scrollShadowStyle } from "@/lib/scrollShadow";
 import { useTheme } from "@/contexts/ThemeContext";
 import ExportButtons from "@/components/ui/ExportButtons";
 import ImportButton from "@/components/ui/ImportButton";
@@ -239,6 +240,7 @@ function StatusSelect({ purchaseId, status, onUpdate, updatingStatus, isMobile, 
       <Icon size={12} color={color} style={{ flexShrink: 0 }} />
       <select
         value={status}
+        aria-label={`${t("common.status")} #${purchaseId}`}
         onChange={(e) => onUpdate(purchaseId, e.target.value)}
         disabled={updatingStatus === purchaseId}
         style={{
@@ -456,25 +458,13 @@ export default function PurchasesPage() {
         await fetchPurchases();
         showMessage(t("purchases.statusUpdated") || "Statut mis à jour", "success");
       } else {
-        const purchase = allPurchases.find(p => p.id === id);
-        if (purchase) {
-          const putRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/purchases/${id}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ ...purchase, status: newStatus })
-          });
-          if (putRes.ok) {
-            await fetchPurchases();
-            showMessage(t("purchases.statusUpdated") || "Statut mis à jour", "success");
-          } else {
-            showMessage(t("common.error") || "Erreur", "error");
-          }
-        } else {
-          showMessage(t("common.error") || "Erreur", "error");
-        }
+        // Il n'existe qu'une seule route pour changer le statut (PATCH /purchases/:id/status). L'ancien repli vers
+        // PUT /purchases/:id appelait une route inexistante et masquait la vraie raison du refus : on affiche
+        // maintenant le message exact du serveur (ex. transition de statut non autorisée).
+        showMessage(await readApiError(res, t("common.error") || "Erreur"), "error");
       }
     } catch (e) {
-      showMessage(t("common.error") || "Erreur", "error");
+      showMessage(fm(language, "network"), "error");
     } finally {
       setUpdatingStatus(null);
     }
@@ -961,7 +951,7 @@ export default function PurchasesPage() {
             animation: "fadeInUp 0.15s ease",
             opacity: animateCards ? 1 : 0
           }}>
-            <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+            <div style={scrollShadowStyle(theme.surface)}>
               <table style={{ width: "100%", borderCollapse: "collapse", minWidth: isMobile ? "700px" : "100%" }}>
                 <thead>
                   <tr style={{ borderBottom: `1px solid ${theme.border}`, color: theme.textSecondary, fontSize: tableFontSize }}>

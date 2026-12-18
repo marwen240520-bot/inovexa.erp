@@ -1,7 +1,8 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, Index, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 
 /** Un objectif chiffré sur une période (ex. « 50 000 € de chiffre d'affaires ce trimestre »). */
 @Entity('objectives')
+@Index('IDX_objectives_user_end', ['userId', 'endDate', 'id'])
 export class Objective {
   @PrimaryGeneratedColumn()
   id: number;

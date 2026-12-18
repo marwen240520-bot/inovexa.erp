@@ -6,6 +6,7 @@ import { Transporteur } from './entities/transporteur.entity';
 import { User } from '../users/entities/user.entity';
 import { assertStrongPassword } from '../auth/auth.service';
 import { normalizePhone } from '../../common/phone';
+import { plainText } from '../../common/plain-text';
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -38,13 +39,13 @@ export class TransporteursService {
 
   private clean(data: any, forCreate: boolean) {
     const body = data && typeof data === 'object' ? data : {};
-    const name = String(body.name ?? '').trim();
+    const name = plainText(body.name, 'Nom du transporteur').trim();
     if (name.length < 2 || name.length > 120) throw new BadRequestException('Nom du transporteur requis (2 à 120 caractères).');
-    const email = String(body.email ?? '').trim().toLowerCase();
+    const email = plainText(body.email, 'Email du transporteur').trim().toLowerCase();
     if (!EMAIL.test(email) || email.length > 190) throw new BadRequestException('Email du transporteur invalide.');
-    const rawPhone = String(body.phone ?? '').trim();
+    const rawPhone = plainText(body.phone, 'Téléphone').trim();
     const phoneCheck = normalizePhone(rawPhone);
-    const password = body.password === undefined || body.password === null ? '' : String(body.password);
+    const password = plainText(body.password, 'Mot de passe');
     if (forCreate || password.trim() !== '') {
       if (!password) throw new BadRequestException('Mot de passe requis pour le compte du transporteur.');
       assertStrongPassword(password, email);

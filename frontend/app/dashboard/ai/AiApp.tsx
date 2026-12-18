@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef, type JSX } from "react";
+import { buildStockRecommendations } from "@/lib/aiRecommendations";
 import { useRouter } from "next/navigation";
 import { useRouteTab } from "@/lib/useRouteTab";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -373,13 +374,8 @@ export default function AiApp() {
       const topClientsList = Object.entries(clientSales).map(([name, amount]) => ({ name, amount, orders: Math.round(amount / 5000), growth: 0 })).sort((a, b) => b.amount - a.amount).slice(0, 5);
       setTopClients(topClientsList);
 
-      const dynamicRecs = products.filter((p: any) => (p.quantity || 0) < 30).map((p: any) => ({
-        productName: p.name,
-        currentStock: p.quantity || 0,
-        monthlyDemand: Math.max(5, Math.round((sales.filter((s: any) => (s.productName === p.name || s.product === p.name)).reduce((sum: number, s: any) => sum + (s.quantity || 0), 0) / 3) || 5)),
-        recommendedStock: Math.max(30, Math.round((p.quantity || 0) * 1.5)),
-        urgency: (p.quantity || 0) < 5 ? "high" : (p.quantity || 0) < 15 ? "medium" : "low"
-      })).sort((a: any, b: any) => (({ high: 0, medium: 1, low: 2 } as Record<string, number>)[a.urgency as string] ?? 0) - (({ high: 0, medium: 1, low: 2 } as Record<string, number>)[b.urgency as string] ?? 0)).slice(0, 10);
+      // Quantités vendues additionnées une seule fois par produit (l'ancien calcul reparcourait toutes les ventes pour chaque produit).
+      const dynamicRecs = buildStockRecommendations(products, sales);
       setRecommendations(dynamicRecs);
 
       const nonZeroSales = monthlySales.filter(v => v > 0);

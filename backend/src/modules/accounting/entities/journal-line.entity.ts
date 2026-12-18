@@ -4,6 +4,7 @@ import { MONEY } from '../../../common/column-transformers';
 @Entity('journal_lines')
 @Index('IDX_journal_lines_entry', ['entryId'])
 @Index('IDX_journal_lines_account', ['userId', 'accountCode'])
+@Index('IDX_journal_lines_party', ['userId', 'partyType', 'partyId'], { where: '"partyId" IS NOT NULL' })
 export class JournalLine {
   @PrimaryGeneratedColumn()
   id: number;

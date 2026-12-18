@@ -1,6 +1,9 @@
-﻿import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+﻿import { Entity, Index, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 
 @Entity('orders')
+@Index('IDX_orders_user_date', ['userId', 'createdAt', 'id'])
+@Index('IDX_orders_user_client', ['userId', 'clientId'])
+@Index('IDX_orders_user_product', ['userId', 'productId'])
 export class Order {
   @PrimaryGeneratedColumn()
   id: number;

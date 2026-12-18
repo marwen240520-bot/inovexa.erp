@@ -2,6 +2,8 @@
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AdminGuard } from '../saas/admin.guard';
 import { AdminService } from './admin.service';
+import { AdminCreateClientDto, AdminUpdateClientDto } from './admin.dto';
+import { AdminModulesDto } from '../saas/saas.dto';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 
@@ -33,30 +35,17 @@ export class AdminController {
   }
 
   @Patch('clients/:id/modules')
-  async updateClientModules(@Param('id', ParseIntPipe) id: number, @Body() body: { modules: Record<string, boolean> }) {
-    return this.adminService.updateClientModules(id, body?.modules);
+  async updateClientModules(@Param('id', ParseIntPipe) id: number, @Body() body: AdminModulesDto) {
+    return this.adminService.updateClientModules(id, body.modules);
   }
 
   @Post('clients')
-  async createClient(@Body() body: {
-    email: string;
-    password: string;
-    name: string;
-    companyName: string;
-    phone?: string;
-    sector?: string;
-    seedDemoData?: boolean;
-  }) {
+  async createClient(@Body() body: AdminCreateClientDto) {
     return this.adminService.createClient(body);
   }
 
   @Patch('clients/:id')
-  async updateClient(@Param('id', ParseIntPipe) id: number, @Body() body: {
-    name?: string;
-    companyName?: string;
-    phone?: string;
-    isActive?: boolean;
-  }) {
+  async updateClient(@Param('id', ParseIntPipe) id: number, @Body() body: AdminUpdateClientDto) {
     return this.adminService.updateClient(id, body);
   }
 

@@ -58,7 +58,7 @@ Un enregistrement = un(e) **promotion**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : Produit (fiche products)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : remise en pourcentage limitée à 100 % ; une promotion active a une valeur positive, relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Promotions actives (nombre · statuts active)
 
 #### 2. Fidélité clients (`commerce.loyalty`, réf. FID-AAAA-0001)
@@ -111,7 +111,7 @@ Un enregistrement = un(e) **clôture de caisse**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : aucune
 - **Droits** : données sensibles — Finance (`sector_finance`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres). Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : écart = compté − attendu, calculé par le serveur ; un écart non nul ne se justifie qu’avec une explication. 
 - **Indicateurs alimentés** : Écarts à justifier (nombre · non terminés)
 
 ## Inovexa ERP Gros et Distribution
@@ -134,10 +134,10 @@ Un enregistrement = un(e) **tournée**.
   - Zone (texte)
   - Nombre d’arrêts (nombre)
 - **Statuts** : Planifié → Chargée → En route → Livré ✔ (final) → Annulé ✖ (neutralisé)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : Planifié → Chargée / Annulé ; Chargée → En route / Planifié / Annulé ; En route → Livré / Annulé
 - **Relations** : Employé (fiche employees)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Tournées en cours (nombre · non terminés) ; Valeur en transit (montant · non terminés)
 
 #### 2. Tarifs revendeurs (`wholesale.reseller_prices`, réf. TAR-AAAA-0001)
@@ -163,7 +163,7 @@ Un enregistrement = un(e) **limite de crédit**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : Client (fiche clients)
 - **Droits** : données sensibles — Finance (`sector_finance`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : encours supérieur à la limite accordée : le dossier passe automatiquement « À réviser », relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Clients bloqués (nombre · statuts blocked) ; Limites à réviser (nombre · statuts under_review)
 
 #### 4. Arrivages et import (`wholesale.arrivals`, réf. ARR-AAAA-0001)
@@ -188,10 +188,10 @@ Un enregistrement = un(e) **remise de fin d’année**.
   - Chiffre d’affaires de l’année (montant)
   - Taux (%) (nombre ; 0–100)
 - **Statuts** : À calculer → Approuvé → Payé ✔ (final)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : À calculer → Approuvé ; Approuvé → Payé / À calculer
 - **Relations** : Client (fiche clients)
 - **Droits** : données sensibles — Finance (`sector_finance`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : remise = chiffre d’affaires × taux, calculée par le serveur ; une remise approuvée ou payée est positive, relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Remises à payer (montant · non terminés)
 
 ## Inovexa ERP E-commerce
@@ -227,10 +227,10 @@ Un enregistrement = un(e) **encaissement**.
 - **Champs propres** :
   - Réf. d’envoi (texte)
 - **Statuts** : À encaisser → Encaissé → Reversé ✔ (final) → Litige
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : À encaisser → Encaissé / Litige ; Encaissé → Reversé / Litige ; Litige → Encaissé / Reversé
 - **Relations** : aucune
 - **Droits** : données sensibles — Finance (`sector_finance`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres). Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : À récupérer des transporteurs (montant · non terminés)
 
 #### 3. Campagnes et influenceurs (`ecommerce.campaigns`, réf. CMP-AAAA-0001)
@@ -253,10 +253,10 @@ Un enregistrement = un(e) **retour**.
   - Commande d’origine (texte)
   - Motif (choix ; Taille ou modèle / Défectueux / Non conforme / Autre)
 - **Statuts** : Demandé → Reçu → Remboursé ✔ (final) → Refusé ✖ (neutralisé)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : Demandé → Reçu / Refusé ; Reçu → Remboursé / Refusé
 - **Relations** : Client (fiche clients) ; Produit (fiche products) ; parent : Commandes en ligne
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Retours à traiter (nombre · non terminés)
 
 ## Inovexa ERP Automobile
@@ -320,10 +320,10 @@ Un enregistrement = un(e) **réclamation**.
   - Ordre de réparation lié (texte)
   - Détails (texte long)
 - **Statuts** : Ouvert → Approuvé → Refusée ✖ (neutralisé) → Clôturé ✔ (final)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : Ouvert → Approuvé / Refusée ; Approuvé → Clôturé
 - **Relations** : Client (fiche clients) ; parent : Ordres de réparation
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Réclamations ouvertes (nombre · non terminés)
 
 ## Inovexa ERP Industrie
@@ -375,10 +375,10 @@ Un enregistrement = un(e) **intervention**.
   - Arrêt (heures) (nombre)
   - Travaux réalisés (texte long)
 - **Statuts** : Planifié → En cours → Reportée → Terminé ✔ (final)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : Planifié → En cours / Reportée ; En cours → Terminé / Reportée ; Reportée → Planifié / En cours
 - **Relations** : Employé (fiche employees)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Maintenances à faire (nombre · non terminés) ; Maintenances en retard (nombre · en retard)
 
 #### 4. Contrôle qualité (`manufacturing.quality`, réf. QUA-AAAA-0001)
@@ -473,7 +473,7 @@ Un enregistrement = un(e) **envoi en façon**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : aucune
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres). Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : pièces rendues ≤ pièces envoyées ; un retour se saisit avec le nombre de pièces rendues. 
 - **Indicateurs alimentés** : Pièces chez les façonniers (quantité · non terminés)
 
 #### 5. Contrôle qualité et seconds choix (`textile.quality`, réf. QLT-AAAA-0001)
@@ -486,7 +486,7 @@ Un enregistrement = un(e) **contrôle**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : Employé (fiche employees) ; parent : Ordres de production
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : pièces défectueuses ≤ pièces contrôlées ; un contrôle avec des défauts n’est jamais classé conforme, relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Pièces à reprendre (nombre · statuts rework)
 
 ## Inovexa ERP Agroalimentaire
@@ -644,10 +644,10 @@ Un enregistrement = un(e) **situation de sous-traitant**.
   - Chantier (texte)
   - Avancement (%) (nombre ; 0–100)
 - **Statuts** : Soumis → Approuvé → Payé ✔ (final) → Refusé ✖ (neutralisé)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : Soumis → Approuvé / Refusé ; Approuvé → Payé / Refusé
 - **Relations** : Fournisseur (fiche suppliers)
 - **Droits** : données sensibles — Finance (`sector_finance`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Sous-traitants à payer (montant · statuts approved)
 
 #### 6. Matériel et engins (`construction.equipment`, réf. ENG-AAAA-0001)
@@ -696,10 +696,10 @@ Un enregistrement = un(e) **installation**.
   - Type (choix ; Photovoltaïque / Chauffe-eau solaire / Borne de recharge / Autre)
   - Adresse du site (texte)
 - **Statuts** : Visite technique → Devis → En installation → Mise en service ✔ (final) → Annulé ✖ (neutralisé)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : Visite technique → Devis / Annulé ; Devis → En installation / Visite technique / Annulé ; En installation → Mise en service / Annulé
 - **Relations** : Client (fiche clients)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Installations en cours (nombre · statuts survey, quote, installing) ; Puissance en chantier (kWc) (quantité · non terminés) ; Contrats en cours (montant · non terminés)
 
 #### 2. Interventions techniques (`energy.interventions`, réf. INT-AAAA-0001)
@@ -739,7 +739,7 @@ Un enregistrement = un(e) **relevé**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : Client (fiche clients) ; parent : Installations
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : consommation (kWh) = index actuel − index précédent, calculée par le serveur ; un index qui recule est refusé, relié au cœur de l’ERP. 
 
 #### 5. Dossiers de subvention (`energy.subsidies`, réf. SUB-AAAA-0001)
 Un enregistrement = un(e) **dossier de subvention**.
@@ -748,10 +748,10 @@ Un enregistrement = un(e) **dossier de subvention**.
   - Programme (texte)
   - N° de dossier (texte)
 - **Statuts** : En préparation → Soumis → Approuvé → Payé ✔ (final) → Refusé ✖ (neutralisé)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : En préparation → Soumis ; Soumis → Approuvé / Refusé / En préparation ; Approuvé → Payé
 - **Relations** : Client (fiche clients)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Subventions attendues (montant · statuts submitted, approved)
 
 ## Inovexa ERP Santé
@@ -773,10 +773,10 @@ Un enregistrement = un(e) **dossier de remboursement**.
   - Organisme (choix ; Assurance maladie publique / Assurance privée / Mutuelle)
   - Période (texte)
 - **Statuts** : À déposer → Soumis → Payé ✔ (final) → Refusé ✖ (neutralisé)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : À déposer → Soumis ; Soumis → Payé / Refusé
 - **Relations** : aucune
 - **Droits** : données sensibles — Finance (`sector_finance`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres). Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Remboursements à recevoir (montant · statuts submitted) ; Dossiers à déposer (nombre · statuts to_file)
 
 #### 2. Péremptions et retours fournisseur (`healthcare.expiry_watch`, réf. PER-AAAA-0001)
@@ -802,7 +802,7 @@ Un enregistrement = un(e) **relevé de température**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : aucune
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres). Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : relevé hors de la plage min–max classé automatiquement en alerte ; il ne redevient « conforme » qu’avec une action corrective. 
 - **Indicateurs alimentés** : Alertes de température (nombre · non terminés)
 
 #### 4. Équipements et étalonnage (`healthcare.equipment`, réf. EQP-AAAA-0001)
@@ -824,10 +824,10 @@ Un enregistrement = un(e) **commande**.
 - **Champs propres** :
   - Urgence (choix ; Normale / Urgente)
 - **Statuts** : Brouillon → Commandé → Reçu ✔ (final) → Annulé ✖ (neutralisé)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : Brouillon → Commandé / Annulé ; Commandé → Reçu / Annulé
 - **Relations** : Fournisseur (fiche suppliers)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 
 ## Inovexa ERP Beauté
 
@@ -861,7 +861,7 @@ Un enregistrement = un(e) **forfait**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : Client (fiche clients)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : séances restantes ≤ séances achetées (un nouveau forfait démarre plein) ; forfait épuisé = « Utilisé », relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Forfaits actifs (nombre · statuts active) ; Valeur des forfaits en cours (montant · non terminés) ; Forfaits expirés à relancer (nombre · en retard)
 
 #### 3. Cartes cadeaux (`beauty.gift_cards`, réf. CAD-AAAA-0001)
@@ -874,7 +874,7 @@ Un enregistrement = un(e) **carte cadeau**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : aucune
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres). Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : solde ≤ valeur de la carte (égal à la valeur à la création) ; carte soldée = « Utilisée » ; une carte ne s’utilise pas avec un solde restant. 
 - **Indicateurs alimentés** : Cartes cadeaux en circulation (montant · non terminés)
 
 #### 4. Commissions des praticiens (`beauty.commissions`, réf. COM-AAAA-0001)
@@ -884,10 +884,10 @@ Un enregistrement = un(e) **commission**.
   - Chiffre généré (montant)
   - Taux (%) (nombre ; 0–100)
 - **Statuts** : À payer → Payé ✔ (final)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : À payer → Payé
 - **Relations** : Employé (fiche employees)
 - **Droits** : données sensibles — Rémunérations (`sector_hr`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : commission = chiffre généré × taux, calculée par le serveur ; pas de paiement à 0, relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Commissions à payer (montant · non terminés)
 
 ## Inovexa ERP Restauration
@@ -935,10 +935,10 @@ Un enregistrement = un(e) **réception**.
   - Température à réception (°C) (nombre ; peut être négatif)
   - N° de facture ou BL (texte)
 - **Statuts** : À contrôler → Acceptée ✔ (final) → Refusée ✖ (neutralisé)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : À contrôler → Acceptée / Refusée
 - **Relations** : Fournisseur (fiche suppliers)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Réceptions à contrôler (nombre · non terminés)
 
 #### 4. Banquets et événements (`restaurant.events`, réf. EVT-AAAA-0001)
@@ -1094,10 +1094,10 @@ Un enregistrement = un(e) **session**.
   - Inscrits (nombre)
   - Horaires (texte)
 - **Statuts** : Planifié → Inscriptions ouvertes → En cours → Terminée ✔ (final) → Annulé ✖ (neutralisé)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : Planifié → Inscriptions ouvertes / Annulé ; Inscriptions ouvertes → En cours / Annulé ; En cours → Terminée / Annulé
 - **Relations** : Employé (fiche employees)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : inscrits ≤ places : une session complète n’accepte plus d’inscription, relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Sessions en cours (nombre · statuts open, in_progress)
 
 #### 4. Formateurs et vacations (`education.trainers`, réf. FOR-AAAA-0001)
@@ -1106,10 +1106,10 @@ Un enregistrement = un(e) **vacation**.
 - **Champs propres** :
   - Taux horaire (montant)
 - **Statuts** : À payer → Payé ✔ (final)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : À payer → Payé
 - **Relations** : Employé (fiche employees)
 - **Droits** : données sensibles — Rémunérations (`sector_hr`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : rémunération = heures × taux horaire, calculée par le serveur ; pas de paiement à 0, relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Vacations à payer (montant · non terminés)
 
 #### 5. Attestations et diplômes (`education.certificates`, réf. ATT-AAAA-0001)
@@ -1120,10 +1120,10 @@ Un enregistrement = un(e) **attestation**.
   - Résultat ou mention (texte)
   - N° d’attestation (texte ; unique)
 - **Statuts** : Demandée → Délivrée ✔ (final)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : Demandée → Délivrée
 - **Relations** : parent : Inscriptions
 - **Droits** : données sensibles — Données personnelles (`sector_personal`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 
 ## Inovexa ERP Services
 
@@ -1144,10 +1144,10 @@ Un enregistrement = un(e) **proposition**.
   - Probabilité de gain (%) (nombre ; 0–100)
   - Origine (choix ; Recommandation / Site ou réseaux / Événement / Autre)
 - **Statuts** : Piste → Qualifiée → Proposition envoyée → Gagnée ✔ (final) → Perdue ✖ (neutralisé)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : Piste → Qualifiée / Perdue ; Qualifiée → Proposition envoyée / Perdue ; Proposition envoyée → Gagnée / Perdue / Qualifiée
 - **Relations** : Client (fiche clients)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Pipeline en cours (montant · non terminés) ; Propositions gagnées (montant · statuts won) ; Relances en retard (nombre · en retard)
 
 #### 2. Missions et contrats (`services.engagements`, réf. MIS-AAAA-0001)
@@ -1303,10 +1303,10 @@ Un enregistrement = un(e) **rapport**.
   - Type (choix ; Narratif / Financier / Final)
   - Éléments à fournir (texte long)
 - **Statuts** : À rédiger → En relecture → Remis ✔ (final)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : À rédiger → En relecture ; En relecture → Remis / À rédiger
 - **Relations** : aucune
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres). Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Rapports à remettre (nombre · non terminés) ; Rapports en retard (nombre · en retard)
 
 #### 3. Dons et cotisations de soutien (`nonprofit.donations`, réf. DON-AAAA-0001)
@@ -1334,7 +1334,7 @@ Un enregistrement = un(e) **activité**.
 - **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
 - **Relations** : Employé (fiche employees)
 - **Droits** : données sensibles — Données personnelles (`sector_personal`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 3 — module métier avancé : femmes et jeunes ≤ bénéficiaires de l’activité (chaque catégorie est comprise dans le total), relié au cœur de l’ERP. 
 - **Indicateurs alimentés** : Bénéficiaires touchés (quantité · statuts done)
 
 #### 5. Adhérents et cotisations (`nonprofit.members`, réf. ADH-AAAA-0001)
@@ -1384,10 +1384,10 @@ Un enregistrement = un(e) **tournée**.
   - Kilomètres (nombre)
   - Arrêts (nombre)
 - **Statuts** : Planifié → En route → Terminée ✔ (final) → Annulé ✖ (neutralisé)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : Planifié → En route / Annulé ; En route → Terminée / Annulé
 - **Relations** : Employé (fiche employees)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Tournées ouvertes (nombre · non terminés) ; Chiffre des tournées du mois (montant · du mois (hors annulés))
 
 #### 3. Carburant et frais (`logistics.fuel`, réf. CAR-AAAA-0001)
@@ -1410,10 +1410,10 @@ Un enregistrement = un(e) **litige**.
   - N° de suivi (texte)
   - Nature (choix ; Perdu / Endommagé / En retard)
 - **Statuts** : Ouvert → En enquête → Réglé ✔ (final) → Refusé ✖ (neutralisé)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : Ouvert → En enquête / Refusé ; En enquête → Réglé / Refusé
 - **Relations** : Client (fiche clients)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Litiges ouverts (nombre · non terminés)
 
 #### 5. Dossiers de transit et douane (`logistics.customs`, réf. DOU-AAAA-0001)
@@ -1424,10 +1424,10 @@ Un enregistrement = un(e) **dossier de transit**.
   - Port ou frontière (texte)
   - Droits et taxes (montant)
 - **Statuts** : En préparation → Déposé → Dédouané ✔ (final) → Bloqué
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : En préparation → Déposé ; Déposé → Dédouané / Bloqué ; Bloqué → Déposé / Dédouané
 - **Relations** : Client (fiche clients)
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres), relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow, relié au cœur de l’ERP. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Dossiers bloqués en douane (nombre · statuts blocked)
 
 ## Inovexa ERP Polyvalent
@@ -1449,10 +1449,10 @@ Un enregistrement = un(e) **contrat**.
   - Sens (choix ; Vente / Achat / Prestation)
   - Conditions (texte long)
 - **Statuts** : Brouillon → Actif → À renouveler → Terminé ✔ (final)
-- **Workflow** : cycle libre (le statut peut être changé dans n’importe quel sens).
+- **Workflow** (transitions permises) : Brouillon → Actif / Terminé ; Actif → À renouveler / Terminé ; À renouveler → Actif / Terminé
 - **Relations** : aucune
 - **Droits** : opérationnel (`sector`) · actions voir / créer / modifier / archiver / restaurer
-- **Maturité métier** : niveau 1 — suivi structuré (statuts libres). Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
+- **Maturité métier** : niveau 2 — suivi structuré avec workflow. Pas encore de lignes de détail, de calcul automatique ni d’écriture vers le stock, les ventes ou la comptabilité.
 - **Indicateurs alimentés** : Contrats actifs (nombre · statuts active) ; Valeur des contrats (montant · statuts active, to_renew) ; Contrats à renouveler (nombre · statuts to_renew)
 
 #### 2. Équipements et actifs (`other.assets`, réf. ACT-AAAA-0001)

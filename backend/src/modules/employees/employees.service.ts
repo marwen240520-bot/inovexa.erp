@@ -1,10 +1,12 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { listOrPage, PageQuery } from '../../common/pagination';
 import { Repository, Like } from 'typeorm';
 import { Employee } from './entities/employee.entity';
 
 import { pick, toText, toNumber, toDate, normalizeStatus, ACTIVE_STATUS, isEmptyRow, buildImportResult, errorMessage, ImportErrorDetail } from '../../common/import-utils';
 import { stripProtected } from '../saas/admin.guard';
+import { assertUnused } from '../../common/integrity/usage';
 @Injectable()
 export class EmployeesService {
   constructor(
@@ -16,6 +18,13 @@ export class EmployeesService {
     return this.employeeRepository.find({
       where: { userId },
       order: { createdAt: 'DESC' }
+    });
+  }
+
+  /** Liste : tableau complet comme avant, ou page { total, limit, offset, items } quand `limit` est fourni (voir common/pagination.ts). */
+  async list(userId: number, q: PageQuery) {
+    return listOrPage(this.employeeRepository, {
+      where: { userId }, order: { createdAt: 'DESC' }, q, searchFields: ['name', 'email', 'position', 'department', 'phone'],
     });
   }
 
@@ -52,8 +61,9 @@ export class EmployeesService {
   }
 
   async delete(id: number, userId: number) {
-    const employee = await this.findOne(id, userId);
-    await this.employeeRepository.delete(id);
+    await this.findOne(id, userId);
+    await assertUnused(this.employeeRepository.manager, userId, 'employee', id);
+    await this.employeeRepository.delete({ id, userId });
     return { success: true };
   }
 

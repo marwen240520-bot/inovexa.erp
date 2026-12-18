@@ -5,6 +5,7 @@ export const TASK_STATUSES = ['todo', 'doing', 'done'] as const;
 
 /** Projet, chantier ou mission : un client, un budget, des dates, des tâches et un avancement. */
 @Entity('projects')
+@Index('IDX_projects_user_date', ['userId', 'createdAt', 'id'])
 export class Project {
   @PrimaryGeneratedColumn()
   id: number;

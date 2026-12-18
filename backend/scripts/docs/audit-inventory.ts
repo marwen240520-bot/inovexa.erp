@@ -201,15 +201,25 @@ const PAGING = /\b(page|limit|offset|pageSize|per_?page|skip|take)\b/;
 const SEARCH = /\b(search|q|query|term|keyword)\b/;
 const PAGING_USE = /(?:\.|\[['"])(page|limit|offset|pageSize|perPage|skip|take)\b/;
 const SEARCH_USE = /(?:\.|\[['"])(search|q|term|keyword)\b/;
+/** Texte d'une classe de requête AVEC celui de ses parents (`ProductListQuery extends PageQuery` hérite de page/limit/search). */
+function queryTextDeep(name: string | null, seen = new Set<string>()): string | undefined {
+  if (!name || seen.has(name)) return undefined;
+  seen.add(name);
+  const own = classText.get(name) ?? typeText.get(name);
+  if (own === undefined) return undefined;
+  const head = own.split('{')[0];
+  const parents = [...head.matchAll(/\bextends\s+([A-Z][A-Za-z0-9_]*)/g)].map((m) => m[1]);
+  return [own, ...parents.map((p) => queryTextDeep(p, seen) ?? '')].join('\n');
+}
 function pagingOf(route: RouteInfo): boolean {
   if (route.queryNames.some((n) => PAGING.test(n))) return true;
-  const qt = route.queryType ? (classText.get(route.queryType) ?? typeText.get(route.queryType)) : undefined;
+  const qt = queryTextDeep(route.queryType);
   if (qt && PAGING.test(qt)) return true;
   return route.queryLoose && PAGING_USE.test(route.text);
 }
 function searchOf(route: RouteInfo): boolean {
   if (route.queryNames.some((n) => SEARCH.test(n))) return true;
-  const qt = route.queryType ? (classText.get(route.queryType) ?? typeText.get(route.queryType)) : undefined;
+  const qt = queryTextDeep(route.queryType);
   if (qt && SEARCH.test(qt)) return true;
   return route.queryLoose && SEARCH_USE.test(route.text);
 }
@@ -275,6 +285,9 @@ for (const call of uiCalls) {
 // ───────────────────────────── Entités : colonnes d'archivage ─────────────────────────────
 const entities = allTs.filter((f) => f.endsWith('.entity.ts'));
 const ARCHIVE_COL = /@DeleteDateColumn|\b(archived|isArchived|archivedAt|deletedAt|isActive|active)\b\s*[?!]?\s*:/;
+// Désactivation PAR STATUT : clients, fournisseurs et salariés passent à « inactive » (PATCH :id/status), projets, ventes, achats et
+// commandes à « cancelled ». Sans cette règle, le script les déclarait « sans archivage » alors que la fiche n'est jamais perdue.
+const STATUS_COL = /@Column\([^)]*\)\s*\n\s*status\s*[?!]?\s*:\s*string/;
 const entityByName = new Map(entities.map((f) => [f.split(sep).pop()!.replace('.entity.ts', ''), f]));
 /** Colonne d'archivage ou de désactivation des entités nommées (liste explicite par module : pas de devinette par dossier). */
 function archiveColumns(names: string[]): { found: string[]; missing: string[] } {
@@ -283,8 +296,10 @@ function archiveColumns(names: string[]): { found: string[]; missing: string[] }
   for (const n of names) {
     const f = entityByName.get(n);
     if (!f) { missing.push(n); continue; }
-    const m = ARCHIVE_COL.exec(read(f));
+    const text = read(f);
+    const m = ARCHIVE_COL.exec(text);
     if (m) found.push(`${n}:${m[1] ?? 'deletedAt'}`);
+    else if (STATUS_COL.test(text)) found.push(`${n}:status`);
   }
   return { found, missing };
 }
@@ -478,7 +493,7 @@ async function main() {
   // 3. Modules cœur
   p('## 3. Modules cœur demandés par la mission');
   p();
-  p('Chaque ligne agrège les contrôleurs du module. « Indice » = heuristique de lecture du code, pas une vérification fonctionnelle. **Archivage (colonne)** = l\'entité du module porte une colonne d\'archivage ou de désactivation (`deletedAt`, `archived`, `isActive`…), sinon la suppression est définitive ; **UI → API** = routes du module atteintes par l\'interface / routes du module ; **Références e2e** = appels de test serveur qui visent le chemin du module (plus il est bas, moins le module est exercé).');
+  p('Chaque ligne agrège les contrôleurs du module. « Indice » = heuristique de lecture du code, pas une vérification fonctionnelle. **Archivage (colonne)** = l\'entité du module porte une colonne d\'archivage ou de désactivation (`deletedAt`, `archived`, `isActive`…) ou un `status` qui permet de désactiver/annuler la fiche (clients, fournisseurs, salariés : `inactive` ; projets, ventes, achats, commandes : `cancelled`), sinon la suppression est définitive ; **UI → API** = routes du module atteintes par l\'interface / routes du module ; **Références e2e** = appels de test serveur qui visent le chemin du module (plus il est bas, moins le module est exercé).');
   p();
   p('| Module | Routes | Liste / fiche | Créer | Modifier | Supprimer | Archivage (colonne) | Export (indice) | Pagination serveur (indice) | Recherche serveur (indice) | Pages UI | UI → API | Références e2e |');
   p('|---|--:|:-:|:-:|:-:|:-:|---|:-:|:-:|:-:|--:|--:|--:|');
@@ -653,7 +668,7 @@ async function main() {
   if (loose.length) findings.push(`**Requêtes libres** : ${loose.length} routes lisent \`@Query() q: any\` : ${unique(loose.map(({ c, r }) => `/${fullPath(c, r)}`)).join(', ')}.`);
   if (noRbac.length) findings.push(`**Aucune ressource RBAC dans le garde global** : ${noRbac.map(({ c, checks }) => `/${c.base} [${c.className} ; garde de contrôleur : ${c.guards.join(', ')} ; contrôle dans le code : ${checks}]`).join(' ; ')}. Un contrôleur sans ressource RBAC n'est pas forcément ouvert : lire le garde de contrôleur et le contrôle dans le code (ex. \`AdminGuard\` pour /admin).`);
   if (noPaging.length) findings.push(`**Pas de pagination serveur détectée** sur les listes de : ${noPaging.join(', ')}.`);
-  if (noArchive.length) findings.push(`**Suppression sans colonne d'archivage** (la route DELETE existe, aucune colonne \`deletedAt\`/\`archived\`/\`isActive\` dans les entités du module) : ${noArchive.join(', ')}.`);
+  if (noArchive.length) findings.push(`**Suppression sans archivage ni statut** (la route DELETE existe, aucune colonne \`deletedAt\`/\`archived\`/\`isActive\` ni \`status\` dans les entités du module ; depuis la phase 2, la suppression d'une fiche encore référencée est de toute façon refusée en 409) : ${noArchive.join(', ')}.`);
   if (lowE2e.length) findings.push(`**Peu exercés par les e2e serveur** (moins de 5 appels de test visant le chemin du module) : ${lowE2e.join(', ')}.`);
   if (notCoveredByUi.length) findings.push(`**Pages sans appel repéré vers les routes du module** : ${notCoveredByUi.join(', ')} (peut venir d'appels dynamiques).`);
   if (level1.length) findings.push(`**Maturité sectorielle** : ${level1.length} modules sur ${totalModules} restent au niveau 1 (suivi structuré, sans règle métier exécutée) : ${level1.join(', ')}.`);

@@ -169,7 +169,7 @@ function Vat({ from, to }: { from: string; to: string }) {
   );
   return (
     <>
-      <Notice tone="blue">Base de déclaration calculée sur la <strong>date des factures</strong> (régime des débits), avoirs déduits. À vérifier avec votre comptable avant dépôt.</Notice>
+      <Notice tone="blue">Base de déclaration calculée sur la <strong>date des factures</strong> (régime des débits), avoirs déduits, <strong>plus</strong> les ventes de caisse clôturées et les dépenses saisies avec leur TVA. À vérifier avec votre comptable avant dépôt.</Notice>
       {data.error && <ErrorBox message={data.error} onRetry={data.reload} />}
       {data.loading && !d ? <Loading /> : d && (
         <>

@@ -80,6 +80,13 @@ Les migrations s'appliquent **au démarrage de l'API** (sauf `DB_MIGRATIONS_RUN=
 |---|---|
 | `1796000000000-PaddleBilling` | Historique : tables `paddle_subscriptions`, `payment_webhook_events` et colonnes de l'ancien paiement. Conservées mais **plus lues** : l'ERP est gratuit. |
 | `1796100000000-TeamInvitations` | Table `team_invitations` (invitations d'équipe par lien à usage unique). |
+| `1797342737570-SectorModules` | Table `sector_records` (fiches des modules métier des éditions sectorielles), sécurité par société (RLS forcée). |
+| `1797344162546-SectorModulesTrail` | Table `sector_record_events` (historique : qui a créé, modifié, archivé), RLS ; colonnes `archivedAt` et `archivedBy`. |
+| `1797344904126-SectorModulesLinks` | Colonnes `clientId`, `supplierId`, `productId`, `employeeId`, `parentId` (liens vers les fiches du cœur) et un index. |
+| `1797345618921-SectorModulesInvoice` | Colonne `documentId` (facture brouillon créée depuis un module). |
+| `1797346244696-SectorModulesManufacturing` | Table `sector_record_lines` (lignes de fabrication, RLS) et colonne `stockPostedAt`. |
+| `1797390000000-ProductsArchive` | Colonne `products."isActive"`, `NOT NULL DEFAULT true` : tous les produits existants restent actifs. |
+| `1797390100000-PerformanceIndexes` | 21 index (ventes, achats, commandes, factures, produits, clients…), `CREATE INDEX IF NOT EXISTS`, idempotente. ≈ 2 s sur 5,6 millions de lignes ; bloque les écritures de chaque table pendant sa construction (voir § 8.1). |
 
 Le passage à l'ERP gratuit ne demande **aucune migration** : les anciennes tables et colonnes du paiement restent en place,
 le code ne les lit plus, et les comptes encore marqués « essai » ou « essai expiré » sont lus comme actifs.
@@ -87,11 +94,18 @@ le code ne les lit plus, et les comptes encore marqués « essai » ou « essai 
 Avant : sauvegarde complète vérifiée (`npm run backup`, puis `npm run restore:check` sur une base jetable). Vérification
 préalable : appliquer les migrations sur une **copie** de la base de production (`pg_dump | psql` vers une base jetable), puis
 `npm run migration:generate -- CiCheck` doit répondre « déjà à jour ».
-Retour arrière : redéployer la version précédente de l'API **suffit** (les tables et colonnes ajoutées sont ignorées par
-l'ancien code). Pour retirer le schéma ajouté : `npm run migration:revert` une fois par migration, dans l'ordre inverse — ce
-qui supprime les invitations en attente, mais aucun compte ni aucune donnée de gestion.
+Retour arrière : redéployer la version précédente de l'API **suffit** (les tables, colonnes et index ajoutés sont ignorés par
+l'ancien code ; `products."isActive"` a une valeur par défaut). Pour retirer le schéma ajouté : `npm run migration:revert` une
+fois par migration, dans l'ordre inverse. **Attention, certains retours détruisent des données saisies depuis** :
+`SectorModules*` supprime les tables des modules métier **et leurs fiches** (fiches, historique, lignes de fabrication, liens),
+`ProductsArchive` supprime l'information « produit archivé », `TeamInvitations` supprime les invitations en attente.
+`PerformanceIndexes` ne supprime que des index. Aucun compte ni aucune donnée de gestion du cœur n'est touché. En production,
+ne lancez pas `migration:revert` sans sauvegarde vérifiée et sans besoin réel : redéployer l'API précédente suffit.
+Essais faits (bases jetables et copie de la base de développement, jamais la production) : `docs/BILAN-PHASES-2-A-8.md` § 5.
 
 ## 6. Ordre de déploiement et retour arrière
+
+Version v6 (phases 2 à 8) : dérouler d'abord la checklist détaillée du § 8.
 
 1. Sauvegarde vérifiée de la base de production ; noter le commit actuellement en production.
 2. Recette : déployer la branche, dérouler le § 4.
@@ -107,3 +121,56 @@ Voir OPERATIONS.md § 3 : sauvegarde quotidienne chiffrée hors serveur (workflo
 (`npm run restore:check`). Objectif conseillé : perte maximale d'un jour de données, remise en service en moins de quatre
 heures (nouvelle base restaurée + redéploiement de l'API avec `DATABASE_URL` mise à jour). Les secrets (variables Render et
 Vercel, SMTP) se conservent dans un gestionnaire de mots de passe, jamais dans le dépôt.
+
+## 8. Checklist de mise en production — phases 2 à 8 (v6)
+
+À dérouler **dans l'ordre**, d'abord sur la recette, puis sur la production. Chaque case est une action humaine : l'assistant n'a rien
+appliqué, committé ni déployé, et **toute migration en production demande l'autorisation écrite du propriétaire du projet**.
+Les chiffres attendus des tests sont dans `docs/BILAN-PHASES-2-A-8.md` § 6.
+
+### 8.1 Avant de toucher à la production
+
+- [ ] Autorisation écrite pour appliquer les migrations en production (qui, quand, quelle fenêtre de maintenance).
+- [ ] Sauvegarde complète (`npm run backup`) puis essai de restauration sur une base jetable (`npm run restore:check`). Noter le commit actuellement en production.
+- [ ] État des migrations : `SELECT name FROM schema_migrations ORDER BY id;` — les cinq `SectorModules*` sont-elles déjà appliquées ? Seules les migrations manquantes s'appliqueront (jusqu'à 7).
+- [ ] Taille des tables : `SELECT relname, n_live_tup FROM pg_stat_user_tables ORDER BY n_live_tup DESC LIMIT 10;`. Si `sales`, `purchases`, `orders`, `invoices`, `products` ou `clients` dépassent quelques millions de lignes, **créer les 21 index avant** avec `CREATE INDEX CONCURRENTLY IF NOT EXISTS` (mêmes noms et mêmes colonnes que le tableau `INDEXES` de la migration `1797390100000-PerformanceIndexes`), puis vérifier qu'aucun n'est resté invalide : `SELECT indexrelid::regclass FROM pg_index WHERE NOT indisvalid;` ne doit rien renvoyer.
+- [ ] Rôle de la base de l'API : ni superutilisateur ni `BYPASSRLS`, sinon la sécurité par société ne protège rien. `SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user;` doit répondre `f | f` (l'API le signale aussi au démarrage).
+
+### 8.2 Essai sur une copie de la production
+
+- [ ] `pg_dump` de la production, restauré dans une base jetable ; `DATABASE_URL=<copie> npm run migration:run:prod` ; noter la durée.
+- [ ] `npm run migration:generate -- CiCheck` → « Le schéma est déjà à jour ».
+- [ ] Comptes avant / après : même nombre de lignes dans chaque table existante ; `SELECT count(*) FILTER (WHERE "isActive"), count(*) FROM products;` renvoie deux nombres égaux.
+- [ ] `npm run migration:revert` ×2 puis `npm run migration:run` ×2 (`ProductsArchive` et `PerformanceIndexes`) : mêmes comptes qu'avant.
+- [ ] API démarrée sur la copie : `GET /health` ; connexion ; liste des produits (`?archived=true` aussi) ; suppression d'un client qui a des documents → **409** avec le détail ; `GET /accounting/stock-check`.
+
+### 8.3 Variables et construction
+
+- [ ] Aucune variable obligatoire n'est ajoutée par les phases 2 à 8. Facultative côté site : `ENABLE_VERCEL_ANALYTICS=1` pour garder la mesure Vercel Analytics hors de Vercel (sur Vercel, elle reste active d'elle-même).
+- [ ] Variables du § 2 relues (`JWT_SECRET`, `FRONTEND_URL` en https, SMTP, `DATABASE_URL` de CET environnement).
+- [ ] Construction du site **avec accès à Internet** : les polices Google sont téléchargées au build (les essais du bac à sable ont utilisé des polices simulées).
+
+### 8.4 Tests à rejouer sur la recette
+
+- [ ] Serveur : `npx tsc --noEmit`, `npm run lint` (plafond 444), `npx jest` (32 suites, 440 tests), `E2E_ADMIN_URL=… E2E_RLS=1 bash test/e2e/run.sh` (27 suites, 2 110 contrôles).
+- [ ] Interface : `npx tsc --noEmit`, `npm run lint` (plafond 157), `npx vitest run` (6 fichiers, 65 tests), `npm run e2e` (82 tests, dont 1 ignoré).
+- [ ] Test du cookie de session, sur une pile en mode cookie : `E2E_COOKIE=1 npx playwright test --project=parcours session-cookie` (procédure dans `frontend/e2e/README.md`).
+- [ ] Recette fonctionnelle du § 4, plus : supprimer un client ou un produit déjà utilisé (message de refus lisible), archiver puis restaurer un produit, changer le statut d'un achat, ouvrir la liste des devis et factures et l'éditeur sur un téléphone.
+
+### 8.5 Déploiement
+
+1. Déployer l'**API** : les migrations s'appliquent au démarrage. Surveiller les journaux ; si l'hébergeur coupe le démarrage avant la fin des migrations (contrôle de santé trop court sur une grosse base), appliquer les migrations avant avec `DB_MIGRATIONS_RUN=false` puis `npm run migration:run:prod` depuis un poste ou une tâche dédiée.
+2. Contrôler `GET /health` et le rapport de sécurité du démarrage.
+3. Déployer le **site**.
+4. Contrôles abrégés du § 4 : connexion, une page de chaque module, une facture PDF, la caisse.
+
+### 8.6 Retour arrière
+
+- API : redéployer le commit noté au § 8.1. Site : redéployer le précédent. **Ne pas restaurer la base** : l'ancien code est compatible avec le schéma plus récent.
+- Ne pas lancer `migration:revert` en production sauf nécessité absolue : il détruit les fiches des modules sectoriels et l'information « produit archivé » saisies depuis la mise à jour (§ 5).
+- Restauration de la base seulement en cas de corruption de données (§ 7).
+
+### 8.7 Après le déploiement (24 heures)
+
+- [ ] Réponses **409** à la suppression : normales (fiche encore utilisée). Réponses **400** sur les routes sensibles : une intégration externe qui envoie des champs en trop (`@StrictFields()`), à corriger côté intégration.
+- [ ] Temps de réponse des listes, du tableau de bord et de l'Assistant IA sur les plus grosses sociétés : ces deux derniers écrans chargent encore des listes entières (≈ 4 s à 150 000 ventes, `docs/PERFORMANCE.md` § 7).

@@ -1,10 +1,12 @@
-﻿import { Controller, Get, Post, Put, Patch, Delete, Body, Param, ParseIntPipe, UseGuards, Request } from '@nestjs/common';
+﻿import { Controller, Get, Post, Put, Patch, Delete, Body, Param, ParseIntPipe, Query, UseGuards, Request } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { PageQuery } from '../../common/pagination';
 import { ClientsService } from './clients.service';
 import { ClientStatusDto, CreateClientDto, UpdateClientDto } from './clients.dto';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import type { AuthedRequest } from '../../common/authed-request';
+import { ImportClientsDto } from '../../common/import-dtos';
 @ApiTags('Clients')
 @ApiBearerAuth()
 @Controller('clients')
@@ -13,8 +15,8 @@ export class ClientsController {
   constructor(private readonly clientsService: ClientsService) {}
 
   @Get()
-  async findAll(@Request() req: AuthedRequest) {
-    return this.clientsService.findAll(req.user.userId);
+  async findAll(@Request() req: AuthedRequest, @Query() q: PageQuery) {
+    return this.clientsService.list(req.user.userId, q);
   }
 
   @Get(':id')
@@ -24,8 +26,8 @@ export class ClientsController {
 
   // ⚠️ Route d'import : le front appelle POST /clients/import
   @Post('import')
-  async importClients(@Request() req: AuthedRequest, @Body() body: { clients: any[] }) {
-    return this.clientsService.importClients(req.user.userId, body?.clients);
+  async importClients(@Request() req: AuthedRequest, @Body() body: ImportClientsDto) {
+    return this.clientsService.importClients(req.user.userId, body.clients);
   }
 
   @Post()

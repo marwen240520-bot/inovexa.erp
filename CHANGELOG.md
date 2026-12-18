@@ -1,5 +1,29 @@
 # Journal des modifications
 
+### Phases 2 à 8 — intégrité, sécurité, secteurs, comptabilité, interface testée, performance (v6)
+Bilan complet, avec les tests réellement lancés et ce qui n'est pas fait : `docs/BILAN-PHASES-2-A-8.md`. Aucune fonctionnalité existante n'est retirée.
+
+**Intégrité des données (phase 2)**
+- Un client, fournisseur, produit, salarié, compte bancaire ou catégorie **encore utilisé** ne se supprime plus : refus 409 avec le détail (« 3 documents et 1 projet ») et la marche à suivre ; le même refus s'applique quand la base signale une clé étrangère (23503). Aucune suppression en cascade.
+- **Archivage des produits** : colonne `isActive` (migration `1797390000000-ProductsArchive`, tous les produits existants restent actifs), `PATCH /products/:id/archive` et `/restore`, `GET /products?archived=true|all`, bouton « Archiver » et bascule « Voir les archivés ».
+- Pagination et recherche **optionnelles** sur les listes cœur (`limit` / `offset` / `search`, plafond 200) : sans paramètre, la réponse reste exactement celle d'avant.
+- Achats : la page n'appelle plus que `PATCH /purchases/:id/status` et affiche le message exact du serveur (l'ancien repli vers une route inexistante masquait l'erreur).
+
+**Sécurité et isolation (phase 3)**
+- Pipe de validation global : liste blanche des champs d'un DTO, `@StrictFields()` pour les routes sensibles, garde de structure (`__proto__`, profondeur, taille) pour les corps sans DTO ; 106 routes sur 141 à DTO, les 35 autres justifiées par écrit (`docs/SECURITE-VALIDATION.md`) et prouvées par 60 contrôles ; plus aucune requête `@Query() q: any`.
+- `plainText()` : un objet ou une liste n'est plus enregistré comme « [object Object] ». Erreurs de base : 23503 → 409, entier illisible → 400 (jamais 500).
+- Matrice d'isolation automatique : une société B ne lit, ne modifie ni ne supprime rien de la société A, sur chaque liste cœur.
+
+**Secteurs (phase 4)** — 91 modules inchangés ; niveaux de maturité 1 / 2 / 3 : 56 / 4 / 31 → **24 / 22 / 45**. 14 règles métier (calculées, refusées ou dérivées par le serveur) et 22 workflows (dont 4 modules qui ont aussi une règle), chacun avec test unitaire et contrôle par l'API sous RLS (`docs/PHASE4-MODULES-SECTEURS.md`, les 24 modules laissés au niveau 1 sont justifiés un par un).
+
+**Stock, facturation, comptabilité (phase 5)** — parcours bout en bout vérifiés au millime (`flows.e2e.js`, 97 contrôles) : journal équilibré, 411 = balance âgée clients, stock = somme des mouvements = valeur au compte 370. Défauts corrigés : le rapport de TVA omettait la TVA des ventes de caisse et des dépenses ; historique du chat IA (les 50 plus anciens au lieu des 50 plus récents) ; scénario de prévision inconnu accepté. Nouveau `GET /accounting/stock-check` (lecture seule) qui chiffre l'écart stock ↔ compte 370 par origine de mouvement. Les 7 routes `/ia/*` sont testées (57 contrôles).
+
+**Interface (phase 6)** — 82 tests Playwright (ordinateur 1280 × 800 et Pixel 7) : parcours clients, produits, devis → facture → règlement, caisse, RH, achats (statut), 20 écrans cœur sans erreur console ni débordement horizontal. Défauts réels corrigés : boutons du bas d'écran masqués par la barre de navigation et le bouton « Guide » sur téléphone (marge de fin de page), clients et RH en cartes sur téléphone (tableau rogné), lignes de l'éditeur de devis/factures en cartes sur téléphone, liste des documents lisible sur téléphone, ombres de défilement sur les tableaux larges, mesure Vercel Analytics montée seulement sur Vercel, drapeau de langue masqué s'il ne charge pas. Test du cookie de session rendu robuste (P3-5).
+
+**Performance (phase 7)** — 21 index (migration additive et réversible `1797390100000-PerformanceIndexes`), statistiques ventes / commandes / factures et calculs de l'assistant IA faits par la base (×10 à ×60 sur 150 000 ventes), recommandations de stock du navigateur 6,9 s → 0,04 s. Les listes complètes et les pages Tableau de bord / Assistant IA chargent encore des listes entières : voir `docs/PERFORMANCE.md`.
+
+**Préparation de la mise en production (phase 8)** — matrice complète rejouée, essai des migrations (base neuve et base avec données), checklist et retour arrière dans `docs/MISE-EN-PRODUCTION.md` § 5 et § 8.
+
 ### Inscription par édition, pages du site et audit d'inventaire (v5)
 - Inscription : le client **choisit son édition d'abord** (« Inovexa ERP Commerce », « … Hôtellerie »… avec logo, slogan et modules métier), puis remplit le formulaire. Recherche dans les 19 éditions, bouton « Je ne sais pas → Polyvalent », édition présélectionnée par `?sector=<code>`, rappel de l'édition choisie (modules inclus) avec « Changer d'édition ».
 - Catalogue des éditions **généré depuis le code** (`frontend/lib/editionModules.ts`, `npm run docs:editions`) : le site ne peut plus annoncer un module qui n'existe pas (test de dérive `sector-modules-editions.spec.ts`).

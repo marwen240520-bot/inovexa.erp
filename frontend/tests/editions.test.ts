@@ -49,7 +49,16 @@ describe("éditions Inovexa", () => {
   });
   it("annoncent la facturation, le stock et les étapes d'après le catalogue, jamais plus", () => {
     expect(editionHighlights("hospitality").invoice).toBeGreaterThanOrEqual(1);
-    expect(editionHighlights("other")).toEqual({ invoice: 0, stock: 0, workflow: 0 });
+    // « Autre » : un seul module avancé, les contrats (workflow) — ni facturation ni stock. Le chiffre vient du catalogue généré.
+    expect(editionHighlights("other")).toEqual({ invoice: 0, stock: 0, workflow: 1 });
+    for (const code of Object.keys(EDITION_CATALOG)) {
+      const mods = EDITION_CATALOG[code].modules;
+      expect(editionHighlights(code), code).toEqual({
+        invoice: mods.filter((m) => m.badges.includes("invoice")).length,
+        stock: mods.filter((m) => m.badges.includes("stock")).length,
+        workflow: mods.filter((m) => m.badges.includes("workflow")).length,
+      });
+    }
     expect(editionHighlights("inconnu")).toEqual({ invoice: 0, stock: 0, workflow: 0 });
   });
   it("s'affichent dans l'ordre du catalogue, un secteur ajouté par l'administrateur passant après", () => {

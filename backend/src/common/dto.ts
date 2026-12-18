@@ -104,3 +104,48 @@ export function Flag(label: string) {
 /** Valeur parmi une liste. */
 export const OneOf = (values: readonly string[], label: string) =>
   IsIn(values, { message: `${label} : valeur attendue parmi ${values.join(', ')}.` });
+
+/** Table « clé → oui/non » (ex. modules ouverts) : objet simple, 300 clés au plus, valeurs booléennes, clés alphanumériques. */
+export function FlagMap(label: string) {
+  return custom(
+    'flagMap',
+    (v) => {
+      if (v === null || typeof v !== 'object' || Array.isArray(v)) return false;
+      const entries = Object.entries(v as Record<string, unknown>);
+      return entries.length <= 300 && entries.every(([k, val]) => /^[A-Za-z0-9_-]{1,60}$/.test(k) && typeof val === 'boolean');
+    },
+    `${label} : objet { nom: true | false } attendu.`,
+  );
+}
+
+/** Mot de passe : texte tel que saisi (JAMAIS rogné : les espaces font partie du secret), 128 caractères au plus. La politique de robustesse est dans le service. */
+export function Secret(label: string, max = 128) {
+  return custom('secret', (v) => typeof v === 'string' && v.length > 0 && v.length <= max, `${label} : texte de 1 à ${max} caractères attendu.`);
+}
+
+/** Liste de textes courts (ex. noms de modules) : tableau de 300 éléments au plus, chacun de 1 à 60 caractères. */
+export function StringList(label: string, o: { maxItems?: number; maxLen?: number } = {}) {
+  const { maxItems = 300, maxLen = 60 } = o;
+  return custom(
+    'stringList',
+    (v) => Array.isArray(v) && v.length <= maxItems && v.every((x) => typeof x === 'string' && x.length >= 1 && x.length <= maxLen),
+    `${label} : liste de textes attendue (${maxItems} éléments au plus).`,
+  );
+}
+
+/** Table « clé → texte court » (ex. préfixes de numérotation, comptes comptables) : objet simple, entrées et longueurs bornées. */
+export function StringMap(label: string, o: { maxKeys?: number; keyMax?: number; valueMax?: number } = {}) {
+  const { maxKeys = 60, keyMax = 100, valueMax = 60 } = o;
+  return custom(
+    'stringMap',
+    (v) => {
+      if (v === null || typeof v !== 'object' || Array.isArray(v)) return false;
+      const entries = Object.entries(v as Record<string, unknown>);
+      return (
+        entries.length <= maxKeys &&
+        entries.every(([k, val]) => k.length >= 1 && k.length <= keyMax && !/[\u0000-\u001f]/.test(k) && k !== '__proto__' && typeof val === 'string' && val.length <= valueMax)
+      );
+    },
+    `${label} : objet { clé: texte } attendu (${maxKeys} entrées au plus, ${valueMax} caractères par valeur).`,
+  );
+}

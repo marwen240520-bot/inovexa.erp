@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { currencyLabel, formatAmount, formatMoney, getCompanyProfile } from "@/lib/company-profile";
 import { SkeletonRows } from "@/components/ui/PageSkeleton";
 import { getToken } from "@/lib/token";
+import { scrollShadowStyle } from "@/lib/scrollShadow";
 import { useLanguageCode } from "@/contexts/LanguageContext";
 
 // Client de l'API : déplacé dans lib/api.ts (utilisable par tous les écrans) ; réexporté ici pour les écrans existants.
@@ -277,8 +278,10 @@ export const th: CSSProperties = { textAlign: "left", padding: "9px 12px", fontS
 export const td: CSSProperties = { padding: "9px 12px", fontSize: 14, borderTop: "1px solid var(--theme-border)", verticalAlign: "top" };
 export const num: CSSProperties = { textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
 
+/** Tableau défilant horizontalement, avec des ombres de défilement (voir lib/scrollShadow.ts) qui signalent les colonnes cachées. */
+const TABLE_WRAP_STYLE = scrollShadowStyle("var(--theme-surface)");
 export function TableWrap({ children, min = 560 }: { children: ReactNode; min?: number }) {
-  return <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: min }}>{children}</table></div>;
+  return <div style={TABLE_WRAP_STYLE}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: min }}>{children}</table></div>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {

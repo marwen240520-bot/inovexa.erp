@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { Shipment } from './entities/shipment.entity';
 import { Transporteur } from '../transporteurs/entities/transporteur.entity';
 import { normalizePhone } from '../../common/phone';
+import { plainText } from '../../common/plain-text';
 
 export const SHIPMENT_STATUSES = ['pending', 'in_transit', 'delivered', 'cancelled'] as const;
 
@@ -46,7 +47,7 @@ export class LogisticsService {
   }
 
   private cleanStatus(status: unknown): string {
-    const s = String(status || '').trim();
+    const s = plainText(status, 'Statut').trim();
     if (!(SHIPMENT_STATUSES as readonly string[]).includes(s)) throw new BadRequestException(`Statut invalide (${SHIPMENT_STATUSES.join(', ')}).`);
     return s;
   }
@@ -76,7 +77,7 @@ export class LogisticsService {
   }
 
   private cleanText(value: unknown, label: string, max: number, required: boolean): string {
-    const s = String(value ?? '').trim();
+    const s = plainText(value, label).trim();
     if (required && !s) throw new BadRequestException(`${label} : champ obligatoire.`);
     if (s.length > max) throw new BadRequestException(`${label} : ${max} caractères maximum.`);
     return s;
@@ -84,7 +85,7 @@ export class LogisticsService {
 
   /** Téléphone du destinataire : mis au format international quand c'est possible, sinon gardé tel que saisi. */
   private cleanPhone(value: unknown): string | null {
-    const raw = String(value ?? '').trim();
+    const raw = plainText(value, 'Téléphone').trim();
     if (!raw) return null;
     const check = normalizePhone(raw);
     return check.valid ? check.normalized : raw.slice(0, 40);

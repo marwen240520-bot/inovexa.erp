@@ -9,6 +9,7 @@ import { VAT_RATES, vatRatesFor } from '../../common/fiscal';
 import { CompanyService } from '../company/company.service';
 import { Sector, SectorCategory, SectorItem, ServiceOffer } from './entities/sector.entity';
 import { MODULE_KEYS } from './account-access';
+import { plainText } from '../../common/plain-text';
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 const DISCLAIMER = 'Valeurs indicatives données à titre d’exemple : ce ne sont pas des prix de marché. Chaque société fixe ses propres prix.';
@@ -16,7 +17,7 @@ const OFFER_CATEGORIES = ['setup', 'training', 'migration', 'support', 'module']
 const OFFER_UNITS = ['one_time', 'per_month', 'per_day', 'per_hour', 'per_user'];
 
 const text = (v: any, max: number, label: string, required = false): string | null => {
-  const s = v === null || v === undefined ? '' : String(v).trim();
+  const s = plainText(v, label).trim();
   if (required && !s) throw new BadRequestException(`${label} : champ obligatoire.`);
   if (s.length > max) throw new BadRequestException(`${label} : ${max} caractères maximum.`);
   return s || null;
@@ -147,7 +148,7 @@ export class SectorsService {
     if (dto.nameEn !== undefined) out.nameEn = text(dto.nameEn, 120, 'Nom (anglais)');
     if (dto.description !== undefined) out.description = text(dto.description, 500, 'Description');
     if (dto.modules !== undefined) out.modules = this.cleanModules(dto.modules);
-    if (dto.recommendations !== undefined) out.recommendations = Array.isArray(dto.recommendations) ? dto.recommendations.map((r: any) => String(r).trim().slice(0, 300)).filter(Boolean).slice(0, 12) : null;
+    if (dto.recommendations !== undefined) out.recommendations = Array.isArray(dto.recommendations) ? dto.recommendations.map((r: any) => plainText(r, 'Recommandation').trim().slice(0, 300)).filter(Boolean).slice(0, 12) : null;
     if (dto.isActive !== undefined) out.isActive = dto.isActive === true;
     if (dto.sortOrder !== undefined) out.sortOrder = Math.trunc(Number(dto.sortOrder)) || 0;
     return out;

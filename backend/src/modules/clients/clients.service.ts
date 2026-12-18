@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { listOrPage, PageQuery } from '../../common/pagination';
 import { Repository } from 'typeorm';
+import { assertUnused } from '../../common/integrity/usage';
 import { Client } from './entities/client.entity';
 
 import { pick, toText, toNumber, toDate, normalizeStatus, ACTIVE_STATUS, isEmptyRow, buildImportResult, errorMessage, ImportErrorDetail } from '../../common/import-utils';
@@ -12,17 +14,20 @@ export class ClientsService {
     private clientRepository: Repository<Client>,
   ) {}
 
-  /** Somme des ventes par client (clé = nom du client en minuscules). */
-  private async getSalesTotalsByClientName(userId: number): Promise<Map<string, number>> {
+  /**
+   * Somme des ventes par client (clé = nom du client en minuscules). `names` (minuscules) : ne calcule que ces clients — la page de
+   * 50 lignes n'a pas besoin des totaux des 20 000 autres.
+   */
+  private async getSalesTotalsByClientName(userId: number, names?: string[]): Promise<Map<string, number>> {
     const map = new Map<string, number>();
     try {
       const rows: Array<{ name: string; total: string }> =
         await this.clientRepository.manager.query(
           `SELECT LOWER("clientName") AS name, COALESCE(SUM(total), 0) AS total
            FROM sales
-           WHERE "userId" = $1 AND "clientName" IS NOT NULL AND status != 'cancelled'
+           WHERE "userId" = $1 AND "clientName" IS NOT NULL AND status != 'cancelled'${names ? ' AND LOWER("clientName") = ANY($2::text[])' : ''}
            GROUP BY LOWER("clientName")`,
-          [userId],
+          names ? [userId, names] : [userId],
         );
       for (const row of rows) {
         if (row.name) map.set(row.name, Number(row.total) || 0);
@@ -44,6 +49,18 @@ export class ClientsService {
       ...c,
       totalSpent: totals.get((c.name || '').toLowerCase()) ?? 0,
     }));
+  }
+
+  /** Liste : tableau complet comme avant, ou page { total, limit, offset, items } quand `limit` est fourni (voir common/pagination.ts). */
+  async list(userId: number, q: PageQuery) {
+    if (q.limit === undefined && !q.search) return this.findAll(userId);
+    return listOrPage(this.clientRepository, {
+      where: { userId }, order: { createdAt: 'DESC' }, q, searchFields: ['name', 'email', 'phone'],
+      decorate: async (items) => {
+        const totals = await this.getSalesTotalsByClientName(userId, [...new Set(items.map((c) => (c.name || '').toLowerCase()))]);
+        return items.map((c) => ({ ...c, totalSpent: totals.get((c.name || '').toLowerCase()) ?? 0 }));
+      },
+    });
   }
 
   async findOne(id: number, userId: number) {
@@ -113,8 +130,10 @@ export class ClientsService {
   }
 
   async delete(id: number, userId: number) {
-    const client = await this.findOne(id, userId);
-    await this.clientRepository.delete(id);
+    await this.findOne(id, userId);
+    // Refus (409) tant qu'un document, une écriture, un projet… référence ce client : voir common/integrity/usage.ts.
+    await assertUnused(this.clientRepository.manager, userId, 'client', id);
+    await this.clientRepository.delete({ id, userId });
     return { success: true };
   }
 

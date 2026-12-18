@@ -2,6 +2,7 @@
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { PermissionsService } from '../auth/permissions.service';
 import { ReportsService } from './reports.service';
+import { SavedReportDto } from './reports.dto';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import type { AuthedRequest } from '../../common/authed-request';
@@ -46,8 +47,8 @@ export class ReportsController {
   }
 
   @Post('saved')
-  async saveReport(@Request() req: AuthedRequest, @Body() body: { name: string; type: string; data: any }) {
-    return this.reportsService.saveReport(req.user.userId, body?.name, body?.type, body?.data);
+  async saveReport(@Request() req: AuthedRequest, @Body() body: SavedReportDto) {
+    return this.reportsService.saveReport(req.user.userId, body.name, body.type, body.data);
   }
 
   @Delete('saved/:id')

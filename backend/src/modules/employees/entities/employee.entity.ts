@@ -1,6 +1,7 @@
-﻿import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
+﻿import { Entity, Index, Column, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('employees')
+@Index('IDX_employees_user_date', ['userId', 'createdAt', 'id'])
 export class Employee {
   @PrimaryGeneratedColumn()
   id: number;

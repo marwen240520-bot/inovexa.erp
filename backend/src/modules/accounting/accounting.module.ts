@@ -1,4 +1,5 @@
 import { BadRequestException, Body, Controller, Get, Module, Param, ParseIntPipe, Post, Put, Query, Request, Res, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { AccountingExportQuery, BankLinesQuery, DateRangeQuery, JournalQuery } from '../../common/query-dtos';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
@@ -14,6 +15,7 @@ import { BankStatementLine } from './entities/bank-statement-line.entity';
 import { BankAccount } from '../finance/entities/bank-account.entity';
 import { ACCOUNT_FUNCTIONS, JOURNALS } from './chart';
 import type { AuthedRequest } from '../../common/authed-request';
+import { Amount } from '../../common/dto';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -55,6 +57,9 @@ class ImportDto {
 class MatchDto {
   @IsInt() paymentId: number;
 }
+class AutoMatchDto {
+  @Amount({ label: 'Compte bancaire', int: true, min: 1, max: 2_147_483_647 }) bankAccountId: number;
+}
 
 /** Comptabilité : plan comptable, écritures, journaux, grand livre, balance, résultat, TVA et rapprochement bancaire. */
 @ApiTags('Comptabilité')
@@ -82,34 +87,40 @@ export class AccountingController {
   }
 
   @Get('journal')
-  journal(@Request() req: AuthedRequest, @Query() q: any) {
+  journal(@Request() req: AuthedRequest, @Query() q: JournalQuery) {
     return this.reports.journal(req.user.userId, { from: q.from, to: q.to, journal: q.journal, limit: Number(q.limit) || undefined, offset: Number(q.offset) || undefined });
   }
 
   @Get('ledger/:code')
-  ledger(@Request() req: AuthedRequest, @Param('code') code: string, @Query() q: any) {
+  ledger(@Request() req: AuthedRequest, @Param('code') code: string, @Query() q: DateRangeQuery) {
     return this.reports.ledger(req.user.userId, code, { from: q.from, to: q.to });
   }
 
   @Get('trial-balance')
-  trialBalance(@Request() req: AuthedRequest, @Query() q: any) {
+  trialBalance(@Request() req: AuthedRequest, @Query() q: DateRangeQuery) {
     return this.reports.trialBalance(req.user.userId, { from: q.from, to: q.to });
   }
 
   @Get('income-statement')
-  incomeStatement(@Request() req: AuthedRequest, @Query() q: any) {
+  incomeStatement(@Request() req: AuthedRequest, @Query() q: DateRangeQuery) {
     return this.reports.incomeStatement(req.user.userId, { from: q.from, to: q.to });
   }
 
   @Get('vat')
   @ApiOperation({ summary: 'Base de déclaration de TVA (collectée, déductible, à payer), timbre et retenues' })
-  vat(@Request() req: AuthedRequest, @Query() q: any) {
+  vat(@Request() req: AuthedRequest, @Query() q: DateRangeQuery) {
     return this.reports.vatReport(req.user.userId, { from: q.from, to: q.to });
+  }
+
+  @Get('stock-check')
+  @ApiOperation({ summary: 'Rapprochement stock ↔ comptabilité (lecture seule) : valeur du stock, solde du compte de stock, écart et origine des mouvements' })
+  stockCheck(@Request() req: AuthedRequest) {
+    return this.reports.stockCheck(req.user.userId);
   }
 
   @Get('export/:kind')
   @ApiOperation({ summary: 'Export Excel : journal, ledger, trial-balance, income-statement, vat' })
-  async export(@Request() req: AuthedRequest, @Param('kind') kind: string, @Query() q: any, @Res() res: Response) {
+  async export(@Request() req: AuthedRequest, @Param('kind') kind: string, @Query() q: AccountingExportQuery, @Res() res: Response) {
     const { buffer, filename } = await this.reports.exportXlsx(req.user.userId, kind, { from: q.from, to: q.to, account: q.account, journal: q.journal } as any);
     res.set({
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -145,7 +156,7 @@ export class AccountingController {
   }
 
   @Get('bank/lines')
-  statementLines(@Request() req: AuthedRequest, @Query() q: any) {
+  statementLines(@Request() req: AuthedRequest, @Query() q: BankLinesQuery) {
     return this.acc.statementLines(req.user.userId, { bankAccountId: Number(q.bankAccountId) || undefined, status: q.status, from: q.from, to: q.to, limit: Number(q.limit) || undefined });
   }
 
@@ -170,9 +181,8 @@ export class AccountingController {
   }
 
   @Post('bank/auto-match')
-  autoMatch(@Request() req: AuthedRequest, @Body() body: { bankAccountId: number }) {
-    if (!Number(body?.bankAccountId)) throw new BadRequestException('bankAccountId requis.');
-    return this.acc.autoMatch(req.user.userId, Number(body.bankAccountId));
+  autoMatch(@Request() req: AuthedRequest, @Body() body: AutoMatchDto) {
+    return this.acc.autoMatch(req.user.userId, body.bankAccountId);
   }
 }
 

@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { listOrPage, periodStart, PeriodPageQuery } from '../../common/pagination';
 import { DataSource, Repository, Between } from 'typeorm';
 import { Order } from './entities/order.entity';
 import { DocumentsService, Actor } from '../documents/documents.service';
@@ -49,25 +50,16 @@ export class OrdersService {
   }
 
   async findAll(userId: number, period?: string) {
+    return this.list(userId, { period } as PeriodPageQuery) as Promise<Order[]>;
+  }
+
+  /** Liste filtrée par période : tableau complet comme avant, ou page { total, limit, offset, items } quand `limit` est fourni. */
+  async list(userId: number, q: PeriodPageQuery) {
     const where: any = { userId };
-    
-    if (period === 'week') {
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - 7);
-      where.createdAt = Between(startDate, new Date());
-    } else if (period === 'month') {
-      const startDate = new Date();
-      startDate.setMonth(startDate.getMonth() - 1);
-      where.createdAt = Between(startDate, new Date());
-    } else if (period === 'year') {
-      const startDate = new Date();
-      startDate.setFullYear(startDate.getFullYear() - 1);
-      where.createdAt = Between(startDate, new Date());
-    }
-    
-    return this.orderRepository.find({ 
-      where, 
-      order: { createdAt: 'DESC' }
+    const since = periodStart(q.period, true);
+    if (since) where.createdAt = Between(since, new Date());
+    return listOrPage(this.orderRepository, {
+      where, order: { createdAt: 'DESC' }, q, searchFields: ['clientName', 'productName'],
     });
   }
 
@@ -103,21 +95,24 @@ export class OrdersService {
   }
 
   async delete(id: number, userId: number) {
-    const order = await this.findOne(id, userId);
-    await this.orderRepository.delete(id);
+    await this.findOne(id, userId);
+    // Le lien commande → document est à sens unique (le document ne référence pas la commande) : rien ne devient orphelin.
+    await this.orderRepository.delete({ id, userId });
     return { success: true };
   }
 
+  /** Totaux calculés par la base (un seul passage) : on ne charge plus toutes les commandes en mémoire pour les compter. */
   async getStats(userId: number) {
-    const orders = await this.findAll(userId);
-    const total = orders.length;
-    // Les colonnes décimales arrivent de la base sous forme de texte (« 20.00 ») : sans Number(), « + » les concaténerait.
-    const totalAmount = orders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
-    const pending = orders.filter(o => o.status === 'pending').length;
-    const processing = orders.filter(o => o.status === 'processing').length;
-    const delivered = orders.filter(o => o.status === 'delivered').length;
-    const cancelled = orders.filter(o => o.status === 'cancelled').length;
-    
-    return { total, pending, processing, delivered, cancelled, totalAmount };
+    const [r] = await this.orderRepository.query(
+      `SELECT COUNT(*)::int AS total, COALESCE(SUM(total), 0) AS "totalAmount",
+              (COUNT(*) FILTER (WHERE status = 'pending'))::int AS pending,
+              (COUNT(*) FILTER (WHERE status = 'processing'))::int AS processing,
+              (COUNT(*) FILTER (WHERE status = 'delivered'))::int AS delivered,
+              (COUNT(*) FILTER (WHERE status = 'cancelled'))::int AS cancelled
+         FROM orders WHERE "userId" = $1`,
+      [userId],
+    );
+    // Les colonnes décimales arrivent de la base sous forme de texte (« 20.00 ») : Number() avant tout calcul.
+    return { total: r.total, pending: r.pending, processing: r.processing, delivered: r.delivered, cancelled: r.cancelled, totalAmount: Number(r.totalAmount) || 0 };
   }
 }

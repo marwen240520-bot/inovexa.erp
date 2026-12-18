@@ -1,7 +1,7 @@
 ﻿import { Controller, Get, Post, Delete, Body, Param, ParseIntPipe, Query, UseGuards, Request } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { FinanceService } from './finance.service';
-import { BankAccountDto, BudgetDto, ExpenseDto, YearMonthQuery } from './finance.dto';
+import { BankAccountDto, BudgetDto, ExpenseDto, ExpenseListQuery, YearMonthQuery } from './finance.dto';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import type { AuthedRequest } from '../../common/authed-request';
@@ -14,8 +14,8 @@ export class FinanceController {
 
   // Expenses
   @Get('expenses')
-  async getExpenses(@Request() req: AuthedRequest, @Query() q: YearMonthQuery) {
-    return this.financeService.getExpenses(req.user.userId, q.year, q.month);
+  async getExpenses(@Request() req: AuthedRequest, @Query() q: ExpenseListQuery) {
+    return this.financeService.listExpenses(req.user.userId, q);
   }
 
   @Post('expenses')

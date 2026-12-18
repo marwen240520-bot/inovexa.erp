@@ -1,6 +1,7 @@
 import { BILLABLE } from './sector-modules.billing';
 import { workflowOf } from './sector-modules.links';
 import { STOCK_POSTINGS } from './sector-modules.stock';
+import { MODULE_RULES } from './sector-modules.rules';
 
 /**
  * Maturité d'un module métier de secteur — source UNIQUE des niveaux annoncés par le catalogue (docs/CATALOGUE-SECTEURS.md)
@@ -17,6 +18,8 @@ export type Maturity = 1 | 2 | 3;
 
 /** Module → règle métier avancée (texte lu dans le catalogue). Les écritures de stock et facturations (STOCK_POSTINGS, BILLABLE) comptent aussi. */
 export const ADVANCED_RULES: Readonly<Record<string, string>> = {
+  // Règles du fichier sector-modules.rules.ts (valeurs calculées ou refus côté serveur) : leur texte vient de là.
+  ...Object.fromEntries(Object.entries(MODULE_RULES).map(([code, rule]) => [code, rule.text])),
   'manufacturing.bom': 'composants (produits du stock × quantités) et coût estimé recalculé',
   'restaurant.recipes': 'ingrédients (produits du stock × quantités), coût matière et coût par portion',
   'hospitality.bookings': 'une chambre ne se réserve pas deux fois (disponibilités), facturation en brouillon',

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAppSettings } from "@/hooks/useAppSettings";
 import { useResponsive } from "@/hooks/useResponsive";
+import { scrollShadowStyle } from "@/lib/scrollShadow";
 import { useTheme } from "@/contexts/ThemeContext";
 import ExportButtons from "@/components/ui/ExportButtons";
 import Spinner from "@/components/ui/Spinner";
@@ -780,7 +781,7 @@ export default function OrdersPage() {
             opacity: animateCards ? 1 : 0,
             boxShadow: isMobile ? "0 2px 12px rgba(0,0,0,0.15)" : "none"
           }}>
-            <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+            <div style={scrollShadowStyle(theme.surface)}>
               <table style={{ width: "100%", borderCollapse: "collapse", minWidth: isMobile ? "700px" : "100%" }}>
                 <thead>
                   <tr style={{ borderBottom: `2px solid ${theme.border}`, color: theme.textSecondary }}>

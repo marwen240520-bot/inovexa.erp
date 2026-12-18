@@ -13,9 +13,11 @@ import { nightsBetween } from './sector-modules.tools';
 import { stockPostingOf } from './sector-modules.stock';
 import { LINE_MODULE_CODES } from './sector-modules.manufacturing';
 import { billingOf } from './sector-modules.billing';
+import { MODULE_RULES, RuleState } from './sector-modules.rules';
 import { DocumentsService } from '../documents/documents.service';
 import { LINK_INFO, LINK_KINDS, LinkKind, linksOf, transitionError, workflowOf } from './sector-modules.links';
 import { findModule, packFor } from './sector-modules.defs';
+import { plainText } from '../../common/plain-text';
 import {
   CoreKpiId, FieldDef, KpiFormat, KpiTone, Localized, L, ModuleDef, RecordKpi, SectorPack, StatusDef,
 } from './sector-modules.types';
@@ -54,7 +56,7 @@ function cleanFieldValue(field: FieldDef, raw: unknown): unknown {
   switch (field.type) {
     case 'text':
     case 'longtext': {
-      const s = String(raw).trim();
+      const s = plainText(raw, name).trim();
       const max = field.type === 'text' ? 200 : 4000;
       if (s.length > max) throw new BadRequestException(`« ${name} » : ${max} caractères maximum.`);
       return s;
@@ -108,7 +110,7 @@ export function cleanRecordInput(def: ModuleDef, body: unknown, partial: boolean
   const has = (k: string) => Object.prototype.hasOwnProperty.call(b, k);
   const out: CleanRecord = {};
   const text = (v: unknown, max: number, label: string) => {
-    const s = String(v ?? '').trim();
+    const s = plainText(v, label).trim();
     if (s.length > max) throw new BadRequestException(`${label} : ${max} caractères maximum.`);
     return s;
   };
@@ -542,7 +544,7 @@ export class SectorModulesService {
    *  - réservation : nuits = départ − arrivée, et montant = nuits × tarif de la chambre quand il est laissé à 0 ;
    *  - loyer : n° de quittance (QUI-AAAA-NNNN) attribué au passage à « Payé », une seule fois.
    */
-  private async autoFill(em: EntityManager, actor: Actor, def: ModuleDef, r: SectorRecord, previousStatus: string | null) {
+  private async autoFill(em: EntityManager, actor: Actor, def: ModuleDef, r: SectorRecord, previousStatus: string | null, before: RuleState | null = null) {
     if (def.code === 'hospitality.bookings' && r.recordDate && r.dueDate) {
       const nights = nightsBetween(String(r.recordDate), String(r.dueDate));
       if (nights > 0 && !(r.quantity > 0)) r.quantity = nights;
@@ -562,6 +564,22 @@ export class SectorModulesService {
       const year = new Date().getUTCFullYear();
       const next = await this.sequences.next(em, actor.userId, 'sr:receipt', year);
       r.data = { ...r.data, receipt_no: this.sequences.format('QUI', year, next, 4) };
+    }
+    // Règles métier du niveau 3 (sector-modules.rules.ts) : valeurs calculées par le serveur, ou refus (400).
+    const rule = MODULE_RULES[def.code];
+    if (rule) {
+      const snap = (x: { status: string; amount: number; quantity: number; recordDate: string | null; dueDate: string | null; data: Record<string, unknown> }): RuleState => ({
+        status: x.status, amount: Number(x.amount) || 0, quantity: Number(x.quantity) || 0,
+        recordDate: x.recordDate ? String(x.recordDate).slice(0, 10) : null, dueDate: x.dueDate ? String(x.dueDate).slice(0, 10) : null, data: x.data ?? {},
+      });
+      const out = rule.apply(snap(r), before ? snap(before) : null);
+      if (out?.error) throw new BadRequestException(out.error);
+      if (out) {
+        if (out.status !== undefined) r.status = out.status;
+        if (out.amount !== undefined) r.amount = out.amount;
+        if (out.quantity !== undefined) r.quantity = out.quantity;
+        if (out.data) r.data = { ...r.data, ...out.data };
+      }
     }
   }
 
@@ -641,7 +659,7 @@ export class SectorModulesService {
       assertDateOrder(def, record.recordDate, record.dueDate);
       await this.assertUnique(em, actor, def, data, record.id);
       await this.assertBusinessRules(em, actor, def, record, record.id);
-      await this.autoFill(em, actor, def, record, before.status);
+      await this.autoFill(em, actor, def, record, before.status, before);
       const changes = diffRecord(before, record);
       if (!Object.keys(changes).length) return record;
       if (overridden) changes.workflowOverride = [false, true];

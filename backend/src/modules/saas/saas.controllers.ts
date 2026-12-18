@@ -21,6 +21,8 @@ import { MODULE_KEYS, effectiveModules } from './account-access';
 import { securityChecks, securitySummary } from '../../common/security/security-report';
 import { buildSecurityFacts } from '../../common/security/security-facts';
 import type { AuthedRequest } from '../../common/authed-request';
+import { AccountsQuery, AuditLogQuery } from '../../common/query-dtos';
+import { ImportSuggestionsDto, PlatformSettingsDto, SetModulesDto, SetSectorDto, StatusReasonDto, TestEmailDto, VerificationLanguageDto } from './saas.dto';
 
 const actorId = (req: AuthedRequest): number => req.user.actorId ?? req.user.userId;
 
@@ -144,16 +146,16 @@ export class AccountController {
 
   @Put('modules')
   @ApiOperation({ summary: 'Le propriétaire ouvre ou ferme ses modules' })
-  setModules(@Request() req: AuthedRequest, @Body() body: any) {
+  setModules(@Request() req: AuthedRequest, @Body() body: SetModulesDto) {
     this.assertOwner(req);
-    return this.accounts.setModules(req.user.userId, body?.modules, actorId(req));
+    return this.accounts.setModules(req.user.userId, body.modules, actorId(req));
   }
 
   @Put('sector')
   @ApiOperation({ summary: 'Le propriétaire change de secteur d’activité (applyModules = true : reprend les modules conseillés)' })
-  setSector(@Request() req: AuthedRequest, @Body() body: any) {
+  setSector(@Request() req: AuthedRequest, @Body() body: SetSectorDto) {
     this.assertOwner(req);
-    return this.accounts.setSector(req.user.userId, body?.sector, body?.applyModules === true, actorId(req));
+    return this.accounts.setSector(req.user.userId, body.sector, body.applyModules === true, actorId(req));
   }
 
   @Get('suggestions')
@@ -176,8 +178,8 @@ export class SuggestionsController {
 
   @Post('import')
   @ApiOperation({ summary: 'Crée dans la société les produits correspondant aux suggestions choisies' })
-  import(@Request() req: AuthedRequest, @Body() body: any) {
-    return this.sectors.importToCompany(req.user.userId, body);
+  import(@Request() req: AuthedRequest, @Body() body: ImportSuggestionsDto) {
+    return this.sectors.importToCompany(req.user.userId, body as { itemIds?: number[]; overrides?: Record<string, { price?: number }> });
   }
 }
 
@@ -209,7 +211,7 @@ export class AdminSaasController {
 
   // ── Comptes ──
   @Get('accounts')
-  list(@Query() q: any) {
+  list(@Query() q: AccountsQuery) {
     return this.accounts.accounts({ q: q.q, status: q.status, sector: q.sector, source: q.source, sort: q.sort, limit: Number(q.limit) || undefined, offset: Number(q.offset) || undefined });
   }
 
@@ -219,8 +221,8 @@ export class AdminSaasController {
   }
 
   @Post('accounts/:id/suspend') @HttpCode(200)
-  suspend(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: any) {
-    return this.accounts.suspend(id, body?.reason, actorId(req));
+  suspend(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: StatusReasonDto) {
+    return this.accounts.suspend(id, body.reason, actorId(req));
   }
 
   @Post('accounts/:id/reactivate') @HttpCode(200)
@@ -230,8 +232,8 @@ export class AdminSaasController {
 
   @Post('accounts/:id/close') @HttpCode(200)
   @ApiOperation({ summary: 'Ferme un compte (l’ERP se ferme, les données sont conservées ; « reactivate » le rouvre)' })
-  close(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: any) {
-    return this.accounts.close(id, body?.reason, actorId(req));
+  close(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: StatusReasonDto) {
+    return this.accounts.close(id, body.reason, actorId(req));
   }
 
   @Post('accounts/:id/verify-email') @HttpCode(200)
@@ -248,8 +250,8 @@ export class AdminSaasController {
 
   @Post('accounts/:id/resend-verification') @HttpCode(200)
   @ApiOperation({ summary: 'Renvoie un code de vérification à l’adresse du compte (sans délai d’attente)' })
-  resendVerification(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: any) {
-    return this.auth.adminSendVerificationCode(id, { id: actorId(req), email: req.user.email }, body?.language, (req.ip || '').toString());
+  resendVerification(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: VerificationLanguageDto) {
+    return this.auth.adminSendVerificationCode(id, { id: actorId(req), email: req.user.email }, body.language, (req.ip || '').toString());
   }
 
   // ── Réglages ──
@@ -267,8 +269,8 @@ export class AdminSaasController {
   }
 
   @Put('settings')
-  async updateSettings(@Body() body: any) {
-    await this.settings.update(body || {});
+  async updateSettings(@Body() body: PlatformSettingsDto) {
+    await this.settings.update(body);
     return this.getSettings();
   }
 
@@ -306,7 +308,7 @@ export class AdminSaasController {
   // ── Journal : ce que les administrateurs ont fait, et les changements d'état des comptes ──
   @Get('audit')
   @ApiOperation({ summary: 'Historique des actions des administrateurs et des événements de compte' })
-  async auditLog(@Query() q: any) {
+  async auditLog(@Query() q: AuditLogQuery) {
     const admins = await this.users.createQueryBuilder('u').select('u.id').where(`u.role IN ('admin','super_admin')`).getMany();
     const adminIds = admins.map((a) => a.id);
     const qb = this.audit.createQueryBuilder('a');
@@ -329,14 +331,14 @@ export class AdminSaasController {
   @Post('maintenance/test-email') @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Envoie un email de test (à l’administrateur, ou à `to`) pour vérifier le serveur d’envoi' })
-  async testEmail(@Request() req: AuthedRequest, @Body() body: any) {
+  async testEmail(@Request() req: AuthedRequest, @Body() body: TestEmailDto) {
     const me = await this.users.findOne({ where: { id: actorId(req) } });
-    const to = String(body?.to || me?.email || '').trim().toLowerCase();
+    const to = String(body.to || me?.email || '').trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) || to.length > 190) throw new BadRequestException('Adresse email invalide.');
     let ok = true;
     let failure = '';
     try {
-      await this.mail.send({ to, ...testMail(pickMailLang(body?.language, me?.language)) });
+      await this.mail.send({ to, ...testMail(pickMailLang(body.language, me?.language)) });
     } catch (e: any) {
       ok = false;
       failure = String(e?.message || e).slice(0, 300);

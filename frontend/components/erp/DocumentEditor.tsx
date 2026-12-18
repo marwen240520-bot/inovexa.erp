@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { api, addDaysISO, Btn, Card, Field, Row, inputStyle, money, moneyDT, num, td, th, TableWrap, todayISO, useLoad, Notice } from "./kit";
 import { useCompanyProfile } from "@/lib/company-profile";
 import { useDocText } from "@/lib/documentsText";
+import { useResponsive } from "@/hooks/useResponsive";
 
 export interface DocMetaType {
   type: string;
@@ -25,6 +26,16 @@ interface EditorLine {
   vatRate: string;
 }
 
+/** Champ d'une ligne en mode carte (téléphone) : légende visible au-dessus du contrôle ; le nom accessible reste l'aria-label du contrôle. */
+function MobileField({ label, full, children }: { label: string; full?: boolean; children: React.ReactNode }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0, gridColumn: full ? "1 / -1" : undefined }}>
+      <span aria-hidden="true" style={{ fontSize: 12, fontWeight: 600, color: "var(--theme-text-secondary)" }}>{label}</span>
+      {children}
+    </div>
+  );
+}
+
 const emptyLine = (key: number): EditorLine => ({ key, productId: "", description: "", quantity: "1", unitPriceHT: "", discountPct: "", vatRate: "" });
 const numOrUndef = (s: string) => (s.trim() === "" || Number.isNaN(Number(s)) ? undefined : Number(s));
 
@@ -35,6 +46,7 @@ const numOrUndef = (s: string) => (s.trim() === "" || Number.isNaN(Number(s)) ? 
 export default function DocumentEditor({ type, initial, onNotify }: { type: string; initial?: any; onNotify: (msg: string, tone?: "ok" | "err") => void }) {
   const router = useRouter();
   const L = useDocText();
+  const { isMobile } = useResponsive();
   // Taux de TVA, taux par défaut et droit de timbre dépendent du pays de la société.
   const profile = useCompanyProfile();
   const meta = useLoad(() => api<{ types: DocMetaType[]; vatRates: number[] }>("/documents/meta"), []);
@@ -126,6 +138,36 @@ export default function DocumentEditor({ type, initial, onNotify }: { type: stri
   };
 
   const partyLabel = partyKind === "client" ? L.common.client : L.common.supplier;
+
+  // Contrôles d'une ligne, communs au tableau (ordinateur) et aux cartes (téléphone).
+  const productSelect = (l: EditorLine) => (
+    <select aria-label={L.editor.product} style={inputStyle} value={l.productId} onChange={(e) => pickProduct(l.key, e.target.value)}>
+      <option value="">{L.editor.free}</option>
+      {(products.data || []).map((p) => <option key={p.id} value={p.id}>{p.sku ? `${p.sku} · ` : ""}{p.name}</option>)}
+    </select>
+  );
+  const descriptionInput = (l: EditorLine) => (
+    <input aria-label={L.editor.description} style={inputStyle} value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} />
+  );
+  const quantityInput = (l: EditorLine) => (
+    <input aria-label={L.editor.quantity} inputMode="decimal" style={{ ...inputStyle, ...num }} value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} />
+  );
+  const priceInput = (l: EditorLine) => (
+    <input aria-label={L.editor.unitPriceHT} inputMode="decimal" style={{ ...inputStyle, ...num }} value={l.unitPriceHT} placeholder={L.editor.catalog} onChange={(e) => setLine(l.key, { unitPriceHT: e.target.value })} />
+  );
+  const discountInput = (l: EditorLine) => (
+    <input aria-label={L.editor.discount} inputMode="decimal" style={{ ...inputStyle, ...num }} value={l.discountPct} onChange={(e) => setLine(l.key, { discountPct: e.target.value })} />
+  );
+  const vatSelect = (l: EditorLine) => (
+    <select aria-label={L.common.vat} style={inputStyle} value={l.vatRate} onChange={(e) => setLine(l.key, { vatRate: e.target.value })}>
+      <option value="">{L.editor.auto}</option>
+      {vatRates.map((r) => <option key={r} value={r}>{r}</option>)}
+    </select>
+  );
+  const removeButton = (l: EditorLine) => (
+    <Btn aria-label={L.editor.removeLine} variant="danger" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>×</Btn>
+  );
+
   return (
     <>
       <Card title={L.common.info}>
@@ -147,37 +189,45 @@ export default function DocumentEditor({ type, initial, onNotify }: { type: stri
       </Card>
 
       <Card title={L.common.lines} pad={false}>
-        <TableWrap>
-          <thead>
-            <tr>
-              <th style={{ ...th, minWidth: 190 }}>{L.editor.product}</th><th style={{ ...th, minWidth: 180 }}>{L.editor.description}</th>
-              <th style={{ ...th, ...num }}>{L.editor.qty}</th><th style={{ ...th, ...num }}>{L.editor.priceHT}</th><th style={{ ...th, ...num }}>{L.editor.discountPct}</th><th style={{ ...th, ...num }}>{L.editor.vatPct}</th><th style={th} />
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((l) => (
-              <tr key={l.key}>
-                <td style={td}>
-                  <select aria-label={L.editor.product} style={inputStyle} value={l.productId} onChange={(e) => pickProduct(l.key, e.target.value)}>
-                    <option value="">{L.editor.free}</option>
-                    {(products.data || []).map((p) => <option key={p.id} value={p.id}>{p.sku ? `${p.sku} · ` : ""}{p.name}</option>)}
-                  </select>
-                </td>
-                <td style={td}><input aria-label={L.editor.description} style={inputStyle} value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} /></td>
-                <td style={{ ...td, width: 90 }}><input aria-label={L.editor.quantity} inputMode="decimal" style={{ ...inputStyle, ...num }} value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} /></td>
-                <td style={{ ...td, width: 120 }}><input aria-label={L.editor.unitPriceHT} inputMode="decimal" style={{ ...inputStyle, ...num }} value={l.unitPriceHT} placeholder={L.editor.catalog} onChange={(e) => setLine(l.key, { unitPriceHT: e.target.value })} /></td>
-                <td style={{ ...td, width: 90 }}><input aria-label={L.editor.discount} inputMode="decimal" style={{ ...inputStyle, ...num }} value={l.discountPct} onChange={(e) => setLine(l.key, { discountPct: e.target.value })} /></td>
-                <td style={{ ...td, width: 110 }}>
-                  <select aria-label={L.common.vat} style={inputStyle} value={l.vatRate} onChange={(e) => setLine(l.key, { vatRate: e.target.value })}>
-                    <option value="">{L.editor.auto}</option>
-                    {vatRates.map((r) => <option key={r} value={r}>{r}</option>)}
-                  </select>
-                </td>
-                <td style={td}><Btn aria-label={L.editor.removeLine} variant="danger" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>×</Btn></td>
-              </tr>
+        {isMobile ? (
+          // Téléphone : une carte par ligne, champs empilés (le tableau à 7 colonnes obligeait à défiler horizontalement pour saisir
+          // la quantité ou le prix). Mêmes champs, mêmes libellés d'accessibilité (aria-label) que le tableau.
+          <div>
+            {lines.map((l, i) => (
+              <div key={l.key} data-testid="editor-line" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, padding: 12, borderTop: i ? "1px solid var(--theme-border)" : undefined }}>
+                <MobileField label={L.editor.product} full>{productSelect(l)}</MobileField>
+                <MobileField label={L.editor.description} full>{descriptionInput(l)}</MobileField>
+                <MobileField label={L.editor.qty}>{quantityInput(l)}</MobileField>
+                <MobileField label={L.editor.priceHT}>{priceInput(l)}</MobileField>
+                <MobileField label={L.editor.discountPct}>{discountInput(l)}</MobileField>
+                <MobileField label={L.editor.vatPct}>{vatSelect(l)}</MobileField>
+                <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end" }}>{removeButton(l)}</div>
+              </div>
             ))}
-          </tbody>
-        </TableWrap>
+          </div>
+        ) : (
+          <TableWrap>
+            <thead>
+              <tr>
+                <th style={{ ...th, minWidth: 190 }}>{L.editor.product}</th><th style={{ ...th, minWidth: 180 }}>{L.editor.description}</th>
+                <th style={{ ...th, ...num }}>{L.editor.qty}</th><th style={{ ...th, ...num }}>{L.editor.priceHT}</th><th style={{ ...th, ...num }}>{L.editor.discountPct}</th><th style={{ ...th, ...num }}>{L.editor.vatPct}</th><th style={th} />
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((l) => (
+                <tr key={l.key}>
+                  <td style={td}>{productSelect(l)}</td>
+                  <td style={td}>{descriptionInput(l)}</td>
+                  <td style={{ ...td, width: 90 }}>{quantityInput(l)}</td>
+                  <td style={{ ...td, width: 120 }}>{priceInput(l)}</td>
+                  <td style={{ ...td, width: 90 }}>{discountInput(l)}</td>
+                  <td style={{ ...td, width: 110 }}>{vatSelect(l)}</td>
+                  <td style={td}>{removeButton(l)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </TableWrap>
+        )}
         <div style={{ padding: 12 }}><Btn onClick={() => { setLines((ls) => [...ls, emptyLine(seq)]); setSeq(seq + 1); }}>{L.editor.addLine}</Btn></div>
       </Card>
 

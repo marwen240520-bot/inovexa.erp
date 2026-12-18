@@ -1,10 +1,12 @@
-﻿import { Controller, Get, Post, Put, Patch, Delete, Body, Param, ParseIntPipe, UseGuards, Request } from '@nestjs/common';
+﻿import { Controller, Get, Post, Put, Patch, Delete, Body, Param, ParseIntPipe, Query, UseGuards, Request } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { PageQuery } from '../../common/pagination';
 import { SuppliersService } from './suppliers.service';
 import { CreateSupplierDto, SupplierStatusDto, UpdateSupplierDto } from './suppliers.dto';
 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import type { AuthedRequest } from '../../common/authed-request';
+import { ImportSuppliersDto } from '../../common/import-dtos';
 @ApiTags('Fournisseurs')
 @ApiBearerAuth()
 @Controller('suppliers')
@@ -13,8 +15,8 @@ export class SuppliersController {
   constructor(private readonly suppliersService: SuppliersService) {}
 
   @Get()
-  async findAll(@Request() req: AuthedRequest) {
-    return this.suppliersService.findAll(req.user.userId);
+  async findAll(@Request() req: AuthedRequest, @Query() q: PageQuery) {
+    return this.suppliersService.list(req.user.userId, q);
   }
 
   @Get('stats')
@@ -29,8 +31,8 @@ export class SuppliersController {
 
   // ⚠️ Route d'import : le front appelle POST /suppliers/import
   @Post('import')
-  async importSuppliers(@Request() req: AuthedRequest, @Body() body: { suppliers: any[] }) {
-    return this.suppliersService.importSuppliers(req.user.userId, body?.suppliers);
+  async importSuppliers(@Request() req: AuthedRequest, @Body() body: ImportSuppliersDto) {
+    return this.suppliersService.importSuppliers(req.user.userId, body.suppliers);
   }
 
   @Post()

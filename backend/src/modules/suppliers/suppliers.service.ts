@@ -1,10 +1,12 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { listOrPage, PageQuery } from '../../common/pagination';
 import { Repository } from 'typeorm';
 import { Supplier } from './supplier.entity';
 
 import { pick, toText, toNumber, toDate, normalizeStatus, ACTIVE_STATUS, isEmptyRow, buildImportResult, errorMessage, ImportErrorDetail } from '../../common/import-utils';
 import { stripProtected } from '../saas/admin.guard';
+import { assertUnused } from '../../common/integrity/usage';
 @Injectable()
 export class SuppliersService {
   constructor(
@@ -12,17 +14,17 @@ export class SuppliersService {
     private supplierRepository: Repository<Supplier>,
   ) {}
 
-  /** Somme des achats par fournisseur (clé = nom en minuscules). */
-  private async getPurchaseTotalsBySupplierName(userId: number): Promise<Map<string, number>> {
+  /** Somme des achats par fournisseur (clé = nom en minuscules). `names` (minuscules) : ne calcule que ces fournisseurs (page affichée). */
+  private async getPurchaseTotalsBySupplierName(userId: number, names?: string[]): Promise<Map<string, number>> {
     const map = new Map<string, number>();
     try {
       const rows: Array<{ name: string; total: string }> =
         await this.supplierRepository.manager.query(
           `SELECT LOWER("supplierName") AS name, COALESCE(SUM(total), 0) AS total
            FROM purchases
-           WHERE "userId" = $1 AND "supplierName" IS NOT NULL AND status != 'cancelled'
+           WHERE "userId" = $1 AND "supplierName" IS NOT NULL AND status != 'cancelled'${names ? ' AND LOWER("supplierName") = ANY($2::text[])' : ''}
            GROUP BY LOWER("supplierName")`,
-          [userId],
+          names ? [userId, names] : [userId],
         );
       for (const row of rows) {
         if (row.name) map.set(row.name, Number(row.total) || 0);
@@ -41,6 +43,18 @@ export class SuppliersService {
       ...s,
       totalPurchases: totals.get((s.name || '').toLowerCase()) ?? 0,
     }));
+  }
+
+  /** Liste : tableau complet comme avant, ou page { total, limit, offset, items } quand `limit` est fourni (voir common/pagination.ts). */
+  async list(userId: number, q: PageQuery) {
+    if (q.limit === undefined && !q.search) return this.findAll(userId);
+    return listOrPage(this.supplierRepository, {
+      where: { userId }, order: { createdAt: 'DESC' }, q, searchFields: ['name', 'contact', 'email', 'phone'],
+      decorate: async (items) => {
+        const totals = await this.getPurchaseTotalsBySupplierName(userId, [...new Set(items.map((s) => (s.name || '').toLowerCase()))]);
+        return items.map((s) => ({ ...s, totalPurchases: totals.get((s.name || '').toLowerCase()) ?? 0 }));
+      },
+    });
   }
 
   async findOne(id: number, userId: number) {
@@ -68,7 +82,8 @@ export class SuppliersService {
   }
 
   async delete(id: number, userId: number) {
-    const supplier = await this.findOne(id, userId);
+    await this.findOne(id, userId);
+    await assertUnused(this.supplierRepository.manager, userId, 'supplier', id);
     await this.supplierRepository.delete({ id, userId });
     return { success: true };
   }

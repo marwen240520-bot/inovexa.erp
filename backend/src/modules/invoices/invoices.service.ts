@@ -243,53 +243,52 @@ export class InvoicesService {
     return { success: true };
   }
 
+  /**
+   * Totaux calculés par la base (un seul passage) : on ne charge plus toutes les factures en mémoire pour les additionner.
+   * Mois, trimestre et année en cours : mêmes bornes qu'avant (calendrier de l'heure du serveur), calculées ici et passées en paramètres.
+   */
   async getStats(userId: number) {
-    const invoices = await this.findAll(userId);
-    const total = invoices.length;
-    const paid = invoices.filter(i => i.status === 'paid').length;
-    const pending = invoices.filter(i => i.status !== 'paid').length;
-    const totalAmount = invoices.reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
-    const paidAmount = invoices.filter(i => i.status === 'paid').reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
-    const totalTax = invoices.reduce((sum, i) => sum + (Number(i.taxAmount) || 0), 0);
-    const debitTotal = invoices.filter(i => i.type === 'debit').reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
-    const creditTotal = invoices.filter(i => i.type === 'credit').reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
-    
     const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth();
-    const currentQuarter = Math.floor(currentMonth / 3);
-    
-    const monthlyTotal = invoices.filter(i => {
-      if (!i.createdAt) return false;
-      const date = new Date(i.createdAt);
-      return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
-    }).reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
-    
-    const quarterlyTotal = invoices.filter(i => {
-      if (!i.createdAt) return false;
-      const date = new Date(i.createdAt);
-      return Math.floor(date.getMonth() / 3) === currentQuarter && date.getFullYear() === currentYear;
-    }).reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
-    
-    const yearlyTotal = invoices.filter(i => {
-      if (!i.createdAt) return false;
-      const date = new Date(i.createdAt);
-      return date.getFullYear() === currentYear;
-    }).reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
-    
-    return { 
-      total, 
-      paid, 
-      pending, 
-      totalAmount, 
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const quarter = Math.floor(month / 3);
+    const bounds = [
+      new Date(year, month, 1), new Date(year, month + 1, 1),
+      new Date(year, quarter * 3, 1), new Date(year, quarter * 3 + 3, 1),
+      new Date(year, 0, 1), new Date(year + 1, 0, 1),
+    ];
+    const [r] = await this.invoiceRepository.query(
+      `SELECT COUNT(*)::int AS total,
+              (COUNT(*) FILTER (WHERE status = 'paid'))::int AS paid,
+              (COUNT(*) FILTER (WHERE status IS DISTINCT FROM 'paid'))::int AS pending,
+              COALESCE(SUM(amount), 0) AS "totalAmount",
+              COALESCE(SUM(amount) FILTER (WHERE status = 'paid'), 0) AS "paidAmount",
+              COALESCE(SUM("taxAmount"), 0) AS "totalTax",
+              COALESCE(SUM(amount) FILTER (WHERE type = 'debit'), 0) AS "debitTotal",
+              COALESCE(SUM(amount) FILTER (WHERE type = 'credit'), 0) AS "creditTotal",
+              COALESCE(SUM(amount) FILTER (WHERE "createdAt" >= $2 AND "createdAt" < $3), 0) AS "monthlyTotal",
+              COALESCE(SUM(amount) FILTER (WHERE "createdAt" >= $4 AND "createdAt" < $5), 0) AS "quarterlyTotal",
+              COALESCE(SUM(amount) FILTER (WHERE "createdAt" >= $6 AND "createdAt" < $7), 0) AS "yearlyTotal"
+         FROM invoices WHERE "userId" = $1`,
+      [userId, ...bounds],
+    );
+    // Les colonnes décimales arrivent de la base sous forme de texte (« 20.00 ») : Number() avant tout calcul.
+    const n = (v: unknown) => Number(v) || 0;
+    const totalAmount = n(r.totalAmount);
+    const paidAmount = n(r.paidAmount);
+    return {
+      total: r.total,
+      paid: r.paid,
+      pending: r.pending,
+      totalAmount,
       paidAmount,
       pendingAmount: totalAmount - paidAmount,
-      totalTax, 
-      debitTotal, 
-      creditTotal,
-      monthlyTotal,
-      quarterlyTotal,
-      yearlyTotal
+      totalTax: n(r.totalTax),
+      debitTotal: n(r.debitTotal),
+      creditTotal: n(r.creditTotal),
+      monthlyTotal: n(r.monthlyTotal),
+      quarterlyTotal: n(r.quarterlyTotal),
+      yearlyTotal: n(r.yearlyTotal),
     };
   }
 

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAppSettings } from "@/hooks/useAppSettings";
 import { useResponsive } from "@/hooks/useResponsive";
+import { scrollShadowStyle } from "@/lib/scrollShadow";
 import { useTheme } from "@/contexts/ThemeContext";
 import ExportButtons from "@/components/ui/ExportButtons";
 import ImportButton from "@/components/ui/ImportButton";
@@ -927,7 +928,7 @@ export default function SalesPage() {
 
           {/* -- Table -- */}
           <div style={{ background: theme.surface, borderRadius: cardRadius, padding: isMobile ? "12px" : "16px", border: `1px solid ${theme.border}`, overflowX: "auto", animation: "fadeInUp 0.15s ease", opacity: animateCards ? 1 : 0 }}>
-            <div style={{ overflowX: "auto" }}>
+            <div style={scrollShadowStyle(theme.surface)}>
               <table style={{ width: "100%", borderCollapse: "collapse", minWidth: isMobile ? "620px" : "100%" }}>
                 <thead>
                   <tr style={{ borderBottom: `1px solid ${theme.border}`, color: theme.textSecondary }}>

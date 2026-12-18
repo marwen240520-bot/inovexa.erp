@@ -1,6 +1,7 @@
-﻿import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+﻿import { Entity, Index, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 
 @Entity('categories')
+@Index('IDX_categories_user', ['userId'])
 export class Category {
   @PrimaryGeneratedColumn()
   id: number;

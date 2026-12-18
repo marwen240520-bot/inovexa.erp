@@ -14,9 +14,10 @@ import { WITHHOLDING_PRESETS, vatRatesFor } from '../../common/fiscal';
 import { localFeatures } from '../../common/countries';
 import { CompanyService } from '../company/company.service';
 import {
-  ApplyCreditDto, CancelDto, ConvertDto, CreateDocumentDto, InstallmentsDto, PaymentDto, RemindDto, SendDto, UpdateDocumentDto, VoidPaymentDto,
+  ApplyCreditDto, CancelDto, ConvertDto, CreateDocumentDto, InstallmentsDto, PaymentDto, RemindDto, SendDto, TtnDto, UpdateDocumentDto, VoidPaymentDto,
 } from './documents.dto';
 import type { AuthedRequest } from '../../common/authed-request';
+import { DocumentListQuery, PaymentsListQuery } from '../../common/query-dtos';
 
 export const actorOf = (req: AuthedRequest): Actor => ({
   userId: req.user.userId,
@@ -59,7 +60,7 @@ export class DocumentsController {
 
   @Get('payments')
   @ApiOperation({ summary: 'Journal des règlements' })
-  listPayments(@Request() req: AuthedRequest, @Query() q: any) {
+  listPayments(@Request() req: AuthedRequest, @Query() q: PaymentsListQuery) {
     return this.payments.listPayments(req.user.userId, { documentId: int(q.documentId), partyType: q.partyType, from: q.from, to: q.to, method: q.method, limit: int(q.limit) });
   }
 
@@ -89,7 +90,7 @@ export class DocumentsController {
 
   @Get()
   @ApiOperation({ summary: 'Liste filtrée des documents (type, statut, tiers, période, retard, recherche)' })
-  list(@Request() req: AuthedRequest, @Query() q: any) {
+  list(@Request() req: AuthedRequest, @Query() q: DocumentListQuery) {
     return this.docs.list(req.user.userId, {
       type: q.type, status: q.status, paymentStatus: q.paymentStatus, partyId: int(q.partyId), from: q.from, to: q.to,
       search: q.search, overdue: q.overdue === 'true' || q.overdue === '1', limit: int(q.limit), offset: int(q.offset),
@@ -166,8 +167,8 @@ export class DocumentsController {
 
   @Put(':id/ttn')
   @ApiOperation({ summary: 'Enregistre la référence El Fatoora (TTN) attestant la certification ; référence vide = non certifiée' })
-  setTtn(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: { reference?: string | null; validatedAt?: string | null }) {
-    return this.docs.setTtnReference(actorOf(req), id, body?.reference, body?.validatedAt);
+  setTtn(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() body: TtnDto) {
+    return this.docs.setTtnReference(actorOf(req), id, body.reference, body.validatedAt);
   }
 
   @Get(':id/teif')

@@ -23,11 +23,11 @@ export const EDITION_CATALOG: Record<string, EditionCatalogEntry> = {
     name: { fr: "Inovexa ERP Gros et Distribution", en: "Inovexa ERP Wholesale", es: "Inovexa ERP Mayoristas" },
     tagline: { fr: "Tournées, tarifs revendeurs, encours et arrivages.", en: "Delivery rounds, reseller prices, credit exposure and arrivals.", es: "Rutas, tarifas de revendedor, riesgo de crédito y llegadas." },
     modules: [
-      { key: "rounds", label: { fr: "Tournées de livraison", en: "Delivery rounds", es: "Rutas de reparto" }, badges: [] },
+      { key: "rounds", label: { fr: "Tournées de livraison", en: "Delivery rounds", es: "Rutas de reparto" }, badges: ["workflow"] },
       { key: "reseller_prices", label: { fr: "Tarifs revendeurs", en: "Reseller prices", es: "Tarifas de revendedor" }, badges: [] },
       { key: "credit_limits", label: { fr: "Encours et limites de crédit", en: "Credit limits", es: "Límites de crédito" }, badges: [] },
       { key: "arrivals", label: { fr: "Arrivages et import", en: "Arrivals and imports", es: "Llegadas e importación" }, badges: ["stock"] },
-      { key: "rebates", label: { fr: "Remises de fin d’année", en: "Year-end rebates", es: "Rappels de fin de año" }, badges: [] },
+      { key: "rebates", label: { fr: "Remises de fin d’année", en: "Year-end rebates", es: "Rappels de fin de año" }, badges: ["workflow"] },
     ],
   },
   ecommerce: {
@@ -35,9 +35,9 @@ export const EDITION_CATALOG: Record<string, EditionCatalogEntry> = {
     tagline: { fr: "Commandes web et réseaux sociaux, paiement à la livraison, campagnes et retours.", en: "Web and social orders, cash on delivery, campaigns and returns.", es: "Pedidos web y redes sociales, contra reembolso, campañas y devoluciones." },
     modules: [
       { key: "web_orders", label: { fr: "Commandes en ligne", en: "Online orders", es: "Pedidos en línea" }, badges: ["invoice", "workflow"] },
-      { key: "cod_collections", label: { fr: "Encaissements à la livraison", en: "Cash-on-delivery collections", es: "Cobros contra reembolso" }, badges: [] },
+      { key: "cod_collections", label: { fr: "Encaissements à la livraison", en: "Cash-on-delivery collections", es: "Cobros contra reembolso" }, badges: ["workflow"] },
       { key: "campaigns", label: { fr: "Campagnes et influenceurs", en: "Campaigns and influencers", es: "Campañas e influencers" }, badges: [] },
-      { key: "returns", label: { fr: "Retours clients", en: "Customer returns", es: "Devoluciones" }, badges: [] },
+      { key: "returns", label: { fr: "Retours clients", en: "Customer returns", es: "Devoluciones" }, badges: ["workflow"] },
     ],
   },
   automotive: {
@@ -47,7 +47,7 @@ export const EDITION_CATALOG: Record<string, EditionCatalogEntry> = {
       { key: "repair_orders", label: { fr: "Ordres de réparation", en: "Repair orders", es: "Órdenes de reparación" }, badges: ["invoice", "workflow"] },
       { key: "vehicles", label: { fr: "Véhicules clients", en: "Customer vehicles", es: "Vehículos de clientes" }, badges: [] },
       { key: "parts_requests", label: { fr: "Demandes de pièces", en: "Parts requests", es: "Solicitudes de recambios" }, badges: ["stock"] },
-      { key: "warranties", label: { fr: "Garanties et réclamations", en: "Warranties and claims", es: "Garantías y reclamaciones" }, badges: [] },
+      { key: "warranties", label: { fr: "Garanties et réclamations", en: "Warranties and claims", es: "Garantías y reclamaciones" }, badges: ["workflow"] },
     ],
   },
   manufacturing: {
@@ -56,7 +56,7 @@ export const EDITION_CATALOG: Record<string, EditionCatalogEntry> = {
     modules: [
       { key: "bom", label: { fr: "Nomenclatures", en: "Bills of materials", es: "Listas de materiales" }, badges: ["lines"] },
       { key: "work_orders", label: { fr: "Ordres de fabrication", en: "Work orders", es: "Órdenes de fabricación" }, badges: ["stock", "workflow"] },
-      { key: "maintenance", label: { fr: "Maintenance des machines", en: "Machine maintenance", es: "Mantenimiento de máquinas" }, badges: [] },
+      { key: "maintenance", label: { fr: "Maintenance des machines", en: "Machine maintenance", es: "Mantenimiento de máquinas" }, badges: ["workflow"] },
       { key: "quality", label: { fr: "Contrôle qualité", en: "Quality control", es: "Control de calidad" }, badges: ["workflow"] },
       { key: "material_needs", label: { fr: "Besoins matières", en: "Material needs", es: "Necesidades de material" }, badges: ["stock", "workflow"] },
     ],
@@ -91,7 +91,7 @@ export const EDITION_CATALOG: Record<string, EditionCatalogEntry> = {
       { key: "progress_claims", label: { fr: "Situations de travaux", en: "Progress claims", es: "Certificaciones de obra" }, badges: ["invoice", "workflow"] },
       { key: "budgets", label: { fr: "Budgets de chantier", en: "Site budgets", es: "Presupuestos de obra" }, badges: [] },
       { key: "quantities", label: { fr: "Métrés et avancement", en: "Quantities and progress", es: "Mediciones" }, badges: [] },
-      { key: "subcontractors", label: { fr: "Sous-traitants", en: "Subcontractors", es: "Subcontratistas" }, badges: [] },
+      { key: "subcontractors", label: { fr: "Sous-traitants", en: "Subcontractors", es: "Subcontratistas" }, badges: ["workflow"] },
       { key: "equipment", label: { fr: "Matériel et engins", en: "Equipment and machinery", es: "Equipos y maquinaria" }, badges: [] },
       { key: "safety", label: { fr: "Sécurité (HSE)", en: "Health and safety", es: "Seguridad (HSE)" }, badges: [] },
     ],
@@ -100,22 +100,22 @@ export const EDITION_CATALOG: Record<string, EditionCatalogEntry> = {
     name: { fr: "Inovexa ERP Énergie", en: "Inovexa ERP Energy", es: "Inovexa ERP Energía" },
     tagline: { fr: "Installations solaires, interventions, contrats de maintenance et dossiers de subvention.", en: "Solar installations, interventions, service contracts and subsidy files.", es: "Instalaciones solares, intervenciones, contratos de mantenimiento y expedientes de subvención." },
     modules: [
-      { key: "installations", label: { fr: "Installations", en: "Installations", es: "Instalaciones" }, badges: [] },
+      { key: "installations", label: { fr: "Installations", en: "Installations", es: "Instalaciones" }, badges: ["workflow"] },
       { key: "interventions", label: { fr: "Interventions techniques", en: "Technical interventions", es: "Intervenciones técnicas" }, badges: ["invoice"] },
       { key: "service_contracts", label: { fr: "Contrats de maintenance", en: "Service contracts", es: "Contratos de mantenimiento" }, badges: ["invoice"] },
       { key: "meter_readings", label: { fr: "Relevés de compteurs", en: "Meter readings", es: "Lecturas de contadores" }, badges: [] },
-      { key: "subsidies", label: { fr: "Dossiers de subvention", en: "Subsidy files", es: "Expedientes de subvención" }, badges: [] },
+      { key: "subsidies", label: { fr: "Dossiers de subvention", en: "Subsidy files", es: "Expedientes de subvención" }, badges: ["workflow"] },
     ],
   },
   healthcare: {
     name: { fr: "Inovexa ERP Santé", en: "Inovexa ERP Healthcare", es: "Inovexa ERP Salud" },
     tagline: { fr: "Tiers-payant, péremptions, chaîne du froid et équipements : la gestion, pas le dossier médical.", en: "Insurance claims, expiry dates, cold chain and equipment: administration, not medical records.", es: "Seguros, caducidades, cadena de frío y equipos: gestión, no historia clínica." },
     modules: [
-      { key: "insurance_claims", label: { fr: "Tiers-payant et remboursements", en: "Insurance claims", es: "Reembolsos de seguros" }, badges: [] },
+      { key: "insurance_claims", label: { fr: "Tiers-payant et remboursements", en: "Insurance claims", es: "Reembolsos de seguros" }, badges: ["workflow"] },
       { key: "expiry_watch", label: { fr: "Péremptions et retours fournisseur", en: "Expiry and supplier returns", es: "Caducidades y devoluciones" }, badges: ["stock"] },
       { key: "cold_chain", label: { fr: "Chaîne du froid", en: "Cold chain", es: "Cadena de frío" }, badges: [] },
       { key: "equipment", label: { fr: "Équipements et étalonnage", en: "Equipment and calibration", es: "Equipos y calibración" }, badges: [] },
-      { key: "wholesaler_orders", label: { fr: "Commandes répartiteur", en: "Wholesaler orders", es: "Pedidos a mayorista" }, badges: [] },
+      { key: "wholesaler_orders", label: { fr: "Commandes répartiteur", en: "Wholesaler orders", es: "Pedidos a mayorista" }, badges: ["workflow"] },
     ],
   },
   beauty: {
@@ -125,7 +125,7 @@ export const EDITION_CATALOG: Record<string, EditionCatalogEntry> = {
       { key: "service_menu", label: { fr: "Carte des prestations", en: "Service menu", es: "Carta de servicios" }, badges: [] },
       { key: "memberships", label: { fr: "Abonnements et forfaits", en: "Memberships and packages", es: "Abonos y paquetes" }, badges: [] },
       { key: "gift_cards", label: { fr: "Cartes cadeaux", en: "Gift cards", es: "Tarjetas regalo" }, badges: [] },
-      { key: "commissions", label: { fr: "Commissions des praticiens", en: "Staff commissions", es: "Comisiones del personal" }, badges: [] },
+      { key: "commissions", label: { fr: "Commissions des praticiens", en: "Staff commissions", es: "Comisiones del personal" }, badges: ["workflow"] },
     ],
   },
   restaurant: {
@@ -134,7 +134,7 @@ export const EDITION_CATALOG: Record<string, EditionCatalogEntry> = {
     modules: [
       { key: "recipes", label: { fr: "Fiches techniques", en: "Recipes and costing", es: "Escandallos" }, badges: ["stock", "lines"] },
       { key: "waste", label: { fr: "Pertes et gaspillage", en: "Waste log", es: "Mermas" }, badges: ["stock"] },
-      { key: "deliveries", label: { fr: "Réceptions de marchandises", en: "Goods received", es: "Recepción de mercancías" }, badges: [] },
+      { key: "deliveries", label: { fr: "Réceptions de marchandises", en: "Goods received", es: "Recepción de mercancías" }, badges: ["workflow"] },
       { key: "events", label: { fr: "Banquets et événements", en: "Banquets and events", es: "Banquetes y eventos" }, badges: ["invoice"] },
       { key: "hygiene", label: { fr: "Contrôles d’hygiène", en: "Hygiene checks", es: "Controles de higiene" }, badges: [] },
     ],
@@ -156,16 +156,16 @@ export const EDITION_CATALOG: Record<string, EditionCatalogEntry> = {
     modules: [
       { key: "enrollments", label: { fr: "Inscriptions", en: "Enrolments", es: "Matrículas" }, badges: ["workflow"] },
       { key: "tuition", label: { fr: "Mensualités", en: "Monthly fees", es: "Mensualidades" }, badges: ["invoice"] },
-      { key: "sessions", label: { fr: "Sessions de formation", en: "Training sessions", es: "Sesiones de formación" }, badges: [] },
-      { key: "trainers", label: { fr: "Formateurs et vacations", en: "Trainers and fees", es: "Formadores y honorarios" }, badges: [] },
-      { key: "certificates", label: { fr: "Attestations et diplômes", en: "Certificates", es: "Certificados" }, badges: [] },
+      { key: "sessions", label: { fr: "Sessions de formation", en: "Training sessions", es: "Sesiones de formación" }, badges: ["workflow"] },
+      { key: "trainers", label: { fr: "Formateurs et vacations", en: "Trainers and fees", es: "Formadores y honorarios" }, badges: ["workflow"] },
+      { key: "certificates", label: { fr: "Attestations et diplômes", en: "Certificates", es: "Certificados" }, badges: ["workflow"] },
     ],
   },
   services: {
     name: { fr: "Inovexa ERP Services", en: "Inovexa ERP Professional Services", es: "Inovexa ERP Servicios" },
     tagline: { fr: "Pipeline commercial, missions, feuilles de temps et honoraires récurrents.", en: "Sales pipeline, engagements, timesheets and recurring fees.", es: "Pipeline comercial, encargos, partes de horas y honorarios recurrentes." },
     modules: [
-      { key: "proposals", label: { fr: "Propositions commerciales", en: "Proposals", es: "Propuestas comerciales" }, badges: [] },
+      { key: "proposals", label: { fr: "Propositions commerciales", en: "Proposals", es: "Propuestas comerciales" }, badges: ["workflow"] },
       { key: "engagements", label: { fr: "Missions et contrats", en: "Engagements", es: "Encargos y contratos" }, badges: ["invoice"] },
       { key: "timesheets", label: { fr: "Feuilles de temps", en: "Timesheets", es: "Partes de horas" }, badges: ["invoice"] },
       { key: "retainers", label: { fr: "Honoraires récurrents", en: "Retainers", es: "Igualas" }, badges: ["invoice"] },
@@ -187,7 +187,7 @@ export const EDITION_CATALOG: Record<string, EditionCatalogEntry> = {
     tagline: { fr: "Adhérents, subventions, dons, activités et rapports aux bailleurs.", en: "Members, grants, donations, activities and donor reports.", es: "Socios, subvenciones, donaciones, actividades e informes a donantes." },
     modules: [
       { key: "grants", label: { fr: "Subventions et projets financés", en: "Grants and funded projects", es: "Subvenciones y proyectos financiados" }, badges: ["workflow"] },
-      { key: "donor_reports", label: { fr: "Rapports aux bailleurs", en: "Donor reports", es: "Informes a donantes" }, badges: [] },
+      { key: "donor_reports", label: { fr: "Rapports aux bailleurs", en: "Donor reports", es: "Informes a donantes" }, badges: ["workflow"] },
       { key: "donations", label: { fr: "Dons et cotisations de soutien", en: "Donations and sponsorship", es: "Donaciones y patrocinios" }, badges: ["workflow"] },
       { key: "activities", label: { fr: "Activités et bénéficiaires", en: "Activities and beneficiaries", es: "Actividades y beneficiarios" }, badges: [] },
       { key: "members", label: { fr: "Adhérents et cotisations", en: "Members and dues", es: "Socios y cuotas" }, badges: [] },
@@ -198,17 +198,17 @@ export const EDITION_CATALOG: Record<string, EditionCatalogEntry> = {
     tagline: { fr: "Parc de véhicules, tournées, carburant, litiges et dossiers de transit.", en: "Fleet, rounds, fuel, claims and customs files.", es: "Flota, rutas, combustible, reclamaciones y expedientes de tránsito." },
     modules: [
       { key: "fleet", label: { fr: "Parc de véhicules", en: "Fleet", es: "Flota" }, badges: [] },
-      { key: "rounds", label: { fr: "Tournées et missions", en: "Rounds and missions", es: "Rutas y misiones" }, badges: [] },
+      { key: "rounds", label: { fr: "Tournées et missions", en: "Rounds and missions", es: "Rutas y misiones" }, badges: ["workflow"] },
       { key: "fuel", label: { fr: "Carburant et frais", en: "Fuel and running costs", es: "Combustible y gastos" }, badges: [] },
-      { key: "claims", label: { fr: "Litiges et colis endommagés", en: "Claims and damaged parcels", es: "Reclamaciones y bultos dañados" }, badges: [] },
-      { key: "customs", label: { fr: "Dossiers de transit et douane", en: "Customs files", es: "Expedientes de aduana" }, badges: [] },
+      { key: "claims", label: { fr: "Litiges et colis endommagés", en: "Claims and damaged parcels", es: "Reclamaciones y bultos dañados" }, badges: ["workflow"] },
+      { key: "customs", label: { fr: "Dossiers de transit et douane", en: "Customs files", es: "Expedientes de aduana" }, badges: ["workflow"] },
     ],
   },
   other: {
     name: { fr: "Inovexa ERP Polyvalent", en: "Inovexa ERP General", es: "Inovexa ERP General" },
     tagline: { fr: "Contrats, équipements et demandes : l’essentiel pour toute activité.", en: "Contracts, assets and requests: the essentials for any business.", es: "Contratos, equipos y solicitudes: lo esencial para cualquier actividad." },
     modules: [
-      { key: "contracts", label: { fr: "Contrats", en: "Contracts", es: "Contratos" }, badges: [] },
+      { key: "contracts", label: { fr: "Contrats", en: "Contracts", es: "Contratos" }, badges: ["workflow"] },
       { key: "assets", label: { fr: "Équipements et actifs", en: "Assets", es: "Equipos y activos" }, badges: [] },
       { key: "requests", label: { fr: "Demandes et suivi", en: "Requests and follow-up", es: "Solicitudes y seguimiento" }, badges: [] },
     ],
