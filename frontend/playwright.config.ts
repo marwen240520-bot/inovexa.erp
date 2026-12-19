@@ -8,8 +8,8 @@ import { defineConfig, devices } from "@playwright/test";
  * Trois séries :
  *  - « parcours »  : les parcours qui passent eux-mêmes par l'écran d'inscription (dossier e2e/, un fichier par parcours) ;
  *  - « bureau »    : les parcours des modules du cœur (e2e/modules) dans un navigateur de bureau (1280 × 800) ;
- *  - « mobile »    : les parcours essentiels (affichage, clients, produits, caisse, RH, devis → facture → règlement) dans un navigateur de
- *                    téléphone (412 × 915, tactile).
+ *  - « mobile »    : les parcours essentiels (affichage, clients, produits, caisse, RH, devis → facture → règlement, écrans du secteur) dans un
+ *                    navigateur de téléphone (412 × 915, tactile).
  * Chaque série crée ses propres sociétés d'essai : jamais de données partagées entre appareils.
  */
 const launchOptions = process.env.E2E_CHROME_PATH ? { executablePath: process.env.E2E_CHROME_PATH } : {};
@@ -34,7 +34,7 @@ export default defineConfig({
       name: "mobile",
       testMatch: [
         "modules/affichage.spec.ts", "modules/clients.spec.ts", "modules/produits.spec.ts", "modules/caisse.spec.ts", "modules/rh.spec.ts",
-        "modules/devis-facture-reglement.spec.ts",
+        "modules/devis-facture-reglement.spec.ts", "modules/secteur.spec.ts",
       ],
       use: { ...devices["Pixel 7"] },
     },

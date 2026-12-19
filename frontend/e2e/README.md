@@ -11,7 +11,8 @@ Variables : `E2E_BASE_URL` (site, défaut `http://localhost:3000`), `E2E_API_URL
 
 Les tests créent leurs propres comptes par l'API : ils s'exécutent sur une base neuve ou existante sans rien casser, mais
 **jamais sur la production**. L'inscription est limitée à **20 par 10 minutes et par IP** (HTTP 429 au-delà) : chaque
-processus de test n'inscrit qu'une société « avec données » et une société « vide », puis les réutilise.
+processus de test n'inscrit qu'une société « avec données », une société « vide » et, pour les écrans du secteur, une société de
+l'édition Hôtellerie (`sectorSession`), puis les réutilise.
 Si le site exige la vérification de l'email à l'inscription, désactivez-la dans les réglages de la plateforme pour ce test.
 
 ## Les trois projets (`playwright.config.ts`)
@@ -20,7 +21,7 @@ Si le site exige la vérification de l'email à l'inscription, désactivez-la da
 |---|---|---|---|
 | `parcours` | `*.spec.ts` à la racine de `e2e/` | ordinateur | inscription → facture → règlement → export TEIF, langues FR/EN/ES des factures, choix de l'édition à l'inscription, cookie de session |
 | `bureau` | `modules/**/*.spec.ts` | 1280 × 800 | un fichier par module cœur (voir ci-dessous) |
-| `mobile` | `modules/` : affichage, clients, produits, caisse, rh, devis-facture-reglement | Pixel 7 (412 × 915, tactile) | mêmes parcours, sur téléphone |
+| `mobile` | `modules/` : affichage, clients, produits, caisse, rh, devis-facture-reglement, secteur | Pixel 7 (412 × 915, tactile) | mêmes parcours, sur téléphone |
 
 `npx playwright test --project=bureau` (ou `mobile`, `parcours`) ; `npx playwright test e2e/modules/rh.spec.ts` pour un fichier.
 
@@ -32,6 +33,7 @@ Si le site exige la vérification de l'email à l'inscription, désactivez-la da
 - `rh` : liste vide, validation, ajout / modification / suppression d'un employé ; refus serveur (nom de 130 caractères) avec le message exact.
 - `achats-statut` (P3-1) : un changement de statut d'achat n'envoie qu'un `PATCH /purchases/:id/status` (jamais de `PUT /purchases/:id`), et un refus du serveur s'affiche tel quel.
 - `affichage` : 20 écrans cœur avec données — pas de page d'erreur technique, un `h1`, **aucun débordement horizontal de la page** (`scrollWidth ≤ innerWidth`), capture d'écran.
+- `secteur` : écrans du secteur (édition Hôtellerie, société `sectorSession` avec chambres, séjours, un départ dépassé, un client et une vente) — tableau de bord du métier (chiffres lus à l'écran : 2 clients en séjour, 1 chambre à nettoyer, 1 hors service, 1 réservation en retard), bloc « métier » du tableau de bord général, liste des réservations, création par le formulaire avec choix du client dans la liste de recherche, disponibilités des chambres. Il lit les **styles calculés** (tuile encadrée et arrondie, lien non souligné, barres de graphique de hauteur non nulle, liste de recherche superposée avec ombre, aucun lien à l'apparence brute du navigateur) : ces écrans utilisent des classes Tailwind, et sans `tailwind.config.js`, `postcss.config.js` et les directives de `app/globals.css` ils s'affichent sans mise en forme tout en passant le typage, la compilation et les contrôles réseau. Le test échoue dans ce cas (vérifié en retirant la configuration).
 
 ## Écrire un test (`fixtures.ts`)
 
@@ -47,6 +49,7 @@ test("…", async ({ page, session, guard }, testInfo) => {
 ```
 
 - `guard` (automatique) fait échouer le test sur toute **erreur console**, `pageerror`, requête échouée ou réponse HTTP ≥ 400 de l'API/du site. Une erreur *attendue* se déclare avec `guard.expect(regex)` **avant** l'action : le test échoue si elle n'a jamais eu lieu.
+- `session`, `emptySession` et `sectorSession` sont des sociétés par processus de test. Une classe Tailwind écrite dans un fichier qui n'est pas listé dans `content` (`tailwind.config.js`) ne produit aucun style : ajoutez le fichier à la liste et complétez `secteur.spec.ts` si l'écran est nouveau.
 - Les requêtes vers des services tiers (hors site et API) qui échouent ne font pas échouer le test (ex. les drapeaux de `flagcdn.com` derrière un pare-feu) ; `E2E_DEBUG=1` les journalise.
 - `capture(page, nom, mobile)` enregistre `test-results/captures/<nom>-(bureau|mobile).png`. Le dossier `test-results/` est **vidé à chaque lancement de Playwright** : copiez les captures avant de relancer.
 - Un test ne cible jamais un libellé qui dépend de la mise en page : les listes clients/RH sont en tableau sur ordinateur et en cartes sur téléphone, d'où les `data-testid` (`client-row`, `employee-row`) et les noms accessibles (`aria-label`, identiques dans le tableau et dans les cartes des lignes de l'éditeur de documents).

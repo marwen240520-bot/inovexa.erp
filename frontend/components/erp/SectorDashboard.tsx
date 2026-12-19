@@ -50,14 +50,17 @@ const barStyle = (v: number, max: number, color: string, last: boolean): React.C
   height: max > 0 && v > 0 ? `${Math.max(3, (v / max) * 100)}%` : 0, background: color, opacity: last ? 1 : 0.75,
 });
 
-/** Courbe en barres sur 6 mois, sans bibliothèque : une barre par mois, valeur au-dessus. */
-function Bars({ labels, values, format, color }: { labels: string[]; values: number[]; format: (n: number) => string; color: string }) {
+/** Valeur courte au-dessus d'une barre : six montants à trois décimales ne tiennent pas côte à côte ; le détail reste dans l'infobulle. */
+const shortAmount = (n: number) => Math.round(n).toLocaleString("fr-FR");
+
+/** Courbe en barres sur 6 mois, sans bibliothèque : une barre par mois, valeur au-dessus (`short` : version abrégée de `format`). */
+function Bars({ labels, values, format, short, color }: { labels: string[]; values: number[]; format: (n: number) => string; short?: (n: number) => string; color: string }) {
   const max = Math.max(...values, 0);
   return (
     <div className="flex h-[150px] items-end gap-2">
       {values.map((v, i) => (
         <div key={labels[i]} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
-          <span className="whitespace-nowrap text-[11px] tabular-nums text-[var(--theme-text-secondary)]">{v ? format(v) : ""}</span>
+          <span className="whitespace-nowrap text-[11px] tabular-nums text-[var(--theme-text-secondary)]">{v ? (short ?? format)(v) : ""}</span>
           <div title={`${labels[i]} : ${format(v)}`} className="w-full max-w-[44px] rounded-t-[5px]" style={barStyle(v, max, color, i === values.length - 1)} />
           <span className="whitespace-nowrap text-[11px] text-[var(--theme-text-secondary)]">{labels[i]}</span>
         </div>
@@ -127,12 +130,12 @@ export function SectorDashboardView({ compact = false, initial }: { compact?: bo
           <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-4">
             {records && (
               <Card title={`${pick(records.label, language)} · ${tx.trend}`} right={<span className="text-xs text-[var(--theme-text-secondary)]">{records.hasAmount ? tx.amount : tx.count}</span>}>
-                {recValues.every((v) => !v) ? <Empty>{tx.noData}</Empty> : <Bars labels={labels} values={recValues} format={(n) => (records.hasAmount ? money(n) : qty(n))} color="var(--theme-primary, #4f46e5)" />}
+                {recValues.every((v) => !v) ? <Empty>{tx.noData}</Empty> : <Bars labels={labels} values={recValues} format={(n) => (records.hasAmount ? money(n) : qty(n))} short={records.hasAmount ? shortAmount : undefined} color="var(--theme-primary, #4f46e5)" />}
               </Card>
             )}
             {data.trend.revenue && (
               <Card title={`${tx.revenue} · ${tx.trend}`}>
-                {data.trend.revenue.every((v) => !v) ? <Empty>{tx.noData}</Empty> : <Bars labels={labels} values={data.trend.revenue} format={(n) => money(n)} color="#10b981" />}
+                {data.trend.revenue.every((v) => !v) ? <Empty>{tx.noData}</Empty> : <Bars labels={labels} values={data.trend.revenue} format={(n) => money(n)} short={shortAmount} color="#10b981" />}
               </Card>
             )}
             {breakdown && (

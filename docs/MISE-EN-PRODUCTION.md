@@ -149,11 +149,12 @@ Les chiffres attendus des tests sont dans `docs/BILAN-PHASES-2-A-8.md` § 6.
 - [ ] Aucune variable obligatoire n'est ajoutée par les phases 2 à 8. Facultative côté site : `ENABLE_VERCEL_ANALYTICS=1` pour garder la mesure Vercel Analytics hors de Vercel (sur Vercel, elle reste active d'elle-même).
 - [ ] Variables du § 2 relues (`JWT_SECRET`, `FRONTEND_URL` en https, SMTP, `DATABASE_URL` de CET environnement).
 - [ ] Construction du site **avec accès à Internet** : les polices Google sont téléchargées au build (les essais du bac à sable ont utilisé des polices simulées).
+- [ ] Les écrans du secteur dépendent de `frontend/tailwind.config.js`, `frontend/postcss.config.js` et des directives `@tailwind` de `frontend/app/globals.css` : ces trois éléments doivent être dans ce qui est construit. Contrôle visuel après le build : ouvrir `/dashboard/sector` d'une société d'essai ; les indicateurs doivent être des cartes encadrées, avec des graphiques en barres. Des liens bleus soulignés et aucun graphique signalent une feuille de style construite sans cette configuration (le test `e2e/modules/secteur.spec.ts` le détecte).
 
 ### 8.4 Tests à rejouer sur la recette
 
 - [ ] Serveur : `npx tsc --noEmit`, `npm run lint` (plafond 444), `npx jest` (32 suites, 440 tests), `E2E_ADMIN_URL=… E2E_RLS=1 bash test/e2e/run.sh` (27 suites, 2 110 contrôles).
-- [ ] Interface : `npx tsc --noEmit`, `npm run lint` (plafond 157), `npx vitest run` (6 fichiers, 65 tests), `npm run e2e` (82 tests, dont 1 ignoré).
+- [ ] Interface : `npx tsc --noEmit`, `npm run lint` (plafond 157), `npx vitest run` (6 fichiers, 65 tests), `npm run e2e` (88 tests, dont 1 ignoré).
 - [ ] Test du cookie de session, sur une pile en mode cookie : `E2E_COOKIE=1 npx playwright test --project=parcours session-cookie` (procédure dans `frontend/e2e/README.md`).
 - [ ] Recette fonctionnelle du § 4, plus : supprimer un client ou un produit déjà utilisé (message de refus lisible), archiver puis restaurer un produit, changer le statut d'un achat, ouvrir la liste des devis et factures et l'éditeur sur un téléphone.
 

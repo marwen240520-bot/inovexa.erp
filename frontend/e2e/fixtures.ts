@@ -6,6 +6,7 @@ import { expect, test as base, type APIRequestContext, type Page, type Playwrigh
  *  - `session` / `emptySession` : deux sociétés créées une seule fois par l'API (inscription réelle, édition Commerce, fiche société
  *    complète, visite guidée désactivée). `emptySession` n'est utilisée que pour les écrans vides : jamais de données écrites dedans qui
  *    survivent au test. On évite ainsi de passer vingt fois par l'écran d'inscription (limité à 20 par 10 minutes et par adresse IP).
+ *  - `sectorSession` : une troisième société, de l'édition Hôtellerie, pour les écrans du secteur (e2e/modules/secteur.spec.ts).
  *  - `signIn(page, société)` ouvre la session dans le navigateur exactement comme le fait l'écran de connexion (jeton + profil dans le
  *    stockage local) ; le reste du parcours se fait par l'interface.
  *  - `guard` (automatique) : un parcours ÉCHOUE s'il laisse une erreur dans la console du navigateur, une erreur JavaScript non
@@ -22,14 +23,14 @@ let counter = 0;
 /** Identifiant unique pour les noms et adresses créés par un test (plusieurs exécutions possibles sur la même base). */
 export const uniq = (prefix = "") => `${prefix}${Date.now().toString(36)}${(counter++).toString(36)}`;
 
-async function registerByApi(playwright: PlaywrightWorkerArgs["playwright"], label: string): Promise<Session> {
+async function registerByApi(playwright: PlaywrightWorkerArgs["playwright"], label: string, sector = "commerce"): Promise<Session> {
   const stamp = uniq();
   const api = await playwright.request.newContext();
   try {
     const email = `e2e.${label}.${stamp}@exemple.tn`;
     const companyName = `Société E2E ${label} ${stamp}`;
     const res = await api.post(`${API}/auth/register`, {
-      data: { name: "Sami Trabelsi", companyName, email, phone: "22 535 181", password: PASSWORD, sector: "commerce", acceptTerms: true },
+      data: { name: "Sami Trabelsi", companyName, email, phone: "22 535 181", password: PASSWORD, sector, acceptTerms: true },
     });
     expect(res.status(), `inscription par l'API : ${await res.text()}`).toBeLessThan(300);
     const body = await res.json();
@@ -92,11 +93,13 @@ export class Guard {
 }
 
 type Fixtures = { guard: Guard };
-type WorkerFixtures = { session: Session; emptySession: Session };
+type WorkerFixtures = { session: Session; emptySession: Session; sectorSession: Session };
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
   session: [async ({ playwright }, use, workerInfo) => { await use(await registerByApi(playwright, `${workerInfo.project.name}`)); }, { scope: "worker" }],
   emptySession: [async ({ playwright }, use, workerInfo) => { await use(await registerByApi(playwright, `vide-${workerInfo.project.name}`)); }, { scope: "worker" }],
+  // Société de l'édition Hôtellerie (écrans du secteur : tableau de bord du métier, réservations) : ses données ne se mélangent pas à celles du Commerce.
+  sectorSession: [async ({ playwright }, use, workerInfo) => { await use(await registerByApi(playwright, `hotel-${workerInfo.project.name}`, "hospitality")); }, { scope: "worker" }],
   guard: [async ({ page }, use) => {
     const guard = new Guard();
     page.on("console", (m) => {
