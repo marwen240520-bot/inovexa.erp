@@ -90,12 +90,39 @@ describe('Connexion avec Google', () => {
     expect(u.subscriptionEnd ?? null).toBeNull();
   });
 
-  it('inscription : conditions, société et secteur exigés', async () => {
+  it('inscription : conditions exigées ; société, secteur et téléphone refusés quand ils sont fournis mais invalides', async () => {
     const { service, users } = build();
     await expect(service.google({ credential: googleToken(), ...signupFields, acceptTerms: false })).rejects.toMatchObject({ status: 400 });
     await expect(service.google({ credential: googleToken(), ...signupFields, companyName: ' ' })).rejects.toMatchObject({ status: 400 });
+    await expect(service.google({ credential: googleToken(), ...signupFields, companyName: 'B' })).rejects.toMatchObject({ status: 400 });
     await expect(service.google({ credential: googleToken(), ...signupFields, sector: 'astrologie' })).rejects.toMatchObject({ status: 400 });
+    await expect(service.google({ credential: googleToken(), ...signupFields, phone: '12' })).rejects.toMatchObject({ status: 400 });
     expect(users).toHaveLength(0);
+  });
+
+  it('inscription minimale (conditions seules) : compte ouvert sans société ni secteur, configuration encore à faire', async () => {
+    const { service, users, audit } = build();
+    const res = await service.google({ credential: googleToken(), intent: 'register', acceptTerms: true });
+    expect(res.created).toBe(true);
+    expect(users).toHaveLength(1);
+    expect(users[0]).toMatchObject({ email: 'sami@exemple.tn', name: 'Sami Trabelsi', role: 'client', signupSource: 'google', companyName: null, sector: null, phone: null, accountStatus: 'ACTIVE' });
+    expect(users[0].emailVerifiedAt).toBeInstanceOf(Date);
+    expect(users[0].setupCompletedAt).toBeNull();
+    expect(audit[0]).toMatchObject({ action: 'account_registered', details: { setupPending: true } });
+  });
+
+  it('inscription minimale avec l’édition choisie sur le site : le secteur est enregistré, la configuration reste à faire', async () => {
+    const { service, users } = build();
+    await service.google({ credential: googleToken(), intent: 'register', acceptTerms: true, sector: 'services' });
+    expect(users[0]).toMatchObject({ sector: 'services', companyName: null });
+    expect(users[0].setupCompletedAt).toBeNull();
+  });
+
+  it('inscription complète (société et secteur fournis, ancien formulaire) : rien à configurer ensuite', async () => {
+    const { service, users, audit } = build();
+    await service.google({ credential: googleToken(), ...signupFields });
+    expect(users[0].setupCompletedAt).toBeInstanceOf(Date);
+    expect(audit[0]).toMatchObject({ action: 'account_registered', details: { setupPending: false } });
   });
 
   it('connexion suivante : retrouvée par l’identifiant Google (même si l’adresse a changé chez Google), sans second compte', async () => {

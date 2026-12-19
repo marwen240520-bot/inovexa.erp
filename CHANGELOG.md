@@ -1,5 +1,17 @@
 # Journal des modifications
 
+### Inscription allégée, configuration du compte et secteurs sur l'accueil (v7)
+Détail et décisions à valider : `docs/CONFIGURATION-COMPTE.md`. Aucune fonctionnalité existante n'est retirée ; les comptes existants ne sont jamais renvoyés vers l'assistant.
+- **Accueil** : la couronne d'icônes du premier écran montre les **19 secteurs** (un pictogramme par édition, lien vers sa fiche sur la page Produits, nom au survol et au clavier) à la place des icônes de modules ; la section « Modules » garde ses pictogrammes.
+- **Inscription réduite à l'essentiel** : email, mot de passe, conditions (ou Google + conditions). Le nom, la société, le téléphone et le secteur n'y sont plus demandés ; l'édition choisie sur le site (`?sector=`) est rappelée et reprise.
+- **Assistant « Configurez votre compte » (`/setup`)**, affiché une fois après l'inscription, avant l'ERP, en trois étapes : **profil** (photo, nom et prénom, téléphone, langue, pays, devise), **société** (nom, forme juridique, identifiant fiscal, adresse, ville), **secteur** (les 19 éditions, avec recherche, et choix d'activer les modules conseillés). Reprise après rechargement, langue changée sur place, devise TND imposée en Tunisie, retour forcé vers l'assistant tant qu'il n'est pas terminé.
+- **API** : `GET` et `POST /account/setup` (profil + société + secteur enregistrés **en une transaction** : une valeur refusée = rien d'écrit ; 409 si déjà terminé, y compris pour le second de deux envois simultanés ; 403 pour un membre d'équipe) ; `account.setupRequired` ; `POST /auth/register` n'exige plus que `email`, `password`, `acceptTerms` (les anciens champs restent acceptés ; un corps complet = compte déjà configuré).
+- **Base** : migration additive `1797660000000-AccountSetup` (colonne `users."setupCompletedAt"`, remplie pour toutes les lignes existantes ; `down` = suppression de la colonne).
+- **Correction trouvée par les tests** : l'envoi simultané de la configuration (double clic, deux onglets) aurait réussi plusieurs fois ; le test de concurrence l'a révélé (5 réponses 200 sur 5) et la correction est vérifiée.
+- **Recherche d'édition** : « Entrée » dans le champ de recherche ne valide plus le formulaire qui la contient.
+- Valeurs fournies : un nom, un nom de société, un secteur ou un téléphone **fournis** restent contrôlés sur `/auth/register` et `/auth/google` (vide, une lettre, inconnu ou invalide : 400, jamais ignorés en silence) ; seuls les champs **absents** deviennent facultatifs.
+- Tests : `account-setup.spec.ts` (25), `social-auth.spec.ts` (3 tests d'inscription Google ajoutés), `account-setup.e2e.js` (82 contrôles, avec et sans RLS), `setup.test.ts` (33) et `orbit.test.ts` (7), Playwright `inscription-configuration.spec.ts` (8 parcours) et `inscription-edition.spec.ts` (4) ; `e2e/helpers.ts` et `fixtures.ts` passent par l'inscription minimale puis la configuration. Vérifié sur une copie neuve du dépôt : 28 suites serveur (2 192 contrôles, RLS actif), 468 tests unitaires serveur, 105 tests interface, 93 parcours navigateur + mode cookie : voir `docs/CONFIGURATION-COMPTE.md` § 8.
+
 ### Phases 2 à 8 — intégrité, sécurité, secteurs, comptabilité, interface testée, performance (v6)
 Bilan complet, avec les tests réellement lancés et ce qui n'est pas fait : `docs/BILAN-PHASES-2-A-8.md`. Aucune fonctionnalité existante n'est retirée.
 

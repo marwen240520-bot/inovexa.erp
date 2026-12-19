@@ -14,6 +14,7 @@ import { PermissionsService } from './permissions.service';
 import { SaasSettingsService } from '../saas/saas-settings.service';
 import { AccountService } from '../saas/account.service';
 import { effectiveModules, isPlatformAdmin } from '../saas/account-access';
+import { isCompleteSignup, provisionalName } from '../saas/account-setup';
 import { Sector } from '../saas/entities/sector.entity';
 import { CompanyService } from '../company/company.service';
 import { validateTaxId } from '../../common/fiscal';
@@ -109,7 +110,7 @@ export class AuthService {
         permissions: user.ownerId ? this.permissions.effectivePermissions(user.role, user.extraPermissions) : ['*'],
         sector: accountRow.sector ?? null,
       },
-      account: hasAccount ? this.accounts.view(accountRow, settings) : null,
+      account: hasAccount ? this.accounts.view(accountRow, settings, { isMember: !!user.ownerId }) : null,
     };
   }
 
@@ -222,21 +223,32 @@ export class AuthService {
       sector: (owner ?? user).sector ?? null, googleLinked: !!user.googleSub,
       emailVerified: !!user.emailVerifiedAt || user.signupSource !== 'self',
       // État du compte calculé par le serveur (ouvert, suspendu, fermé) : l'interface ne fait que l'afficher.
-      account: !isPlatformAdmin(user.role) && (owner ?? user).role === 'client' ? this.accounts.view(owner ?? user, await this.settings.get()) : null,
+      account: !isPlatformAdmin(user.role) && (owner ?? user).role === 'client' ? this.accounts.view(owner ?? user, await this.settings.get(), { isMember: !!user.ownerId }) : null,
     };
   }
 
   // ───────────── Inscription d'une société (ERP gratuit) ─────────────
 
-  /** Vérifie les champs facultatifs AVANT de créer le compte : une inscription ne doit pas rester à moitié faite. */
-  private async checkSignup(sectorCode: string, phone?: string, taxId?: string, countryInput?: string, currencyInput?: string) {
-    const sector = await this.userRepository.manager.getRepository(Sector).findOne({ where: { code: String(sectorCode || '').toLowerCase(), isActive: true } });
-    if (!sector) throw new BadRequestException('Choisissez votre secteur d’activité dans la liste.');
+  /**
+   * Vérifie les champs AVANT de créer le compte : une inscription ne doit pas rester à moitié faite. L'inscription minimale
+   * (email + mot de passe) ne fournit ni secteur ni téléphone : ils sont facultatifs ici et demandés par l'assistant de
+   * configuration ; quand ils sont fournis (ancien formulaire, intégrations), ils sont contrôlés comme avant.
+   */
+  private async checkSignup(sectorCode?: string, phone?: string, taxId?: string, countryInput?: string, currencyInput?: string) {
+    let sector: Sector | null = null;
+    if (String(sectorCode ?? '').trim() !== '') {
+      sector = await this.userRepository.manager.getRepository(Sector).findOne({ where: { code: String(sectorCode).trim().toLowerCase(), isActive: true } });
+      if (!sector) throw new BadRequestException('Choisissez votre secteur d’activité dans la liste.');
+    }
     const countryCode = String(countryInput || 'TN').trim().toUpperCase();
     if (!isCountryCode(countryCode)) throw new BadRequestException('Choisissez le pays de votre société dans la liste.');
     // Hors Tunisie, un numéro s'écrit avec son indicatif : 8 chiffres ne se lisent plus comme un numéro tunisien.
-    const phoneCheck = normalizePhone(phone, { international: countryCode !== 'TN' });
-    if (!phoneCheck.valid) throw new BadRequestException(phoneCheck.message);
+    let phoneNormalized: string | null = null;
+    if (String(phone ?? '').trim() !== '') {
+      const phoneCheck = normalizePhone(phone, { international: countryCode !== 'TN' });
+      if (!phoneCheck.valid) throw new BadRequestException(phoneCheck.message);
+      phoneNormalized = phoneCheck.normalized || null;
+    }
     const tax = validateTaxId(taxId, { country: countryCode });
     if (!tax.valid) throw new BadRequestException(tax.message);
     // Une société tunisienne tient ses comptes en dinars ; ailleurs, la devise est celle du pays, modifiable à l'inscription.
@@ -245,7 +257,7 @@ export class AuthService {
       currency = String(currencyInput || defaultCurrencyFor(countryCode) || '').trim().toUpperCase();
       if (!isCurrencyCode(currency)) throw new BadRequestException('Choisissez la devise de vos comptes (ex. EUR, USD, MAD).');
     }
-    return { sector, phone: phoneCheck.normalized || null, taxId: tax.normalized || null, countryCode, currency };
+    return { sector, phone: phoneNormalized, taxId: tax.normalized || null, countryCode, currency };
   }
 
   /**
@@ -253,14 +265,18 @@ export class AuthService {
    * ne peut créer un administrateur. Le compte est ouvert tout de suite, gratuitement et sans limite de durée.
    */
   private async createOwner(input: {
-    email: string; name: string; companyName: string; phone: string | null; passwordHash: string; sectorCode: string;
+    email: string; name: string; companyName: string | null; phone: string | null; passwordHash: string; sectorCode: string | null;
     source: 'self' | 'google'; googleSub?: string | null; emailVerified: boolean; verifyHash?: string | null; language?: string;
+    /** Le nom, la société et le secteur sont déjà connus : rien à demander dans l'assistant de configuration. */
+    setupDone: boolean;
   }): Promise<User> {
     const now = new Date();
     const user = this.userRepository.create({
       email: input.email, password: input.passwordHash, name: input.name, companyName: input.companyName, phone: input.phone,
       role: 'client', isActive: true, ownerId: null,
+      // Sans secteur (inscription minimale), tous les modules restent ouverts jusqu'à l'assistant de configuration, qui applique ceux du secteur choisi.
       modules: await this.accounts.sectorModules(input.sectorCode), sector: input.sectorCode,
+      setupCompletedAt: input.setupDone ? now : null,
       // Inovexa ERP est gratuit : ni essai, ni échéance, ni abonnement.
       accountStatus: 'ACTIVE', expiryEnforced: false, statusChangedAt: now,
       signupSource: input.source, googleSub: input.googleSub ?? null, language: pickMailLang(input.language),
@@ -293,12 +309,16 @@ export class AuthService {
     } catch (e: any) {
       console.warn(`[auth] Fiche société incomplète pour le compte ${user.id} : ${e?.message || e}`);
     }
-    void this.audit.record({ userId: user.id, actorId: user.id, actorEmail: user.email, action: 'account_registered', entity: 'account', entityId: user.id, ip: ip || null, status: 201, details: { sector: user.sector, source: user.signupSource, country: extra.countryCode || 'TN' } });
+    void this.audit.record({ userId: user.id, actorId: user.id, actorEmail: user.email, action: 'account_registered', entity: 'account', entityId: user.id, ip: ip || null, status: 201, details: { sector: user.sector, source: user.signupSource, country: extra.countryCode || 'TN', setupPending: !user.setupCompletedAt } });
     const settings = await this.settings.get();
     if (settings.supportEmail) {
+      // Inscription minimale : la société et le secteur ne sont pas encore connus, un second message arrive à la fin de la configuration.
+      const pending = !user.setupCompletedAt;
       void this.mail.trySend({
-        to: settings.supportEmail, subject: `Nouvelle inscription — ${user.companyName || user.name}`,
-        text: `${user.name} <${user.email}> vient de créer le compte « ${user.companyName || ''} » (secteur : ${user.sector || '—'}, téléphone : ${user.phone || '—'}).\nCompte gratuit ouvert.\n\n${this.frontendUrl()}/admin/accounts`,
+        to: settings.supportEmail, subject: `Nouvelle inscription — ${user.companyName || (pending ? user.email : user.name)}`,
+        text: pending
+          ? `${user.email} vient de créer un compte (configuration de la société en cours).\nCompte gratuit ouvert.\n\n${this.frontendUrl()}/admin/accounts`
+          : `${user.name} <${user.email}> vient de créer le compte « ${user.companyName || ''} » (secteur : ${user.sector || '—'}, téléphone : ${user.phone || '—'}).\nCompte gratuit ouvert.\n\n${this.frontendUrl()}/admin/accounts`,
       });
     }
   }
@@ -332,12 +352,20 @@ export class AuthService {
     if (dto.acceptTerms !== true) throw new BadRequestException('Vous devez accepter les conditions d’utilisation.');
     assertStrongPassword(dto.password, dto.email);
     const email = dto.email.trim().toLowerCase();
+    // Inscription minimale (email + mot de passe) : le nom, la société et le secteur se renseignent dans l'assistant de configuration
+    // (POST /account/setup), où la personne est conduite dès l'ouverture de session. Qui fournit déjà les trois n'a rien à configurer.
+    // Une valeur FOURNIE reste contrôlée : un nom ou un nom de société vide (ou d'une lettre) est refusé, jamais ignoré en silence.
+    const name = String(dto.name ?? '').trim();
+    const companyName = String(dto.companyName ?? '').trim();
+    if (dto.name != null && name.length < 2) throw new BadRequestException('Indiquez votre nom complet.');
+    if (dto.companyName != null && companyName.length < 2) throw new BadRequestException('Indiquez le nom de votre société.');
     const checked = await this.checkSignup(dto.sector, dto.phone, dto.taxId, dto.countryCode, dto.currency);
     if (await this.findByEmail(email)) throw new ConflictException('Un compte existe déjà avec cet email. Connectez-vous, ou réinitialisez votre mot de passe.');
 
     const user = await this.createOwner({
-      email, name: dto.name.trim(), companyName: dto.companyName.trim(), phone: checked.phone, passwordHash: await bcrypt.hash(dto.password, 10),
-      sectorCode: checked.sector.code, source: 'self', emailVerified: false, language: dto.language,
+      email, name: name || provisionalName(email, pickMailLang(dto.language)), companyName: companyName || null, phone: checked.phone,
+      passwordHash: await bcrypt.hash(dto.password, 10), sectorCode: checked.sector?.code ?? null, source: 'self', emailVerified: false, language: dto.language,
+      setupDone: isCompleteSignup({ name, companyName, sector: checked.sector?.code }),
     });
     await this.afterSignup(user, { city: dto.city, address: dto.address, legalForm: dto.legalForm, taxId: checked.taxId, countryCode: checked.countryCode, currency: checked.currency }, ip);
     // Le code part dès que le serveur sait envoyer des emails ; il n'est EXIGÉ que si le réglage est actif.
@@ -379,7 +407,7 @@ export class AuthService {
     const owner = user.ownerId ? await this.userRepository.findOne({ where: { id: user.ownerId } }) : null;
     const done = async (extra: Record<string, unknown>) => ({
       success: true, ...extra,
-      account: !isPlatformAdmin(user.role) && (owner ?? user).role === 'client' ? this.accounts.view(owner ?? user, await this.settings.get()) : null,
+      account: !isPlatformAdmin(user.role) && (owner ?? user).role === 'client' ? this.accounts.view(owner ?? user, await this.settings.get(), { isMember: !!user.ownerId }) : null,
     });
     if (user.emailVerifiedAt) return done({ alreadyVerified: true, message: 'Adresse email déjà confirmée.' });
 
@@ -561,14 +589,18 @@ export class AuthService {
       throw new NotFoundException({ statusCode: 404, error: 'Not Found', code: 'ACCOUNT_NOT_FOUND', message: 'Aucun compte n’est associé à cette adresse Google. Créez votre compte gratuit pour commencer.', email: identity.email, name: identity.name });
     }
     if (dto.acceptTerms !== true) throw new BadRequestException('Vous devez accepter les conditions d’utilisation.');
-    const companyName = String(dto.companyName || '').trim();
-    if (companyName.length < 2) throw new BadRequestException('Indiquez le nom de votre société.');
-    const checked = await this.checkSignup(String(dto.sector || ''), dto.phone, undefined, dto.countryCode, dto.currency);
+    // Société et secteur facultatifs ici aussi : sans eux, l'assistant de configuration les demande après l'inscription.
+    // Une valeur fournie reste contrôlée comme avant : un nom de société vide ou d'une seule lettre est refusé.
+    const companyName = String(dto.companyName ?? '').trim();
+    if (dto.companyName != null && companyName.length < 2) throw new BadRequestException('Indiquez le nom de votre société.');
+    const checked = await this.checkSignup(dto.sector, dto.phone, undefined, dto.countryCode, dto.currency);
+    const name = String(identity.name || '').trim();
     user = await this.createOwner({
-      email: identity.email, name: identity.name, companyName, phone: checked.phone,
+      email: identity.email, name: name || provisionalName(identity.email, pickMailLang(dto.language)), companyName: companyName || null, phone: checked.phone,
       // Mot de passe aléatoire inutilisable : la personne peut en définir un avec « mot de passe oublié ».
       passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 10),
-      sectorCode: checked.sector.code, source: 'google', googleSub: identity.sub, emailVerified: true, language: dto.language,
+      sectorCode: checked.sector?.code ?? null, source: 'google', googleSub: identity.sub, emailVerified: true, language: dto.language,
+      setupDone: isCompleteSignup({ name, companyName, sector: checked.sector?.code }),
     });
     await this.afterSignup(user, { countryCode: checked.countryCode, currency: checked.currency }, ip);
     return { ...(await this.session(user, null)), created: true };
@@ -721,7 +753,9 @@ export class AuthService {
       companyName: body.companyName,
       phone: body.phone || '',
       role: 'client',
-      isActive: true
+      isActive: true,
+      // Compte ouvert par l'administrateur : rien à configurer par la personne.
+      setupCompletedAt: new Date(),
     });
     
     await this.userRepository.save(user);

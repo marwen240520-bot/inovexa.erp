@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chooseEdition } from "./helpers";
+import { completeSetup, submitRegistration } from "./helpers";
 
 /**
  * Session par cookie HttpOnly + rafraîchissement automatique, dans un vrai navigateur.
@@ -26,17 +26,9 @@ test("cookie HttpOnly, renouvellement après expiration du jeton, déconnexion",
   const refreshCalls: number[] = [];
   page.on("response", (r) => { if (r.url().startsWith(`${API}/auth/refresh`)) refreshCalls.push(r.status()); });
 
-  // 1. Inscription par l'écran
-  await page.goto("/auth/register");
-  await chooseEdition(page, "commerce"); // l'édition Inovexa se choisit avant le formulaire
-  await page.fill("#rg-name", "Sami Cookie");
-  await page.fill("#rg-companyName", `Société Cookie ${stamp}`);
-  await page.fill("#rg-email", `cookie.${stamp}@exemple.tn`);
-  await page.fill("#rg-phone", "22 535 181");
-  await page.fill("#rg-password", PASSWORD);
-  await page.check("#rg-terms");
-  await page.locator("form button[type=submit]").click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/auth/register"), { timeout: 30_000 });
+  // 1. Inscription par l'écran, puis configuration du compte (profil, société, édition) : l'ERP s'ouvre ensuite
+  await submitRegistration(page, `cookie.${stamp}@exemple.tn`);
+  await completeSetup(page, { name: "Sami Cookie", company: `Société Cookie ${stamp}`, edition: "commerce" });
   // Le tableau de bord finit ses chargements (et ses éventuels rafraîchissements) avant que le test ne compte quoi que ce soit.
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
 

@@ -61,6 +61,28 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   return data as T;
 }
 
+/**
+ * Envoie un fichier (formulaire multipart : photo de profil, pièce jointe…) avec la session ouverte. Le navigateur pose lui-même
+ * l'en-tête Content-Type (avec sa frontière) : on ne le fixe pas. Une écriture interrompue n'est jamais rejouée.
+ */
+export async function apiForm<T = any>(path: string, form: FormData, method: "POST" | "PUT" = "POST"): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(apiUrl(path), { method, headers: authHeader(), body: form });
+  } catch {
+    throw new ApiError("Impossible de joindre le serveur.", 0);
+  }
+  if (res.status === 401 && typeof window !== "undefined") {
+    window.location.href = "/auth/login";
+    throw new ApiError("Session expirée : reconnectez-vous.", 401);
+  }
+  const text = await res.text();
+  let data: any = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) throw new ApiError(apiErrorMessage(data, res.status), res.status);
+  return data as T;
+}
+
 /** Télécharge (ou ouvre) un fichier protégé par la session : PDF, Excel… */
 export async function fetchFile(path: string, opts: { query?: Query; filename?: string; open?: boolean } = {}) {
   const res = await fetch(`${apiUrl(path)}${toQuery(opts.query)}`, { headers: authHeader() });

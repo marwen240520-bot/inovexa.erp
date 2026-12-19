@@ -7,9 +7,10 @@ import { PlatformSettings, SupportMessage } from './entities/saas.entity';
 import { Sector, SectorCategory, SectorItem, ServiceOffer } from './entities/sector.entity';
 import { SaasSettingsService } from './saas-settings.service';
 import { AccountService } from './account.service';
+import { AccountSetupService } from './account-setup.service';
 import { SectorsService } from './sectors.service';
 import { AdminGuard } from './admin.guard';
-import { AccountController, AdminSaasController, PublicController, SuggestionsController } from './saas.controllers';
+import { AccountController, AccountSetupController, AdminSaasController, PublicController, SuggestionsController } from './saas.controllers';
 
 /**
  * Couche SaaS d'Inovexa ERP — gratuit et 100 % en ligne : inscription en libre-service, secteurs d'activité, modules
@@ -22,8 +23,8 @@ import { AccountController, AdminSaasController, PublicController, SuggestionsCo
     TypeOrmModule.forFeature([User, AuditLog, PlatformSettings, SupportMessage, Sector, SectorCategory, SectorItem, ServiceOffer]),
     ProductsModule,
   ],
-  controllers: [PublicController, AccountController, SuggestionsController, AdminSaasController],
-  providers: [SaasSettingsService, AccountService, SectorsService, AdminGuard],
+  controllers: [PublicController, AccountController, AccountSetupController, SuggestionsController, AdminSaasController],
+  providers: [SaasSettingsService, AccountService, AccountSetupService, SectorsService, AdminGuard],
   exports: [SaasSettingsService, AccountService, SectorsService, AdminGuard],
 })
 export class SaasModule {}

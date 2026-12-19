@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { api, ApiError } from "@/components/erp/kit";
 import { type AccountView } from "@/lib/saas";
 import { useSaasTexts, type SaasTexts } from "@/lib/saasTexts";
-import { ACCOUNT_PAGE, getStoredUser, getToken, isPlatformAdmin } from "@/lib/session";
+import { ACCOUNT_PAGE, SETUP_PAGE, getStoredUser, getToken, isPlatformAdmin } from "@/lib/session";
 
 /** L'état du compte est relu toutes les 5 minutes, et à chaque retour sur l'onglet. */
 const REFRESH_MS = 5 * 60_000;
@@ -70,6 +70,9 @@ export default function AccountBar() {
       // Compte fermé : rechargement complet vers la page « Mon compte » (ou vers la saisie du code de vérification),
       // pour ne rien garder de l'ERP en mémoire.
       if (data.account.blocked) { window.location.replace(data.account.reason === "EMAIL_NOT_VERIFIED" ? "/auth/verify-email" : ACCOUNT_PAGE); return; }
+      // Compte neuf dont l'assistant « Configurez votre compte » n'est pas terminé (profil, société, secteur) : on y retourne.
+      // Seul le propriétaire est concerné : le serveur ne l'annonce jamais à un membre de l'équipe.
+      if (data.account.setupRequired && data.canManage) { window.location.replace(SETUP_PAGE); return; }
       setView(data);
     } catch {
       // Le bandeau est un complément : en cas d'échec il garde son dernier état connu (ou rien), la page affiche ses propres erreurs.

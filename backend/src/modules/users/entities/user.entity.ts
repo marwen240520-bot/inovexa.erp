@@ -177,6 +177,16 @@ export class User {
   @Column({ type: 'jsonb', nullable: true })
   onboarding: Record<string, any> | null;
 
+  /**
+   * Fin de la configuration initiale du compte (assistant « Bienvenue » : profil, société, secteur) — voir
+   * modules/saas/account-setup.ts. null = à faire : un propriétaire inscrit avec seulement son email et son mot de passe y est
+   * conduit après l'inscription ou la connexion. Les comptes ouverts avant l'arrivée de l'assistant, les comptes créés par
+   * l'administrateur et les inscriptions qui fournissent déjà nom, société et secteur sont marqués terminés : rien ne s'ouvre
+   * tout seul chez eux (migration AccountSetup1797660000000).
+   */
+  @Column({ type: 'timestamptz', nullable: true })
+  setupCompletedAt: Date | null;
+
   @CreateDateColumn()
   createdAt: Date;
 

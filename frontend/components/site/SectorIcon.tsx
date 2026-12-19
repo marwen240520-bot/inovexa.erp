@@ -4,7 +4,8 @@
 import React from "react";
 import { MODULE_ICON_PATHS } from "@/components/site/ModuleIcon";
 
-const SECTOR_ICON_PATHS: Record<string, React.ReactNode> = {
+/** Tracés (24 × 24) des 19 secteurs, par code. Exporté pour l'orbite de l'accueil, qui les dessine avec un dégradé. */
+export const SECTOR_ICON_PATHS: Record<string, React.ReactNode> = {
   commerce: MODULE_ICON_PATHS.purchases,
   wholesale: MODULE_ICON_PATHS.products,
   healthcare: (

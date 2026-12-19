@@ -1,8 +1,8 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { chooseEdition } from "./helpers";
+import { completeSetup, submitRegistration } from "./helpers";
 
 /**
- * Parcours complet d'une société : inscription par l'écran, puis produit, client, facture validée, règlement et export
+ * Parcours complet d'une société : inscription par l'écran (suivie de la configuration du compte), puis produit, client, facture validée, règlement et export
  * TEIF (El Fatoora). L'inscription passe par le vrai formulaire ; la suite passe par l'API avec la session ouverte dans le
  * navigateur, puis l'écran des documents est rouvert pour vérifier que la facture y apparaît.
  */
@@ -17,17 +17,9 @@ async function call(request: APIRequestContext, token: string, method: "GET" | "
 }
 
 test("inscription → facture → règlement → export TEIF", async ({ page, request }) => {
-  // 1. Inscription par l'écran
-  await page.goto("/auth/register");
-  await chooseEdition(page, "commerce"); // l'édition Inovexa se choisit avant le formulaire
-  await page.fill("#rg-name", "Sami Trabelsi");
-  await page.fill("#rg-companyName", `Société E2E ${stamp}`);
-  await page.fill("#rg-email", EMAIL);
-  await page.fill("#rg-phone", "22 535 181");
-  await page.fill("#rg-password", PASSWORD);
-  await page.check("#rg-terms");
-  await page.locator("form button[type=submit]").click();
-  await page.waitForURL((url) => !url.pathname.startsWith("/auth/register"), { timeout: 30_000 });
+  // 1. Inscription par l'écran (email, mot de passe, conditions), puis assistant de configuration (profil, société, édition)
+  await submitRegistration(page, EMAIL);
+  await completeSetup(page, { name: "Sami Trabelsi", company: `Société E2E ${stamp}`, edition: "commerce" });
 
   // 2. Session ouverte dans le navigateur
   const token = await page.evaluate(() => localStorage.getItem("token"));

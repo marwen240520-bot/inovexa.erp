@@ -19,11 +19,19 @@ Si le site exige la vérification de l'email à l'inscription, désactivez-la da
 
 | Projet | Fichiers | Écran | Contenu |
 |---|---|---|---|
-| `parcours` | `*.spec.ts` à la racine de `e2e/` | ordinateur | inscription → facture → règlement → export TEIF, langues FR/EN/ES des factures, choix de l'édition à l'inscription, cookie de session |
+| `parcours` | `*.spec.ts` à la racine de `e2e/` | ordinateur (un test sur téléphone) | inscription allégée → assistant « Configurez votre compte » (profil, société, secteur) → ERP (`inscription-configuration`), accueil et page Produits (`inscription-edition`), inscription → facture → règlement → export TEIF, langues FR/EN/ES des factures, cookie de session |
 | `bureau` | `modules/**/*.spec.ts` | 1280 × 800 | un fichier par module cœur (voir ci-dessous) |
 | `mobile` | `modules/` : affichage, clients, produits, caisse, rh, devis-facture-reglement, secteur | Pixel 7 (412 × 915, tactile) | mêmes parcours, sur téléphone |
 
 `npx playwright test --project=bureau` (ou `mobile`, `parcours`) ; `npx playwright test e2e/modules/rh.spec.ts` pour un fichier.
+
+### Inscription et configuration du compte (`helpers.ts`)
+L'inscription ne demande que l'email, le mot de passe et les conditions ; le reste se renseigne dans l'assistant `/setup` (trois étapes : profil, société,
+secteur). Les aides : `submitRegistration(page, email, path?)` (inscription par l'écran, attend l'assistant), `completeSetup(page, { name?, phone?, company, edition? })`
+(parcourt les trois étapes, attend l'ERP), `registerCompany(page, stamp)` (les deux), `registerMinimalByApi(request, email)` (compte neuf par l'API, à
+configurer) ; `fixtures.ts` configure ses sociétés d'essai par `POST /account/setup`. Ces aides ne dépendent pas de la langue d'affichage (champs `#su-*`,
+bouton principal `form.su-root button[type=submit]`) : sans cookie `lang`, le site suit la langue du navigateur de test. Les parcours qui vérifient des
+libellés français posent eux-mêmes le cookie `lang=fr`.
 
 ### Modules couverts (`e2e/modules/`)
 - `clients` : liste vide, ajout, modification, suppression refusée (client utilisé par un document) puis désactivation.

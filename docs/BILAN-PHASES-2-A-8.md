@@ -12,6 +12,8 @@ Rédigé le 18 décembre 2026, corrigé le 19 décembre 2026 (voir l'encadré ci
 >
 > **Ce qui reste sans test navigateur** : les fenêtres propres à certaines éditions (nomenclatures, fin de fabrication, besoins en matières, métrés et budgets BTP, traçabilité des lots, service des plats) n'ont jamais été ouvertes dans un navigateur ; leurs règles sont testées par l'API, pas leur écran (§ 7, point 12).
 
+> **Suite (19 décembre 2026) :** l'inscription allégée, l'assistant de configuration du compte et les icônes de secteurs de l'accueil sont décrits, avec leurs essais, dans [CONFIGURATION-COMPTE.md](CONFIGURATION-COMPTE.md). Ils sont dans le ZIP `Inovexa-phases-2-a-8-final-v3.zip` ; les chiffres de ce bilan datent de la v2.
+
 Ce rapport sépare ce qui a été **mesuré** (commande réellement lancée, résultat relevé), ce qui a été **lu** (code relu) et ce qui n'est **pas vérifié**. Un document de conception n'est jamais pris pour une preuve : chaque chiffre vient d'une commande ou d'un script du dépôt.
 
 ## 0. L'essentiel

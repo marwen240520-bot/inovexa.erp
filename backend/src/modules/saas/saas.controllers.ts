@@ -16,13 +16,14 @@ import { AdminGuard } from './admin.guard';
 import { ContactMessageDto } from './contact.dto';
 import { SaasSettingsService } from './saas-settings.service';
 import { AccountService } from './account.service';
+import { AccountSetupService } from './account-setup.service';
 import { SectorsService } from './sectors.service';
 import { MODULE_KEYS, effectiveModules } from './account-access';
 import { securityChecks, securitySummary } from '../../common/security/security-report';
 import { buildSecurityFacts } from '../../common/security/security-facts';
 import type { AuthedRequest } from '../../common/authed-request';
 import { AccountsQuery, AuditLogQuery } from '../../common/query-dtos';
-import { ImportSuggestionsDto, PlatformSettingsDto, SetModulesDto, SetSectorDto, StatusReasonDto, TestEmailDto, VerificationLanguageDto } from './saas.dto';
+import { AccountSetupDto, ImportSuggestionsDto, PlatformSettingsDto, SetModulesDto, SetSectorDto, StatusReasonDto, TestEmailDto, VerificationLanguageDto } from './saas.dto';
 
 const actorId = (req: AuthedRequest): number => req.user.actorId ?? req.user.userId;
 
@@ -125,7 +126,7 @@ export class AccountController {
     const owner = await this.accounts.owner(req.user.userId);
     const teamCount = await this.users.count({ where: { ownerId: owner.id, isActive: true } });
     return {
-      account: this.accounts.view(owner, s),
+      account: this.accounts.view(owner, s, { isMember: req.user.isTeamMember }),
       company: { name: owner.companyName, email: owner.email },
       users: { used: 1 + teamCount },
       modules: effectiveModules(owner.modules),
@@ -165,6 +166,32 @@ export class AccountController {
     const list = await this.sectors.list('public');
     const code = (sector || owner.sector || list[0]?.code || '').toLowerCase();
     return { sectors: list.map((s) => ({ code: s.code, name: s.name, nameEn: s.nameEn, itemCount: s.itemCount })), current: code, ...(code ? await this.sectors.detail(code, 'public') : {}) };
+  }
+}
+
+/**
+ * Assistant de configuration d'un nouveau compte (profil, société, secteur) : l'inscription ne demande plus que l'email et le mot de
+ * passe, le reste se renseigne ici, une seule fois — voir account-setup.ts. Réservé au propriétaire du compte.
+ */
+@ApiTags('Compte')
+@ApiBearerAuth()
+@Controller('account/setup')
+@UseGuards(JwtAuthGuard)
+export class AccountSetupController {
+  constructor(private readonly setup: AccountSetupService) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Assistant de configuration : état (required) et valeurs déjà connues du profil, de la société et du secteur' })
+  view(@Request() req: AuthedRequest) {
+    return this.setup.view(req.user.userId, { isMember: req.user.isTeamMember });
+  }
+
+  @Post()
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Termine la configuration : profil, société et secteur sont enregistrés ensemble (une seule fois ; 409 si elle est déjà terminée)' })
+  complete(@Request() req: AuthedRequest, @Body() body: AccountSetupDto) {
+    if (req.user.isTeamMember || req.user.role !== 'client') throw new ForbiddenException('Seul le propriétaire du compte peut le configurer.');
+    return this.setup.complete(req.user.userId, body, actorId(req), (req.ip || '').toString());
   }
 }
 

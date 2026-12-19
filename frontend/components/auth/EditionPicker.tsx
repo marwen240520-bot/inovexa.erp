@@ -57,6 +57,11 @@ const CSS = `
 .ed-chip-change { flex-shrink: 0; background: none; border: 0; padding: 6px 4px; font: inherit; font-size: 13px; color: var(--lg-accent, #C4B5FD); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ed-chip-change:focus-visible { outline: 2px solid var(--lg-accent, #C4B5FD); outline-offset: 2px; border-radius: 6px; }
 .ed-chip-change:disabled { opacity: .5; cursor: default; }
+/* Téléphone : le lien « Changer d'édition » passe sous le nom au lieu de l'écraser en colonne étroite. */
+@media (max-width: 480px) {
+  .ed-chip-head { flex-wrap: wrap; }
+  .ed-chip-change { flex: 0 0 100%; padding: 2px 0 0; text-align: left; }
+}
 .ed-chip-mods { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--lg-chip-border, rgba(255,255,255,.18)); }
 .ed-chip-modlabel { display: block; margin-bottom: 7px; font-size: 11.5px; letter-spacing: .4px; text-transform: uppercase; color: var(--lg-faint, rgba(233,227,255,.6)); }
 .ed-mods { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -87,7 +92,17 @@ export function EditionPicker({ options, language, onPick }: { options: EditionO
     <section className="ed-pick" aria-label={t.title}>
       <style>{CSS}</style>
       <p className="ed-pick-lead">{t.lead}</p>
-      <input type="search" className="ed-pick-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.search} aria-label={t.search} autoComplete="off" />
+      <input
+        type="search"
+        className="ed-pick-search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        // « Entrée » dans la recherche ne doit pas envoyer le formulaire qui contient la liste (l'assistant de configuration).
+        onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
+        placeholder={t.search}
+        aria-label={t.search}
+        autoComplete="off"
+      />
       {shown.length === 0 ? <p className="ed-pick-none" role="status">{t.none}</p> : (
         <ul className="ed-pick-grid">
           {shown.map((o) => (

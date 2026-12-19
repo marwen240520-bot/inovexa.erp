@@ -11,6 +11,7 @@ import { PlatformSettings } from './entities/saas.entity';
 import { Sector } from './entities/sector.entity';
 import { SaasSettingsService } from './saas-settings.service';
 import { AccountAccess, CORE_MODULES, MODULE_KEYS, blockMessage, isModuleEnabled, modulesFromList, resolveAccess } from './account-access';
+import { needsSetup } from './account-setup';
 
 const DAY = 24 * 3_600_000;
 const frontend = () => frontendUrl();
@@ -21,6 +22,8 @@ export interface AccountView {
   /** Toujours vrai : l'ERP est gratuit, 100 % en ligne, sans abonnement. */
   free: true;
   sector: string | null; emailVerified: boolean;
+  /** Vrai tant que le propriétaire d'un compte inscrit par email ou Google n'a pas terminé l'assistant de configuration (/setup). */
+  setupRequired: boolean;
 }
 
 /**
@@ -53,11 +56,13 @@ export class AccountService {
     return resolveAccess(owner, { requireEmailVerification: this.settings.verificationRequired(settings) });
   }
 
-  view(owner: User, settings: PlatformSettings): AccountView {
+  /** `isMember` : la requête vient d'un membre d'équipe — la configuration est l'affaire du propriétaire, jamais d'un membre. */
+  view(owner: User, settings: PlatformSettings, opts: { isMember?: boolean } = {}): AccountView {
     const a = this.access(owner, settings);
     return {
       status: a.status, blocked: a.blocked, reason: a.reason, message: a.blocked ? blockMessage(a.reason) : null, free: true,
       sector: owner.sector ?? null, emailVerified: !!owner.emailVerifiedAt || owner.signupSource !== 'self',
+      setupRequired: !opts.isMember && needsSetup(owner),
     };
   }
 

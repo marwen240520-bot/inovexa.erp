@@ -4,6 +4,7 @@
 - [developer-guide.md](developer-guide.md) — installation locale, commandes, règles du projet, pull requests, protection de `main`.
 - [../CONTRIBUTING.md](../CONTRIBUTING.md) — l'essentiel avant d'ouvrir une pull request.
 - [SAAS-API.md](SAAS-API.md) — routes de la couche SaaS : authentification, compte, équipe, agenda, administration de la plateforme.
+- [CONFIGURATION-COMPTE.md](CONFIGURATION-COMPTE.md) — inscription allégée et assistant de configuration du compte (profil, société, secteur), icônes de secteurs de l'accueil.
 
 ## Sécurité
 - [../SECURITY.md](../SECURITY.md) — signaler une faille, ce qui est en place, en cas de fuite de secret.

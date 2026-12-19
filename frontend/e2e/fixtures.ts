@@ -3,7 +3,7 @@ import { expect, test as base, type APIRequestContext, type Page, type Playwrigh
 /**
  * Socle des parcours « modules du cœur » (dossier e2e/modules).
  *
- *  - `session` / `emptySession` : deux sociétés créées une seule fois par l'API (inscription réelle, édition Commerce, fiche société
+ *  - `session` / `emptySession` : deux sociétés créées une seule fois par l'API (inscription minimale puis configuration du compte, édition Commerce, fiche société
  *    complète, visite guidée désactivée). `emptySession` n'est utilisée que pour les écrans vides : jamais de données écrites dedans qui
  *    survivent au test. On évite ainsi de passer vingt fois par l'écran d'inscription (limité à 20 par 10 minutes et par adresse IP).
  *  - `sectorSession` : une troisième société, de l'édition Hôtellerie, pour les écrans du secteur (e2e/modules/secteur.spec.ts).
@@ -29,12 +29,20 @@ async function registerByApi(playwright: PlaywrightWorkerArgs["playwright"], lab
   try {
     const email = `e2e.${label}.${stamp}@exemple.tn`;
     const companyName = `Société E2E ${label} ${stamp}`;
-    const res = await api.post(`${API}/auth/register`, {
-      data: { name: "Sami Trabelsi", companyName, email, phone: "22 535 181", password: PASSWORD, sector, acceptTerms: true },
-    });
+    // Le vrai parcours d'un nouveau client : inscription minimale (email, mot de passe, conditions), puis configuration du compte
+    // (profil, société, édition) — comme le font l'écran d'inscription et l'assistant « Configurez votre compte ».
+    const res = await api.post(`${API}/auth/register`, { data: { email, password: PASSWORD, acceptTerms: true } });
     expect(res.status(), `inscription par l'API : ${await res.text()}`).toBeLessThan(300);
     const body = await res.json();
+    expect(body.account?.setupRequired, "un compte neuf est à configurer").toBe(true);
     const headers = { Authorization: `Bearer ${body.access_token}` };
+    const setup = await api.post(`${API}/account/setup`, {
+      data: { name: "Sami Trabelsi", phone: "22 535 181", companyName, sector, language: "fr" },
+      headers,
+    });
+    expect(setup.status(), `configuration du compte par l'API : ${await setup.text()}`).toBeLessThan(300);
+    const configured = await setup.json();
+    const user = { ...body.user, ...configured.user };
     // Ni visite guidée ni guide de page automatique : ils couvriraient l'écran.
     const onboarding = await api.patch(`${API}/onboarding`, { data: { welcomeSeen: true, tipsOff: true }, headers });
     expect(onboarding.status(), await onboarding.text()).toBeLessThan(300);
@@ -47,7 +55,7 @@ async function registerByApi(playwright: PlaywrightWorkerArgs["playwright"], lab
       headers,
     });
     expect(company.status(), await company.text()).toBeLessThan(300);
-    return { token: body.access_token, user: body.user, email, companyName };
+    return { token: body.access_token, user, email, companyName };
   } finally {
     await api.dispose();
   }

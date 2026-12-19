@@ -27,7 +27,6 @@ export interface HomeText {
   final: { title: string; lead: string; primary: string; secondary: string };
   footer: { tagline: string; product: string; company: string; account: string; contact: string; signup: string; rights: string; partOf: string; privacy: string; terms: string };
   orbitLabel: string;
-  shipments: string;
   /**
    * Message d'invitation affiché au centre de l'écran, page floutée derrière, aux visiteurs sans session (components/home/HomeWelcome.tsx) :
    * accroche « commencez gratuitement » (offerLead) suivie de ce qui est inclus (offerDetail), puis inscription ou connexion.
@@ -112,8 +111,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       product: "Produit", company: "Société", account: "Compte", contact: "Contact", signup: "Créer un compte gratuit",
       rights: "Tous droits réservés.", partOf: "Fait partie de", privacy: "Confidentialité", terms: "Conditions",
     },
-    orbitLabel: "Modules d'Inovexa ERP",
-    shipments: "Expéditions",
+    orbitLabel: "Secteurs d'activité d'Inovexa ERP",
     welcome: {
       title: `Bonjour, je suis ${NERO_NAME} !`,
       offerLead: "Commencez gratuitement.",
@@ -198,8 +196,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       product: "Product", company: "Company", account: "Account", contact: "Contact", signup: "Create a free account",
       rights: "All rights reserved.", partOf: "Part of", privacy: "Privacy", terms: "Terms",
     },
-    orbitLabel: "Inovexa ERP modules",
-    shipments: "Shipments",
+    orbitLabel: "Inovexa ERP business sectors",
     welcome: {
       title: `Hi, I'm ${NERO_NAME}!`,
       offerLead: "Start for free.",
@@ -284,8 +281,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       product: "Producto", company: "Empresa", account: "Cuenta", contact: "Contacto", signup: "Crear una cuenta gratuita",
       rights: "Todos los derechos reservados.", partOf: "Forma parte de", privacy: "Privacidad", terms: "Condiciones",
     },
-    orbitLabel: "Módulos de Inovexa ERP",
-    shipments: "Envíos",
+    orbitLabel: "Sectores de actividad de Inovexa ERP",
     welcome: {
       title: `¡Hola, soy ${NERO_NAME}!`,
       offerLead: "Empiece gratis.",

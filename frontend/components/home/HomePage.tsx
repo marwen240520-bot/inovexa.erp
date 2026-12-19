@@ -15,13 +15,15 @@ import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
 import SiteHeader from "@/components/site/SiteHeader";
 import Spinner, { FULLSCREEN_SPINNER_SIZE } from "@/components/ui/Spinner";
-import { ModuleIcon, MODULE_ICON_PATHS, type ModuleIconKey } from "@/components/site/ModuleIcon";
+import { ModuleIcon } from "@/components/site/ModuleIcon";
+import { SECTOR_ICON_PATHS } from "@/components/site/SectorIcon";
+import { ORBIT_END_X, ORBIT_IMG_H, ORBIT_IMG_W, ORBIT_ITEMS } from "@/components/home/orbit";
 import { EditionLogo } from "@/components/site/EditionLogo";
 import { editionModules, editionName, editionTagline, sortEditions } from "@/lib/editions";
 import DemoVideoSection from "@/components/home/DemoVideoSection";
 import HomeWelcome from "@/components/home/HomeWelcome";
 import { HOME_TEXTS, fillText, type HomeLang } from "@/components/home/homeTexts";
-import { ALL_MODULES, FREE_INCLUDED, MODULE_GROUPS, MODULE_INFO, SECTORS, pick, type CatalogModule } from "@/lib/catalog";
+import { ALL_MODULES, FREE_INCLUDED, MODULE_GROUPS, MODULE_INFO, SECTORS, pick, type Localized } from "@/lib/catalog";
 import { getStoredUser, getToken, homeFor } from "@/lib/session";
 import { Nero, NeroBadge } from "@/components/ui/Nero";
 
@@ -59,47 +61,14 @@ const IconGift = () => (
 );
 const FEATURE_ICONS = [IconTarget, IconBars, IconShield, IconFlag];
 
-// ─── Orbite des modules (icônes posées sur l'image, nom au survol) ─────────────
-// Une icône par module du catalogue (20) + les expéditions : 10 sur l'arc intérieur (rayon 360), 11 sur l'arc extérieur
-// (rayon 455), centrés sur (1300 ; 625), régulièrement espacés (≈ 70 px entre deux icônes de 48 px).
-// Les positions sont exprimées en pixels de l'image de fond (1672 × 941). La couche .hp-orbit-box reproduit le
-// cadrage « object-fit: cover » de .hp-bg-img (object-position: 100% 55%) : les icônes restent collées au portable
-// quelle que soit la taille de l'écran.
-const ORBIT_IMG_W = 1672;
-const ORBIT_IMG_H = 941;
-const ORBIT_ITEMS = [
-  { key: "appointments", x: 998.1, y: 428.9 },
-  { key: "pos", x: 1042.0, y: 373.9 },
-  { key: "products", x: 1095.8, y: 328.5 },
-  { key: "categories", x: 1157.4, y: 294.4 },
-  { key: "stock", x: 1224.5, y: 273.0 },
-  { key: "dashboard", x: 1294.4, y: 265.0 },
-  { key: "sales", x: 1364.6, y: 270.8 },
-  { key: "purchases", x: 1432.3, y: 290.2 },
-  { key: "orders", x: 1494.9, y: 322.3 },
-  { key: "invoices", x: 1550.1, y: 366.0 },
+// ─── Orbite des secteurs (icônes posées sur l'image, nom au survol) ────────────
+// Une icône par secteur d'activité (les 19 éditions) : 9 sur l'arc intérieur, 10 sur l'arc extérieur, autour du portable. Positions
+// et géométrie : components/home/orbit.ts. Chaque icône mène à la fiche de l'édition (page Produits) ; son nom s'affiche au survol
+// et au clavier. Les modules, eux, restent présentés dans la section « Modules » plus bas.
+const SECTOR_NAMES: Record<string, Localized> = Object.fromEntries(SECTORS.map((s) => [s.code, s.name]));
 
-  { key: "clients", x: 918.4, y: 377.2 },
-  { key: "suppliers", x: 968.3, y: 313.5 },
-  { key: "objectives", x: 1028.7, y: 259.7 },
-  { key: "hr", x: 1097.7, y: 217.5 },
-  { key: "projects", x: 1173.1, y: 188.1 },
-  { key: "finance", x: 1252.4, y: 172.5 },
-  { key: "ai", x: 1333.3, y: 171.2 },
-  { key: "logistics", x: 1413.2, y: 184.3 },
-  { key: "shipments", x: 1489.4, y: 211.3 },
-  { key: "reports", x: 1559.7, y: 251.4 },
-  { key: "analytics", x: 1621.7, y: 303.3 },
-] as const satisfies readonly { key: ModuleIconKey; x: number; y: number }[];
-
-// Chaque module du catalogue (lib/catalog.ts) a son icône dans l'orbite : si un module est ajouté au catalogue sans l'être ici,
-// la compilation échoue, au lieu de laisser une icône manquer sur l'accueil. « shipments » (expéditions) s'y ajoute en plus.
-type OrbitKey = (typeof ORBIT_ITEMS)[number]["key"];
-const ORBIT_COVERS_CATALOG: [Exclude<CatalogModule, OrbitKey>] extends [never] ? true : false = true;
-void ORBIT_COVERS_CATALOG;
-
-function ModuleOrbit({ lang, label, shipments }: { lang: HomeLang; label: string; shipments: string }) {
-  const nameOf = (key: ModuleIconKey) => (key === "shipments" ? shipments : pick(MODULE_INFO[key].label, lang));
+function SectorOrbit({ lang, label }: { lang: HomeLang; label: string }) {
+  const nameOf = (code: string) => (SECTOR_NAMES[code] ? pick(SECTOR_NAMES[code], lang) : code);
   return (
     <div className="hp-orbit">
       <div className="hp-orbit-box">
@@ -133,16 +102,19 @@ function ModuleOrbit({ lang, label, shipments }: { lang: HomeLang; label: string
         <ul className="hp-orbit-list" aria-label={label}>
           {ORBIT_ITEMS.map((m, i) => (
             <li
-              key={m.key}
-              className={"hp-orbit-item" + (m.x >= 1590 ? " is-end" : "")}
+              key={m.code}
+              className={"hp-orbit-item" + (m.x >= ORBIT_END_X ? " is-end" : "")}
+              data-sector={m.code}
               style={{ left: `${(m.x / ORBIT_IMG_W) * 100}%`, top: `${(m.y / ORBIT_IMG_H) * 100}%`, "--i": i } as React.CSSProperties}
             >
-              <span className="hp-orbit-tile">
-                <svg viewBox="0 0 24 24" fill="none" stroke="url(#hp-orbit-icon-grad)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                  {MODULE_ICON_PATHS[m.key]}
-                </svg>
-              </span>
-              <span className="hp-orbit-tip">{nameOf(m.key)}</span>
+              <Link href={`/products#sector-${m.code}`} className="hp-orbit-link" aria-label={nameOf(m.code)}>
+                <span className="hp-orbit-tile">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="url(#hp-orbit-icon-grad)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                    {SECTOR_ICON_PATHS[m.code] ?? SECTOR_ICON_PATHS.other}
+                  </svg>
+                </span>
+                <span className="hp-orbit-tip" aria-hidden="true">{nameOf(m.code)}</span>
+              </Link>
             </li>
           ))}
         </ul>
@@ -313,7 +285,7 @@ export default function HomePage(): React.ReactElement {
         <section className="hp-hero" aria-labelledby="hp-title">
           {/* fetchPriority « high » : le navigateur télécharge l'image de fond en premier (le logo tourne en l'attendant) */}
           <img ref={bgRef} className="hp-bg-img" src={BG_IMAGE} alt="" aria-hidden="true" draggable={false} decoding="async" fetchPriority="high" />
-          <ModuleOrbit lang={lang} label={text.orbitLabel} shipments={text.shipments} />
+          <SectorOrbit lang={lang} label={text.orbitLabel} />
 
           <div className="hp-hero-content">
             <p className="hp-rise hp-d1 hp-badge">
@@ -674,16 +646,18 @@ const STYLES = `
   .hp-orbit-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .home-page .hp-orbit-list { position: absolute; inset: 0; }
   .hp-orbit-item { position: absolute; width: calc(48 * var(--u)); height: calc(48 * var(--u)); transform: translate(-50%, -50%); pointer-events: auto; animation: hpOrbitIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(380ms + var(--i, 0) * 28ms); }
-  .hp-orbit-item:hover { z-index: 3; }
+  .hp-orbit-item:hover, .hp-orbit-item:focus-within { z-index: 3; }
+  .hp-orbit-link { display: block; width: 100%; height: 100%; color: inherit; text-decoration: none; border-radius: calc(13 * var(--u)); outline: none; }
+  .hp-orbit-link:focus-visible { box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgba(75, 55, 226, 0.75); }
   .hp-orbit-tile { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: calc(13 * var(--u)); background: linear-gradient(150deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.6) 100%); border: 1px solid rgba(255, 255, 255, 0.8); box-shadow: 0 10px 24px rgba(40, 30, 150, 0.14), 0 0 20px rgba(255, 255, 255, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #4B37E2; transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s, border-color 0.22s; }
   .hp-orbit-tile svg { width: 50%; height: 50%; overflow: visible; }
-  .hp-orbit-item:hover .hp-orbit-tile { transform: translateY(-3px) scale(1.12); border-color: rgba(109, 40, 217, 0.45); box-shadow: 0 16px 32px rgba(40, 30, 150, 0.24), 0 0 26px rgba(255, 255, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.9); }
+  .hp-orbit-item:hover .hp-orbit-tile, .hp-orbit-item:focus-within .hp-orbit-tile { transform: translateY(-3px) scale(1.12); border-color: rgba(109, 40, 217, 0.45); box-shadow: 0 16px 32px rgba(40, 30, 150, 0.24), 0 0 26px rgba(255, 255, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.9); }
   .hp-orbit-tip { position: absolute; left: 50%; top: calc(100% + 12px); transform: translate(-50%, -6px); padding: 6px 12px; border-radius: 999px; background: #2E1065; color: #fff; font-size: 15px; font-weight: 600; line-height: 1.2; white-space: nowrap; box-shadow: 0 10px 24px rgba(17, 12, 46, 0.25); opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; }
   .hp-orbit-tip::after { content: ""; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); border: 6px solid transparent; border-bottom-color: #2E1065; }
-  .hp-orbit-item:hover .hp-orbit-tip { opacity: 1; transform: translate(-50%, 0); }
+  .hp-orbit-item:hover .hp-orbit-tip, .hp-orbit-item:focus-within .hp-orbit-tip { opacity: 1; transform: translate(-50%, 0); }
   /* Dernière icône, près du bord droit : bulle alignée à droite pour ne pas être coupée */
   .hp-orbit-item.is-end .hp-orbit-tip { left: auto; right: -6px; transform: translate(0, -6px); }
-  .hp-orbit-item.is-end:hover .hp-orbit-tip { transform: translate(0, 0); }
+  .hp-orbit-item.is-end:hover .hp-orbit-tip, .hp-orbit-item.is-end:focus-within .hp-orbit-tip { transform: translate(0, 0); }
   .hp-orbit-item.is-end .hp-orbit-tip::after { left: auto; right: calc(24 * var(--u)); transform: none; }
   @keyframes hpOrbitIn { from { opacity: 0; transform: translate(-50%, -50%) scale(0.85); } to { opacity: 1; transform: translate(-50%, -50%); } }
 

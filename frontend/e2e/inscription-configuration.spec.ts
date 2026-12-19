@@ -1,0 +1,334 @@
+import { expect, test, type Page } from "@playwright/test";
+import { API, PASSWORD, TINY_PNG, completeSetup, registerMinimalByApi, submitRegistration } from "./helpers";
+
+/**
+ * Inscription allégée puis assistant « Configurez votre compte », dans un vrai navigateur :
+ *  - l'inscription ne demande plus que l'email, le mot de passe et les conditions (ni nom, ni société, ni téléphone, ni secteur) ;
+ *  - juste après, trois étapes — profil (photo, nom, téléphone, langue, pays, devise), société, secteur — puis l'ERP s'ouvre ;
+ *  - un compte neuf qui tente d'ouvrir l'ERP, ou qui se reconnecte, est ramené à l'assistant ; un compte configuré n'y revient plus.
+ * Chaque parcours crée sa propre société d'essai.
+ */
+const SITE = (process.env.E2E_BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
+const stamp = Date.now();
+let counter = 0;
+const email = (label: string) => `config.${label}.${stamp}.${counter++}@exemple.tn`;
+
+test.beforeEach(async ({ context }) => {
+  // Le site se rend dans la langue du cookie « lang » : français, pour des libellés stables.
+  await context.addCookies([{ name: "lang", value: "fr", url: `${SITE}/` }]);
+});
+
+async function meOf(page: Page) {
+  const token = await page.evaluate(() => localStorage.getItem("token"));
+  const res = await page.request.get(`${API}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+  expect(res.status()).toBe(200);
+  return { token: token!, me: await res.json() };
+}
+
+test("l'inscription ne demande plus que l'email, le mot de passe et les conditions", async ({ page }) => {
+  await page.goto("/auth/register");
+  await expect(page.locator("#rg-email")).toBeVisible();
+  await expect(page.locator("#rg-password")).toBeVisible();
+  await expect(page.locator("#rg-terms")).toBeAttached();
+  // Ce qui se demandait avant se renseigne maintenant dans l'assistant de configuration.
+  for (const gone of ["#rg-name", "#rg-companyName", "#rg-phone", "#rg-country", "#rg-currency", "#rg-city", "#rg-address", "#rg-taxId", "#rg-legalForm", "#rg-sector", "button.ed-card"]) {
+    await expect(page.locator(gone), gone).toHaveCount(0);
+  }
+  await expect(page.getByTestId("register-next")).toContainText("vous configurerez votre profil, votre société et votre secteur d’activité");
+
+  // Envoi à vide : les trois champs sont signalés, rien n'est envoyé.
+  const sent: string[] = [];
+  page.on("request", (r) => { if (r.url().startsWith(`${API}/auth/register`)) sent.push(r.url()); });
+  await page.locator("form button[type=submit]").click();
+  await expect(page.getByRole("alert").first()).toContainText("Vérifiez les champs signalés");
+  await expect(page.locator("#rg-email-err")).toBeVisible();
+  await expect(page.locator("#rg-password-err")).toBeVisible();
+  await expect(page.locator("#rg-email")).toBeFocused();
+  expect(sent, "aucune requête d'inscription n'est partie").toHaveLength(0);
+
+  await page.fill("#rg-email", email("vide"));
+  await page.fill("#rg-password", PASSWORD);
+  await page.locator("form button[type=submit]").click();
+  await expect(page.locator(".lg-field-error").filter({ hasText: "conditions d’utilisation" })).toBeVisible();
+  expect(sent).toHaveLength(0);
+});
+
+test("inscription → profil → société → édition → ERP : tout est enregistré", async ({ page }) => {
+  const mail = email("parcours");
+  await submitRegistration(page, mail);
+
+  // ── Étape 1 : profil. Le nom provisoire vient de l'adresse ; le dinar est imposé pour la Tunisie.
+  await expect(page.getByText("Étape 1 sur 3")).toBeVisible();
+  // Le nom provisoire déduit de l'adresse n'est pas proposé : la personne tape son vrai nom.
+  await expect(page.locator("#su-name")).toHaveValue("");
+  await expect(page.locator("#su-phone")).toHaveValue("");
+  await expect(page.getByTestId("setup-currency-fixed")).toContainText(/TND|dinar/i);
+  await expect(page.locator("#su-currency")).toHaveCount(0);
+
+  // Champs obligatoires : on ne passe pas à l'étape suivante, les erreurs sont à côté des champs.
+  await page.fill("#su-name", "");
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page.getByText("Indiquez votre nom complet.")).toBeVisible();
+  await expect(page.locator("#su-phone-err")).toContainText("Numéro invalide");
+  await expect(page.locator("#su-name")).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Votre profil" })).toBeVisible();
+
+  // Langue : le changement s'applique tout de suite.
+  await page.locator("#su-language").selectOption("en");
+  await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
+  await expect(page.getByText("Step 1 of 3")).toBeVisible();
+  await page.locator("#su-language").selectOption("fr");
+  await expect(page.getByRole("heading", { name: "Votre profil" })).toBeVisible();
+
+  // Pays étranger : devise à choisir (celle du pays proposée), numéro avec indicatif.
+  await page.locator("#su-countryCode").selectOption("FR");
+  await expect(page.locator("#su-currency")).toHaveValue("EUR");
+  await expect(page.getByTestId("setup-currency-fixed")).toHaveCount(0);
+  await page.fill("#su-name", "Amel Ben Youssef");
+  await page.fill("#su-phone", "06 12 34 56 78");
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page.locator("#su-phone-err")).toContainText("indicatif du pays");
+  await page.locator("#su-countryCode").selectOption("TN");
+  await expect(page.getByTestId("setup-currency-fixed")).toBeVisible();
+
+  // Photo de profil : envoyée tout de suite, visible, puis retirée.
+  const pic = page.getByTestId("setup-avatar");
+  await expect(pic.locator("img")).toHaveCount(0);
+  await expect(pic).toContainText("AY");
+  await page.setInputFiles("#su-avatar-file", { name: "photo.png", mimeType: "image/png", buffer: TINY_PNG });
+  await expect(pic.locator("img")).toBeVisible();
+  expect(await pic.locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), "la photo est bien servie par l'API").toBe(true);
+  await page.getByRole("button", { name: "Retirer" }).click();
+  await expect(pic.locator("img")).toHaveCount(0);
+  await page.setInputFiles("#su-avatar-file", { name: "texte.png", mimeType: "image/png", buffer: Buffer.from("ceci n'est pas une image") });
+  await expect(page.getByText(/n’est pas une image valide|n’a pas pu être envoyée/)).toBeVisible();
+  await page.setInputFiles("#su-avatar-file", { name: "photo.png", mimeType: "image/png", buffer: TINY_PNG });
+  await expect(pic.locator("img")).toBeVisible();
+
+  await page.fill("#su-phone", "22 535 181");
+  await page.getByRole("button", { name: "Continuer" }).click();
+
+  // ── Étape 2 : société. Seul le nom est obligatoire ; le matricule fiscal est contrôlé.
+  await expect(page.getByRole("heading", { name: "Votre société" })).toBeVisible();
+  await expect(page.getByText("Étape 2 sur 3")).toBeVisible();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page.getByText("Indiquez le nom de votre société.")).toBeVisible();
+  await page.fill("#su-companyName", "Boutique Amel SARL");
+  await page.locator("#su-legalForm").selectOption("SARL");
+  await page.fill("#su-taxId", "ABC");
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page.locator("#su-taxId-err")).toContainText("Matricule fiscal invalide");
+  await page.fill("#su-taxId", "1234567X/A/M/000");
+  await page.fill("#su-address", "12 rue de Carthage");
+  await page.fill("#su-city", "Tunis");
+
+  // Une page rechargée en cours de route ne fait pas perdre la saisie.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Votre société" })).toBeVisible();
+  await expect(page.locator("#su-companyName")).toHaveValue("Boutique Amel SARL");
+  await expect(page.locator("#su-city")).toHaveValue("Tunis");
+  await page.getByRole("button", { name: "Retour" }).click();
+  await expect(page.locator("#su-name")).toHaveValue("Amel Ben Youssef");
+  await expect(page.locator("#su-phone")).toHaveValue("22 535 181");
+  await expect(page.getByTestId("setup-avatar").locator("img"), "la photo déjà envoyée reste en place").toBeVisible();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+
+  // ── Étape 3 : l'édition Inovexa (logo + nom + modules), sans que rien ne soit choisi d'avance.
+  await expect(page.getByRole("heading", { name: "Votre secteur d’activité" })).toBeVisible();
+  await expect(page.getByText("Étape 3 sur 3")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Terminer la configuration" })).toHaveCount(0);
+  const cards = page.locator("button.ed-card");
+  expect(await cards.count()).toBeGreaterThanOrEqual(15);
+  await expect(cards.first()).toHaveAttribute("data-edition", "commerce");
+  const commerce = page.locator('button.ed-card[data-edition="commerce"]');
+  await expect(commerce).toContainText("Inovexa ERP Commerce");
+  await expect(commerce).toContainText("Promotions et remises");
+  expect(await commerce.locator(".ed-logo").evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("/images/editions/commerce.svg");
+  // Recherche par métier ou par module.
+  const all = await cards.count();
+  await page.getByRole("searchbox").fill("chantier");
+  await expect(page.locator('button.ed-card[data-edition="construction"]')).toBeVisible();
+  // « Entrée » dans la recherche ne valide pas l'assistant : pas de message d'erreur, la liste reste affichée.
+  await page.getByRole("searchbox").press("Enter");
+  await expect(page.getByText("Vérifiez les champs signalés")).toHaveCount(0);
+  await expect(page.locator('button.ed-card[data-edition="construction"]')).toBeVisible();
+  expect(await cards.count()).toBeLessThan(all);
+  await page.getByRole("searchbox").fill("zzzzqqq");
+  await expect(page.getByText("Aucune édition ne correspond.")).toBeVisible();
+  await page.getByRole("button", { name: "Choisir l'édition Polyvalent" }).click();
+  await expect(page.locator("#rg-sector")).toContainText("Inovexa ERP Polyvalent");
+  await page.locator("#rg-sector").getByRole("button", { name: "Changer d'édition" }).click();
+  await expect(cards.first()).toBeVisible();
+  await page.locator('button.ed-card[data-edition="restaurant"]').click();
+  await expect(page.locator("#rg-sector")).toContainText("Inovexa ERP Restauration");
+  await expect(page.locator("#rg-sector")).toContainText("Fiches techniques");
+  await expect(page.locator("#su-applyModules")).toBeChecked();
+
+  await page.getByRole("button", { name: "Terminer la configuration" }).click();
+  await page.waitForURL((url) => url.pathname.startsWith("/dashboard"), { timeout: 30_000 });
+
+  // ── Tout est enregistré par le serveur : profil, société, secteur, langue ; plus rien à configurer.
+  const { token, me } = await meOf(page);
+  expect(me).toMatchObject({ name: "Amel Ben Youssef", companyName: "Boutique Amel SARL", sector: "restaurant", phone: "+21622535181", email: mail });
+  expect(me.account.setupRequired).toBe(false);
+  const avatar = await (await page.request.get(`${API}/upload/avatar`, { headers: { Authorization: `Bearer ${token}` } })).json();
+  expect(avatar, "la photo de profil a été gardée").toMatchObject({ success: true, url: expect.stringMatching(/^\/uploads\/avatars\/avatar-.+\.png$/) });
+  const company = await (await page.request.get(`${API}/company`, { headers: { Authorization: `Bearer ${token}` } })).json();
+  expect(company).toMatchObject({ legalName: "Boutique Amel SARL", legalForm: "SARL", taxId: "1234567X/A/M/000", address: "12 rue de Carthage", city: "Tunis", countryCode: "TN", currency: "TND" });
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("user") || "{}"));
+  expect(stored).toMatchObject({ name: "Amel Ben Youssef", companyName: "Boutique Amel SARL", sector: "restaurant" });
+  // Le tableau de bord salue la personne par son nom et annonce l'édition choisie.
+  await expect(page.getByRole("heading", { level: 1, name: /Amel Ben Youssef/ })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Inovexa ERP Restauration" })).toBeVisible();
+
+  // Le brouillon est effacé, et l'assistant ne revient plus.
+  expect(await page.evaluate(() => sessionStorage.getItem("inovexa_setup_draft"))).toBeNull();
+  await page.goto("/setup");
+  await page.waitForURL((url) => url.pathname.startsWith("/dashboard"), { timeout: 30_000 });
+});
+
+test("un compte neuf qui ouvre l'ERP avec sa session est ramené à l'assistant ; une fois configuré, il n'y revient plus", async ({ page, request }) => {
+  const account = await registerMinimalByApi(request, email("garde"));
+  expect(account.account.setupRequired).toBe(true);
+
+  await page.addInitScript(([token, user]) => { try { localStorage.setItem("token", token); localStorage.setItem("user", user); } catch { /* ignoré */ } }, [account.token, JSON.stringify(account.user)] as [string, string]);
+  await page.goto("/dashboard");
+  await page.waitForURL((url) => url.pathname.startsWith("/setup"), { timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Votre profil" })).toBeVisible();
+
+  // Configuration terminée par l'API (autre appareil, par exemple) : l'ERP s'ouvre, et /setup renvoie vers l'ERP.
+  const done = await request.post(`${API}/account/setup`, { data: { name: "Nadia Gharbi", phone: "22 535 181", companyName: "Nadia Conseil", sector: "services" }, headers: { Authorization: `Bearer ${account.token}` } });
+  expect(done.status(), await done.text()).toBe(200);
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { level: 1, name: /Nadia Gharbi/ })).toBeVisible({ timeout: 20_000 });
+  expect(new URL(page.url()).pathname.startsWith("/dashboard")).toBe(true);
+  await page.goto("/setup");
+  await page.waitForURL((url) => url.pathname.startsWith("/dashboard"), { timeout: 30_000 });
+});
+
+test("la connexion d'un compte neuf mène à l'assistant, puis à l'ERP une fois la configuration terminée", async ({ page, request }) => {
+  const mail = email("reconnexion");
+  await registerMinimalByApi(request, mail);
+
+  await page.goto("/auth/login");
+  await page.fill("#lg-email", mail);
+  await page.fill("#lg-password", PASSWORD);
+  await page.locator("form button[type=submit]").click();
+  await page.waitForURL((url) => url.pathname.startsWith("/setup"), { timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Votre profil" })).toBeVisible();
+
+  await completeStepsUntilSector(page);
+  await page.locator('button.ed-card[data-edition="services"]').click();
+  await page.getByRole("button", { name: "Terminer la configuration" }).click();
+  await page.waitForURL((url) => url.pathname.startsWith("/dashboard"), { timeout: 30_000 });
+
+  // Déconnexion puis nouvelle connexion : cette fois, directement l'ERP.
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.context().clearCookies();
+  await page.goto("/auth/login");
+  await page.fill("#lg-email", mail);
+  await page.fill("#lg-password", PASSWORD);
+  await page.locator("form button[type=submit]").click();
+  await page.waitForURL((url) => url.pathname.startsWith("/dashboard"), { timeout: 30_000 });
+});
+
+test("une édition choisie sur le site est rappelée à l'inscription et préchoisie dans l'assistant, où l'on peut en changer", async ({ page }) => {
+  await page.goto("/auth/register?sector=textile");
+  const note = page.locator(".ed-note");
+  await expect(note).toContainText("Édition choisie : Inovexa ERP Textile");
+  await expect(note.locator(".ed-logo")).toBeVisible();
+  // Un code inconnu n'ouvre rien et ne bloque pas l'inscription.
+  await page.goto("/auth/register?sector=inconnu");
+  await expect(page.locator("#rg-email")).toBeVisible();
+  await expect(page.locator(".ed-note")).toHaveCount(0);
+
+  await submitRegistration(page, email("lien"), "/auth/register?sector=textile");
+  await page.fill("#su-name", "Hedi Mansour");
+  await page.fill("#su-phone", "22 535 181");
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.fill("#su-companyName", "Tissus du Cap SARL");
+  await page.getByRole("button", { name: "Continuer" }).click();
+  // Édition déjà choisie : rappel avec ses modules, bouton « Terminer » disponible, choix modifiable.
+  await expect(page.locator("#rg-sector")).toContainText("Inovexa ERP Textile");
+  await expect(page.locator("#rg-sector")).toContainText("Collections et modèles");
+  await page.locator("#rg-sector").getByRole("button", { name: "Changer d'édition" }).click();
+  await page.locator('button.ed-card[data-edition="construction"]').click();
+  await expect(page.locator("#rg-sector")).toContainText("Inovexa ERP BTP");
+  await page.locator("#su-applyModules").uncheck();
+  await page.getByRole("button", { name: "Terminer la configuration" }).click();
+  await page.waitForURL((url) => url.pathname.startsWith("/dashboard"), { timeout: 30_000 });
+  const { me } = await meOf(page);
+  expect(me).toMatchObject({ sector: "construction", companyName: "Tissus du Cap SARL" });
+});
+
+test.describe("sur téléphone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("l'inscription et les trois étapes tiennent dans l'écran, sans défilement horizontal", async ({ page, request }, testInfo) => {
+    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+    await page.goto("/auth/register");
+    await expect(page.locator("#rg-email")).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(1);
+    await testInfo.attach("inscription-mobile", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+
+    const account = await registerMinimalByApi(request, email("mobile"));
+    await page.addInitScript(([token, user]) => { try { localStorage.setItem("token", token); localStorage.setItem("user", user); } catch { /* ignoré */ } }, [account.token, JSON.stringify(account.user)] as [string, string]);
+    await page.goto("/setup");
+    await expect(page.getByRole("heading", { name: "Votre profil" })).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(1);
+    await testInfo.attach("configuration-profil-mobile", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+    await page.fill("#su-name", "Samia Mobile");
+    await page.fill("#su-phone", "22 535 181");
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page.getByRole("heading", { name: "Votre société" })).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(1);
+    await testInfo.attach("configuration-societe-mobile", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+    await page.fill("#su-companyName", "Mobile SARL");
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page.locator("button.ed-card").first()).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(1);
+    await testInfo.attach("configuration-secteur-mobile", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+    await page.locator('button.ed-card[data-edition="hospitality"]').click();
+    expect(await overflow()).toBeLessThanOrEqual(1);
+    await page.getByRole("button", { name: "Terminer la configuration" }).click();
+    await page.waitForURL((url) => url.pathname.startsWith("/dashboard"), { timeout: 30_000 });
+  });
+});
+
+test("une configuration déjà terminée ailleurs : message clair et accès à l'ERP", async ({ page, request }) => {
+  const account = await registerMinimalByApi(request, email("deux-onglets"));
+  await page.addInitScript(([token, user]) => { try { localStorage.setItem("token", token); localStorage.setItem("user", user); } catch { /* ignoré */ } }, [account.token, JSON.stringify(account.user)] as [string, string]);
+  await page.goto("/setup");
+  await expect(page.getByRole("heading", { name: "Votre profil" })).toBeVisible();
+  await completeStepsUntilSector(page);
+  // Pendant ce temps, la configuration est terminée depuis un autre onglet.
+  const other = await request.post(`${API}/account/setup`, { data: { name: "Autre Onglet", phone: "22 535 181", companyName: "Autre Onglet SARL", sector: "commerce" }, headers: { Authorization: `Bearer ${account.token}` } });
+  expect(other.status(), await other.text()).toBe(200);
+  await page.locator('button.ed-card[data-edition="restaurant"]').click();
+  await page.getByRole("button", { name: "Terminer la configuration" }).click();
+  await expect(page.getByText("Votre compte est déjà configuré.")).toBeVisible();
+  await page.getByRole("button", { name: "Ouvrir mon ERP" }).click();
+  await page.waitForURL((url) => url.pathname.startsWith("/dashboard"), { timeout: 30_000 });
+  // Rien n'a été écrasé par le second envoi.
+  const { me } = await meOf(page);
+  expect(me).toMatchObject({ companyName: "Autre Onglet SARL", sector: "commerce" });
+});
+
+async function completeStepsUntilSector(page: Page) {
+  await page.fill("#su-name", "Autre Onglet");
+  await page.fill("#su-phone", "22 535 181");
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.fill("#su-companyName", "Société Seconde");
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page.locator("button.ed-card").first()).toBeVisible();
+}
+
+// L'assistant complet via l'aide commune (utilisée par les autres parcours) reste valable pour une édition quelconque.
+test("l'aide commune « completeSetup » mène jusqu'à l'ERP", async ({ page }) => {
+  await submitRegistration(page, email("aide"));
+  await completeSetup(page, { company: "Aide Commune SARL", edition: "education" });
+  const { me } = await meOf(page);
+  expect(me).toMatchObject({ sector: "education", companyName: "Aide Commune SARL" });
+});

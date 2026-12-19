@@ -1,81 +1,18 @@
 import { expect, test } from "@playwright/test";
-import { chooseEdition } from "./helpers";
 
 /**
- * Inscription et pages publiques : la personne choisit d'abord son édition Inovexa (logo + nom : « Inovexa ERP Commerce »…),
- * voit ses vrais modules métier, puis remplit le formulaire. La page Produits présente les mêmes éditions et ouvre
- * l'inscription avec l'édition déjà choisie. Sans création de compte : aucune donnée n'est écrite.
+ * Pages publiques et éditions Inovexa (logo + nom : « Inovexa ERP Commerce »…) : l'accueil montre les SECTEURS en orbite (et plus
+ * les modules), la page Produits présente chaque édition avec ses vrais modules métier et ouvre l'inscription avec l'édition déjà
+ * choisie. Le choix de l'édition se fait à l'étape « Secteur » de l'assistant de configuration (voir inscription-configuration.spec.ts).
+ * Sans création de compte : aucune donnée n'est écrite.
  */
 const SITE = (process.env.E2E_BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
 
 test.beforeEach(async ({ context }) => {
   // Le site se rend dans la langue du cookie « lang » : français, pour des libellés stables.
   await context.addCookies([{ name: "lang", value: "fr", url: `${SITE}/` }]);
-});
-
-test("l'inscription demande d'abord l'édition Inovexa, avec son logo, avant tout champ du formulaire", async ({ page }) => {
-  await page.goto("/auth/register");
-  await expect(page.getByRole("heading", { name: "Choisissez votre édition Inovexa" })).toBeVisible();
-  await expect(page.locator("#rg-name")).toHaveCount(0);
-  await expect(page.locator("#rg-password")).toHaveCount(0);
-
-  const cards = page.locator("button.ed-card");
-  expect(await cards.count()).toBeGreaterThanOrEqual(15);
-  // Ordre du catalogue : le Commerce d'abord.
-  await expect(cards.first()).toHaveAttribute("data-edition", "commerce");
-
-  const commerce = page.locator('button.ed-card[data-edition="commerce"]');
-  await expect(commerce).toContainText("Inovexa ERP Commerce");
-  await expect(commerce).toContainText("Promotions et remises"); // un vrai module de l'édition, pas un module générique
-  // Le logo est une vraie image servie par le site.
-  const logo = commerce.locator(".ed-logo");
-  await expect(logo).toBeVisible();
-  expect(await logo.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("/images/editions/commerce.svg");
-  const image = await page.request.get("/images/editions/commerce.svg");
-  expect(image.status()).toBe(200);
-  expect(image.headers()["content-type"]).toContain("svg");
-});
-
-test("choisir une édition ouvre le formulaire avec le rappel de l'édition et de ses modules, et permet d'en changer", async ({ page }) => {
-  await page.goto("/auth/register");
-  await chooseEdition(page, "restaurant");
-  const chip = page.locator("#rg-sector");
-  await expect(chip).toContainText("Inovexa ERP Restauration");
-  await expect(chip).toContainText("Fiches techniques");
-  await expect(page.locator("#rg-companyName")).toBeVisible();
-  await expect(page.locator("#rg-terms")).toBeAttached();
-
-  await chip.getByRole("button", { name: "Changer d'édition" }).click();
-  await expect(page.locator("#rg-name")).toHaveCount(0);
-  await chooseEdition(page, "construction");
-  await expect(page.locator("#rg-sector")).toContainText("Inovexa ERP BTP");
-});
-
-test("un lien « ?sector=textile » ouvre directement le formulaire de l'édition Textile", async ({ page }) => {
-  await page.goto("/auth/register?sector=textile");
-  await expect(page.locator("#rg-name")).toBeVisible();
-  await expect(page.locator("#rg-sector")).toContainText("Inovexa ERP Textile");
-  await expect(page.locator("#rg-sector")).toContainText("Collections et modèles");
-  // Un code inconnu n'ouvre rien : le choix de l'édition reste demandé.
-  await page.goto("/auth/register?sector=inconnu");
-  await expect(page.locator("button.ed-card").first()).toBeVisible();
-  await expect(page.locator("#rg-name")).toHaveCount(0);
-});
-
-test("la recherche d'édition filtre par métier ou par module, et dit quand rien ne correspond", async ({ page }) => {
-  await page.goto("/auth/register");
-  await expect(page.locator("button.ed-card").first()).toBeVisible(); // la liste est affichée avant de la compter
-  const all = await page.locator("button.ed-card").count();
-  const search = page.getByRole("searchbox");
-  await search.fill("chantier");
-  await expect(page.locator('button.ed-card[data-edition="construction"]')).toBeVisible();
-  expect(await page.locator("button.ed-card").count()).toBeLessThan(all);
-  await search.fill("zzzzqqq");
-  await expect(page.getByText("Aucune édition ne correspond.")).toBeVisible();
-  await expect(page.locator("button.ed-card")).toHaveCount(0);
-  // Plus sûr de son métier : l'édition Polyvalent reste proposée.
-  await page.getByRole("button", { name: "Choisir l'édition Polyvalent" }).click();
-  await expect(page.locator("#rg-sector")).toContainText("Inovexa ERP Polyvalent");
+  // Le message d'accueil de Nero (fenêtre modale de la page d'accueil) est déjà fermé, comme pour un visiteur qui l'a vu : il couvrirait les clics.
+  await context.addInitScript(() => { try { sessionStorage.setItem("inovexa:home-welcome-closed", "1"); } catch { /* ignoré */ } });
 });
 
 test("la page Produits présente chaque édition avec ses vrais modules et ouvre l'inscription avec l'édition choisie", async ({ page }) => {
@@ -97,7 +34,9 @@ test("la page Produits présente chaque édition avec ses vrais modules et ouvre
 
   await btp.getByRole("link", { name: /Choisir cette édition/ }).click();
   await expect(page).toHaveURL(/\/auth\/register\?sector=construction/);
-  await expect(page.locator("#rg-sector")).toContainText("Inovexa ERP BTP");
+  // L'inscription rappelle l'édition choisie (logo + nom) ; elle se confirmera à l'étape « Secteur » de la configuration.
+  await expect(page.locator(".ed-note")).toContainText("Inovexa ERP BTP");
+  await expect(page.locator("#rg-email")).toBeVisible();
 });
 
 test("l'accueil annonce les éditions avec leur logo et mène à leur fiche", async ({ page }) => {
@@ -109,4 +48,37 @@ test("l'accueil annonce les éditions avec leur logo et mène à leur fiche", as
   await tile.click();
   await expect(page).toHaveURL(/\/products#sector-commerce/);
   await expect(page.locator("#sector-commerce")).toBeVisible();
+});
+
+test("l'orbite de l'accueil montre les 19 secteurs (et non plus les modules), chacun menant à sa fiche", async ({ page }) => {
+  await page.goto("/");
+  const orbit = page.locator("ul.hp-orbit-list");
+  await expect(orbit).toHaveAttribute("aria-label", /Secteurs d.activité d.Inovexa ERP/);
+  const items = orbit.locator("li.hp-orbit-item[data-sector]");
+  await expect(items).toHaveCount(19);
+  // Un lien accessible par secteur, nommé d'après le secteur ; aucun nom de module dans l'orbite.
+  const codes = await items.evaluateAll((els) => els.map((el) => el.getAttribute("data-sector")));
+  expect(new Set(codes).size).toBe(19);
+  for (const code of ["commerce", "restaurant", "healthcare", "construction", "textile", "other"]) {
+    const link = items.locator(`a.hp-orbit-link[href="/products#sector-${code}"]`);
+    await expect(link, code).toHaveCount(1);
+    expect(await link.getAttribute("aria-label"), code).toBeTruthy();
+  }
+  await expect(orbit.locator("a", { hasText: /^Facturation$/ })).toHaveCount(0);
+  // Chaque pastille porte un pictogramme (SVG), et ces pictogrammes se distinguent d'un secteur à l'autre.
+  const icons = await orbit.locator(".hp-orbit-tile svg").evaluateAll((els) => els.map((el) => el.innerHTML.trim()));
+  expect(icons).toHaveLength(19);
+  expect(icons.every((markup) => markup.length > 20)).toBe(true);
+  expect(new Set(icons).size).toBeGreaterThanOrEqual(15);
+  // Le survol et le clavier montrent le nom du secteur.
+  const restaurant = items.locator('a.hp-orbit-link[href="/products#sector-restaurant"]');
+  await restaurant.focus();
+  await expect(restaurant.locator(".hp-orbit-tip")).toHaveText("Restaurants et cafés");
+  await restaurant.click();
+  await expect(page).toHaveURL(/\/products#sector-restaurant/);
+});
+
+test("la section « Modules » de l'accueil garde les pictogrammes des modules", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("section").filter({ hasText: "Modules" }).first()).toBeVisible();
 });

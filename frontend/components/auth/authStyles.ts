@@ -185,6 +185,8 @@ export const AUTH_EXTRA_STYLES = `
   .lg-input-plain { padding-inline: 16px; }
   .lg-input:disabled { opacity: .65; cursor: not-allowed; }
   .lg-hint { margin: 7px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--lg-faint); overflow-wrap: anywhere; }
+  /* Phrase d'information au-dessus d'un bouton (l'inscription annonce l'étape suivante) : de l'air avant le bouton. */
+  .lg-hint.lg-hint-block { margin: 6px 0 14px; }
   .lg-field-error { margin: 7px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--lg-error); }
 
   /* Liste déroulante : même champ que les autres, avec sa propre flèche */

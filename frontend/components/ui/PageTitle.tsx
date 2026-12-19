@@ -112,6 +112,7 @@ const TITLES: Array<[string, Titles]> = [
   ["/auth/forgot-password", { fr: "Mot de passe oublié", en: "Forgot password", es: "Contraseña olvidada" }],
   ["/auth/verify-email", { fr: "Vérification de l’e-mail", en: "Verify your email", es: "Verificar el correo" }],
   ["/auth/register", { fr: "Créer un compte", en: "Create an account", es: "Crear una cuenta" }],
+  ["/setup", { fr: "Configuration du compte", en: "Account setup", es: "Configuración de la cuenta" }],
   ["/auth/login", { fr: "Connexion", en: "Sign in", es: "Iniciar sesión" }],
   ["/reset-password", { fr: "Nouveau mot de passe", en: "New password", es: "Nueva contraseña" }],
   ["/account", { fr: "Mon compte", en: "My account", es: "Mi cuenta" }],

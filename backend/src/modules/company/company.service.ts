@@ -64,8 +64,12 @@ export class CompanyService {
     return (custom && String(custom).trim().toUpperCase().slice(0, 10)) || DEFAULT_NUMBERING[key] || key.toUpperCase().slice(0, 4);
   }
 
-  async update(userId: number, data: Partial<Company>) {
-    const company = await this.getOrCreate(userId);
+  /**
+   * Met à jour la fiche. Avec `manager`, tout se passe dans la transaction de l'appelant (l'assistant de configuration enregistre
+   * le profil, la société et le secteur ensemble, ou rien) ; sans lui, comportement habituel.
+   */
+  async update(userId: number, data: Partial<Company>, manager?: EntityManager) {
+    const company = await this.getOrCreate(userId, manager);
     const patch: Record<string, any> = {};
     for (const key of EDITABLE) if (data && (data as any)[key] !== undefined) patch[key] = (data as any)[key];
 
@@ -100,7 +104,7 @@ export class CompanyService {
       patch.currency = currency;
       if (currency !== company.currency) {
         // Une comptabilité se tient dans une seule devise : on ne la change plus dès qu'une pièce numérotée existe.
-        const [used] = await this.repo.manager.query(`SELECT 1 AS n FROM "documents" WHERE "userId" = $1 AND "number" IS NOT NULL LIMIT 1`, [userId]);
+        const [used] = await (manager ?? this.repo.manager).query(`SELECT 1 AS n FROM "documents" WHERE "userId" = $1 AND "number" IS NOT NULL LIMIT 1`, [userId]);
         if (used) throw new BadRequestException('La devise ne peut plus être modifiée : des pièces numérotées existent déjà dans la devise actuelle.');
       }
     }
@@ -128,7 +132,7 @@ export class CompanyService {
       patch.numbering = { ...DEFAULT_NUMBERING, ...(company.numbering || {}), ...clean };
     }
     Object.assign(company, patch);
-    return this.repo.save(company);
+    return (manager ? manager.getRepository(Company) : this.repo).save(company);
   }
 
   /** Ce que l'interface doit savoir pour s'adapter à la société : pays, devise et précision, taux de TVA, fonctions locales. */

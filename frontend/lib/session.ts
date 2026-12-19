@@ -28,10 +28,14 @@ export interface AccountState {
   free: true;
   sector: string | null;
   emailVerified: boolean;
+  /** Vrai pour un compte créé en libre-service dont l'assistant « Configurez votre compte » n'est pas terminé (jamais pour l'équipe). */
+  setupRequired?: boolean;
 }
 
 /** Page hors de l'ERP où arrive un compte fermé (suspendu ou fermé par l'administrateur). */
 export const ACCOUNT_PAGE = "/account";
+/** Assistant de configuration d'un nouveau compte : profil, société, secteur d'activité. */
+export const SETUP_PAGE = "/setup";
 
 export interface SessionUser {
   id: number;
@@ -65,6 +69,14 @@ export function saveSession(data: { access_token: string; user: SessionUser }) {
   resetCompanyProfile();
   if (!isPlatformAdmin(data.user?.role) && data.user?.role !== "transporteur") void refreshCompanyProfile();
   try { window.dispatchEvent(new Event(SESSION_CLEARED_EVENT)); } catch { /* ignoré */ }
+}
+
+/** Remplace quelques champs du profil gardé par le navigateur (nom, société… après la configuration du compte). Affichage seulement. */
+export function updateStoredUser(patch: Partial<SessionUser>) {
+  try {
+    const user = getStoredUser();
+    if (user) localStorage.setItem(USER_KEY, JSON.stringify({ ...user, ...patch }));
+  } catch { /* stockage indisponible */ }
 }
 
 /** Met à jour l'adresse email du profil gardé par le navigateur (après une correction d'adresse acceptée par le serveur). */
@@ -125,13 +137,15 @@ export function applyModulesChange(modules: Record<string, boolean>, sector?: st
 }
 
 /** Page d'arrivée après connexion, selon le rôle et l'état du compte. */
-export function homeFor(user: { role?: string } | null | undefined, account?: { blocked?: boolean; reason?: string | null } | null): string {
+export function homeFor(user: { role?: string } | null | undefined, account?: { blocked?: boolean; reason?: string | null; setupRequired?: boolean } | null): string {
   if (!user) return "/auth/login";
   if (user.role === "admin" || user.role === "super_admin") return "/admin";
   if (user.role === "transporteur") return "/transporteur/shipments";
   // Adresse email pas encore vérifiée : il reste à saisir le code reçu par email.
   if (account?.blocked && account.reason === "EMAIL_NOT_VERIFIED") return "/auth/verify-email";
   if (account?.blocked) return ACCOUNT_PAGE;
+  // Nouveau compte : profil, société et secteur se renseignent avant d'ouvrir l'ERP (l'adresse email, elle, passe d'abord).
+  if (account?.setupRequired) return SETUP_PAGE;
   return "/dashboard";
 }
 
