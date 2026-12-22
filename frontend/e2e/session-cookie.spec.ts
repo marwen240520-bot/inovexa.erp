@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 import { completeSetup, submitRegistration } from "./helpers";
 
 /**
@@ -11,12 +11,41 @@ import { completeSetup, submitRegistration } from "./helpers";
  * chargement d'une page, le jeton expirait « tout seul » pendant le test et ajoutait des rafraîchissements parasites au décompte.
  * Avec la durée de vie par défaut, seuls les rafraîchissements provoqués par le test sont comptés. Les pages sont aussi chargées une
  * première fois avant la mesure, pour que la lenteur d'un premier affichage ne compte pas.
+ *
+ * Robustesse (v8) : la page finit de charger APRÈS le moment où le test croyait qu'elle avait fini. `waitForLoadState("networkidle")`
+ * revient tout de suite après une navigation interne (configuration → tableau de bord : le document ne change pas, l'état « inactif »
+ * déjà atteint est renvoyé) et, après un rechargement, des requêtes tardives de la page (indicateurs du métier, guide) partent encore.
+ * Elles croisaient alors une étape du test : jeton supprimé → un renouvellement de plus que prévu (« [200, 200] »), ou déconnexion →
+ * la page reçoit un 401, se redirige vers la connexion et détruit le contexte de l'évaluation en cours. `settle` attend donc que la
+ * page n'ait plus aucune requête en cours vers l'API avant chaque étape qui touche à la session. Aucune vérification n'est retirée.
  */
 test.skip(process.env.E2E_COOKIE !== "1", "E2E_COOKIE=1 requis (API et site en mode cookie)");
 
 const API = (process.env.E2E_API_URL || "http://localhost:3001").replace(/\/+$/, "");
 const PASSWORD = "Essai#2026ok";
 const stamp = Date.now();
+
+/** Attend qu'aucune requête vers l'API ne soit en cours ni n'ait fini depuis `quietMs` (la page a fini ses chargements). */
+async function settle(page: Page, { quietMs = 700, timeoutMs = 20_000 } = {}): Promise<void> {
+  let inFlight = 0;
+  let lastActivity = Date.now();
+  const started = (r: Request) => { if (r.url().startsWith(API)) { inFlight += 1; lastActivity = Date.now(); } };
+  const ended = (r: Request) => { if (r.url().startsWith(API)) { inFlight = Math.max(0, inFlight - 1); lastActivity = Date.now(); } };
+  page.on("request", started);
+  page.on("requestfinished", ended);
+  page.on("requestfailed", ended);
+  try {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      if (inFlight === 0 && Date.now() - lastActivity >= quietMs) return;
+      await page.waitForTimeout(100);
+    }
+  } finally {
+    page.off("request", started);
+    page.off("requestfinished", ended);
+    page.off("requestfailed", ended);
+  }
+}
 
 test("cookie HttpOnly, renouvellement après expiration du jeton, déconnexion", async ({ page, context, request, baseURL }) => {
   // Échauffement : premiers affichages du site et de l'API (rendu serveur à froid) hors de la partie mesurée.
@@ -31,6 +60,7 @@ test("cookie HttpOnly, renouvellement après expiration du jeton, déconnexion",
   await completeSetup(page, { name: "Sami Cookie", company: `Société Cookie ${stamp}`, edition: "commerce" });
   // Le tableau de bord finit ses chargements (et ses éventuels rafraîchissements) avant que le test ne compte quoi que ce soit.
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
+  await settle(page);
 
   // 2. Le vrai jeton n'est jamais lisible par le JavaScript de la page
   expect(await page.evaluate(() => localStorage.getItem("token"))).toBe("cookie-session");
@@ -54,6 +84,7 @@ test("cookie HttpOnly, renouvellement après expiration du jeton, déconnexion",
   expect((await context.cookies()).find((c) => c.name === "inovexa_session")?.httpOnly, "nouveau cookie de session HttpOnly").toBe(true);
 
   // 4 bis. Cinq requêtes en même temps sans jeton : un seul renouvellement partagé (pas de rafale, pas de déconnexion)
+  await settle(page);
   await context.clearCookies({ name: "inovexa_session" });
   refreshCalls.length = 0;
   const statuses = await page.evaluate(async (api) => Promise.all(Array.from({ length: 5 }, async () => (await fetch(`${api}/auth/me`, { credentials: "include", cache: "no-store" })).status)), API);
@@ -62,6 +93,7 @@ test("cookie HttpOnly, renouvellement après expiration du jeton, déconnexion",
 
   // 5. Rechargement complet : la session survit
   await page.reload();
+  await settle(page);
   expect(await me()).toBe(200);
 
   // 6. Déconnexion : les deux cookies disparaissent et l'API répond 401

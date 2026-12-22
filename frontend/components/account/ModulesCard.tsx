@@ -3,15 +3,17 @@
 // « Mon activité et mes modules » : le client choisit lui-même son secteur et les modules affichés dans son ERP.
 // Inovexa ERP est gratuit : TOUS les modules sont disponibles, aucune formule ne les limite. Aucune intervention de
 // l'administrateur. C'est le serveur qui ouvre ou ferme réellement chaque module ; ici on ne fait qu'enregistrer le choix.
+// Les modules sont regroupés comme dans la barre latérale, en groupes REPLIÉS à l'ouverture de la page (components/modules/ModulePicker.tsx,
+// le même sélecteur que l'étape « Modules » de l'assistant de configuration).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/components/erp/kit";
+import ModulePicker from "@/components/modules/ModulePicker";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { MODULE_GROUPS, MODULE_INFO, pick, type CatalogModule } from "@/lib/catalog";
-import { ModuleIcon, MODULE_ICON_PATHS, type ModuleIconKey } from "@/components/site/ModuleIcon";
+import { moduleBlurb, moduleName, pickerLayout } from "@/lib/modulePicker";
+import { modulePickerTextsFor } from "@/lib/modulePickerTexts";
 import { fill } from "@/lib/saasTexts";
 import { sectorName, type ModulesView } from "@/lib/saas";
 import { useOnlineTexts } from "@/lib/onlineTexts";
-import { moduleLabel } from "@/lib/sectorLabels";
 import { applyModulesChange } from "@/lib/session";
 
 /** Configuration de modules telle que la barre latérale la lit : chaque module à vrai ou faux, les modules de base à vrai. */
@@ -51,24 +53,13 @@ export default function ModulesCard({ canManage, notify, errorText }: {
     return () => { alive.current = false; };
   }, [adopt]);
 
-  const byKey = useMemo(() => new Map((view?.modules || []).map((x) => [x.key, x])), [view]);
   const dirty = useMemo(() => !!view && view.modules.some((x) => x.enabled !== selected.has(x.key)), [view, selected]);
   const sectorChanged = !!view && sector !== (view.sector || "");
+  // Groupes de la barre latérale et modules conseillés pour le secteur (les modules de base ne se choisissent pas : le serveur ne les liste pas).
+  const layout = useMemo(() => pickerLayout((view?.modules || []).map((x) => x.key), language), [view, language]);
+  const recommended = useMemo(() => new Set((view?.modules || []).filter((x) => x.recommended).map((x) => x.key)), [view]);
 
   if (failed || !view) return null;
-
-  const labelOf = (key: string) =>
-    key === "appointments" || key === "projects" ? moduleLabel(key, sector || view.sector, language) : MODULE_INFO[key as CatalogModule] ? pick(MODULE_INFO[key as CatalogModule].label, language) : key;
-  const descOf = (key: string) => (MODULE_INFO[key as CatalogModule] ? pick(MODULE_INFO[key as CatalogModule].desc, language) : "");
-
-  const toggle = (key: string) => {
-    if (!byKey.has(key) || !canManage) return;
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key); else next.add(key);
-      return next;
-    });
-  };
 
   const useRecommended = () => setSelected(new Set(view.modules.filter((x) => x.recommended).map((x) => x.key)));
   const selectAll = () => setSelected(new Set(view.modules.map((x) => x.key)));
@@ -105,31 +96,6 @@ export default function ModulesCard({ canManage, notify, errorText }: {
     }
   };
 
-  // Regroupés comme dans la barre latérale ; un module inconnu du catalogue reste affiché, à la fin.
-  const grouped = MODULE_GROUPS.map((g) => ({ id: g.id, label: pick(g.label, language), keys: g.modules.filter((k) => byKey.has(k)) })).filter((g) => g.keys.length);
-  const placed = new Set(grouped.flatMap((g) => g.keys as string[]));
-  const others = view.modules.map((x) => x.key).filter((k) => !placed.has(k));
-
-  const renderModule = (key: string) => {
-    const info = byKey.get(key)!;
-    const on = selected.has(key);
-    return (
-      <label key={key} className={"sub-mod" + (on ? " is-on" : "")}>
-        <input type="checkbox" checked={on} disabled={!canManage || busy !== null} onChange={() => toggle(key)} />
-        {key in MODULE_ICON_PATHS ? (
-          <span className="sub-mod-ico" aria-hidden="true"><ModuleIcon name={key as ModuleIconKey} size={20} /></span>
-        ) : null}
-        <span className="sub-mod-body">
-          <span className="sub-mod-name">
-            {labelOf(key)}
-            {info.recommended ? <span className="sub-chip">{m.recommended}</span> : null}
-          </span>
-          <span className="sub-mod-desc">{descOf(key)}</span>
-        </span>
-      </label>
-    );
-  };
-
   return (
     <section className="sub-card" id="modules">
       <div className="sub-card-head">
@@ -158,13 +124,19 @@ export default function ModulesCard({ canManage, notify, errorText }: {
 
       <p className="sub-tip" style={{ marginBottom: 14 }}>{m.allFree}</p>
 
-      {grouped.map((g) => (
-        <fieldset key={g.id} className="sub-mod-group">
-          <legend>{g.label}</legend>
-          <div className="sub-mod-grid">{g.keys.map((k) => renderModule(k))}</div>
-        </fieldset>
-      ))}
-      {others.length ? <div className="sub-mod-grid" style={{ marginBottom: 14 }}>{others.map((k) => renderModule(k))}</div> : null}
+      <ModulePicker
+        idPrefix="sub-mod"
+        skin="app"
+        layout={layout}
+        selected={selected}
+        recommended={recommended}
+        disabled={!canManage || busy !== null}
+        labelOf={(key) => moduleName(key, sector || view.sector, language)}
+        descOf={(key) => moduleBlurb(key, language)}
+        texts={{ ...modulePickerTextsFor(language), recommended: m.recommended }}
+        onChange={(next) => { if (canManage) setSelected(next); }}
+      />
+      <div style={{ height: 14 }} />
 
       {canManage ? (
         <div className="sub-mod-actions">

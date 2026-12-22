@@ -3,9 +3,10 @@
 // Assistant « Configurez votre compte », affiché une seule fois après l'inscription (email ou Google), AVANT d'ouvrir l'ERP :
 //   1. Profil   — photo, nom et prénom, téléphone, langue, pays et devise ;
 //   2. Société  — nom, forme juridique, identifiant fiscal, adresse, ville ;
-//   3. Secteur  — l'édition d'Inovexa ERP (logo + nom) qui règle les modules proposés.
+//   3. Secteur  — l'édition d'Inovexa ERP (logo + nom) qui règle les modules proposés ;
+//   4. Modules  — les modules de l'ERP que la personne ouvre (ceux du secteur sont cochés d'avance), en groupes repliés.
 // L'inscription ne demande plus que l'email, le mot de passe et les conditions : tout le reste se renseigne ici, et le serveur
-// (POST /account/setup) enregistre profil, société et secteur ensemble — ou rien du tout si une valeur est refusée.
+// (POST /account/setup) enregistre profil, société, secteur et modules ensemble — ou rien du tout si une valeur est refusée.
 // Le serveur décide seul de ce qui reste à faire (account.setupRequired) : cet écran ne fait que le montrer.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -14,6 +15,7 @@ import AuthShell, {
   failed, useAuthTexts, type AuthProblem, type AuthUi,
 } from "@/components/auth/AuthShell";
 import { EditionChip, EditionPicker } from "@/components/auth/EditionPicker";
+import ModulePicker from "@/components/modules/ModulePicker";
 import AvatarPicker from "@/components/setup/AvatarPicker";
 import { SETUP_STYLES } from "@/components/setup/setupStyles";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -22,11 +24,14 @@ import { ApiError, api } from "@/lib/api";
 import { refreshCompanyProfile, resetCompanyProfile } from "@/lib/company-profile";
 import { countryOptions, currencyOptions } from "@/lib/countries";
 import { resumeSession } from "@/lib/authFlow";
+import { moduleBlurb, moduleName, orderedSelection, pickerLayout, recommendedSelection, selectableModules } from "@/lib/modulePicker";
+import { modulePickerTextsFor } from "@/lib/modulePickerTexts";
 import { fill } from "@/lib/saasTexts";
 import { SETUP_PAGE, applyModulesChange, getStoredUser, getToken, homeFor, updateStoredUser } from "@/lib/session";
 import {
-  DRAFT_KEY, LAST_STEP, LEGAL_FORMS, SETUP_LANGS, buildSetupPayload, fieldId, firstErrorField, firstInvalidStep, initialSetupForm, isAbroad, isSetupLang,
-  parseDraft, serializeDraft, validateStep, withCountry, type SetupErrors, type SetupForm, type SetupStep, type SetupView,
+  DRAFT_KEY, LAST_STEP, LEGAL_FORMS, MODULES_STEP, SECTOR_STEP, SETUP_LANGS, buildSetupPayload, fieldId, firstErrorField, firstInvalidStep, initialSetupForm,
+  isAbroad, isSetupLang, parseDraft, serializeDraft, validateStep, withCountry, withDefaultModules, withSector, type SetupErrors, type SetupForm, type SetupStep,
+  type SetupView,
 } from "@/lib/setup";
 import { setupTextsFor } from "@/lib/setupTexts";
 
@@ -163,6 +168,12 @@ export default function SetupWizard() {
   const currencies = useMemo(() => currencyOptions(language), [language]);
   const abroad = isAbroad(form.countryCode);
   const chosen = sectors.find((s) => s.code === form.sector) || null;
+  // Étape « Modules » : tant que la personne n'a rien changé, la sélection EST la liste conseillée du secteur (elle suit donc un changement de secteur).
+  const everyModule = useMemo(() => selectableModules(), []);
+  const pickerTexts = modulePickerTextsFor(language);
+  const modulesLayout = useMemo(() => pickerLayout(everyModule, language), [everyModule, language]);
+  const recommendedModules = useMemo(() => recommendedSelection(chosen?.modules, everyModule), [chosen, everyModule]);
+  const pickedModules = useMemo(() => new Set(form.enabledModules ?? recommendedModules), [form.enabledModules, recommendedModules]);
   const errorText = (key: keyof SetupForm) => (errors[key] ? ui[errors[key] as keyof AuthUi] : undefined);
 
   const showProblem = (value: AuthProblem) => {
@@ -183,6 +194,12 @@ export default function SetupWizard() {
     setStep(target);
     setProblem(null);
     window.requestAnimationFrame(() => heading.current?.focus());
+  };
+
+  /** Choix (ou retrait) de l'édition : les modules déjà cochés ne valaient que pour l'ancien secteur (voir withSector). */
+  const chooseSector = (code: string) => {
+    setForm((prev) => withSector(prev, code));
+    if (errors.sector) setErrors((prev) => ({ ...prev, sector: undefined }));
   };
 
   const onLanguage = (code: string) => {
@@ -221,7 +238,8 @@ export default function SetupWizard() {
     setSaving(true);
     setProblem(null);
     try {
-      const result = await api<SetupResult>("/account/setup", { method: "POST", body: buildSetupPayload(form) });
+      // Ce qui s'affichait à l'étape « Modules » est exactement ce qui est envoyé (la liste conseillée si rien n'a été changé).
+      const result = await api<SetupResult>("/account/setup", { method: "POST", body: buildSetupPayload(withDefaultModules(form, chosen?.modules)) });
       finish(result);
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0;
@@ -265,7 +283,7 @@ export default function SetupWizard() {
   const taxHint = abroad ? undefined : "1234567X/A/M/000";
 
   return (
-    <AuthShell {...shellProps} wide={step < LAST_STEP} xwide={step === LAST_STEP}>
+    <AuthShell {...shellProps} wide={step !== SECTOR_STEP} xwide={step === SECTOR_STEP}>
       <style>{SETUP_STYLES}</style>
       <form className="su-root" onSubmit={submit} noValidate aria-label={st.pageTitle}>
         <div className="su-progress">
@@ -349,19 +367,42 @@ export default function SetupWizard() {
               <p>{st.sectorLead}</p>
             </div>
             {form.sector ? (
-              <>
-                <EditionChip code={form.sector} label={chosen?.label ?? form.sector} language={language} coreModules={chosen?.modules ?? []} disabled={saving} onChange={() => set("sector", "")} />
-                <div className="lg-check su-apply">
-                  <input id={fieldId("applyModules")} type="checkbox" checked={form.applyModules} onChange={(e) => set("applyModules", e.target.checked)} disabled={saving} aria-describedby="su-apply-hint" />
-                  <div>
-                    <label htmlFor={fieldId("applyModules")}>{st.applyModules}</label>
-                    <p id="su-apply-hint" className="lg-hint">{st.applyModulesHint}</p>
-                  </div>
-                </div>
-              </>
+              <EditionChip code={form.sector} label={chosen?.label ?? form.sector} language={language} coreModules={chosen?.modules ?? []} disabled={saving} onChange={() => chooseSector("")} />
             ) : (
-              <EditionPicker options={sectors} language={language} onPick={(code) => { set("sector", code); setProblem(null); }} />
+              <EditionPicker options={sectors} language={language} onPick={(code) => { chooseSector(code); setProblem(null); }} />
             )}
+          </>
+        ) : null}
+
+        {step === MODULES_STEP ? (
+          <>
+            <div className="su-head">
+              <h2 ref={heading} tabIndex={-1}>{st.modulesTitle}</h2>
+              <p>{st.modulesLead}</p>
+            </div>
+            <p className="su-core" data-testid="setup-core-modules"><strong>{st.coreLabel}</strong> {st.coreModules}</p>
+            <div className="su-quick" role="group" aria-label={st.modulesTitle}>
+              <button type="button" className="su-pill" data-testid="setup-pick-recommended" onClick={() => set("enabledModules", recommendedModules)} disabled={saving}>
+                {fill(st.pickRecommended, { sector: chosen?.label ?? form.sector })}
+              </button>
+              <button type="button" className="su-pill" data-testid="setup-pick-all" onClick={() => set("enabledModules", everyModule)} disabled={saving}>{st.pickAll}</button>
+              <button type="button" className="su-pill" data-testid="setup-pick-none" onClick={() => set("enabledModules", [])} disabled={saving}>{st.pickNone}</button>
+            </div>
+            <p className="su-count" role="status" aria-live="polite" data-testid="setup-modules-count">{fill(st.modulesCount, { n: pickedModules.size, total: everyModule.length })}</p>
+            <ModulePicker
+              idPrefix="su-mod"
+              skin="auth"
+              layout={modulesLayout}
+              selected={pickedModules}
+              recommended={new Set(recommendedModules)}
+              disabled={saving}
+              labelOf={(key) => moduleName(key, form.sector, language)}
+              descOf={(key) => moduleBlurb(key, language)}
+              texts={pickerTexts}
+              onChange={(next) => set("enabledModules", orderedSelection(next, everyModule))}
+            />
+            {pickedModules.size === 0 ? <AuthMessage tone="info">{st.modulesNone}</AuthMessage> : null}
+            <p className="lg-hint">{st.modulesLater}</p>
           </>
         ) : null}
 
@@ -369,11 +410,11 @@ export default function SetupWizard() {
           {step > 0 ? (
             <button type="button" className="lg-btn-ghost" onClick={() => goTo((step - 1) as SetupStep)} disabled={saving}>{st.back}</button>
           ) : null}
-          {step < LAST_STEP ? (
-            <SubmitButton label={st.next} loadingLabel={st.next} loading={false} />
-          ) : form.sector ? (
+          {step === LAST_STEP ? (
             <SubmitButton label={st.finish} loadingLabel={st.finishing} loading={saving} />
-          ) : null}
+          ) : step === SECTOR_STEP && !form.sector ? null : (
+            <SubmitButton label={st.next} loadingLabel={st.next} loading={false} />
+          )}
         </div>
       </form>
     </AuthShell>

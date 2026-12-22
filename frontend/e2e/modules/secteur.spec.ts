@@ -3,7 +3,8 @@ import { apiFor, capture, expect, signIn, test, uniq, type Session } from "../fi
 
 /**
  * Écrans du secteur (édition Hôtellerie), sur ordinateur ET sur téléphone, avec des DONNÉES : tableau de bord du métier, bloc « métier »
- * du tableau de bord général, liste, formulaire et disponibilités des réservations.
+ * du tableau de bord général (sur ordinateur : derrière « Vue générale »), accueil du bureau (grille des modules puis tableau de bord du
+ * métier en entier), liste, formulaire et disponibilités des réservations.
  *
  * Pourquoi ce fichier existe : ces écrans se mettent en forme avec des classes utilitaires (Tailwind). Sans la configuration de Tailwind
  * (tailwind.config.js, postcss.config.js et les directives @tailwind de app/globals.css), ils s'affichent « bruts » — liens bleus soulignés,
@@ -142,6 +143,9 @@ test.describe("Écrans du secteur (édition Hôtellerie)", () => {
     await seed(request, sectorSession);
     await signIn(page, sectorSession);
     await page.goto("/dashboard");
+    // Sur ordinateur, l'accueil montre d'abord la grille des modules puis le tableau de bord du métier en entier (test suivant) :
+    // le tableau de bord général et son bloc « métier » en aperçu sont derrière le bouton « Vue générale ». Sur téléphone : l'accueil même.
+    if (!isMobile) await page.locator('[data-view="general"]').click();
     await expect(page.getByRole("link", { name: /Voir tout le tableau de bord du métier/ })).toBeVisible({ timeout: 25_000 });
     await settle(page);
 
@@ -154,6 +158,34 @@ test.describe("Écrans du secteur (édition Hôtellerie)", () => {
     await expectNoRawLinks(page);
     await expectNoHorizontalOverflow(page);
     await capture(page, "secteur-bloc-tableau-de-bord", isMobile);
+  });
+
+  test("accueil du bureau : les modules puis le tableau de bord du métier en entier sont mis en forme", async ({ page, request, sectorSession, isMobile }) => {
+    test.skip(isMobile, "grille réservée à l'ordinateur");
+    await seed(request, sectorSession);
+    await signIn(page, sectorSession);
+    await page.goto("/dashboard");
+    await expect(page.getByRole("link", { name: /Modules et alertes du métier/ })).toBeVisible({ timeout: 25_000 });
+    await settle(page);
+
+    // Tableau de bord du métier (même mise en forme que sur sa page) : tuile d'indicateur et chiffre lu à l'écran.
+    const stays = page.getByRole("link", { name: /^Clients en séjour/ });
+    await expect(stays).toHaveText(/^Clients en séjour\s*2$/);
+    await expectStyledTile(stays);
+    const more = await page.getByRole("link", { name: /Modules et alertes du métier/ }).evaluate((el) => getComputedStyle(el).textDecorationLine);
+    expect(more, "le lien « Modules et alertes du métier » est souligné comme un lien brut").toBe("none");
+
+    // La grille des modules est au-dessus du tableau de bord du métier.
+    const order = await page.evaluate(() => {
+      const grid = document.querySelector('nav[aria-labelledby="ix-launcher-title"]');
+      const heading = Array.from(document.querySelectorAll("h2")).find((h) => /Indicateurs du métier/.test(h.textContent || ""));
+      return !!grid && !!heading && !!(grid.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(order, "la grille des modules précède le tableau de bord du métier").toBe(true);
+
+    await expectNoRawLinks(page);
+    await expectNoHorizontalOverflow(page);
+    await capture(page, "accueil-bureau-metier", isMobile);
   });
 
   test("réservations : liste, création par le formulaire (client lié) et disponibilités", async ({ page, request, sectorSession, isMobile }) => {

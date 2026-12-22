@@ -1,20 +1,23 @@
 // lib/setup.ts
-// Logique PURE de l'assistant « Configurez votre compte » (profil → société → secteur) : valeurs de départ, contrôles de chaque
+// Logique PURE de l'assistant « Configurez votre compte » (profil → société → secteur → modules) : valeurs de départ, contrôles de chaque
 // étape, corps de la requête et brouillon gardé le temps de la saisie. Aucun accès au navigateur ni à React : testée par tests/setup.test.ts.
 //
 // Le serveur (POST /account/setup) refait tous ces contrôles et n'écrit rien tant que l'un d'eux échoue : ceux d'ici ne servent
 // qu'à guider la saisie et à montrer l'erreur à côté du bon champ.
 import { defaultCurrencyFor } from "@/lib/countries";
 import { isValidPhone, isValidTaxId } from "@/lib/fieldChecks";
+import { orderedSelection, recommendedSelection, selectableModules } from "@/lib/modulePicker";
 
 export const SETUP_LANGS = ["fr", "en", "es"] as const;
 export type SetupLang = (typeof SETUP_LANGS)[number];
 export const isSetupLang = (value: unknown): value is SetupLang => typeof value === "string" && (SETUP_LANGS as readonly string[]).includes(value);
 
-/** Les trois étapes, dans l'ordre : 0 profil, 1 société, 2 secteur. */
-export const SETUP_STEPS = ["profile", "company", "sector"] as const;
-export type SetupStep = 0 | 1 | 2;
-export const LAST_STEP: SetupStep = 2;
+/** Les quatre étapes, dans l'ordre : 0 profil, 1 société, 2 secteur, 3 modules. */
+export const SETUP_STEPS = ["profile", "company", "sector", "modules"] as const;
+export type SetupStep = 0 | 1 | 2 | 3;
+export const SECTOR_STEP: SetupStep = 2;
+export const MODULES_STEP: SetupStep = 3;
+export const LAST_STEP: SetupStep = 3;
 
 export const LEGAL_FORMS = ["SARL", "SUARL", "SA", "SAS", "Personne physique", "Association", "Autre"] as const;
 
@@ -40,8 +43,11 @@ export interface SetupForm {
   address: string;
   city: string;
   sector: string;
-  /** Activer d'office les modules conseillés pour le secteur (par défaut oui). */
-  applyModules: boolean;
+  /**
+   * Modules choisis à l'étape « Modules » (clés, sans les modules de base qui sont toujours ouverts). `null` = la personne n'est pas encore
+   * passée par l'étape : on lui propose alors les modules conseillés pour son secteur (voir withDefaultModules).
+   */
+  enabledModules: string[] | null;
 }
 
 /** Clés des textes d'erreur (components/auth/AuthShell.tsx → AuthUi). */
@@ -54,7 +60,8 @@ export type SetupErrors = Partial<Record<keyof SetupForm, SetupErrorKey>>;
 export const STEP_FIELDS: Record<SetupStep, ReadonlyArray<keyof SetupForm>> = {
   0: ["name", "phone", "language", "countryCode", "currency"],
   1: ["companyName", "legalForm", "taxId", "address", "city"],
-  2: ["sector", "applyModules"],
+  2: ["sector"],
+  3: ["enabledModules"],
 };
 
 export const isAbroad = (countryCode: string) => countryCode !== "TN";
@@ -81,7 +88,7 @@ export function initialSetupForm(view: SetupView | null, uiLanguage: string): Se
     address: view?.company.address ?? "",
     city: view?.company.city ?? "",
     sector: view?.sector ?? "",
-    applyModules: true,
+    enabledModules: null,
   };
 }
 
@@ -105,19 +112,34 @@ export function validateStep(step: SetupStep, form: SetupForm): SetupErrors {
   } else if (step === 1) {
     if (form.companyName.trim().length < 2) found.companyName = "companyRequired";
     if (!isValidTaxId(form.taxId, form.countryCode)) found.taxId = abroad ? "taxIdInvalidAbroad" : "taxIdInvalid";
-  } else if (!form.sector) {
-    found.sector = "sectorRequired";
+  } else if (step === 2) {
+    if (!form.sector) found.sector = "sectorRequired";
   }
+  // Étape 3 (modules) : aucune erreur possible — ne choisir aucun module est permis (seuls les modules de base restent ouverts).
   return found;
 }
 
 /** Première étape (dans l'ordre) qui comporte une erreur, avec ses erreurs — null si tout est valable. */
 export function firstInvalidStep(form: SetupForm): { step: SetupStep; errors: SetupErrors } | null {
-  for (const step of [0, 1, 2] as const) {
+  for (const step of [0, 1, 2, 3] as const) {
     const errors = validateStep(step, form);
     if (Object.keys(errors).length) return { step, errors };
   }
   return null;
+}
+
+/** Choix d'un secteur : les modules déjà cochés ne valent que pour le secteur d'avant, on repart des modules conseillés du nouveau. */
+export function withSector(form: SetupForm, sector: string): SetupForm {
+  return sector === form.sector ? form : { ...form, sector, enabledModules: null };
+}
+
+/**
+ * Arrivée sur l'étape « Modules » : si rien n'est encore choisi, les modules conseillés pour le secteur sont cochés d'avance (la personne
+ * décoche ce dont elle n'a pas besoin). Un choix déjà fait n'est jamais écrasé. `sectorModules` = modules du secteur renvoyés par le serveur.
+ */
+export function withDefaultModules(form: SetupForm, sectorModules: readonly string[] | null | undefined): SetupForm {
+  if (form.enabledModules) return form;
+  return { ...form, enabledModules: recommendedSelection(sectorModules, selectableModules()) };
 }
 
 /** Premier champ (dans l'ordre de l'étape) en erreur. */
@@ -138,8 +160,9 @@ export function buildSetupPayload(form: SetupForm): Record<string, unknown> {
     currency: form.currency,
     companyName: form.companyName.trim(),
     sector: form.sector,
-    applyModules: form.applyModules,
   };
+  // Modules choisis (liste vide = le strict minimum). Sans choix, le serveur ouvre les modules conseillés du secteur (comportement d'avant l'étape).
+  if (form.enabledModules) body.enabledModules = orderedSelection(form.enabledModules, selectableModules());
   for (const key of ["legalForm", "taxId", "address", "city"] as const) {
     const value = form[key].trim();
     if (value) body[key] = value;
@@ -195,13 +218,17 @@ export function parseDraft(raw: string | null, email: string): { step: SetupStep
     const companyName = text(form.companyName, 160), legalForm = text(form.legalForm, 60), taxId = text(form.taxId, 40);
     const address = text(form.address, 300), city = text(form.city, 80), sector = text(form.sector, 60);
     if ([name, phone, countryCode, currency, companyName, legalForm, taxId, address, city, sector].some((v) => v === null)) return null;
-    if (!isSetupLang(form.language) || typeof form.applyModules !== "boolean") return null;
-    const step = value.step === 1 || value.step === 2 ? value.step : 0;
+    if (!isSetupLang(form.language)) return null;
+    // Brouillon d'avant l'étape « Modules » : pas de liste (on repart des modules conseillés) ; une liste de forme inattendue est ignorée.
+    const modules = Array.isArray(form.enabledModules) && form.enabledModules.every((m) => typeof m === "string")
+      ? orderedSelection(form.enabledModules, selectableModules())
+      : null;
+    const step = value.step === 1 || value.step === 2 || value.step === 3 ? value.step : 0;
     return {
       step,
       form: {
         name: name!, phone: phone!, language: form.language, countryCode: countryCode!.toUpperCase(), currency: currency!.toUpperCase(),
-        companyName: companyName!, legalForm: legalForm!, taxId: taxId!, address: address!, city: city!, sector: sector!, applyModules: form.applyModules,
+        companyName: companyName!, legalForm: legalForm!, taxId: taxId!, address: address!, city: city!, sector: sector!, enabledModules: modules,
       },
     };
   } catch {

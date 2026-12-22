@@ -55,7 +55,7 @@ function Todo({ ok, children, href, action }: { ok: boolean; children: React.Rea
     <li style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 10px", padding: "9px 0", borderTop: "1px solid var(--theme-border)", fontSize: 14 }}>
       <Badge tone={ok ? "green" : "gray"}>{ok ? "Fait" : "Facultatif"}</Badge>
       <span style={{ flex: "1 1 260px", minWidth: 0 }}>{children}</span>
-      {!ok && href ? <Link href={href} style={linkStyle}>{action || "Régler"} →</Link> : null}
+      {!ok && href ? <Link href={href} className="m-tap" style={linkStyle}>{action || "Régler"} →</Link> : null}
     </li>
   );
 }

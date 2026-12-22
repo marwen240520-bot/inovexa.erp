@@ -370,17 +370,6 @@ const ACCOUNT_CSS = `
 .sub-field select { width: 100%; min-height: 42px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--theme-border-hover, var(--theme-border)); background: var(--theme-surface); color: var(--theme-text); font: inherit; font-size: 14px; outline: none; }
 .sub-field select:focus { border-color: var(--theme-primary, #4f46e5); box-shadow: 0 0 0 3px rgba(var(--theme-primary-rgb, 79, 70, 229), .16); }
 .sub-sector-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
-.sub-mod-group { border: none; margin: 0 0 14px; padding: 0; min-width: 0; }
-.sub-mod-group legend { padding: 0; margin-bottom: 8px; font-size: 12px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--theme-text-secondary); }
-.sub-mod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
-.sub-mod { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 11px; border: 1.5px solid var(--theme-border); background: var(--theme-surface); cursor: pointer; min-width: 0; }
-.sub-mod input { width: 17px; height: 17px; margin-top: 2px; flex-shrink: 0; accent-color: var(--theme-primary, #4f46e5); cursor: pointer; }
-.sub-mod.is-on { border-color: rgba(var(--theme-primary-rgb, 79, 70, 229), .55); background: rgba(var(--theme-primary-rgb, 79, 70, 229), .06); }
-.sub-mod:has(input:focus-visible) { outline: 2px solid var(--theme-primary, #4f46e5); outline-offset: 2px; }
-.sub-mod-ico { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 9px; color: var(--theme-primary, #4f46e5); background: rgba(var(--theme-primary-rgb, 79, 70, 229), .09); }
-.sub-mod-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.sub-mod-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
-.sub-mod-desc { font-size: 12.5px; line-height: 1.45; color: var(--theme-text-secondary); }
 .sub-mod-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 4px; }
 
 .sub-help { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-bottom: 16px; padding: 12px 18px; border-radius: 14px; border: 1px dashed var(--theme-border); background: var(--theme-surface); font-size: 13.5px; }

@@ -10,11 +10,13 @@ import GlobalSearch from "@/components/GlobalSearch";
 import NotificationBell from "@/components/erp/NotificationBell";
 import GettingStarted from "@/components/onboarding/GettingStarted";
 import SectorGlance from "@/components/erp/SectorGlance";
+import ModuleLauncher from "@/components/dashboard/ModuleLauncher";
+import HomeViewSwitch, { type HomeView } from "@/components/dashboard/HomeViewSwitch";
 import Spinner from "@/components/ui/Spinner";
 import type { TooltipItem } from "chart.js";
 import { Line, Doughnut } from "@/components/charts/LazyCharts";
 import { Caveat } from "next/font/google";
-import { USER_KEY, clearSession, getStoredUser } from "@/lib/session";
+import { USER_KEY, clearSession, getStoredUser, isPlatformAdmin } from "@/lib/session";
 import { getToken } from "@/lib/token";
 
 // Seuls ces champs du profil sont gardés dans le navigateur : la réponse complète de /users/profile (dates, état du
@@ -347,6 +349,12 @@ export default function DashboardPage() {
   const [rawPurchases, setRawPurchases] = useState<any[]>([]);
   const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
   const [imageError, setImageError] = useState(false);
+  // Ordinateur : l'accueil montre d'abord les modules, puis le tableau de bord du métier ; la vue générale (ventes, achats, stock…)
+  // s'ouvre d'un clic. Mobile et tablette gardent le tableau de bord général, inchangé.
+  const [homeView, setHomeView] = useState<HomeView>("home");
+  const [booted, setBooted] = useState(false);
+  const clientHome = !isPlatformAdmin(user?.role) && user?.role !== "transporteur";
+  const desktopHome = isDesktop && clientHome && homeView === "home";
 
   const getTempTranslation = (key: string): string => {
     const translations: Record<string, Record<string, string>> = {
@@ -649,13 +657,22 @@ export default function DashboardPage() {
       if (userData) { try { const u = JSON.parse(userData); setUser(u); const ui = u.avatar || u.profileImage; if (ui) { setProfileImage(ui); setImageError(false); setImageTimestamp(Number(localStorage.getItem("avatarVersion")) || 0); } } catch { /* profil local illisible */ } }
       // Ancien cache local : supprimé (le tableau de bord charge désormais comme la page Ventes)
       try { Object.keys(localStorage).filter(k => k.startsWith("dashboardCache:")).forEach(k => localStorage.removeItem(k)); } catch { /* stockage indisponible */ }
-      const [freshUser] = await Promise.all([loadUserFromBackend(), fetchDashboardData()]);
+      const freshUser = await loadUserFromBackend();
       if (freshUser) { setUser(freshUser); const fi = freshUser.avatar || freshUser.profileImage; if (fi) { setProfileImage(fi); setImageError(false); setImageTimestamp(Number(localStorage.getItem("avatarVersion")) || 0); } }
       setRefreshTime(formatDateTime(new Date()));
     };
     initPage();
+    setBooted(true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Vue générale (mobile, tablette, ou « Vue générale » sur ordinateur) : lectures des ventes, achats, clients, produits…
+  // Sur l'accueil du bureau (modules + tableau de bord du métier), elles ne servent pas : on ne les demande pas.
+  useEffect(() => {
+    if (desktopHome) return;
+    void fetchDashboardData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [desktopHome]);
 
   useEffect(() => {
     window.addEventListener("storage", refreshUserData);
@@ -706,6 +723,7 @@ export default function DashboardPage() {
 
       applyDashboardData(sales, purchases, clients, products, invoices, orders, employees);
     } catch(e) { console.error("Erreur:", e); }
+    setRefreshTime(formatDateTime(new Date()));
     setLoading(false);
   };
 
@@ -1027,7 +1045,8 @@ export default function DashboardPage() {
   );
 
   // Chargement : spinner plein écran, puis la page complète (même comportement que la page Ventes)
-  if (loading) {
+  // Accueil du bureau : il n'attend aucune lecture, seulement le montage de la page (le HTML du serveur reste le même : un spinner).
+  if (desktopHome ? !booted : loading) {
     return <Spinner fullScreen />;
   }
 
@@ -1174,6 +1193,19 @@ export default function DashboardPage() {
           {/* Guide de démarrage d'un nouveau compte (propriétaire) : étapes cochées d'après les données, masquable */}
           <GettingStarted isMobile={isMobile} />
 
+          {/* Ordinateur : choix entre l'accueil (modules + tableau de bord du métier) et la vue générale de l'entreprise */}
+          {isDesktop && clientHome && <HomeViewSwitch view={homeView} onChange={setHomeView} />}
+
+          {/* Accueil du bureau : un pictogramme par module, puis le tableau de bord du métier en entier */}
+          {desktopHome && (
+            <>
+              <ModuleLauncher />
+              <SectorGlance isMobile={false} full />
+            </>
+          )}
+
+          {/* Vue générale : mobile, tablette et bouton « Vue générale » du bureau (contenu inchangé) */}
+          {!desktopHome && (<>
           {/* Aperçu du métier : indicateurs de l'édition du secteur (« Inovexa ERP Industrie »…), détail dans « Mon métier » */}
           <SectorGlance isMobile={isMobile} />
 
@@ -1399,6 +1431,7 @@ export default function DashboardPage() {
               <Icon name="Clock" size="0.9em" /> {t("common.lastUpdate") || "Dernière mise à jour"}: {refreshTime}
             </span>
           </div>
+          </>)}
         </div>
       </div>
     </div>

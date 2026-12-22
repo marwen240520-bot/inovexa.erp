@@ -19,8 +19,9 @@ export class SetSectorDto {
 }
 
 /**
- * Configuration initiale du compte (POST /account/setup) : profil, société et secteur, enregistrés ensemble. La liste des champs est
- * FERMÉE (un champ en trop est refusé) : « role », « modules » ou l'état de la configuration ne passent jamais par ici. La photo de
+ * Configuration initiale du compte (POST /account/setup) : profil, société, secteur et modules, enregistrés ensemble. La liste des champs
+ * est FERMÉE (un champ en trop est refusé) : « role », « modules » (objet) ou l'état de la configuration ne passent jamais par ici ;
+ * les modules s'envoient comme liste de clés dans `enabledModules`. La photo de
  * profil s'envoie avant, par POST /upload/avatar. Les formats (téléphone, identifiant fiscal, pays, devise) sont contrôlés par le service.
  */
 @StrictFields()
@@ -41,8 +42,14 @@ export class AccountSetupDto {
   @IsOptional() @Text({ label: 'Ville', max: 80 }) city?: string;
   // Secteur
   @Text({ label: 'Secteur', required: true, max: 60 }) sector: string;
-  /** Reprendre les modules conseillés pour ce secteur (défaut : oui). */
+  /** Reprendre les modules conseillés pour ce secteur (défaut : oui). Ignoré quand `enabledModules` est présent. */
   @IsOptional() @Flag('Reprendre les modules conseillés') applyModules?: boolean;
+  /**
+   * Modules choisis par la personne à l'étape « Modules » de l'assistant : liste de clés (['sales', 'stock', …]). Seuls les modules
+   * cochés sont ouverts ; tableau de bord, profil et paramètres le restent toujours. Il l'emporte sur `applyModules`. Les clés sont
+   * contrôlées par le service (clé inconnue : 400, rien n'est écrit). Le champ `modules` (objet) reste refusé : seule cette liste passe.
+   */
+  @IsOptional() @StringList('Modules') enabledModules?: string[];
 }
 
 /** Suspension ou fermeture d'un compte : motif facultatif (le service garde 200 caractères). */

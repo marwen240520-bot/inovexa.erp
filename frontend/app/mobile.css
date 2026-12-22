@@ -1,0 +1,165 @@
+/* app/mobile.css
+ *
+ * Couche « téléphone » commune à TOUTES les pages (bureau et tablettes inchangés : tout est sous @media (max-width: 767px)).
+ * Chargée après globals.css et theme-remap.css (app/layout.tsx).
+ *
+ * Pourquoi une couche partagée plutôt que des retouches page par page : les écrans portent leurs styles en ligne (≈3 500 `style={{…}}`,
+ * `fontSize: isMobile ? 9 : 11`…). Les défauts relevés par l'audit mobile (docs/MOBILE.md) sont les MÊMES sur toutes les pages — texte de 8 à
+ * 10 px, champs de moins de 16 px (Safari sur iPhone zoome la page dès qu'on y touche), zones à toucher de 13 à 26 px, boutons flottants
+ * Guide / assistant qui recouvrent la fin de la page, tableaux plus larges que l'écran — et se règlent une fois pour toutes ici.
+ * Les règles de style en ligne s'écrivent donc avec des sélecteurs d'attribut et `!important` : c'est la seule façon de passer devant un
+ * `style=""`. Les tableaux, eux, sont transformés en cartes par components/ui/ResponsiveTables.tsx (même fichier de règles, plus bas).
+ *
+ * Seuils retenus (vérifiés par e2e/modules/mobile-pages.spec.ts sur chaque page) :
+ *   texte ≥ 11 px · champs de saisie et listes 16 px de police, ≥ 44 px de haut · boutons ≥ 36 px · cases à cocher 24 px (28 px quand elles sont
+ *   seules, sans étiquette autour) · aucune zone à toucher sous 24 px (WCAG 2.2, critère 2.5.8).
+ */
+
+@media (max-width: 767px) {
+  /* ───────────── Hauteur : la barre d'adresse du navigateur mobile ne doit plus rogner la page ───────────── */
+  html { scroll-padding-bottom: 170px; }
+  @supports (height: 100dvh) {
+    main#contenu,
+    .dashboard-layout,
+    .dashboard-content { min-height: 100dvh !important; }
+  }
+
+  /* ───────────── Fin de page : ni la barre du bas, ni les boutons flottants (Guide, assistant IA) ne cachent le dernier contenu ───────────── */
+  main#contenu { padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px)) !important; }
+
+  /* ───────────── Texte : jamais en dessous de 11 px (certains écrans posaient 8, 9 ou 10 px) ───────────── */
+  [style*="font-size:6px"], [style*="font-size: 6px"],
+  [style*="font-size:7px"], [style*="font-size: 7px"], [style*="font-size:7.5px"], [style*="font-size: 7.5px"],
+  [style*="font-size:8px"], [style*="font-size: 8px"], [style*="font-size:8.5px"], [style*="font-size: 8.5px"],
+  [style*="font-size:9px"], [style*="font-size: 9px"], [style*="font-size:9.5px"], [style*="font-size: 9.5px"],
+  [style*="font-size:10px"], [style*="font-size: 10px"], [style*="font-size:10.5px"], [style*="font-size: 10.5px"] {
+    font-size: 11px !important;
+  }
+
+  /* ───────────── Champs de saisie : 16 px (sinon Safari zoome la page au toucher) et assez hauts pour le doigt ───────────── */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  /* Une liste déroulante dont le style en ligne dit « font-size: 10px » (pastilles de statut Achats et RH) restait à 11 px : la règle d'attribut du
+     début du fichier a plus de poids que `select` seul. `:not([hidden])` donne à ces deux sélecteurs un poids supérieur sans rien changer d'autre. */
+  select:not([hidden]),
+  textarea:not([hidden]) {
+    font-size: 16px !important;
+  }
+  /* `:where()` : valeur par défaut, sans poids de sélecteur — une classe qui fixe déjà sa propre hauteur minimale (champs des écrans d'accès…) garde la sienne. */
+  :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]), select) {
+    min-height: 44px;
+  }
+  /* Cases à cocher et boutons radio : 24 px (13 à 18 px d'origine, minimum des critères d'accessibilité WCAG 2.2 pour une cible tactile) ;
+     l'étiquette qui les entoure fait au moins 36 px de haut, elle se touche aussi. */
+  input[type="checkbox"], input[type="radio"] {
+    width: 24px !important; height: 24px !important; min-width: 24px; min-height: 24px; flex: 0 0 auto;
+  }
+  :where(label:has(> input[type="checkbox"]), label:has(> input[type="radio"])) { min-height: 36px; }
+  /* Case seule (sélection d'une ligne ou d'une carte, « J'accepte les conditions » dont l'étiquette est à côté) : personne n'élargit sa zone, on la grossit : 28 px. */
+  input[type="checkbox"]:not(label input), input[type="radio"]:not(label input) {
+    width: 28px !important; height: 28px !important; min-width: 28px; min-height: 28px;
+  }
+
+  /* ───────────── Boutons : 36 px au moins (filtres « Ce mois », actions de ligne, petits boutons d'en-tête étaient à 18-26 px) ───────────── */
+  :where(button:not([role="switch"]):not(.ix-gd-switch)) { min-height: 36px; min-width: 36px; }
+  :where(summary) { min-height: 36px; }
+  /* Pied de page du site, liens de pied de carte : une ligne de 22 px se rate au doigt. */
+  .st-footer a, .st-footer-socials a { display: inline-flex; align-items: center; min-height: 36px; }
+  a.hp-link, a.hp-ghost, a.hp-cta { display: inline-flex; align-items: center; min-height: 36px; }
+  /* Pied de page de l'accueil : liens des colonnes et mentions légales (le paragraphe est un conteneur flex, ses liens ne sont plus « dans une phrase »). */
+  .hp-footer-legal a, .hp-footer li a { display: inline-flex; align-items: center; min-height: 36px; min-width: 36px; }
+  /* Lien de marque (en-tête et pied de page du site : 34 px de haut) et case « Se souvenir de moi » de la connexion (la classe fixe 28 px) : 36 px. */
+  a.st-brand { min-height: 36px; }
+  label.lg-remember { min-height: 36px; }
+  /* « Mot de passe oublié ? » est un lien isolé sous le champ ; les autres `.lg-link` sont dans des phrases et restent en ligne. */
+  a.lg-link[href$="/auth/forgot-password"] { display: inline-flex; align-items: center; min-height: 36px; }
+  /* Interrupteur (page « Guides ») : 40 × 22 px de dessin, mais une zone à toucher de 52 × 40 px grâce à un élément invisible rattaché au bouton. */
+  .ix-gd-switch::after { content: ""; position: absolute; inset: -9px -6px; }
+  /* Lien qui tient lieu de bouton (« Voir tout le tableau de bord → », « Renseigner → », « Voir le guide ») : une vraie zone à toucher.
+     `.m-tap` se pose sur un lien isolé ; ne jamais le poser sur un lien au milieu d'une phrase. */
+  .m-tap, a.ix-gs-link, button.ix-gs-link { display: inline-flex; align-items: center; min-height: 36px; }
+
+  /* ───────────── Tableaux : la règle globale `min-width: 600px` obligeait à faire défiler de côté ───────────── */
+  table { min-width: 0; }
+  /* Certains écrans réclament une largeur minimale EN LIGNE sur le tableau (`TableWrap` : 560 px). Sur téléphone, on l'ignore : à trois colonnes ou plus
+     le tableau passe en cartes (components/ui/ResponsiveTables.tsx), à deux colonnes il tient dans l'écran. Une page qui veut garder son défilement
+     latéral (matrice, calendrier) écrit `data-stack="off"` sur le tableau ou sur un parent. */
+  table:not([data-stack="off"]):not([data-stack="off"] table) { min-width: 0 !important; }
+}
+
+/* ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+ * Tableaux larges → cartes. components/ui/ResponsiveTables.tsx pose `data-stacked` sur un tableau qui ne tient pas dans l'écran (trois
+ * colonnes ou plus) et, sur chaque cellule, son rôle (`data-m`) et le nom de sa colonne (`data-label`). Chaque ligne devient une carte :
+ * case à cocher et titre en haut, une ligne « colonne : valeur » par cellule, boutons d'action en bas. L'en-tête reste dans la page pour
+ * les lecteurs d'écran ; seule sa case « tout sélectionner » (si elle porte un nom) reste visible.
+ *
+ * Le nom de la colonne est posé en position absolue à gauche et la valeur garde son flux normal (marge à gauche) : une cellule qui contient
+ * plusieurs éléments (pastille + texte, lien + adresse) s'écrit comme avant, sans être éclatée en colonnes.
+ * ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+  table[data-stacked] { display: block !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; border: 0 !important; background: transparent !important; }
+  table[data-stacked] > tbody,
+  table[data-stacked] > tfoot,
+  table[data-stacked] > thead { display: block !important; }
+
+  /* L'enveloppe (carte, zone qui défile) qui ne contient QUE le tableau perd son cadre : chaque ligne a déjà le sien. */
+  [data-stack-wrap] { overflow: visible !important; padding: 0 !important; border: 0 !important; background: transparent !important; background-image: none !important; box-shadow: none !important; border-radius: 0 !important; }
+
+  /* En-tête : tout est masqué sauf la case « tout sélectionner » nommée (les noms de colonnes sont repris dans chaque carte). */
+  table[data-stacked] > thead > tr { display: flex !important; align-items: center; gap: 8px; border: 0 !important; background: transparent !important; padding: 0 2px 8px !important; }
+  table[data-stacked] > thead th { display: none !important; }
+  table[data-stacked] > thead th[data-m="select"] { display: inline-flex !important; align-items: center; gap: 10px; width: auto !important; padding: 4px 2px !important; border: 0 !important; background: transparent !important; }
+  table[data-stacked] > thead th[data-m="select"]:not([data-label=""])::after { content: attr(data-label); font-size: 13px; font-weight: 600; color: var(--theme-text-secondary, #6b7280); }
+  table[data-stacked] > thead:not(:has(th[data-m="select"])) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Une ligne = une carte. */
+  table[data-stacked] > tbody > tr,
+  table[data-stacked] > tfoot > tr {
+    display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+    margin: 0 0 10px !important; padding: 12px !important;
+    border: 1px solid var(--theme-border, #e5e7eb) !important; border-radius: 14px;
+    background: var(--theme-surface, #fff);
+    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+  }
+  table[data-stacked] > tbody > tr:hover { background: var(--theme-surface-hover, #f9fafb); }
+  table[data-stacked] > tbody > tr > td,
+  table[data-stacked] > tfoot > tr > td,
+  table[data-stacked] > tbody > tr > th {
+    display: block !important; box-sizing: border-box; flex: 0 0 100%; width: 100% !important; max-width: 100% !important; min-width: 0 !important;
+    padding: 0 !important; border: 0 !important; background: transparent !important; white-space: normal !important;
+    text-align: start !important; overflow-wrap: anywhere; order: 2;
+  }
+  /* Donnée avec nom de colonne : nom à gauche (position absolue), valeur à droite en flux normal. */
+  table[data-stacked] td[data-m="data"]:not([data-label=""]) { position: relative !important; padding-inline-start: calc(38% + 10px) !important; min-height: 20px; }
+  table[data-stacked] td[data-m="data"]:not([data-label=""])::before {
+    content: attr(data-label); position: absolute; inset-inline-start: 0; top: 0; width: 38%; box-sizing: border-box; padding-inline-end: 6px;
+    font-size: 12px; line-height: 1.3; font-weight: 600; letter-spacing: 0.01em; color: var(--theme-text-secondary, #6b7280); text-align: start; overflow-wrap: anywhere;
+  }
+  table[data-stacked] td[data-lines="2"] { min-height: 32px; }
+  table[data-stacked] td[data-lines="3"] { min-height: 47px; }
+  /* Case à cocher et titre de la carte sur la première ligne. */
+  table[data-stacked] > tbody > tr > td[data-m="select"],
+  table[data-stacked] > tfoot > tr > td[data-m="select"] { display: flex !important; align-items: center; flex: 0 0 auto; width: auto !important; order: 0; }
+  table[data-stacked] > tbody > tr > td[data-m="title"],
+  table[data-stacked] > tfoot > tr > td[data-m="title"] {
+    flex: 1 1 0; width: auto !important; order: 1; font-size: 15px !important; font-weight: 600; color: var(--theme-text, #111827); padding-bottom: 4px !important;
+  }
+  /* Cellule seule dans la ligne (« Aucune donnée », total) : pleine largeur, centrée. */
+  table[data-stacked] > tbody > tr > td[data-m="only"],
+  table[data-stacked] > tfoot > tr > td[data-m="only"] { text-align: center !important; }
+  /* Boutons d'action sous la carte. */
+  table[data-stacked] > tbody > tr > td[data-m="actions"],
+  table[data-stacked] > tfoot > tr > td[data-m="actions"] {
+    display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px; order: 3; padding-top: 8px !important;
+    border-top: 1px solid var(--theme-border, #e5e7eb) !important;
+  }
+  table[data-stacked] > tbody > tr > td[data-m="actions"] > button,
+  table[data-stacked] > tbody > tr > td[data-m="actions"] > a { flex: 1 1 auto; justify-content: center; }
+  /* Liens et champs d'une cellule : touchables, et jamais plus larges que la cellule. */
+  table[data-stacked] td a[href] { display: inline-flex; align-items: center; min-height: 36px; }
+  table[data-stacked] td > select,
+  table[data-stacked] td > input:not([type="checkbox"]):not([type="radio"]) { max-width: 100%; min-width: 0; }
+}

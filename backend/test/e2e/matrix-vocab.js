@@ -11,7 +11,7 @@ module.exports = [
   'creditLimit', 'creditLines', 'credited', 'creditedDocumentId', 'credits', 'csv', 'currency', 'currentValue',
   'data', 'date', 'dateAt', 'daysLeft', 'debit', 'deductible', 'defaultsSeeded', 'department', 'description',
   'discountPct', 'doc', 'documentId', 'documents', 'due', 'dueDate', 'durationMinutes', 'email', 'emailVerified',
-  'emailVerifiedAt', 'email_verified', 'employeeId', 'employees', 'en', 'end', 'endAt', 'endDate', 'entity',
+  'emailVerifiedAt', 'email_verified', 'employeeId', 'employees', 'en', 'enabledModules', 'end', 'endAt', 'endDate', 'entity',
   'entryId', 'es', 'estimatedDelivery', 'exp', 'expectedQty', 'expenses', 'expiresAt', 'expiryDate', 'externalRef',
   'extraPermissions', 'familyId', 'familyStartedAt', 'fill', 'firstName', 'followUpDate', 'font', 'footer',
   'forceStatus', 'fr', 'fromWarehouseId', 'given_name', 'globalDiscountPct', 'googleSub', 'grossSalary',

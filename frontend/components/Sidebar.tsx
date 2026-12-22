@@ -61,7 +61,7 @@ const EXTRA_LABELS: Record<string, Record<string, string>> = {
   "nav.groups.account": { fr: "Compte", en: "Account", es: "Cuenta" },
 };
 
-const ICONS: Record<string, React.ReactElement> = {
+export const ICONS: Record<string, React.ReactElement> = {
   dashboard: (
     <Icon>
       <rect x="3" y="3" width="7" height="7" rx="1.5"/>
@@ -468,7 +468,7 @@ const PAGE_ICONS: Record<string, React.ReactElement> = {
   ),
 };
 
-interface User {
+export interface User {
   id: string;
   name: string;
   email: string;
@@ -494,7 +494,7 @@ interface ThemeColors {
 
 // `gate` : module du compte qui autorise l'entrée (par défaut, son propre id).
 // `also` : autres chemins qui allument l'entrée (sous-pages d'un même module).
-interface NavItem {
+export interface NavItem {
   id: string;
   gate?: string;
   path: string;
@@ -503,7 +503,7 @@ interface NavItem {
   also?: string[];
 }
 
-interface NavGroup {
+export interface NavGroup {
   id: string;
   label: string;
   items: NavItem[];
@@ -525,7 +525,7 @@ const NAV_GROUPS: Array<{ id: string; label: string; items: string[] }> = [
 ];
 
 /** Répartit les entrées visibles : d'abord celles hors section, puis les sections non vides. */
-function buildSections(items: NavItem[]): { top: NavItem[]; groups: NavGroup[] } {
+export function buildSections(items: NavItem[]): { top: NavItem[]; groups: NavGroup[] } {
   const byId = new Map(items.map((m) => [m.id, m] as const));
   const placed = new Set<string>();
   const groups: NavGroup[] = [];
@@ -546,15 +546,25 @@ const BRAND_FONT = "var(--font-orbitron), var(--font-poppins), 'Arial Black', sa
 const SIDEBAR_LOGO_W = 41;
 const SIDEBAR_LOGO_H = 34;
 
-// Sections ouvertes. Au chargement, Commercial, Approvisionnement et Stock & logistique sont ouvertes,
-// ainsi que la section de la page ouverte. Ce que l'utilisateur ouvre ou ferme est conservé pendant
-// la navigation, puis l'état initial revient au rechargement.
-const DEFAULT_OPEN_GROUPS: Record<string, boolean> = { commercial: true, procurement: true, inventory: true };
+// Sections ouvertes. Au chargement, TOUTES les sections sont repliées, y compris celle de la page ouverte : elle ne s'ouvre jamais
+// d'elle-même (un point à côté de son titre dit où l'on est). Ce que l'utilisateur ouvre ou ferme est conservé pendant la navigation,
+// puis l'état initial revient au rechargement.
+const DEFAULT_OPEN_GROUPS: Record<string, boolean> = {};
 let sidebarOpenGroups: Record<string, boolean> = { ...DEFAULT_OPEN_GROUPS };
 
 let sidebarCachedUser: User | null = null;
 let sidebarCachedModules: Record<string, boolean> | null = null;
 let modulesRefreshed = false;
+
+// L'accueil sur ordinateur (grille des modules, components/dashboard/ModuleLauncher.tsx) montre les mêmes modules que
+// cette barre : il lit le profil et les modules gardés ici et se remet à jour quand ils changent.
+const navCacheListeners = new Set<() => void>();
+function emitNavCache() { navCacheListeners.forEach((listener) => listener()); }
+export function subscribeNavCache(listener: () => void): () => void {
+  navCacheListeners.add(listener);
+  return () => { navCacheListeners.delete(listener); };
+}
+export function getCachedUser(): User | null { return sidebarCachedUser; }
 
 if (typeof window !== "undefined") {
   // Connexion ou déconnexion faite ailleurs (page de connexion, profil, paramètres…) : on oublie le compte précédent,
@@ -564,6 +574,7 @@ if (typeof window !== "undefined") {
     sidebarCachedModules = null;
     modulesRefreshed = false;
     sidebarOpenGroups = { ...DEFAULT_OPEN_GROUPS };
+    emitNavCache();
   });
 }
 
@@ -628,6 +639,11 @@ export function isModuleEnabled(modules: Record<string, boolean> | null | undefi
   return modules[id] === true;
 }
 
+/** Entrées du menu d'un client réparties en sections, selon les modules de son compte (même règle que la barre latérale). */
+export function clientSections(modules: Record<string, boolean> | null | undefined): { top: NavItem[]; groups: NavGroup[] } {
+  return buildSections(CLIENT_MODULES.filter((m) => isModuleEnabled(modules, m.gate ?? m.id)));
+}
+
 /** Libellé d'une entrée du menu dans la langue de l'interface. */
 export function navLabel(key: string, language: string, t: (key: string) => string, sector?: string | null): string {
   // Rendez-vous et Projets portent le nom du métier : « Réservations » au restaurant, « Chantiers » dans le bâtiment…
@@ -649,6 +665,41 @@ export function navLabel(key: string, language: string, t: (key: string) => stri
 
 export function getCachedModules(): Record<string, boolean> | null {
   return sidebarCachedModules;
+}
+
+/**
+ * Groupe du tiroir « Plus » (téléphone). Ce composant n'existe que tant que le tiroir est ouvert : il repart donc REPLIÉ à chaque ouverture,
+ * sans état à remettre à zéro. Le groupe qui contient la page ouverte reste fermé lui aussi ; un point à côté de son titre le désigne.
+ */
+function MobileMoreGroup({ id, label, hasActive, buttonStyle, dotStyle, children }: {
+  id: string; label: string; hasActive: boolean; buttonStyle: CSSProperties; dotStyle: CSSProperties; children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const headerId = `ix-m-group-${id}-title`;
+  const bodyId = `ix-m-group-${id}`;
+  return (
+    <div>
+      <button
+        type="button"
+        id={headerId}
+        className="ix-nav-group-btn"
+        aria-expanded={open}
+        aria-controls={bodyId}
+        aria-current={!open && hasActive ? "true" : undefined}
+        onClick={() => setOpen((value) => !value)}
+        style={buttonStyle}
+      >
+        <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
+        {!open && hasActive ? <span aria-hidden="true" style={dotStyle} /> : null}
+        <span aria-hidden="true" style={{ display: "flex", flexShrink: 0, opacity: 0.75, transition: "transform 0.2s ease", transform: open ? "rotate(0deg)" : "rotate(-90deg)" }}>
+          {ICONS.chevron}
+        </span>
+      </button>
+      <div id={bodyId} role="group" aria-labelledby={headerId} hidden={!open}>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 export default function Sidebar() {
@@ -726,6 +777,7 @@ export default function Sidebar() {
         setUser(u); sidebarCachedUser = u;
         const known = sidebarCachedModules || normalizeModules(u.modules) || readStoredModules(u.id);
         if (known) { setUserModules(known); sidebarCachedModules = known; setLoading(false); }
+        emitNavCache();
         if (u.id && token && !modulesRefreshed) { modulesRefreshed = true; fetchUserModules(u.id, token); }
         else setLoading(false);
       } catch { setLoading(false); }
@@ -740,13 +792,11 @@ export default function Sidebar() {
       if (!detail?.modules) return;
       sidebarCachedModules = detail.modules;
       setUserModules(detail.modules);
-      if (detail.sector !== undefined) {
-        setUser((prev) => {
-          const next = prev ? { ...prev, sector: detail.sector } : prev;
-          sidebarCachedUser = next;
-          return next;
-        });
+      if (detail.sector !== undefined && sidebarCachedUser) {
+        sidebarCachedUser = { ...sidebarCachedUser, sector: detail.sector };
+        setUser(sidebarCachedUser);
       }
+      emitNavCache();
     };
     window.addEventListener(MODULES_CHANGED_EVENT, onChange);
     return () => window.removeEventListener(MODULES_CHANGED_EVENT, onChange);
@@ -759,7 +809,7 @@ export default function Sidebar() {
       });
       if (res.ok) {
         const mods = normalizeModules(await res.json());
-        if (mods) { setUserModules(mods); sidebarCachedModules = mods; storeModules(userId, mods); }
+        if (mods) { setUserModules(mods); sidebarCachedModules = mods; storeModules(userId, mods); emitNavCache(); }
       }
     } catch {}
     setLoading(false);
@@ -825,17 +875,7 @@ export default function Sidebar() {
     return !!menu && visiblePages(menu, features).length > 1;
   };
 
-  // La section de la page ouverte s'ouvre d'elle-même (au chargement et à chaque changement de page).
-  useEffect(() => {
-    if (!activeGroupId) return;
-    setOpenGroups((prev) => {
-      if (prev[activeGroupId]) return prev;
-      const next = { ...prev, [activeGroupId]: true };
-      sidebarOpenGroups = next;
-      return next;
-    });
-  }, [activeGroupId, pathname]);
-
+  // Aucune section ne s'ouvre d'elle-même : même celle de la page ouverte reste repliée (un point à côté de son titre la désigne).
   const toggleGroup = (groupId: string) => {
     setOpenGroups((prev) => {
       const next = { ...prev, [groupId]: !prev[groupId] };
@@ -935,7 +975,9 @@ export default function Sidebar() {
       background: "transparent",
       border: "none",
       cursor: "pointer",
-      padding: "6px 10px",
+      // Cinq entrées se partagent la largeur de l'écran : peu de marge sur les côtés, pour que « Réglages de la plateforme » tienne sur deux lignes.
+      padding: "6px 2px",
+      minWidth: 0,
       borderRadius: "12px",
       flex: 1,
       transition: "all 0.2s ease",
@@ -945,7 +987,14 @@ export default function Sidebar() {
       fontSize: "11px",
       fontWeight: 400,
       letterSpacing: "0.01em",
-      lineHeight: 1,
+      lineHeight: 1.15,
+      textAlign: "center",
+      overflowWrap: "break-word",
+      // Deux lignes au plus : un libellé plus long est coupé à l'écran, son texte complet reste le nom accessible du lien.
+      display: "-webkit-box",
+      WebkitLineClamp: 2,
+      WebkitBoxOrient: "vertical",
+      overflow: "hidden",
       fontFamily: FONT_STACK,
     },
     mobileMoreOverlay: {
@@ -985,6 +1034,26 @@ export default function Sidebar() {
     mobileGroupTitle: {
       padding: "12px 14px 6px",
       fontSize: "11px",
+      fontWeight: 600,
+      letterSpacing: "0.08em",
+      textTransform: "uppercase" as const,
+      color: groupText,
+      fontFamily: FONT_STACK,
+    },
+    // Titre d'un groupe du tiroir « Plus » : un bouton qui déplie le groupe (replié à chaque ouverture du tiroir).
+    mobileGroupBtn: {
+      display: "flex",
+      alignItems: "center",
+      gap: "8px",
+      width: "100%",
+      minHeight: "44px",
+      padding: "10px 14px",
+      background: "transparent",
+      border: "none",
+      borderRadius: "10px",
+      cursor: "pointer",
+      textAlign: "start" as const,
+      fontSize: "12px",
       fontWeight: 600,
       letterSpacing: "0.08em",
       textTransform: "uppercase" as const,
@@ -1430,6 +1499,7 @@ export default function Sidebar() {
           className="ix-nav-group-btn"
           aria-expanded={open}
           aria-controls={bodyId}
+          aria-current={!open && containsActive ? "true" : undefined}
           onClick={() => toggleGroup(group.id)}
           onMouseEnter={() => handleMouseEnter(hoverKey)}
           onMouseLeave={handleMouseLeave}
@@ -1575,15 +1645,18 @@ export default function Sidebar() {
                 {showModuleMenu ? renderModuleMenu(true) : (
                   <>
                     {mobileMoreTop.map((item) => renderMobileMoreItem(item))}
-                    {mobileMoreGroups.map((group) => {
-                      const label = getLabel(group.label);
-                      return (
-                        <div key={group.id} role="group" aria-label={label}>
-                          <div style={styles.mobileGroupTitle} aria-hidden="true">{label}</div>
-                          {group.items.map((item) => renderMobileMoreItem(item))}
-                        </div>
-                      );
-                    })}
+                    {mobileMoreGroups.map((group) => (
+                      <MobileMoreGroup
+                        key={group.id}
+                        id={group.id}
+                        label={getLabel(group.label)}
+                        hasActive={group.items.some((item) => isActivePath(item.path, item.also))}
+                        buttonStyle={styles.mobileGroupBtn as CSSProperties}
+                        dotStyle={{ ...styles.groupDot, background: ct.primary } as CSSProperties}
+                      >
+                        {group.items.map((item) => renderMobileMoreItem(item))}
+                      </MobileMoreGroup>
+                    ))}
                   </>
                 )}
                 <div style={styles.divider} />

@@ -1,5 +1,5 @@
 // lib/setupTexts.ts
-// Textes de l'assistant « Configurez votre compte » (profil → société → secteur) et des phrases de l'inscription qui y renvoient,
+// Textes de l'assistant « Configurez votre compte » (profil → société → secteur → modules) et des phrases de l'inscription qui y renvoient,
 // en français, anglais et espagnol. Les libellés de champs communs (téléphone, société, ville…) et les messages d'erreur viennent
 // de lib/saasTexts.ts et de components/auth/AuthShell.tsx : on ne les recopie pas ici.
 // Module sans React (testé par tests/setup.test.ts : les trois langues portent les mêmes clés).
@@ -9,7 +9,7 @@ export interface SetupTexts {
   pageSubtitle: string;
   /** « Étape {n} sur {total} » */
   stepOf: string;
-  stepNames: [string, string, string];
+  stepNames: [string, string, string, string];
   profileTitle: string;
   profileLead: string;
   photoLabel: string;
@@ -32,8 +32,20 @@ export interface SetupTexts {
   companyMore: string;
   sectorTitle: string;
   sectorLead: string;
-  applyModules: string;
-  applyModulesHint: string;
+  /** Étape « Modules » : titre, phrase d'introduction, modules toujours ouverts. */
+  modulesTitle: string;
+  modulesLead: string;
+  /** « Toujours ouverts : » suivi de la liste des modules de base. */
+  coreLabel: string;
+  coreModules: string;
+  /** Raccourcis : modules conseillés pour le secteur ({sector}), tout, le strict minimum. */
+  pickRecommended: string;
+  pickAll: string;
+  pickNone: string;
+  /** « {n} modules sélectionnés sur {total} » */
+  modulesCount: string;
+  modulesNone: string;
+  modulesLater: string;
   back: string;
   next: string;
   finish: string;
@@ -51,7 +63,7 @@ const FR: SetupTexts = {
   pageTitle: "Configurez votre compte",
   pageSubtitle: "Quelques informations pour personnaliser votre ERP. Vous pourrez tout modifier plus tard dans Paramètres.",
   stepOf: "Étape {n} sur {total}",
-  stepNames: ["Profil", "Société", "Secteur"],
+  stepNames: ["Profil", "Société", "Secteur", "Modules"],
   profileTitle: "Votre profil",
   profileLead: "Ces informations personnalisent votre espace et vos documents.",
   photoLabel: "Photo de profil",
@@ -74,8 +86,16 @@ const FR: SetupTexts = {
   companyMore: "Identité fiscale et adresse",
   sectorTitle: "Votre secteur d’activité",
   sectorLead: "Choisissez l’édition d’Inovexa ERP qui correspond à votre métier : elle met en avant les modules utiles à votre activité.",
-  applyModules: "Activer d’office les modules conseillés pour ce secteur",
-  applyModulesHint: "Vous pourrez en ajouter ou en retirer à tout moment dans Mon compte.",
+  modulesTitle: "Choisissez vos modules",
+  modulesLead: "Ouvrez uniquement ce dont vous avez besoin. Ceux que votre secteur conseille sont déjà cochés ; dépliez un groupe pour en voir le contenu.",
+  coreLabel: "Toujours ouverts :",
+  coreModules: "Tableau de bord, Profil, Paramètres",
+  pickRecommended: "Modules conseillés pour {sector}",
+  pickAll: "Tout sélectionner",
+  pickNone: "Le strict minimum",
+  modulesCount: "{n} modules sélectionnés sur {total}",
+  modulesNone: "Aucun module sélectionné : seuls le tableau de bord, le profil et les paramètres seront ouverts.",
+  modulesLater: "Vous pourrez en ouvrir ou en fermer à tout moment dans « Modules et secteur ».",
   back: "Retour",
   next: "Continuer",
   finish: "Terminer la configuration",
@@ -83,7 +103,7 @@ const FR: SetupTexts = {
   alreadyDone: "Votre compte est déjà configuré.",
   openErp: "Ouvrir mon ERP",
   loadFailed: "La configuration n’a pas pu être chargée. Vérifiez votre connexion puis réessayez.",
-  registerNext: "Ensuite, vous configurerez votre profil, votre société et votre secteur d’activité.",
+  registerNext: "Ensuite, vous configurerez votre profil, votre société, votre secteur d’activité et vos modules.",
   registerEdition: "Édition choisie : {name}",
 };
 
@@ -91,7 +111,7 @@ const EN: SetupTexts = {
   pageTitle: "Set up your account",
   pageSubtitle: "A few details to tailor your ERP. You can change everything later in Settings.",
   stepOf: "Step {n} of {total}",
-  stepNames: ["Profile", "Company", "Sector"],
+  stepNames: ["Profile", "Company", "Sector", "Modules"],
   profileTitle: "Your profile",
   profileLead: "These details personalise your workspace and your documents.",
   photoLabel: "Profile photo",
@@ -114,8 +134,16 @@ const EN: SetupTexts = {
   companyMore: "Tax identity and address",
   sectorTitle: "Your business sector",
   sectorLead: "Choose the Inovexa ERP edition that fits your trade: it puts forward the modules your business needs.",
-  applyModules: "Switch on the recommended modules for this sector",
-  applyModulesHint: "You can add or remove modules at any time in My account.",
+  modulesTitle: "Choose your modules",
+  modulesLead: "Open only what you need. The ones your sector recommends are already ticked; open a group to see what it contains.",
+  coreLabel: "Always open:",
+  coreModules: "Dashboard, Profile, Settings",
+  pickRecommended: "Recommended for {sector}",
+  pickAll: "Select all",
+  pickNone: "Bare minimum",
+  modulesCount: "{n} of {total} modules selected",
+  modulesNone: "No module selected: only the dashboard, the profile and the settings will be open.",
+  modulesLater: "You can open or close modules at any time in “Modules and sector”.",
   back: "Back",
   next: "Continue",
   finish: "Finish setup",
@@ -123,7 +151,7 @@ const EN: SetupTexts = {
   alreadyDone: "Your account is already set up.",
   openErp: "Open my ERP",
   loadFailed: "The setup could not be loaded. Check your connection and try again.",
-  registerNext: "Next, you will set up your profile, your company and your business sector.",
+  registerNext: "Next, you will set up your profile, your company, your business sector and your modules.",
   registerEdition: "Chosen edition: {name}",
 };
 
@@ -131,7 +159,7 @@ const ES: SetupTexts = {
   pageTitle: "Configure su cuenta",
   pageSubtitle: "Unos datos para personalizar su ERP. Podrá modificarlo todo más tarde en Ajustes.",
   stepOf: "Paso {n} de {total}",
-  stepNames: ["Perfil", "Empresa", "Sector"],
+  stepNames: ["Perfil", "Empresa", "Sector", "Módulos"],
   profileTitle: "Su perfil",
   profileLead: "Estos datos personalizan su espacio y sus documentos.",
   photoLabel: "Foto de perfil",
@@ -154,8 +182,16 @@ const ES: SetupTexts = {
   companyMore: "Identidad fiscal y dirección",
   sectorTitle: "Su sector de actividad",
   sectorLead: "Elija la edición de Inovexa ERP que corresponde a su oficio: destaca los módulos útiles para su actividad.",
-  applyModules: "Activar de entrada los módulos recomendados para este sector",
-  applyModulesHint: "Podrá añadir o quitar módulos en cualquier momento en Mi cuenta.",
+  modulesTitle: "Elija sus módulos",
+  modulesLead: "Abra solo lo que necesita. Los que recomienda su sector ya están marcados; abra un grupo para ver su contenido.",
+  coreLabel: "Siempre abiertos:",
+  coreModules: "Panel de control, Perfil, Ajustes",
+  pickRecommended: "Recomendados para {sector}",
+  pickAll: "Seleccionar todo",
+  pickNone: "Lo mínimo",
+  modulesCount: "{n} de {total} módulos seleccionados",
+  modulesNone: "Ningún módulo seleccionado: solo estarán abiertos el panel de control, el perfil y los ajustes.",
+  modulesLater: "Podrá abrir o cerrar módulos en cualquier momento en «Módulos y sector».",
   back: "Atrás",
   next: "Continuar",
   finish: "Terminar la configuración",
@@ -163,7 +199,7 @@ const ES: SetupTexts = {
   alreadyDone: "Su cuenta ya está configurada.",
   openErp: "Abrir mi ERP",
   loadFailed: "No se ha podido cargar la configuración. Compruebe su conexión e inténtelo de nuevo.",
-  registerNext: "A continuación, configurará su perfil, su empresa y su sector de actividad.",
+  registerNext: "A continuación, configurará su perfil, su empresa, su sector de actividad y sus módulos.",
   registerEdition: "Edición elegida: {name}",
 };
 

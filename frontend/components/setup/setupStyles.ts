@@ -31,13 +31,17 @@ export const SETUP_STYLES = `
 .su-pill:disabled { opacity: .6; cursor: not-allowed; }
 .su-avatar-error { margin: 8px 0 0; font-size: 12.5px; color: var(--lg-error, #fca5a5); }
 .su-fixed { display: flex; align-items: center; min-height: 48px; padding: 0 14px 0 44px; border-radius: 14px; border: 1px solid var(--lg-input-border, rgba(255,255,255,.16)); background: var(--lg-input-bg, rgba(0,0,0,.25)); color: var(--lg-text, #fff); font-size: 15px; opacity: .85; }
-.su-apply { margin: 14px 0 4px; }
+.su-core { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.5; color: var(--lg-muted, #cfc8e8); background: var(--lg-chip-bg, rgba(255,255,255,.08)); border: 1px dashed var(--lg-chip-border, rgba(255,255,255,.18)); }
+.su-core strong { color: var(--lg-text, #fff); }
+.su-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.su-count { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--lg-muted, #cfc8e8); }
 .su-actions { display: flex; align-items: center; gap: 10px; margin-top: 18px; }
 .su-actions .lg-btn { flex: 1; width: auto; min-width: 0; }
 .su-actions .lg-btn-ghost { flex: 0 0 auto; width: auto; min-width: 104px; min-height: clamp(48px, 6.2vh, 54px); }
 .su-done { margin: 0 0 12px; text-align: center; color: var(--lg-text, #fff); }
 @media (max-width: 480px) {
   .su-avatar { flex-direction: column; align-items: flex-start; }
+  .su-quick .su-pill { flex: 1 1 100%; }
   .su-actions { flex-direction: column-reverse; align-items: stretch; }
   .su-actions .lg-btn-ghost { width: 100%; }
   .su-steps > li { font-size: 11.5px; }

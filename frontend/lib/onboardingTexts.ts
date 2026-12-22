@@ -411,7 +411,7 @@ const fr = {
         title: "Rapports et tableaux de bord",
         summary: "Chiffre d’affaires, marges, créances et exports Excel.",
         steps: [
-          "Le **Tableau de bord** résume vos ventes, achats, bénéfice, factures en attente et stock bas.",
+          "Le **Tableau de bord** résume vos ventes, achats, bénéfice, factures en attente et stock bas. Sur ordinateur, ce résumé s’ouvre avec **Vue générale** ; l’accueil montre d’abord vos modules, puis le tableau de bord de votre métier.",
           "**Rapports › Générer le rapport** : générez un rapport et enregistrez-le ; il se retrouve dans **Rapports › Rapports sauvegardés**.",
           "**Rapports de gestion** : ses pages **Ventes**, **Marges** et **Valorisation du stock** détaillent chiffre d’affaires net, marges par produit et par client et valeur du stock, exportables en Excel.",
           "**Objectifs** : fixez vos objectifs et suivez leur avancement.",
@@ -845,7 +845,7 @@ const en: OnboardingTexts = {
         title: "Reports and dashboards",
         summary: "Revenue, margins, receivables and Excel exports.",
         steps: [
-          "The **Dashboard** summarizes your sales, purchases, profit, pending invoices and low stock.",
+          "The **Dashboard** summarizes your sales, purchases, profit, pending invoices and low stock. On a computer, open this summary with **Overview**; the home screen first shows your modules, then your trade’s dashboard.",
           "**Reports › Generate report**: generate a report and save it; you will find it in **Reports › Saved reports**.",
           "**Management reports**: its **Sales**, **Margins** and **Stock valuation** pages detail net revenue, margins by product and by client and stock value, exportable to Excel.",
           "**Goals**: set your goals and track their progress.",
@@ -1277,7 +1277,7 @@ const es: OnboardingTexts = {
         title: "Informes y paneles",
         summary: "Facturación, márgenes, cobros pendientes y exportaciones a Excel.",
         steps: [
-          "El **Tablero** resume sus ventas, compras, beneficio, facturas pendientes y stock bajo.",
+          "El **Tablero** resume sus ventas, compras, beneficio, facturas pendientes y stock bajo. En ordenador, este resumen se abre con **Resumen**; el inicio muestra primero sus módulos y luego el tablero de su actividad.",
           "**Informes › Generar informe**: genere un informe y guárdelo; lo encontrará en **Informes › Informes guardados**.",
           "**Informes de gestión**: sus páginas **Ventas**, **Márgenes** y **Valoración del stock** detallan la facturación neta, los márgenes por producto y por cliente y el valor del stock, exportables a Excel.",
           "**Objetivos**: fije sus objetivos y siga su avance.",

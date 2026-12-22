@@ -36,6 +36,12 @@ const ROUTE_ENDPOINTS: Record<string, string[]> = {
   "/dashboard/profile": ["/users/profile", "/sales", "/orders", "/clients"],
 };
 
+// Accueil du bureau (écran large) : grille des modules + tableau de bord du métier. Il ne lit pas les listes du tableau de bord
+// général (ventes, achats, clients…) : elles ne sont demandées que par « Vue générale ». Sur mobile et tablette, l'accueil reste le
+// tableau de bord général et ses lectures sont préchargées comme avant. Même seuil que app/dashboard/page.tsx (useResponsive).
+const DESKTOP_HOME_MIN_WIDTH = 1024;
+const DESKTOP_HOME_ENDPOINTS = ["/users/profile"];
+
 // Pages d'un module à plusieurs pages (les anciens onglets) : elles lisent les mêmes données que la page d'entrée du module.
 const ROUTE_ALIASES: Array<[RegExp, string]> = [
   [/^\/dashboard\/finance\/(income|expenses|cashflow|balance|budget|ratios|invoices)$/, "/dashboard/finance"],
@@ -56,18 +62,27 @@ function readAuth(): { token: string | null; userId: string | null } {
   }
 }
 
+const cleanPath = (path: string) => path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+
+/** Lectures à précharger pour la page `path`, sur un écran de `width` px de large. */
+export function routeEndpoints(path: string, width: number): string[] {
+  const clean = cleanPath(path);
+  const alias = ROUTE_ALIASES.find(([re]) => re.test(clean));
+  const key = alias ? alias[1] : clean;
+  if (key === "/dashboard" && width >= DESKTOP_HOME_MIN_WIDTH) return [...DESKTOP_HOME_ENDPOINTS];
+  return [...(ROUTE_ENDPOINTS[key] || [])];
+}
+
 /** Lance (sans attendre) les lectures dont la page `path` aura besoin. */
 export function prefetchRouteData(path: string, opts: { includeModules?: boolean } = {}) {
   if (typeof window === "undefined") return;
   const base = process.env.NEXT_PUBLIC_API_URL;
   if (!base) return;
-  const clean = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
-  const alias = ROUTE_ALIASES.find(([re]) => re.test(clean));
-  const endpoints = ROUTE_ENDPOINTS[alias ? alias[1] : clean];
+  const clean = cleanPath(path);
   const { token, userId } = readAuth();
   if (!token) return;
   const headers = { Authorization: `Bearer ${token}` };
-  const list = [...(endpoints || [])];
+  const list = routeEndpoints(clean, window.innerWidth);
   // Modules de l'utilisateur (barre latérale), demandés une fois au chargement initial
   if (opts.includeModules && userId && clean.startsWith("/dashboard")) list.push(`/users/${userId}/modules`);
   for (const ep of list) {

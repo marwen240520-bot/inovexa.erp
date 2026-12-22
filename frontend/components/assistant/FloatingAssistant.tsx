@@ -70,7 +70,7 @@ const FAB_STYLE = `
 .ixa-fab-halo { position: absolute; inset: 0; border-radius: inherit; z-index: -1; animation: ixa-fab-halo 2.6s ease-out 3; opacity: 0; pointer-events: none; }
 .ixa-fab:focus-visible { outline: 3px solid rgba(124, 58, 237, .55); outline-offset: 3px; }
 .ixa-fab-badge { position: absolute; top: -4px; inset-inline-end: -7px; z-index: 1; padding: 2px 6px; border-radius: 999px; background: #fff; color: #5b21b6;
-  font: 800 10px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .04em; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); pointer-events: none; }
+  font: 800 11px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .04em; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .ixa-fab-halo { animation: none; } }
 `;
 

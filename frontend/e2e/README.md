@@ -7,7 +7,10 @@
 3. `npx playwright install chromium` (une fois), puis `npm run e2e`.
 
 Variables : `E2E_BASE_URL` (site, défaut `http://localhost:3000`), `E2E_API_URL` (API, défaut `http://localhost:3001`),
-`E2E_CHROME_PATH` (utiliser un Chrome déjà installé), `E2E_DEBUG=1` (journalise aussi les requêtes tierces qui échouent).
+`E2E_CHROME_PATH` (utiliser un Chrome déjà installé), `E2E_DEBUG=1` (journalise aussi les requêtes tierces qui échouent),
+`E2E_PSQL` (facultative : commande qui exécute du SQL lu sur son entrée standard, par exemple `E2E_PSQL='su postgres -c "psql -p 5433 -d erp_navigateur -q"'` ;
+elle sert uniquement à poser le rôle « administrateur de la plateforme » et « transporteur » sur deux comptes d'essai, pour que `mobile-pages` contrôle aussi
+leurs écrans ; sans elle, ces dix pages sont ignorées).
 
 Les tests créent leurs propres comptes par l'API : ils s'exécutent sur une base neuve ou existante sans rien casser, mais
 **jamais sur la production**. L'inscription est limitée à **20 par 10 minutes et par IP** (HTTP 429 au-delà) : chaque
@@ -19,16 +22,17 @@ Si le site exige la vérification de l'email à l'inscription, désactivez-la da
 
 | Projet | Fichiers | Écran | Contenu |
 |---|---|---|---|
-| `parcours` | `*.spec.ts` à la racine de `e2e/` | ordinateur (un test sur téléphone) | inscription allégée → assistant « Configurez votre compte » (profil, société, secteur) → ERP (`inscription-configuration`), accueil et page Produits (`inscription-edition`), inscription → facture → règlement → export TEIF, langues FR/EN/ES des factures, cookie de session |
-| `bureau` | `modules/**/*.spec.ts` | 1280 × 800 | un fichier par module cœur (voir ci-dessous) |
-| `mobile` | `modules/` : affichage, clients, produits, caisse, rh, devis-facture-reglement, secteur | Pixel 7 (412 × 915, tactile) | mêmes parcours, sur téléphone |
+| `parcours` | `*.spec.ts` à la racine de `e2e/` | ordinateur (un test sur téléphone) | inscription allégée → assistant « Configurez votre compte » (profil, société, secteur, **modules**) → ERP (`inscription-configuration`), accueil et page Produits (`inscription-edition`), inscription → facture → règlement → export TEIF, langues FR/EN/ES des factures, cookie de session |
+| `bureau` | `modules/**/*.spec.ts` (sauf `mobile-pages`) | 1280 × 800 | un fichier par module cœur (voir ci-dessous), plus `tableaux-ordinateur` |
+| `mobile` | `modules/` : affichage, clients, produits, caisse, rh, devis-facture-reglement, secteur, accueil-bureau, **mobile-pages** | Pixel 7 (412 × 915, tactile) | mêmes parcours, sur téléphone, et la mesure des 120 pages |
 
 `npx playwright test --project=bureau` (ou `mobile`, `parcours`) ; `npx playwright test e2e/modules/rh.spec.ts` pour un fichier.
 
 ### Inscription et configuration du compte (`helpers.ts`)
-L'inscription ne demande que l'email, le mot de passe et les conditions ; le reste se renseigne dans l'assistant `/setup` (trois étapes : profil, société,
-secteur). Les aides : `submitRegistration(page, email, path?)` (inscription par l'écran, attend l'assistant), `completeSetup(page, { name?, phone?, company, edition? })`
-(parcourt les trois étapes, attend l'ERP), `registerCompany(page, stamp)` (les deux), `registerMinimalByApi(request, email)` (compte neuf par l'API, à
+L'inscription ne demande que l'email, le mot de passe et les conditions ; le reste se renseigne dans l'assistant `/setup` (quatre étapes : profil, société,
+secteur, modules). Les aides : `submitRegistration(page, email, path?)` (inscription par l'écran, attend l'assistant), `completeSetup(page, { name?, phone?, company, edition?, modules? })`
+(parcourt les quatre étapes ; `modules` = les clés à cocher exactement, sinon les modules conseillés de l'édition restent présélectionnés ; attend l'ERP), `modulePicker(page)`,
+`revealModule(page, clé)` (ouvre la rubrique qui contient le module, fermée au départ, et rend sa case) et `pickSetupModules(page, clés)`, `registerCompany(page, stamp)` (les deux), `registerMinimalByApi(request, email)` (compte neuf par l'API, à
 configurer) ; `fixtures.ts` configure ses sociétés d'essai par `POST /account/setup`. Ces aides ne dépendent pas de la langue d'affichage (champs `#su-*`,
 bouton principal `form.su-root button[type=submit]`) : sans cookie `lang`, le site suit la langue du navigateur de test. Les parcours qui vérifient des
 libellés français posent eux-mêmes le cookie `lang=fr`.
@@ -42,6 +46,16 @@ libellés français posent eux-mêmes le cookie `lang=fr`.
 - `achats-statut` (P3-1) : un changement de statut d'achat n'envoie qu'un `PATCH /purchases/:id/status` (jamais de `PUT /purchases/:id`), et un refus du serveur s'affiche tel quel.
 - `affichage` : 20 écrans cœur avec données — pas de page d'erreur technique, un `h1`, **aucun débordement horizontal de la page** (`scrollWidth ≤ innerWidth`), capture d'écran.
 - `secteur` : écrans du secteur (édition Hôtellerie, société `sectorSession` avec chambres, séjours, un départ dépassé, un client et une vente) — tableau de bord du métier (chiffres lus à l'écran : 2 clients en séjour, 1 chambre à nettoyer, 1 hors service, 1 réservation en retard), bloc « métier » du tableau de bord général, liste des réservations, création par le formulaire avec choix du client dans la liste de recherche, disponibilités des chambres. Il lit les **styles calculés** (tuile encadrée et arrondie, lien non souligné, barres de graphique de hauteur non nulle, liste de recherche superposée avec ombre, aucun lien à l'apparence brute du navigateur) : ces écrans utilisent des classes Tailwind, et sans `tailwind.config.js`, `postcss.config.js` et les directives de `app/globals.css` ils s'affichent sans mise en forme tout en passant le typage, la compilation et les contrôles réseau. Le test échoue dans ce cas (vérifié en retirant la configuration).
+- `mobile-pages` (projet `mobile` seulement) : **les 120 pages sur téléphone** (site public, accès, assistant, société Commerce avec données, société Hôtellerie, et — avec `E2E_PSQL` —
+  administration et transporteur), mesurées dans la page par `e2e/mobile-checks.ts` : pas de page plus large que l'écran, pas d'élément qui dépasse, aucun texte sous 11 px, aucun
+  champ sous 16 px, aucune zone à toucher sous 24 px (hors interrupteurs `role="switch"`), aucun tableau plus large que l'écran, aucune commande recouverte en bas de page, zoom non
+  interdit, console et réseau sans erreur ; la forme des cartes (ventes) ; un **contrôle des mesures** (des défauts injectés doivent être vus). Une nouvelle page s'ajoute à la liste
+  `ROUTES` de ce fichier. Données : `e2e/seed-commerce.ts`. Détail : `docs/MOBILE.md`. Les mesures attendent la fin des animations d'entrée (`settleAnimations`, `e2e/mobile-checks.ts` : les lignes des
+  ventes glissent 0,3 s depuis la gauche ; sans l'attente, la première carte était mesurée à -7 px dans 9 essais sur 22). Dans un test de mesure de position, appeler `settleAnimations` avant.
+- `tableaux-ordinateur` (projet `bureau`) : l'ordinateur n'a pas changé — à 1280 px aucun tableau n'est mis en cartes ; en rétrécissant la fenêtre à 390 px ils le sont ; en l'élargissant ils
+  sont rendus comme avant.
+- `accueil-bureau` : barre latérale (**toutes les rubriques repliées au chargement, même celle de la page ouverte** qui reste désignée par un point et `aria-current="true"` ; ce qu'on ouvre à la main
+  reste ouvert en changeant de page, un rechargement remet tout à fermé ; sur téléphone, le tiroir « Plus » montre ses rubriques fermées à chaque ouverture) ; visite guidée (elle ouvre la rubrique de Ventes, Stock, Finance et Guides) ; accueil du bureau (grille des modules identique au menu — adresses, libellés, ordre, rubriques — puis tableau de bord du métier en entier ; clic sur une tuile ; aucune des sept lectures du tableau général tant qu'on ne choisit pas « Vue générale », qui les demande et affiche l'ancien tableau ; édition Hôtellerie) ; téléphone : tableau de bord général inchangé, sans grille ni bouton. Voir `docs/ACCUEIL-BUREAU.md`.
 
 ## Écrire un test (`fixtures.ts`)
 
@@ -72,6 +86,19 @@ Pile dédiée :
 - durée de vie du jeton : la valeur par défaut suffit, l'expiration est simulée en supprimant le cookie d'accès.
 
 Le test échoue si l'API tourne avec `AUTH_REFRESH=false` (pas de cookie de rafraîchissement) : il discrimine bien.
+
+**Attendre que la page ait fini de charger (v8).** `settle(page)` (dans `session-cookie.spec.ts`) attend qu'aucune requête vers l'API ne soit en cours
+avant chaque étape qui touche à la session. `waitForLoadState("networkidle")` ne suffit pas : après une navigation interne (configuration → tableau de bord)
+il revient tout de suite, et après un rechargement des requêtes tardives de la page (indicateurs du métier, guide) croisaient la déconnexion du test, qui échouait
+avec « Execution context was destroyed » (3 essais sur 21 avant la correction, 0 sur 35 après ; ces totaux laissent de côté 6 essais lancés en rafale, sans pause,
+qui ont échoué autrement, vraisemblablement à cause du limiteur de débit décrit plus bas, et 1 essai refusé par la limite d'inscriptions : « Too many attempts »). Aucune vérification n'est retirée.
+
+**Limite connue, code client non modifié.** À l'étape 4 bis (cinq requêtes en même temps sans jeton), si la réponse 401 de l'une d'elles arrive **après** la fin du
+renouvellement, `lib/cookieAuth.ts` en lance un second : le test voit `[200,200]` au lieu de `[200]`. Observé 2 fois sur 35 essais (machine à 2 cœurs chargée) ;
+sans conséquence pour la personne connectée (le second renouvellement réussit). Correction possible, non faite ici parce qu'elle touche le code d'authentification :
+compter les renouvellements réussis et ne pas renouveler pour une requête partie avant le dernier. `tests/cookie-auth.test.ts` couvre le partage d'un seul
+renouvellement sans dépendre du temps. Pour répéter le test : espacer les essais d'une dizaine de secondes (`/auth/refresh` est limité à 30 par minute et
+`/auth/register` à 20 par 10 minutes et par adresse) ou redémarrer l'API entre deux séries.
 
 ## Environnement bridé (sandbox sans Internet)
 - `next build` télécharge Google Fonts : sans accès, utiliser `NEXT_FONT_GOOGLE_MOCKED_RESPONSES=<fichier>` (polices de substitution, uniquement pour tester ; non utilisé en CI ni en production).

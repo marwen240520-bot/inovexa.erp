@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AVATAR_MAX_BYTES, DRAFT_KEY, avatarProblem, buildSetupPayload, currencyForCountry, firstErrorField, firstInvalidStep, initialSetupForm, initialsOf,
-  parseDraft, phoneAccepted, serializeDraft, validateStep, withCountry, type SetupForm, type SetupView,
+  AVATAR_MAX_BYTES, DRAFT_KEY, LAST_STEP, MODULES_STEP, SECTOR_STEP, SETUP_STEPS, avatarProblem, buildSetupPayload, currencyForCountry, firstErrorField, firstInvalidStep,
+  initialSetupForm, initialsOf, parseDraft, phoneAccepted, serializeDraft, validateStep, withCountry, withDefaultModules, withSector, type SetupForm, type SetupView,
 } from '../lib/setup';
 import { SETUP_TEXTS, setupTextsFor } from '../lib/setupTexts';
 import { isValidPhone, isValidTaxId } from '../lib/fieldChecks';
@@ -47,7 +47,7 @@ describe('homeFor : un nouveau compte passe par la configuration', () => {
 describe('valeurs de départ', () => {
   it('reprend ce que le serveur sait : nom provisoire, secteur d’un lien « Créer mon compte »', () => {
     const form = initialSetupForm(view({ sector: 'textile' }), 'fr');
-    expect(form).toMatchObject({ name: 'Amel Benyoussef', phone: '', companyName: '', sector: 'textile', countryCode: 'TN', currency: 'TND', applyModules: true });
+    expect(form).toMatchObject({ name: 'Amel Benyoussef', phone: '', companyName: '', sector: 'textile', countryCode: 'TN', currency: 'TND', enabledModules: null });
   });
   it('la langue de l’écran l’emporte sur celle gardée par le serveur', () => {
     expect(initialSetupForm(view(), 'es').language).toBe('es');
@@ -112,11 +112,17 @@ describe('contrôles de chaque étape', () => {
     expect(validateStep(2, valid())).toEqual({});
     expect(validateStep(2, valid({ sector: '' }))).toEqual({ sector: 'sectorRequired' });
   });
+  it('étape modules : aucune erreur possible, même sans aucun module (le strict minimum est permis)', () => {
+    expect(validateStep(3, valid())).toEqual({});
+    expect(validateStep(3, valid({ enabledModules: [] }))).toEqual({});
+    expect(validateStep(3, valid({ enabledModules: ['sales'] }))).toEqual({});
+  });
   it('la première étape en erreur est celle où revenir', () => {
     expect(firstInvalidStep(valid())).toBeNull();
     expect(firstInvalidStep(valid({ sector: '', companyName: '' }))?.step).toBe(1);
     expect(firstInvalidStep(valid({ sector: '', name: '' }))?.step).toBe(0);
     expect(firstInvalidStep(valid({ sector: '' }))).toEqual({ step: 2, errors: { sector: 'sectorRequired' } });
+    expect(firstInvalidStep(valid({ enabledModules: [] }))).toBeNull();
   });
   it('le curseur va au premier champ en erreur, dans l’ordre de l’étape', () => {
     expect(firstErrorField(0, { phone: 'phoneInvalid', name: 'nameRequired' })).toBe('name');
@@ -130,15 +136,55 @@ describe('corps de POST /account/setup', () => {
     const body = buildSetupPayload(valid({ name: '  Amel Ben Youssef ', phone: ' 22 535 181 ', companyName: ' Boutique Amel SARL ', legalForm: '', taxId: '', address: ' ', city: 'Tunis' }));
     expect(body).toEqual({
       name: 'Amel Ben Youssef', phone: '22 535 181', language: 'fr', countryCode: 'TN', currency: 'TND',
-      companyName: 'Boutique Amel SARL', sector: 'restaurant', applyModules: true, city: 'Tunis',
+      companyName: 'Boutique Amel SARL', sector: 'restaurant', city: 'Tunis',
     });
   });
   it('n’envoie jamais de rôle, de modules ni de date : la liste des champs est celle que le serveur attend', () => {
     const keys = Object.keys(buildSetupPayload(valid({ legalForm: 'SARL', taxId: '1234567X', address: 'Rue 1', city: 'Tunis' })));
-    expect(keys.sort()).toEqual(['address', 'applyModules', 'city', 'companyName', 'countryCode', 'currency', 'language', 'legalForm', 'name', 'phone', 'sector', 'taxId']);
+    expect(keys.sort()).toEqual(['address', 'city', 'companyName', 'countryCode', 'currency', 'language', 'legalForm', 'name', 'phone', 'sector', 'taxId']);
+    const withModules = Object.keys(buildSetupPayload(valid({ enabledModules: ['sales'] })));
+    expect(withModules).toContain('enabledModules');
+    expect(withModules).not.toContain('modules');
   });
-  it('conserve le choix de ne pas activer les modules conseillés', () => {
-    expect(buildSetupPayload(valid({ applyModules: false })).applyModules).toBe(false);
+  it('modules choisis : liste ordonnée comme le catalogue, sans modules de base, sans doublon ni clé inconnue', () => {
+    const body = buildSetupPayload(valid({ enabledModules: ['stock', 'dashboard', 'sales', 'sales', 'settings', 'inconnu', 'clients'] }));
+    expect(body.enabledModules).toEqual(['sales', 'clients', 'stock']);
+  });
+  it('le strict minimum : une liste vide est bien envoyée (≠ rien choisi)', () => {
+    expect(buildSetupPayload(valid({ enabledModules: [] })).enabledModules).toEqual([]);
+  });
+  it('rien choisi : le champ est omis (le serveur ouvre alors les modules conseillés du secteur)', () => {
+    expect('enabledModules' in buildSetupPayload(valid({ enabledModules: null }))).toBe(false);
+  });
+});
+
+describe('étape « Modules »', () => {
+  it('quatre étapes : profil, société, secteur, modules', () => {
+    expect([...SETUP_STEPS]).toEqual(['profile', 'company', 'sector', 'modules']);
+    expect(SECTOR_STEP).toBe(2);
+    expect(MODULES_STEP).toBe(3);
+    expect(LAST_STEP).toBe(3);
+  });
+  it('arrivée sur l’étape : les modules conseillés du secteur sont cochés d’avance', () => {
+    const form = withDefaultModules(valid(), ['stock', 'sales', 'dashboard', 'pos']);
+    expect(form.enabledModules).toEqual(['sales', 'pos', 'stock']);
+  });
+  it('un secteur sans modules connus ne coche rien ; un secteur inconnu non plus', () => {
+    expect(withDefaultModules(valid(), []).enabledModules).toEqual([]);
+    expect(withDefaultModules(valid(), undefined).enabledModules).toEqual([]);
+    expect(withDefaultModules(valid(), null).enabledModules).toEqual([]);
+  });
+  it('un choix déjà fait n’est jamais écrasé', () => {
+    const mine = valid({ enabledModules: ['hr'] });
+    expect(withDefaultModules(mine, ['sales', 'stock'])).toBe(mine);
+    const none = valid({ enabledModules: [] });
+    expect(withDefaultModules(none, ['sales']).enabledModules).toEqual([]);
+  });
+  it('changer de secteur repart des modules conseillés du nouveau ; le même secteur garde le choix', () => {
+    const mine = valid({ sector: 'restaurant', enabledModules: ['hr'] });
+    expect(withSector(mine, 'restaurant')).toBe(mine);
+    expect(withSector(mine, 'textile')).toMatchObject({ sector: 'textile', enabledModules: null });
+    expect(withSector(mine, '')).toMatchObject({ sector: '', enabledModules: null });
   });
 });
 
@@ -160,9 +206,27 @@ describe('photo de profil', () => {
 
 describe('brouillon', () => {
   it('aller-retour pour le même compte', () => {
-    const form = valid({ sector: 'textile', applyModules: false });
-    const back = parseDraft(serializeDraft('Amel@Test.tn', 2, form), 'amel@test.tn');
-    expect(back).toEqual({ step: 2, form });
+    const form = valid({ sector: 'textile', enabledModules: ['sales', 'stock'] });
+    const back = parseDraft(serializeDraft('Amel@Test.tn', 3, form), 'amel@test.tn');
+    expect(back).toEqual({ step: 3, form });
+  });
+  it('le choix « aucun module » survit au rechargement (liste vide ≠ rien choisi)', () => {
+    expect(parseDraft(serializeDraft('a@b.tn', 3, valid({ enabledModules: [] })), 'a@b.tn')?.form.enabledModules).toEqual([]);
+    expect(parseDraft(serializeDraft('a@b.tn', 2, valid({ enabledModules: null })), 'a@b.tn')?.form.enabledModules).toBeNull();
+  });
+  it('brouillon d’avant l’étape « Modules » : relu, avec les modules conseillés à choisir', () => {
+    const { enabledModules: _ignored, ...old } = valid({ sector: 'textile' });
+    const raw = JSON.stringify({ email: 'a@b.tn', step: 2, form: { ...old, applyModules: false } });
+    const back = parseDraft(raw, 'a@b.tn');
+    expect(back?.step).toBe(2);
+    expect(back?.form.enabledModules).toBeNull();
+    expect(back?.form).not.toHaveProperty('applyModules');
+  });
+  it('liste de modules abîmée : ignorée ; clés inconnues et modules de base écartés', () => {
+    const base = valid();
+    expect(parseDraft(JSON.stringify({ email: 'a@b.tn', step: 3, form: { ...base, enabledModules: 'sales' } }), 'a@b.tn')?.form.enabledModules).toBeNull();
+    expect(parseDraft(JSON.stringify({ email: 'a@b.tn', step: 3, form: { ...base, enabledModules: [1, 2] } }), 'a@b.tn')?.form.enabledModules).toBeNull();
+    expect(parseDraft(JSON.stringify({ email: 'a@b.tn', step: 3, form: { ...base, enabledModules: ['stock', 'dashboard', 'xx', 'sales'] } }), 'a@b.tn')?.form.enabledModules).toEqual(['sales', 'stock']);
   });
   it('jamais relu pour un autre compte', () => {
     expect(parseDraft(serializeDraft('amel@test.tn', 1, valid()), 'autre@test.tn')).toBeNull();
@@ -172,7 +236,6 @@ describe('brouillon', () => {
     expect(parseDraft('pas du json', 'a@b.tn')).toBeNull();
     expect(parseDraft('{"email":"a@b.tn","step":1,"form":{"name":42}}', 'a@b.tn')).toBeNull();
     expect(parseDraft(JSON.stringify({ email: 'a@b.tn', step: 1, form: { ...valid(), language: 'ar' } }), 'a@b.tn')).toBeNull();
-    expect(parseDraft(JSON.stringify({ email: 'a@b.tn', step: 1, form: { ...valid(), applyModules: 'oui' } }), 'a@b.tn')).toBeNull();
   });
   it('étape inconnue : retour à la première ; textes trop longs coupés à la taille acceptée par le serveur', () => {
     const raw = JSON.stringify({ email: 'a@b.tn', step: 9, form: { ...valid(), name: 'x'.repeat(500) } });
@@ -190,13 +253,16 @@ describe('textes de l’assistant (fr, en, es)', () => {
     for (const lang of languages) {
       expect(Object.keys(SETUP_TEXTS[lang]).sort()).toEqual(keys);
       for (const [key, value] of Object.entries(SETUP_TEXTS[lang])) {
-        if (Array.isArray(value)) expect(value).toHaveLength(3);
+        if (Array.isArray(value)) expect(value).toHaveLength(SETUP_STEPS.length);
         else expect(String(value).trim().length, `${lang}.${key}`).toBeGreaterThan(1);
       }
     }
   });
-  it('les marqueurs {n}, {total}, {name} sont présents dans chaque langue', () => {
+  it('les marqueurs {n}, {total}, {name}, {sector} sont présents dans chaque langue', () => {
     for (const lang of languages) {
+      expect(SETUP_TEXTS[lang].modulesCount).toContain('{n}');
+      expect(SETUP_TEXTS[lang].modulesCount).toContain('{total}');
+      expect(SETUP_TEXTS[lang].pickRecommended).toContain('{sector}');
       expect(SETUP_TEXTS[lang].stepOf).toContain('{n}');
       expect(SETUP_TEXTS[lang].stepOf).toContain('{total}');
       expect(SETUP_TEXTS[lang].registerEdition).toContain('{name}');

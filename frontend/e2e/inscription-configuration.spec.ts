@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { API, PASSWORD, TINY_PNG, completeSetup, registerMinimalByApi, submitRegistration } from "./helpers";
+import { API, PASSWORD, TINY_PNG, completeSetup, modulePicker, pickSetupModules, registerMinimalByApi, revealModule, submitRegistration } from "./helpers";
 
 /**
  * Inscription allégée puis assistant « Configurez votre compte », dans un vrai navigateur :
  *  - l'inscription ne demande plus que l'email, le mot de passe et les conditions (ni nom, ni société, ni téléphone, ni secteur) ;
- *  - juste après, trois étapes — profil (photo, nom, téléphone, langue, pays, devise), société, secteur — puis l'ERP s'ouvre ;
+ *  - juste après, quatre étapes — profil (photo, nom, téléphone, langue, pays, devise), société, secteur, modules (la personne choisit ses
+ *    modules ; les rubriques du sélecteur sont fermées à l'arrivée) — puis l'ERP s'ouvre ;
  *  - un compte neuf qui tente d'ouvrir l'ERP, ou qui se reconnecte, est ramené à l'assistant ; un compte configuré n'y revient plus.
  * Chaque parcours crée sa propre société d'essai.
  */
@@ -17,6 +18,28 @@ test.beforeEach(async ({ context }) => {
   // Le site se rend dans la langue du cookie « lang » : français, pour des libellés stables.
   await context.addCookies([{ name: "lang", value: "fr", url: `${SITE}/` }]);
 });
+
+const CORE = ["dashboard", "profile", "settings"];
+
+/** Modules à choisir qui sont ouverts pour le compte de la session du navigateur, triés (les modules de base ne se choisissent pas). */
+async function openModules(page: Page): Promise<string[]> {
+  const token = await page.evaluate(() => localStorage.getItem("token"));
+  const res = await page.request.get(`${API}/account/modules`, { headers: { Authorization: `Bearer ${token}` } });
+  expect(res.status()).toBe(200);
+  const view = await res.json();
+  return (view.modules as Array<{ key: string; enabled: boolean }>).filter((m) => m.enabled).map((m) => m.key).sort();
+}
+
+/** Modules que l'édition conseille (lus sur l'API publique des secteurs), restreints à ceux que le sélecteur propose. */
+async function recommendedFor(page: Page, sector: string): Promise<string[]> {
+  const list = await (await page.request.get(`${API}/public/sectors`)).json() as Array<{ code: string; modules: string[] }>;
+  const proposed = await modulePicker(page).locator("input[data-module]").evaluateAll((els) => els.map((el) => el.getAttribute("data-module") || ""));
+  return (list.find((x) => x.code === sector)?.modules ?? []).filter((k) => !CORE.includes(k) && proposed.includes(k)).sort();
+}
+
+/** Modules cochés dans le sélecteur de l'étape « Modules », triés. */
+const pickedInPicker = (page: Page) =>
+  modulePicker(page).locator("input[data-module]").evaluateAll((els) => els.filter((el) => (el as HTMLInputElement).checked).map((el) => el.getAttribute("data-module") || "").sort());
 
 async function meOf(page: Page) {
   const token = await page.evaluate(() => localStorage.getItem("token"));
@@ -34,7 +57,7 @@ test("l'inscription ne demande plus que l'email, le mot de passe et les conditio
   for (const gone of ["#rg-name", "#rg-companyName", "#rg-phone", "#rg-country", "#rg-currency", "#rg-city", "#rg-address", "#rg-taxId", "#rg-legalForm", "#rg-sector", "button.ed-card"]) {
     await expect(page.locator(gone), gone).toHaveCount(0);
   }
-  await expect(page.getByTestId("register-next")).toContainText("vous configurerez votre profil, votre société et votre secteur d’activité");
+  await expect(page.getByTestId("register-next")).toContainText("vous configurerez votre profil, votre société, votre secteur d’activité et vos modules");
 
   // Envoi à vide : les trois champs sont signalés, rien n'est envoyé.
   const sent: string[] = [];
@@ -58,7 +81,7 @@ test("inscription → profil → société → édition → ERP : tout est enreg
   await submitRegistration(page, mail);
 
   // ── Étape 1 : profil. Le nom provisoire vient de l'adresse ; le dinar est imposé pour la Tunisie.
-  await expect(page.getByText("Étape 1 sur 3")).toBeVisible();
+  await expect(page.getByText("Étape 1 sur 4")).toBeVisible();
   // Le nom provisoire déduit de l'adresse n'est pas proposé : la personne tape son vrai nom.
   await expect(page.locator("#su-name")).toHaveValue("");
   await expect(page.locator("#su-phone")).toHaveValue("");
@@ -76,7 +99,7 @@ test("inscription → profil → société → édition → ERP : tout est enreg
   // Langue : le changement s'applique tout de suite.
   await page.locator("#su-language").selectOption("en");
   await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
-  await expect(page.getByText("Step 1 of 3")).toBeVisible();
+  await expect(page.getByText("Step 1 of 4")).toBeVisible();
   await page.locator("#su-language").selectOption("fr");
   await expect(page.getByRole("heading", { name: "Votre profil" })).toBeVisible();
 
@@ -110,7 +133,7 @@ test("inscription → profil → société → édition → ERP : tout est enreg
 
   // ── Étape 2 : société. Seul le nom est obligatoire ; le matricule fiscal est contrôlé.
   await expect(page.getByRole("heading", { name: "Votre société" })).toBeVisible();
-  await expect(page.getByText("Étape 2 sur 3")).toBeVisible();
+  await expect(page.getByText("Étape 2 sur 4")).toBeVisible();
   await page.getByRole("button", { name: "Continuer" }).click();
   await expect(page.getByText("Indiquez le nom de votre société.")).toBeVisible();
   await page.fill("#su-companyName", "Boutique Amel SARL");
@@ -134,10 +157,12 @@ test("inscription → profil → société → édition → ERP : tout est enreg
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
 
-  // ── Étape 3 : l'édition Inovexa (logo + nom + modules), sans que rien ne soit choisi d'avance.
+  // ── Étape 3 : l'édition Inovexa (logo + nom + modules conseillés), sans que rien ne soit choisi d'avance.
   await expect(page.getByRole("heading", { name: "Votre secteur d’activité" })).toBeVisible();
-  await expect(page.getByText("Étape 3 sur 3")).toBeVisible();
+  await expect(page.getByText("Étape 3 sur 4")).toBeVisible();
+  // Rien n'est choisi d'avance : ni « Continuer » ni « Terminer » tant qu'aucune édition n'est choisie.
   await expect(page.getByRole("button", { name: "Terminer la configuration" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Continuer" })).toHaveCount(0);
   const cards = page.locator("button.ed-card");
   expect(await cards.count()).toBeGreaterThanOrEqual(15);
   await expect(cards.first()).toHaveAttribute("data-edition", "commerce");
@@ -163,10 +188,52 @@ test("inscription → profil → société → édition → ERP : tout est enreg
   await page.locator('button.ed-card[data-edition="restaurant"]').click();
   await expect(page.locator("#rg-sector")).toContainText("Inovexa ERP Restauration");
   await expect(page.locator("#rg-sector")).toContainText("Fiches techniques");
-  await expect(page.locator("#su-applyModules")).toBeChecked();
+  // Édition choisie : « Continuer » mène à l'étape « Modules » ; « Terminer » n'est proposé qu'à la dernière étape.
+  await expect(page.getByRole("button", { name: "Terminer la configuration" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Continuer" }).click();
+
+  // ── Étape 4 : modules ERP core. Rubriques FERMÉES à l'arrivée, modules conseillés par l'édition déjà cochés, modules de base toujours ouverts.
+  await expect(page.getByText("Étape 4 sur 4")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choisissez vos modules" })).toBeVisible();
+  await expect(page.getByTestId("setup-core-modules")).toContainText("Tableau de bord, Profil, Paramètres");
+  const picker = modulePicker(page);
+  const toggles = picker.locator("button.mp-toggle");
+  expect(await toggles.count(), "rubriques du sélecteur").toBeGreaterThanOrEqual(3);
+  for (let i = 0; i < (await toggles.count()); i++) await expect(toggles.nth(i), `rubrique ${i + 1} à l'arrivée`).toHaveAttribute("aria-expanded", "false");
+  await expect(picker.locator("input[data-module]").first(), "une rubrique fermée cache ses cases").toBeHidden();
+  const recommended = await recommendedFor(page, "restaurant");
+  expect(recommended.length, "l'édition Restauration conseille des modules").toBeGreaterThan(3);
+  expect(await pickedInPicker(page), "les modules conseillés par l'édition sont déjà cochés, et eux seuls").toEqual(recommended);
+  const total = await picker.locator("input[data-module]").count();
+  await expect(page.getByTestId("setup-modules-count")).toHaveText(`${recommended.length} modules sélectionnés sur ${total}`);
+  // Une rubrique s'ouvre au clic (et seulement celle-là) ; ses modules se cochent un à un.
+  await toggles.first().click();
+  await expect(toggles.first()).toHaveAttribute("aria-expanded", "true");
+  await expect(toggles.nth(1)).toHaveAttribute("aria-expanded", "false");
+  await expect(picker.locator("input[data-module]:visible").first()).toBeVisible();
+  // « Le strict minimum » vide la sélection et le dit ; « Modules conseillés pour … » la rétablit ; « Tout sélectionner » prend tout.
+  await page.getByTestId("setup-pick-none").click();
+  expect(await pickedInPicker(page)).toEqual([]);
+  await expect(page.getByTestId("setup-modules-count")).toHaveText(`0 modules sélectionnés sur ${total}`);
+  await expect(page.getByText("Aucun module sélectionné : seuls le tableau de bord, le profil et les paramètres seront ouverts.")).toBeVisible();
+  await page.getByTestId("setup-pick-all").click();
+  expect((await pickedInPicker(page)).length).toBe(total);
+  await page.getByTestId("setup-pick-recommended").click();
+  expect(await pickedInPicker(page)).toEqual(recommended);
+  // Le choix final : exactement ces quatre modules (les rubriques qui les contiennent s'ouvrent pour les cocher).
+  const wanted = ["sales", "invoices", "stock", "clients"];
+  await pickSetupModules(page, wanted);
+  expect(await pickedInPicker(page)).toEqual([...wanted].sort());
+  await expect(page.getByTestId("setup-modules-count")).toHaveText(`4 modules sélectionnés sur ${total}`);
+  // Retour puis retour à l'étape : la sélection faite est gardée.
+  await page.getByRole("button", { name: "Retour" }).click();
+  await expect(page.getByRole("heading", { name: "Votre secteur d’activité" })).toBeVisible();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  expect(await pickedInPicker(page), "la sélection survit à un aller-retour").toEqual([...wanted].sort());
 
   await page.getByRole("button", { name: "Terminer la configuration" }).click();
   await page.waitForURL((url) => url.pathname.startsWith("/dashboard"), { timeout: 30_000 });
+  expect(await openModules(page), "le serveur ouvre exactement les modules choisis").toEqual([...wanted].sort());
 
   // ── Tout est enregistré par le serveur : profil, société, secteur, langue ; plus rien à configurer.
   const { token, me } = await meOf(page);
@@ -220,6 +287,8 @@ test("la connexion d'un compte neuf mène à l'assistant, puis à l'ERP une fois
 
   await completeStepsUntilSector(page);
   await page.locator('button.ed-card[data-edition="services"]').click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(modulePicker(page)).toBeVisible();
   await page.getByRole("button", { name: "Terminer la configuration" }).click();
   await page.waitForURL((url) => url.pathname.startsWith("/dashboard"), { timeout: 30_000 });
 
@@ -249,23 +318,40 @@ test("une édition choisie sur le site est rappelée à l'inscription et précho
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.fill("#su-companyName", "Tissus du Cap SARL");
   await page.getByRole("button", { name: "Continuer" }).click();
-  // Édition déjà choisie : rappel avec ses modules, bouton « Terminer » disponible, choix modifiable.
+  // Édition déjà choisie : rappel avec ses modules, bouton « Continuer » disponible, choix modifiable.
   await expect(page.locator("#rg-sector")).toContainText("Inovexa ERP Textile");
   await expect(page.locator("#rg-sector")).toContainText("Collections et modèles");
+  // L'étape « Modules » propose d'abord les modules conseillés pour l'édition préchoisie (textile).
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(modulePicker(page)).toBeVisible();
+  const textile = await recommendedFor(page, "textile");
+  expect(textile.length).toBeGreaterThan(3);
+  expect(await pickedInPicker(page)).toEqual(textile);
+  // Changer d'édition remet la sélection sur les modules conseillés de la NOUVELLE édition (jamais ceux de l'ancienne).
+  await page.getByRole("button", { name: "Retour" }).click();
   await page.locator("#rg-sector").getByRole("button", { name: "Changer d'édition" }).click();
   await page.locator('button.ed-card[data-edition="construction"]').click();
   await expect(page.locator("#rg-sector")).toContainText("Inovexa ERP BTP");
-  await page.locator("#su-applyModules").uncheck();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  const building = await recommendedFor(page, "construction");
+  expect(await pickedInPicker(page), "modules conseillés de l'édition BTP").toEqual(building);
+  expect(building).not.toEqual(textile);
+  // « Le strict minimum » : seuls les modules de base restent ouverts, et la personne en est prévenue.
+  await page.getByTestId("setup-pick-none").click();
+  await expect(page.getByText("Aucun module sélectionné")).toBeVisible();
   await page.getByRole("button", { name: "Terminer la configuration" }).click();
   await page.waitForURL((url) => url.pathname.startsWith("/dashboard"), { timeout: 30_000 });
   const { me } = await meOf(page);
   expect(me).toMatchObject({ sector: "construction", companyName: "Tissus du Cap SARL" });
+  expect(await openModules(page), "aucun module à choisir n'est ouvert").toEqual([]);
+  // Le tableau de bord, le profil et les paramètres restent ouverts : le menu n'est pas vide.
+  expect(me.modules).toMatchObject({ dashboard: true, profile: true, settings: true });
 });
 
 test.describe("sur téléphone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("l'inscription et les trois étapes tiennent dans l'écran, sans défilement horizontal", async ({ page, request }, testInfo) => {
+  test("l'inscription et les quatre étapes tiennent dans l'écran, sans défilement horizontal", async ({ page, request }, testInfo) => {
     const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
     await page.goto("/auth/register");
@@ -292,6 +378,23 @@ test.describe("sur téléphone", () => {
     await testInfo.attach("configuration-secteur-mobile", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
     await page.locator('button.ed-card[data-edition="hospitality"]').click();
     expect(await overflow()).toBeLessThanOrEqual(1);
+    await page.getByRole("button", { name: "Continuer" }).click();
+    // Étape « Modules » : rubriques fermées, touches assez grandes pour le doigt, rien ne dépasse de l'écran.
+    await expect(modulePicker(page)).toBeVisible();
+    await expect(page.getByText("Étape 4 sur 4")).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(1);
+    await testInfo.attach("configuration-modules-mobile", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+    const toggles = modulePicker(page).locator("button.mp-toggle");
+    for (let i = 0; i < (await toggles.count()); i++) await expect(toggles.nth(i)).toHaveAttribute("aria-expanded", "false");
+    const header = await toggles.first().boundingBox();
+    expect(header?.height ?? 0, "hauteur du titre de rubrique").toBeGreaterThanOrEqual(44);
+    await toggles.first().click();
+    expect(await overflow()).toBeLessThanOrEqual(1);
+    const row = await modulePicker(page).locator("label.mp-mod:visible").first().boundingBox();
+    expect(row?.height ?? 0, "hauteur d'une ligne de module").toBeGreaterThanOrEqual(44);
+    const pills = page.locator(".su-quick .su-pill");
+    for (let i = 0; i < (await pills.count()); i++) expect((await pills.nth(i).boundingBox())?.height ?? 0, `bouton rapide ${i + 1}`).toBeGreaterThanOrEqual(36);
+    await testInfo.attach("configuration-modules-ouverte-mobile", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
     await page.getByRole("button", { name: "Terminer la configuration" }).click();
     await page.waitForURL((url) => url.pathname.startsWith("/dashboard"), { timeout: 30_000 });
   });
@@ -307,6 +410,8 @@ test("une configuration déjà terminée ailleurs : message clair et accès à l
   const other = await request.post(`${API}/account/setup`, { data: { name: "Autre Onglet", phone: "22 535 181", companyName: "Autre Onglet SARL", sector: "commerce" }, headers: { Authorization: `Bearer ${account.token}` } });
   expect(other.status(), await other.text()).toBe(200);
   await page.locator('button.ed-card[data-edition="restaurant"]').click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(modulePicker(page)).toBeVisible();
   await page.getByRole("button", { name: "Terminer la configuration" }).click();
   await expect(page.getByText("Votre compte est déjà configuré.")).toBeVisible();
   await page.getByRole("button", { name: "Ouvrir mon ERP" }).click();
@@ -331,4 +436,37 @@ test("l'aide commune « completeSetup » mène jusqu'à l'ERP", async ({ page })
   await completeSetup(page, { company: "Aide Commune SARL", edition: "education" });
   const { me } = await meOf(page);
   expect(me).toMatchObject({ sector: "education", companyName: "Aide Commune SARL" });
+});
+
+test("modules choisis à l'assistant : seuls ceux-là apparaissent dans le menu et sur la page « Modules et secteur » ; les autres restent fermés", async ({ page }) => {
+  await submitRegistration(page, email("modules"));
+  const wanted = ["products", "purchases", "suppliers"];
+  await completeSetup(page, { company: "Choix Exact SARL", edition: "commerce", modules: wanted });
+  expect(await openModules(page)).toEqual([...wanted].sort());
+  const { me } = await meOf(page);
+  expect(me.modules).toMatchObject({ dashboard: true, profile: true, settings: true, products: true, purchases: true, suppliers: true, sales: false, hr: false });
+
+  // Le menu ne propose que les modules choisis (et les modules de base) ; les modules fermés n'ont aucune entrée.
+  await page.goto("/dashboard");
+  await expect(page.locator("a.ix-nav-link").first()).toBeAttached({ timeout: 25_000 });
+  const hrefs = await page.locator("a.ix-nav-link").evaluateAll((els) => els.map((a) => a.getAttribute("href") || ""));
+  for (const open of ["/dashboard/products", "/dashboard/purchases", "/dashboard/suppliers"]) expect(hrefs, `entrée ${open}`).toContain(open);
+  for (const closed of ["/dashboard/sales", "/dashboard/hr", "/dashboard/finance", "/dashboard/clients"]) expect(hrefs, `entrée ${closed}`).not.toContain(closed);
+
+  // Un compte neuf reçoit la visite guidée, dont le voile intercepte les clics : on la désactive comme le fait un client qui l'a déjà vue.
+  const token = await page.evaluate(() => localStorage.getItem("token") || "");
+  const quiet = await page.request.patch(`${API}/onboarding`, { data: { welcomeSeen: true, tipsOff: true }, headers: { Authorization: `Bearer ${token}` } });
+  expect(quiet.status(), await quiet.text()).toBeLessThan(300);
+
+  // La page « Modules et secteur » montre la même sélection, rubriques fermées à l'arrivée ; ouvrir une rubrique montre ses cases.
+  await page.goto("/dashboard/modules");
+  const picker = modulePicker(page);
+  await expect(picker).toBeVisible({ timeout: 25_000 });
+  const toggles = picker.locator("button.mp-toggle");
+  for (let i = 0; i < (await toggles.count()); i++) await expect(toggles.nth(i), `rubrique ${i + 1} sur la page Modules`).toHaveAttribute("aria-expanded", "false");
+  expect(await pickedInPicker(page)).toEqual([...wanted].sort());
+  // Cocher « Ventes » puis enregistrer : le serveur l'ouvre.
+  await (await revealModule(page, "sales")).check();
+  await page.getByRole("button", { name: "Enregistrer mes modules" }).click();
+  await expect.poll(() => openModules(page), { timeout: 15_000 }).toEqual([...wanted, "sales"].sort());
 });

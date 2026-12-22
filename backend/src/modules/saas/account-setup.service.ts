@@ -9,7 +9,7 @@ import { normalizePhone } from '../../common/phone';
 import { CompanyService } from '../company/company.service';
 import { AccountService } from './account.service';
 import { cleanSetupLang, needsSetup, isProvisionalName } from './account-setup';
-import { effectiveModules } from './account-access';
+import { CORE_MODULES, MODULE_KEYS, effectiveModules, modulesFromList } from './account-access';
 import { AccountSetupDto } from './saas.dto';
 import { Sector } from './entities/sector.entity';
 import { SaasSettingsService } from './saas-settings.service';
@@ -19,6 +19,8 @@ interface CheckedSetup {
   name: string; phone: string; language: string | null; countryCode: string; currency: string;
   companyName: string; legalForm: string | null; taxId: string | null; address: string | null; city: string | null;
   sector: Sector; applyModules: boolean;
+  /** Modules choisis à l'étape « Modules » (clés connues, sans doublon) ; null quand la personne n'a rien choisi (ancien envoi). */
+  enabledModules: string[] | null;
 }
 
 const clean = (v: unknown): string | null => {
@@ -102,10 +104,19 @@ export class AccountSetupService {
     const sector = await this.ds.getRepository(Sector).findOne({ where: { code: String(dto.sector ?? '').trim().toLowerCase(), isActive: true } });
     if (!sector) throw new BadRequestException('Choisissez votre secteur d’activité dans la liste.');
 
+    // Modules choisis par la personne : toute clé inconnue refuse l'envoi entier (comme PUT /account/modules), avant la moindre écriture.
+    let enabledModules: string[] | null = null;
+    if (dto.enabledModules !== undefined) {
+      const wanted = Array.from(new Set(dto.enabledModules.map((m) => String(m).trim())));
+      const unknown = wanted.filter((m) => !(MODULE_KEYS as readonly string[]).includes(m));
+      if (unknown.length) throw new BadRequestException(`Module inconnu : ${unknown.join(', ')}.`);
+      enabledModules = wanted;
+    }
+
     return {
       name, phone: phone.normalized, language: dto.language ? cleanSetupLang(dto.language) : null, countryCode, currency,
       companyName, legalForm: clean(dto.legalForm), taxId: tax.normalized || null, address: clean(dto.address), city: clean(dto.city),
-      sector, applyModules: dto.applyModules !== false,
+      sector, applyModules: dto.applyModules !== false, enabledModules,
     };
   }
 
@@ -116,7 +127,10 @@ export class AccountSetupService {
     const input = await this.check(dto);
     // La fiche société existe avant la transaction (créée à l'inscription ; sinon ici) : la création concurrente est gérée par getOrCreate.
     await this.company.getOrCreate(owner.id);
-    const modules = input.applyModules ? await this.accounts.sectorModules(input.sector.code) : null;
+    // Priorité : les modules choisis un à un > les modules conseillés du secteur > rien (la configuration des modules reste telle quelle).
+    const modules = input.enabledModules
+      ? modulesFromList(input.enabledModules)
+      : input.applyModules ? await this.accounts.sectorModules(input.sector.code) : null;
     const now = new Date();
 
     await this.ds.transaction(async (em) => {
@@ -143,7 +157,11 @@ export class AccountSetupService {
 
     void this.audit.record({
       userId: owner.id, actorId, actorEmail: owner.email, action: 'setup_completed', entity: 'account', entityId: owner.id, ip: ip || null, status: 200,
-      details: { sector: input.sector.code, applyModules: input.applyModules, country: input.countryCode, currency: input.currency, language: input.language },
+      details: {
+        sector: input.sector.code, applyModules: input.applyModules, country: input.countryCode, currency: input.currency, language: input.language,
+        // Modules ouverts à la fin de l'assistant (hors modules de base) : de quoi comprendre plus tard pourquoi un module est fermé.
+        modules: input.enabledModules ? input.enabledModules.filter((m) => !CORE_MODULES.includes(m)) : undefined,
+      },
     });
     const platform = await this.settings.get();
     if (platform.supportEmail) {

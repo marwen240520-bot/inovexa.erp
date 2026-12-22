@@ -9,7 +9,7 @@ icônes de secteurs de la page d'accueil. Il complète `docs/SAAS-API.md` (route
 |---|---|---|
 | Inscription (`/auth/register`) | nom, nom de la société, secteur (liste d'éditions), téléphone, email, mot de passe, conditions | **email, mot de passe, conditions** (ou le bouton Google + les conditions) |
 | Ensuite | l'ERP s'ouvrait directement | **l'assistant `/setup`** s'ouvre, puis l'ERP |
-| Profil, société, secteur | demandés dans le formulaire d'inscription | demandés **dans l'assistant**, en trois étapes |
+| Profil, société, secteur | demandés dans le formulaire d'inscription | demandés **dans l'assistant**, en quatre étapes (profil, société, secteur, **modules**) |
 
 **Assistant `/setup`** (une seule fois, avant d'ouvrir l'ERP) :
 
@@ -17,14 +17,16 @@ icônes de secteurs de la page d'accueil. Il complète `docs/SAAS-API.md` (route
    espagnol : elle s'applique tout de suite), pays de la société et devise des comptes (dinar tunisien imposé pour la Tunisie ; ailleurs, la devise
    du pays est proposée et modifiable, et le numéro de téléphone s'écrit avec son indicatif).
 2. **Société** — nom (seul champ obligatoire), forme juridique, identifiant fiscal (contrôlé selon le pays), adresse, ville.
-3. **Secteur** — les 19 éditions d'Inovexa ERP (logo, nom, slogan, modules métier ; recherche par métier ou par module). Une case « Activer d'office
-   les modules conseillés pour ce secteur » est cochée par défaut. Le bouton « Terminer la configuration » n'apparaît qu'une fois une édition choisie.
+3. **Secteur** — les 19 éditions d'Inovexa ERP (logo, nom, slogan, modules métier ; recherche par métier ou par module). Le bouton « Continuer »
+   n'apparaît qu'une fois une édition choisie. (La case « Activer d'office les modules conseillés » de l'ancienne version est remplacée par l'étape 4.)
+4. **Modules** (« Choisissez vos modules ») — la personne choisit **les modules de l'ERP qu'elle ouvre** ; voir le § 1 bis. « Terminer la
+   configuration » n'est proposé qu'ici, à la dernière étape.
 
 À la fin, le serveur enregistre **tout en une transaction** (profil, fiche société, secteur, modules) : une valeur refusée = rien d'enregistré. L'ERP
 s'ouvre ensuite avec le nom saisi (le tableau de bord salue la personne, la visite guidée cite le nom de la société).
 
 Détails de conduite :
-- **Reprise** : la saisie est gardée dans l'onglet (`sessionStorage`) ; une page rechargée en cours de route retrouve les trois étapes. Le brouillon est
+- **Reprise** : la saisie est gardée dans l'onglet (`sessionStorage`) ; une page rechargée en cours de route retrouve ses étapes et sa sélection de modules (un brouillon de l'ancienne version, sans choix de modules, reste lisible). Le brouillon est
   effacé à la fin et ne sert qu'au même email.
 - **Retour forcé** : tant que l'assistant n'est pas terminé, ouvrir l'ERP (adresse directe, rechargement, nouvelle connexion) ramène à `/setup` ;
   une fois terminé, `/setup` renvoie vers l'ERP.
@@ -34,8 +36,42 @@ Détails de conduite :
 - **Nom** : le nom provisoire que le serveur déduit de l'adresse (champ obligatoire en base) n'est **pas** proposé dans le champ : la personne tape
   son nom. Un nom donné par Google est gardé.
 - **Édition choisie sur le site** : un lien `…/auth/register?sector=textile` (boutons « Choisir cette édition » de la page Produits) rappelle
-  « Édition choisie : Inovexa ERP Textile » sur l'inscription, l'enregistre avec le compte, et l'assistant la propose déjà à l'étape 3 (modifiable).
+  « Édition choisie : Inovexa ERP Textile » sur l'inscription, l'enregistre avec le compte, et l'assistant la propose déjà à l'étape 3 (modifiable) et l'étape 4 présélectionne ses modules conseillés.
   Un code inconnu est ignoré.
+
+## 1 bis. L'étape « Modules ERP core »
+
+La personne coche elle-même les modules qu'elle veut ouvrir, au lieu de recevoir d'office ceux de son secteur.
+
+- **Rubriques FERMÉES à l'arrivée.** Les modules sont regroupés comme dans la barre latérale (Vente et relation client ; Achats, stock et livraison ;
+  Finance et comptabilité ; Pilotage et analyses). Chaque rubrique est un bouton qui la déplie (`aria-expanded`, `aria-controls`), avec sa pastille
+  « 2 / 6 » et sa case « Tout » (tri-état : tout, rien, une partie). Le composant est partagé avec la page « Modules et secteur » :
+  `frontend/components/modules/ModulePicker.tsx` (logique pure : `frontend/lib/modulePicker.ts`).
+- **Présélection** : les modules que l'édition choisie conseille sont déjà cochés (pastille « Conseillé »). Changer d'édition (bouton « Retour »)
+  remet la sélection sur les modules conseillés de la **nouvelle** édition, jamais ceux de l'ancienne. Une sélection faite à la main survit à un
+  aller-retour entre deux étapes.
+- **Trois raccourcis** : « Modules conseillés pour <édition> », « Tout sélectionner », « Le strict minimum » (aucun module à choisir). Un compteur
+  (« 7 modules sélectionnés sur 19 », annoncé aux lecteurs d'écran) suit la sélection.
+- **Toujours ouverts** : tableau de bord, profil et paramètres ne se choisissent pas ; l'écran les rappelle. Une sélection vide est valable : seuls ces
+  trois modules sont alors ouverts, et l'écran le dit.
+- **Plus tard** : les modules s'ouvrent ou se ferment à tout moment dans « Modules et secteur » (même sélecteur, mêmes rubriques fermées).
+
+Côté serveur, `POST /account/setup` reçoit la liste des clés choisies dans **`enabledModules`** (exemple : `["sales","invoices","stock"]`) :
+
+| Envoi | Effet |
+|---|---|
+| `enabledModules: [...]` | exactement ces modules sont ouverts, plus les trois modules de base |
+| `enabledModules: []` | seuls les trois modules de base sont ouverts |
+| une clé inconnue (`["sales","xyz"]`) | **400** « Module inconnu : xyz », **rien n'est écrit** (ni profil, ni société, ni secteur, ni modules) |
+| `applyModules` seul (anciens clients) | comme avant : modules conseillés du secteur (`true`, défaut) ou configuration inchangée (`false`) |
+| les deux | `enabledModules` l'emporte |
+| `modules: {...}` (objet), `role`… | toujours refusés (400) : la liste des champs reste fermée, seule la liste de clés passe |
+
+Les doublons et espaces sont ignorés, un module de base dans la liste est sans effet. Le journal `setup_completed` garde les modules choisis
+(`details.modules`, hors modules de base). Une société ne voit jamais la sélection d'une autre (tests `backend/test/e2e/account-setup.e2e.js`, section
+« Étape Modules », rejoués avec la sécurité par société active).
+
+**Ordre de mise en ligne : le serveur d'abord, l'interface ensuite (ou les deux ensemble).** L'interface neuve envoie toujours `enabledModules` à la fin de l'assistant ; un serveur ancien refuse ce champ qu'il ne connaît pas (400, la liste des champs est fermée) et la fin de la configuration échouerait pour les comptes neufs. Aucune migration, aucune donnée à reprendre : seul le code du serveur change.
 
 ## 2. Qui passe par l'assistant
 

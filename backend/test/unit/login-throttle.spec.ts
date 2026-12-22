@@ -39,11 +39,18 @@ describe('LoginThrottleService (base)', () => {
   });
 
   it('incrémente par un seul INSERT … ON CONFLICT (atomique)', async () => {
-    const ds: any = { query: jest.fn(async () => []) };
-    const t = new LoginThrottleService(ds);
-    await t.fail('k', 5);
-    expect(ds.query).toHaveBeenCalledTimes(1);
-    expect(ds.query.mock.calls[0][0]).toMatch(/INSERT INTO "auth_attempts"[\s\S]*ON CONFLICT \("key"\) DO UPDATE/);
+    // Le service lance un ménage une fois sur cent (`Math.random() < 0.01`), ce qui ajoute une requête DELETE : sans cette
+    // doublure, ce test échouait au hasard environ une fois sur cent (vu dans la vérification du ZIP v4, code du service inchangé).
+    const random = jest.spyOn(Math, 'random').mockReturnValue(0.5);
+    try {
+      const ds: any = { query: jest.fn(async () => []) };
+      const t = new LoginThrottleService(ds);
+      await t.fail('k', 5);
+      expect(ds.query).toHaveBeenCalledTimes(1);
+      expect(ds.query.mock.calls[0][0]).toMatch(/INSERT INTO "auth_attempts"[\s\S]*ON CONFLICT \("key"\) DO UPDATE/);
+    } finally {
+      random.mockRestore();
+    }
   });
 
   it('base en panne : repli en mémoire, le blocage continue de fonctionner', async () => {

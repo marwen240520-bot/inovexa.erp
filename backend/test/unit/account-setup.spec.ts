@@ -171,3 +171,37 @@ describe('AccountSetupDto — corps de l’assistant', () => {
     expect(await check({ ...full, city: 12 })).toEqual(['city']);
   });
 });
+
+describe('AccountSetupDto — modules choisis à l’étape « Modules » (enabledModules)', () => {
+  const base = { name: 'Sami Trabelsi', phone: '22 535 181', companyName: 'Sami SARL', sector: 'commerce' };
+  const check = async (body: Record<string, unknown>) => (await validate(plainToInstance(AccountSetupDto, body) as object)).map((e) => e.property).sort();
+  // Même contrôle que le serveur pour un DTO fermé : champ inconnu refusé, champs connus contrôlés.
+  const strict = async (body: Record<string, unknown>) =>
+    (await validate(plainToInstance(AccountSetupDto, body) as object, { whitelist: true, forbidNonWhitelisted: true })).map((e) => e.property).sort();
+
+  it('une liste de clés est acceptée ; sans le champ, rien ne change (ancien corps)', async () => {
+    expect(await strict({ ...base, enabledModules: ['sales', 'stock', 'invoices'] })).toEqual([]);
+    expect(await strict({ ...base })).toEqual([]);
+    expect(await strict({ ...base, applyModules: true })).toEqual([]);
+  });
+  it('liste vide acceptée : « le strict minimum » est un choix valable (les modules de base restent ouverts côté serveur)', async () => {
+    expect(await strict({ ...base, enabledModules: [] })).toEqual([]);
+  });
+  it('ce qui n’est pas une liste de textes courts est refusé', async () => {
+    for (const bad of ['stock', { stock: true }, 12, true, [1, 2], [['stock']], [null], [{ key: 'stock' }], ['']]) {
+      expect(await check({ ...base, enabledModules: bad })).toEqual(['enabledModules']);
+    }
+  });
+  it('bornes : 300 éléments au plus, 60 caractères au plus par clé', async () => {
+    expect(await check({ ...base, enabledModules: Array.from({ length: 300 }, (_, i) => `m${i}`) })).toEqual([]);
+    expect(await check({ ...base, enabledModules: Array.from({ length: 301 }, (_, i) => `m${i}`) })).toEqual(['enabledModules']);
+    expect(await check({ ...base, enabledModules: ['x'.repeat(61)] })).toEqual(['enabledModules']);
+  });
+  it('l’objet « modules », le rôle et l’état de la configuration restent refusés : seule la liste enabledModules passe', async () => {
+    expect(await strict({ ...base, modules: { stock: true } })).toEqual(['modules']);
+    expect(await strict({ ...base, enabledModules: ['stock'], modules: { stock: true } })).toEqual(['modules']);
+    expect(await strict({ ...base, role: 'admin' })).toEqual(['role']);
+    expect(await strict({ ...base, setupCompletedAt: '2020-01-01T00:00:00Z' })).toEqual(['setupCompletedAt']);
+    expect(isStrictDto(AccountSetupDto)).toBe(true);
+  });
+});

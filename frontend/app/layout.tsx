@@ -7,6 +7,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import PageTitle from "@/components/ui/PageTitle";
 import NavProgress from "@/components/ui/NavProgress";
+import ResponsiveTables from "@/components/ui/ResponsiveTables";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { DeviceProvider } from "@/contexts/DeviceContext";
 import AppBoot from "@/components/AppBoot";
@@ -44,6 +45,7 @@ import es from "@/public/locales/es.json";
 // @ts-ignore
 import "./globals.css";
 import "./theme-remap.css";
+import "./mobile.css";
 
 const RAW_MESSAGES: Record<Lang, any> = { fr, en, es };
 const MERGED_MESSAGES: Partial<Record<Lang, any>> = {};
@@ -150,6 +152,7 @@ export default async function RootLayout({
             <ThemeProvider initialThemeId={themeId}>
               <PageTitle />
               <NavProgress />
+              <ResponsiveTables />
               {children}
             </ThemeProvider>
           </LanguageProvider>

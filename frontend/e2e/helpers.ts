@@ -5,12 +5,35 @@ export const API = (process.env.E2E_API_URL || "http://localhost:3001").replace(
 export const PASSWORD = "Essai#2026ok";
 
 /**
- * Dernière étape de l'assistant de configuration : clique l'édition Inovexa voulue (« Inovexa ERP Commerce »…) ; le rappel de
- * l'édition choisie, la case « modules conseillés » et le bouton « Terminer » apparaissent ensuite.
+ * Étape « Secteur » de l'assistant de configuration : clique l'édition Inovexa voulue (« Inovexa ERP Commerce »…) ; le rappel de
+ * l'édition choisie et le bouton « Continuer » (vers l'étape « Modules ») apparaissent ensuite.
  */
 export async function chooseEdition(page: Page, code: string): Promise<void> {
   await page.locator(`button.ed-card[data-edition="${code}"]`).click();
-  await expect(page.locator("#su-applyModules"), "le choix des modules s'affiche une fois l'édition choisie").toBeVisible();
+  await expect(page.locator("#rg-sector"), "le rappel de l'édition choisie s'affiche").toBeVisible();
+  await expect(setupNext(page), "« Continuer » apparaît une fois l'édition choisie").toBeVisible();
+}
+
+/** Sélecteur de modules de l'étape « Modules » de l'assistant (ses rubriques sont fermées à l'arrivée). */
+export const modulePicker = (page: Page) => page.getByTestId("module-picker");
+
+/** Ouvre la rubrique du sélecteur qui contient ce module, si elle est fermée (une rubrique fermée cache ses cases), et renvoie la case du module. */
+export async function revealModule(page: Page, key: string) {
+  const box = modulePicker(page).locator(`input[data-module="${key}"]`);
+  if (!(await box.isVisible())) {
+    const panelId = await box.evaluate((el) => el.closest("[role='region']")?.id ?? "");
+    await modulePicker(page).locator(`button[aria-controls="${panelId}"]`).click();
+  }
+  return box;
+}
+
+/**
+ * Étape « Modules » : coche EXACTEMENT ces modules (clés du catalogue : « sales », « stock »…). Part de « Le strict minimum », puis ouvre la
+ * rubrique de chaque module demandé avant de le cocher.
+ */
+export async function pickSetupModules(page: Page, keys: string[]): Promise<void> {
+  await page.getByTestId("setup-pick-none").click();
+  for (const key of keys) await (await revealModule(page, key)).check();
 }
 
 /** Remplit l'inscription (email, mot de passe, conditions) et l'envoie ; attend l'arrivée sur l'assistant de configuration. */
@@ -25,12 +48,16 @@ export async function submitRegistration(page: Page, email: string, path = "/aut
   await expect(page.locator("#su-name")).toBeVisible();
 }
 
-/** Bouton principal de l'assistant : « Continuer » aux deux premières étapes, « Terminer la configuration » à la dernière. */
+/** Bouton principal de l'assistant : « Continuer » aux trois premières étapes, « Terminer la configuration » à la dernière (étape « Modules »). */
 export const setupNext = (page: Page) => page.locator("form.su-root button[type=submit]");
 
-export interface SetupInput { name?: string; phone?: string; company: string; edition?: string }
+export interface SetupInput {
+  name?: string; phone?: string; company: string; edition?: string;
+  /** Modules à ouvrir (clés du catalogue). Sans cette liste : ceux que l'édition conseille, tels que l'assistant les propose. */
+  modules?: string[];
+}
 
-/** Parcourt les trois étapes de l'assistant (profil, société, édition) et attend l'arrivée dans l'ERP. */
+/** Parcourt les quatre étapes de l'assistant (profil, société, secteur, modules) et attend l'arrivée dans l'ERP. */
 export async function completeSetup(page: Page, input: SetupInput): Promise<void> {
   await page.fill("#su-name", input.name ?? "Sami Trabelsi");
   await page.fill("#su-phone", input.phone ?? "22 535 181");
@@ -41,12 +68,15 @@ export async function completeSetup(page: Page, input: SetupInput): Promise<void
   await expect(page.locator("button.ed-card").first()).toBeVisible();
   if (input.edition) await chooseEdition(page, input.edition);
   await setupNext(page).click();
+  await expect(modulePicker(page), "l'étape « Modules » s'affiche après le secteur").toBeVisible();
+  if (input.modules) await pickSetupModules(page, input.modules);
+  await setupNext(page).click();
   await page.waitForURL((url) => url.pathname.startsWith("/dashboard"), { timeout: 30_000 });
 }
 
 /**
  * Inscrit une société par le vrai parcours — inscription (email + mot de passe), puis assistant de configuration (profil, société,
- * édition) — et renvoie le jeton de session gardé par le navigateur.
+ * secteur, modules) — et renvoie le jeton de session gardé par le navigateur.
  */
 export async function registerCompany(page: Page, stamp: number, email = `e2e.${stamp}@exemple.tn`, edition = "commerce"): Promise<string> {
   await submitRegistration(page, email);
