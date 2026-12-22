@@ -5,9 +5,9 @@ construction, éducation, restauration, logistique, industrie, services, agroali
 **hôtellerie et tourisme, immobilier, énergie et environnement, associations et ONG** (les quatre derniers : catalogue version 5), et « autre ».
 
 ## Ce que voit un client
-- Menu : une entrée **« Mon métier »** (portant le nom du secteur) → `/dashboard/sector` : modules du métier + tableau de bord de l'édition.
+- Menu : une entrée **« Mon métier »** (portant le nom du secteur) → `/dashboard#metier` : le bloc « métier » du tableau de bord unique (indicateurs de l'édition, alertes, graphiques, modules du métier, échéances dépassées, dernières saisies). L'ancienne adresse `/dashboard/sector` y redirige.
 - Chaque module : `/dashboard/sector/<module>` — liste, recherche, filtre par statut / en retard, création, modification, suppression.
-- Tableau de bord général (`/dashboard`) : aperçu des indicateurs du métier avec lien vers le tableau complet.
+- Tableau de bord (`/dashboard`) : **une seule page** qui contient le tableau de bord du métier en entier et les indicateurs de chaque module ouvert (v10) ; voir [TABLEAU-DE-BORD.md](TABLEAU-DE-BORD.md).
 - Les modules génériques (ventes, stock, clients, factures…) restent communs ; le secteur ajoute ce qui lui est propre
   (ordres de fabrication et maintenance en industrie, baux et loyers en immobilier, subventions et dons en association…).
 
@@ -21,7 +21,7 @@ Colonnes communes : référence, titre, tiers, statut, montant, quantité, date,
 | `backend/src/modules/sector-modules/defs/*.ts` | les 19 jeux de modules (trade, industry, hospitality, services) |
 | `backend/src/modules/sector-modules/sector-modules.defs.ts` | registre (`ALL_PACKS`, `packFor(secteur)`) |
 | `backend/src/modules/sector-modules/sector-modules.service.ts` | liste/création/modification/suppression, validation, numérotation, tableau de bord |
-| `frontend/lib/sectorModules.ts`, `components/erp/SectorDashboard.tsx`, `app/dashboard/sector/…` | écrans génériques construits depuis les définitions |
+| `frontend/lib/sectorModules.ts`, `components/dashboard/MetierDashboard.tsx` (bloc « métier » du tableau de bord), `app/dashboard/sector/[module]` | écrans génériques construits depuis les définitions |
 
 API (toutes derrière `JwtAuthGuard`, ressource de droits `sector`) :
 `GET /sector/pack`, `GET /sector/dashboard`, `GET|POST /sector/records/:module`, `PUT|DELETE /sector/records/:module/:id`.

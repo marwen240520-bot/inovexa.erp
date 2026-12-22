@@ -309,7 +309,7 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
   if (!pack) return null;
   if (!def) {
     return (
-      <Page title={pick(pack.edition, language)} actions={<Btn onClick={() => router.push("/dashboard/sector")}>{tx.back}</Btn>}>
+      <Page title={pick(pack.edition, language)} actions={<Btn onClick={() => router.push("/dashboard#metier")}>{tx.back}</Btn>}>
         <ErrorBox message={tx.forbidden} />
       </Page>
     );
@@ -323,7 +323,7 @@ function SectorModuleScreen({ moduleKey }: { moduleKey: string }) {
     <Page
       eyebrow={pick(pack.edition, language)}
       title={pick(def.label, language)}
-      actions={<><Btn onClick={() => router.push("/dashboard/sector")}>{tx.back}</Btn><Btn variant="primary" onClick={() => setForm(emptyForm(def))}>+ {tx.add}</Btn></>}
+      actions={<><Btn onClick={() => router.push("/dashboard#metier")}>{tx.back}</Btn><Btn variant="primary" onClick={() => setForm(emptyForm(def))}>+ {tx.add}</Btn></>}
     >
       {notice}
       <Tabs tabs={pack.modules.map((m) => [m.key, pick(m.label, language)] as [string, string])} value={def.key} onChange={(k) => router.push(`/dashboard/sector/${k}`)} />

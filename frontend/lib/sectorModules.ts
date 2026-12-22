@@ -63,8 +63,9 @@ export const pick = (text: Localized | undefined | null, lang: string): string =
 export interface TraceItem { id: number; module: string; reference: string; title: string; party: string | null; status: string; quantity: number; date: string | null }
 
 export const sectorApi = {
-  pack: () => api<SectorPackInfo>("/sector/pack"),
-  dashboard: () => api<SectorDashboard>("/sector/dashboard"),
+  /** `fresh` : lecture envoyée au serveur même si la même vient d'être reçue (bouton « Actualiser » du tableau de bord). */
+  pack: (fresh = false) => api<SectorPackInfo>("/sector/pack", { fresh }),
+  dashboard: (fresh = false) => api<SectorDashboard>("/sector/dashboard", { fresh }),
   list: (module: string, query: Record<string, string | number | undefined>) => api<RecordList>(`/sector/records/${module}`, { query }),
   create: (module: string, body: unknown) => api<SectorRecord>(`/sector/records/${module}`, { method: "POST", body }),
   update: (module: string, id: number, body: unknown) => api<SectorRecord>(`/sector/records/${module}/${id}`, { method: "PUT", body }),
@@ -87,7 +88,7 @@ export const sectorApi = {
   budget: () => api<{ claimsIncluded: boolean; items: Array<{ site: string; budget: number; executed: number; claimed: number; remaining: number; progress: number | null; overrun: boolean; unbudgeted: boolean }> }>("/sector/construction/budget"),
   needs: (module: string, id: number) => api<{ orderId: number; model: string; pieces: number; totalCost: number; items: Array<{ productId: number; name: string | null; unit: string | null; needed: number; available: number; shortage: number; cost: number }> }>(`/sector/records/${module}/${id}/needs`),
   exportXlsx: (module: string, query: Record<string, string | undefined>) => fetchFile(`/sector/records/${module}/export`, { query }),
-  alerts: () => api<{ total: number; items: Array<{ id: string; severity: "bad" | "warn"; label: Record<"fr" | "en" | "es", string>; count: number; href: string }> }>("/sector/alerts"),
+  alerts: (fresh = false) => api<{ total: number; items: Array<{ id: string; severity: "bad" | "warn"; label: Record<"fr" | "en" | "es", string>; count: number; href: string }> }>("/sector/alerts", { fresh }),
   history: (module: string, id: number) => api<RecordHistory>(`/sector/records/${module}/${id}/history`),
 };
 

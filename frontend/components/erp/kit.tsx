@@ -157,12 +157,14 @@ export function Page({ title, eyebrow, subtitle, actions, children }: { title: s
   );
 }
 
-export function Card({ title, right, children, pad = true, style }: { title?: ReactNode; right?: ReactNode; children: ReactNode; pad?: boolean; style?: CSSProperties }) {
+export function Card({ title, right, children, pad = true, style, level = 2 }: { title?: ReactNode; right?: ReactNode; children: ReactNode; pad?: boolean; style?: CSSProperties; level?: 2 | 3 }) {
+  // Niveau du titre : 2 pour une carte posée directement sous le titre de la page, 3 pour une carte à l'intérieur d'une section qui a déjà son propre titre de niveau 2.
+  const Heading = level === 3 ? "h3" : "h2";
   return (
     <section style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)", borderRadius: 14, marginBottom: 16, overflow: "hidden", ...style }}>
       {(title || right) && (
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "12px 16px", borderBottom: "1px solid var(--theme-border)" }}>
-          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>{title}</h2>
+          <Heading style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>{title}</Heading>
           {right}
         </header>
       )}

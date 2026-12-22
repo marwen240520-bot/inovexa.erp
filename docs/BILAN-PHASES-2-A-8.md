@@ -14,6 +14,8 @@ Rédigé le 18 décembre 2026, corrigé le 19 décembre 2026 (voir l'encadré ci
 
 > **Suite (19 décembre 2026) :** l'inscription allégée, l'assistant de configuration du compte et les icônes de secteurs de l'accueil sont décrits, avec leurs essais, dans [CONFIGURATION-COMPTE.md](CONFIGURATION-COMPTE.md). Ils sont dans le ZIP `Inovexa-phases-2-a-8-final-v3.zip` ; les chiffres de ce bilan datent de la v2.
 
+> **Suite (22 décembre 2026) :** le tableau de bord général et celui du secteur sont fusionnés en **une seule page** (`/dashboard`), avec au moins un indicateur par page de chaque module ouvert ; la page `/dashboard/sector` redirige vers son bloc « métier » (`/dashboard#metier`), les pages des modules du métier (`/dashboard/sector/<module>`) restent. Description, 79 indicateurs, mesures et essais : [TABLEAU-DE-BORD.md](TABLEAU-DE-BORD.md) ; ZIP `Inovexa-phases-2-a-8-final-v6.zip`. **Ce bilan date de la v2 et n'est pas réécrit** : là où il cite la page `/dashboard/sector`, et là où il mesure le tableau de bord à ≈ 4 s et 114 Mo pour 150 000 ventes (§ 1 phase 7, § 7 point 1, § 10 point 2), il décrit l'ancienne page ; la nouvelle lit 33 Ko en 1,4 s sur la même société (mesure du 22 décembre). Les listes complètes et l'Assistant IA ne sont pas concernés par cette suite.
+
 Ce rapport sépare ce qui a été **mesuré** (commande réellement lancée, résultat relevé), ce qui a été **lu** (code relu) et ce qui n'est **pas vérifié**. Un document de conception n'est jamais pris pour une preuve : chaque chiffre vient d'une commande ou d'un script du dépôt.
 
 ## 0. L'essentiel

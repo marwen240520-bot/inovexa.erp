@@ -5,7 +5,8 @@
 - [../CONTRIBUTING.md](../CONTRIBUTING.md) — l'essentiel avant d'ouvrir une pull request.
 - [SAAS-API.md](SAAS-API.md) — routes de la couche SaaS : authentification, compte, équipe, agenda, administration de la plateforme.
 - [CONFIGURATION-COMPTE.md](CONFIGURATION-COMPTE.md) — inscription allégée et assistant de configuration du compte (profil, société, secteur), icônes de secteurs de l'accueil.
-- [ACCUEIL-BUREAU.md](ACCUEIL-BUREAU.md) — accueil sur ordinateur (grille des modules puis tableau de bord du métier, bouton « Vue générale ») et barre latérale repliée.
+- [TABLEAU-DE-BORD.md](TABLEAU-DE-BORD.md) — tableau de bord unique (général + métier + indicateurs de chaque module ouvert) : contenu, catalogue des 79 indicateurs, règles de calcul, routes `/home/*`, mesures.
+- [ACCUEIL-BUREAU.md](ACCUEIL-BUREAU.md) — barre latérale repliée et grille « Vos modules » de l'accueil sur ordinateur.
 - [MOBILE.md](MOBILE.md) — version téléphone de toutes les pages : audit, couche commune `mobile.css`, tableaux en cartes, tiroir « Plus », vérifications.
 
 ## Sécurité

@@ -95,11 +95,11 @@ const ROUTES: Array<[kind: Kind, name: string, path: string | ((ids: { invoiceId
   ["commerce", "projets", "/dashboard/projects"], ["commerce", "achats", "/dashboard/purchases"],
   ["commerce", "rapports", "/dashboard/reports"], ["commerce", "rapports-metier", "/dashboard/reports/business"], ["commerce", "rapports-marges", "/dashboard/reports/business/margins"], ["commerce", "rapports-stock", "/dashboard/reports/business/stock"],
   ["commerce", "rapports-generer", "/dashboard/reports/generate"], ["commerce", "rapports-enregistres", "/dashboard/reports/saved"],
-  ["commerce", "ventes", "/dashboard/sales"], ["commerce", "secteur-commerce", "/dashboard/sector"], ["commerce", "parametres", "/dashboard/settings"],
+  ["commerce", "ventes", "/dashboard/sales"], ["commerce", "secteur-ancienne-adresse", "/dashboard/sector"], ["commerce", "parametres", "/dashboard/settings"],
   ["commerce", "stock", "/dashboard/stock"], ["commerce", "stock-alertes", "/dashboard/stock/alerts"], ["commerce", "stock-inventaires", "/dashboard/stock/counts"], ["commerce", "stock-niveaux", "/dashboard/stock/levels"],
   ["commerce", "stock-lots", "/dashboard/stock/lots"], ["commerce", "stock-gerer", "/dashboard/stock/manage"], ["commerce", "stock-mouvements", "/dashboard/stock/movements"], ["commerce", "stock-rotation", "/dashboard/stock/rotation"],
   ["commerce", "stock-valorisation", "/dashboard/stock/valuation"], ["commerce", "stock-entrepots", "/dashboard/stock/warehouses"], ["commerce", "fournisseurs", "/dashboard/suppliers"],
-  ["hotel", "secteur-hotel", "/dashboard/sector"], ["hotel", "secteur-hotel-reservations", "/dashboard/sector/bookings"],
+  ["hotel", "tableau-de-bord-hotel", "/dashboard"], ["hotel", "secteur-hotel-reservations", "/dashboard/sector/bookings"],
   ["admin", "admin", "/admin"], ["admin", "admin-comptes", "/admin/accounts"], ["admin", "admin-audit", "/admin/audit"], ["admin", "admin-secteurs", "/admin/sectors"], ["admin", "admin-parametres", "/admin/settings"],
   ["transporteur", "transporteur-tableau", "/transporteur/dashboard"], ["transporteur", "transporteur-profil", "/transporteur/profile"], ["transporteur", "transporteur-stats", "/transporteur/profile/stats"],
   ["transporteur", "transporteur-parametres", "/transporteur/settings"], ["transporteur", "transporteur-expeditions", "/transporteur/shipments"],
@@ -199,6 +199,32 @@ test.describe("Tableaux en cartes", () => {
     expect(facts.labelErrors, "le nom posé sur chaque valeur est celui de l'en-tête de sa colonne").toEqual([]);
     expect(facts.headerVisible, "les noms de colonnes ne s'affichent plus en en-tête").toBe(0);
     expect(facts.framed, "l'enveloppe qui ne contient que le tableau n'a plus de cadre (pas de carte dans une carte)").toBe(0);
+  });
+});
+
+test.describe("Tableau de bord unique sur téléphone", () => {
+  test.setTimeout(120_000);
+  test("tous les modules ouverts et tous les blocs dépliés (79 indicateurs) : rien ne déborde, aucun texte ni zone à toucher trop petits", async ({ page, request, emptySession }) => {
+    const api = apiFor(request, emptySession);
+    const view = await api<{ modules: Array<{ key: string; enabled: boolean }> }>("GET", "/account/modules");
+    const enabled = view.modules.filter((m) => m.enabled).map((m) => m.key);
+    try {
+      await api("PUT", "/account/modules", { modules: view.modules.map((m) => m.key) });
+      await signIn(page, emptySession);
+      await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+      await expect(page.locator('[data-home="dashboard"][data-ready="true"]')).toBeAttached({ timeout: 25_000 });
+      await expect(page.locator('[data-section="modules"] article[data-entry]').first()).toBeVisible({ timeout: 25_000 });
+      await page.locator('[data-kpi-toggle="all"]').click();
+      await expect(page.locator('[data-kpi-toggle="all"]')).toHaveAttribute("aria-pressed", "true");
+      const tiles = await page.locator('[data-section="modules"] a[data-kpi]:visible').count();
+      expect(tiles, "indicateurs affichés une fois tout déplié").toBeGreaterThanOrEqual(70);
+      await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
+      await settleAnimations(page);
+      const report = await measureMobile(page, { checkObstruction: true });
+      expect(defects(report), "tableau de bord déplié sur téléphone").toEqual([]);
+    } finally {
+      await api("PUT", "/account/modules", { modules: enabled });
+    }
   });
 });
 

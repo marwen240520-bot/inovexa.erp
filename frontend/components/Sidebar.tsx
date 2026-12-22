@@ -597,8 +597,10 @@ function storeModules(userId: string | number, modules: Record<string, boolean>)
 // Exportées pour la recherche (Ctrl K, components/GlobalSearch.tsx), qui propose aussi d'aller directement à une page.
 export const CLIENT_MODULES: NavItem[] = [
   { id: "dashboard",  path: "/dashboard",            label: "common.dashboard",  iconKey: "dashboard" },
-  // Modules métier et tableau de bord du secteur (« Inovexa ERP Industrie »…) : toujours ouverts, comme le tableau de bord.
-  { id: "sector",     gate: "dashboard", path: "/dashboard/sector", label: "nav.sector", iconKey: "objectives" },
+  // Bloc « métier » du tableau de bord unique (« Inovexa ERP Industrie »…) et pages des modules métier du secteur : toujours ouverts,
+  // comme le tableau de bord. Le tableau de bord du secteur n'existe plus à part : l'entrée mène à son bloc, et reste allumée sur les
+  // pages des modules métier (/dashboard/sector/<module>).
+  { id: "sector",     gate: "dashboard", path: "/dashboard#metier", label: "nav.sector", iconKey: "objectives", also: ["/dashboard/sector"] },
   { id: "products",   path: "/dashboard/products",   label: "common.products",   iconKey: "products" },
   { id: "suggestions", gate: "products", path: "/dashboard/products/suggestions", label: "nav.suggestions", iconKey: "objectives" },
   { id: "categories", path: "/dashboard/categories", label: "common.categories", iconKey: "categories" },
@@ -906,8 +908,10 @@ export default function Sidebar() {
     if (!token) { e.preventDefault(); router.push("/auth/login"); return; }
     // Un module choisi dans le menu principal rouvre toujours son menu, même s'il mène à la page déjà ouverte.
     setAllModulesAt(null);
-    // Retour immédiat : la page cliquée s'allume avant même d'être affichée.
-    setPendingNav(_path !== pathname ? { from: pathname, to: _path } : null);
+    // Retour immédiat : la page cliquée s'allume avant même d'être affichée. L'ancre d'une adresse (« /dashboard#metier ») ne change pas
+    // de page : sans cela, l'entrée resterait allumée jusqu'à la fin du délai d'attente.
+    const target = _path.split("#")[0];
+    setPendingNav(target !== pathname ? { from: pathname, to: target } : null);
     if (isMobile) setMobileMoreOpen(false);
   };
 

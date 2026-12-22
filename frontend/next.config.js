@@ -203,6 +203,10 @@ const nextConfig = {
       { source: '/dashboard/billing', destination: '/dashboard/modules', permanent: true },
       { source: '/admin/plans', destination: '/admin', permanent: true },
       { source: '/admin/payments', destination: '/admin', permanent: true },
+      // Le tableau de bord du secteur n'existe plus à part : il est le bloc « métier » du tableau de bord unique. Les e-mails d'alertes, les
+      // favoris et l'ancien menu y mènent toujours (redirection temporaire : c'est un emplacement, pas un déménagement définitif des pages
+      // /dashboard/sector/<module>, qui restent là où elles sont).
+      { source: '/dashboard/sector', destination: '/dashboard#metier', permanent: false },
     ];
   },
 };

@@ -11,7 +11,8 @@
 import { getToken } from "@/lib/token";
 
 const ROUTE_ENDPOINTS: Record<string, string[]> = {
-  "/dashboard": ["/users/profile", "/sales", "/purchases", "/clients", "/products", "/invoices", "/orders", "/employees"],
+  // Tableau de bord unique : le profil et les indicateurs des modules ouverts (le serveur agrège ; plus de listes complètes à télécharger).
+  "/dashboard": ["/users/profile", "/home/overview"],
   "/dashboard/products": ["/categories", "/products"],
   "/dashboard/categories": ["/categories", "/products"],
   "/dashboard/stock": ["/products", "/sales", "/purchases"],
@@ -36,12 +37,6 @@ const ROUTE_ENDPOINTS: Record<string, string[]> = {
   "/dashboard/profile": ["/users/profile", "/sales", "/orders", "/clients"],
 };
 
-// Accueil du bureau (écran large) : grille des modules + tableau de bord du métier. Il ne lit pas les listes du tableau de bord
-// général (ventes, achats, clients…) : elles ne sont demandées que par « Vue générale ». Sur mobile et tablette, l'accueil reste le
-// tableau de bord général et ses lectures sont préchargées comme avant. Même seuil que app/dashboard/page.tsx (useResponsive).
-const DESKTOP_HOME_MIN_WIDTH = 1024;
-const DESKTOP_HOME_ENDPOINTS = ["/users/profile"];
-
 // Pages d'un module à plusieurs pages (les anciens onglets) : elles lisent les mêmes données que la page d'entrée du module.
 const ROUTE_ALIASES: Array<[RegExp, string]> = [
   [/^\/dashboard\/finance\/(income|expenses|cashflow|balance|budget|ratios|invoices)$/, "/dashboard/finance"],
@@ -64,12 +59,11 @@ function readAuth(): { token: string | null; userId: string | null } {
 
 const cleanPath = (path: string) => path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
 
-/** Lectures à précharger pour la page `path`, sur un écran de `width` px de large. */
-export function routeEndpoints(path: string, width: number): string[] {
+/** Lectures à précharger pour la page `path`. La largeur de l'écran n'y change rien : le tableau de bord est le même partout. */
+export function routeEndpoints(path: string): string[] {
   const clean = cleanPath(path);
   const alias = ROUTE_ALIASES.find(([re]) => re.test(clean));
   const key = alias ? alias[1] : clean;
-  if (key === "/dashboard" && width >= DESKTOP_HOME_MIN_WIDTH) return [...DESKTOP_HOME_ENDPOINTS];
   return [...(ROUTE_ENDPOINTS[key] || [])];
 }
 
@@ -82,7 +76,7 @@ export function prefetchRouteData(path: string, opts: { includeModules?: boolean
   const { token, userId } = readAuth();
   if (!token) return;
   const headers = { Authorization: `Bearer ${token}` };
-  const list = routeEndpoints(clean, window.innerWidth);
+  const list = routeEndpoints(clean);
   // Modules de l'utilisateur (barre latérale), demandés une fois au chargement initial
   if (opts.includeModules && userId && clean.startsWith("/dashboard")) list.push(`/users/${userId}/modules`);
   for (const ep of list) {

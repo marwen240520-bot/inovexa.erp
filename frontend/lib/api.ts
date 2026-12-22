@@ -39,8 +39,12 @@ export function apiErrorMessage(data: unknown, status: number): string {
   return Array.isArray(m) ? m.join(" · ") : (typeof m === "string" && m) || `Erreur ${status}`;
 }
 
-/** Appel JSON authentifié. Lève ApiError avec le message du serveur. Session expirée : retour à la connexion. */
-export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; query?: Query } = {}): Promise<T> {
+/**
+ * Appel JSON authentifié. Lève ApiError avec le message du serveur. Session expirée : retour à la connexion.
+ * `fresh` : lecture envoyée au serveur même si la même vient d'être reçue (bouton « Actualiser » : sans cela, le cache de 30 s
+ * de lib/apiCache.ts renverrait les chiffres déjà affichés).
+ */
+export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; query?: Query; fresh?: boolean } = {}): Promise<T> {
   const method = opts.method || "GET";
   // Serveur qui redémarre (502/503/504) : la requête est rejouée après quelques secondes ; une lecture l'est aussi
   // après une coupure réseau. Une écriture interrompue n'est jamais rejouée (elle a peut-être été traitée).
@@ -48,6 +52,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
     method,
     headers: { "Content-Type": "application/json", ...authHeader() },
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    ...(opts.fresh ? { cache: "no-store" as const } : {}),
   }, method === "GET");
   if (!res) throw new ApiError("Impossible de joindre le serveur.", 0);
   if (res.status === 401 && typeof window !== "undefined") {

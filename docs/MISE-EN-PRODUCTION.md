@@ -112,6 +112,7 @@ Version v6 (phases 2 à 8) : dérouler d'abord la checklist détaillée du § 8.
 3. Production : vérifier les variables du § 2, déployer l'**API** (les migrations s'appliquent), contrôler `GET /health` et
    le rapport de sécurité du démarrage, puis déployer le **site**.
 4. Contrôles : connexion, une page de chaque module, « Mon compte », administration › Réglages.
+   **Depuis la v10 (tableau de bord unique) : déployer l'API avant le site** — le site appelle deux nouvelles routes, `GET /home/overview` et `GET /home/activity` (aucune migration, aucune variable). Voir le § 9.
 Retour arrière : redéployer le commit noté à l'étape 1 sur Render puis sur Vercel (les deux gardent l'historique des
 déploiements) ; la base n'a pas besoin d'être restaurée. Restauration de la base seulement en cas de corruption de données.
 
@@ -149,7 +150,7 @@ Les chiffres attendus des tests sont dans `docs/BILAN-PHASES-2-A-8.md` § 6.
 - [ ] Aucune variable obligatoire n'est ajoutée par les phases 2 à 8. Facultative côté site : `ENABLE_VERCEL_ANALYTICS=1` pour garder la mesure Vercel Analytics hors de Vercel (sur Vercel, elle reste active d'elle-même).
 - [ ] Variables du § 2 relues (`JWT_SECRET`, `FRONTEND_URL` en https, SMTP, `DATABASE_URL` de CET environnement).
 - [ ] Construction du site **avec accès à Internet** : les polices Google sont téléchargées au build (les essais du bac à sable ont utilisé des polices simulées).
-- [ ] Les écrans du secteur dépendent de `frontend/tailwind.config.js`, `frontend/postcss.config.js` et des directives `@tailwind` de `frontend/app/globals.css` : ces trois éléments doivent être dans ce qui est construit. Contrôle visuel après le build : ouvrir `/dashboard/sector` d'une société d'essai ; les indicateurs doivent être des cartes encadrées, avec des graphiques en barres. Des liens bleus soulignés et aucun graphique signalent une feuille de style construite sans cette configuration (le test `e2e/modules/secteur.spec.ts` le détecte).
+- [ ] Les écrans du secteur dépendent de `frontend/tailwind.config.js`, `frontend/postcss.config.js` et des directives `@tailwind` de `frontend/app/globals.css` : ces trois éléments doivent être dans ce qui est construit. Contrôle visuel après le build : ouvrir `/dashboard` d'une société d'essai (depuis la v10 le bloc « métier » est dans le tableau de bord unique ; `/dashboard/sector` redirige vers `/dashboard#metier`) ; les indicateurs doivent être des cartes encadrées, avec des graphiques en barres. Des liens bleus soulignés et aucun graphique signalent une feuille de style construite sans cette configuration (le test `e2e/modules/secteur.spec.ts` le détecte).
 
 ### 8.4 Tests à rejouer sur la recette
 
@@ -174,4 +175,20 @@ Les chiffres attendus des tests sont dans `docs/BILAN-PHASES-2-A-8.md` § 6.
 ### 8.7 Après le déploiement (24 heures)
 
 - [ ] Réponses **409** à la suppression : normales (fiche encore utilisée). Réponses **400** sur les routes sensibles : une intégration externe qui envoie des champs en trop (`@StrictFields()`), à corriger côté intégration.
-- [ ] Temps de réponse des listes, du tableau de bord et de l'Assistant IA sur les plus grosses sociétés : ces deux derniers écrans chargent encore des listes entières (≈ 4 s à 150 000 ventes, `docs/PERFORMANCE.md` § 7).
+- [ ] Temps de réponse des listes, du tableau de bord et de l'Assistant IA sur les plus grosses sociétés : l'Assistant IA et les listes complètes chargent encore des listes entières (≈ 4 s à 150 000 ventes, `docs/PERFORMANCE.md` § 7) ; le tableau de bord ne le fait plus depuis la v10 (≈ 1,4 s à 150 000 ventes, `docs/TABLEAU-DE-BORD.md` § Performance).
+
+## 9. Tableau de bord unique (v10) — à ajouter à la checklist du § 8
+
+Détail : `docs/TABLEAU-DE-BORD.md`. Aucune migration, aucune variable d'environnement, aucune table touchée.
+
+- [ ] **Ordre : l'API d'abord, puis le site.** Le site appelle `GET /home/overview` et `GET /home/activity`, qui n'existent qu'avec la nouvelle API. Si le site passait en ligne avant, un message d'erreur avec « Réessayer » remplacerait les indicateurs
+  (le bloc « métier », qui lit `/sector/*`, et le reste de l'application continueraient de fonctionner). Si l'hébergeur déploie les deux à chaque envoi sur `main`, vérifier que l'API est en ligne avant d'ouvrir `/dashboard`.
+- [ ] Contrôle de l'API (avec le jeton d'un compte d'essai) : `GET /home/overview` répond **200** avec une liste `kpis` ; sans jeton **401** ; `GET /home/activity?period=zzz` répond **400**.
+- [ ] Contrôle du site, société d'essai propriétaire : `/dashboard` affiche, dans l'ordre, la grille « Vos modules » (ordinateur), les chiffres clés, le bloc « métier » (cartes encadrées, graphiques), l'activité et une carte par module ouvert ; « Tous les indicateurs » déplie une carte.
+- [ ] Fermer un module dans « Modules et secteur » : sa carte, ses indicateurs et ses actions rapides disparaissent de `/dashboard` ; le rouvrir les ramène.
+- [ ] `/dashboard/sector` redirige vers `/dashboard#metier` ; `/dashboard/sector/<un module du métier>` s'ouvre toujours.
+- [ ] Un membre d'équipe aux droits limités (ex. magasinier) ne voit que les indicateurs des pages qu'il a le droit de lire.
+- [ ] **Chiffres** : ils suivent des définitions plus strictes que l'ancien tableau de bord (annulés exclus, flux de trésorerie « encaissement », marge « avant impôt », situation nette « estimée ») ; les faire valider par votre comptable (`docs/TABLEAU-DE-BORD.md` § Règles de calcul).
+- [ ] Temps de réponse de `/home/overview` sur la plus grosse société : mesuré à 1,2 s pour 150 000 ventes sur un poste de développement (`node backend/scripts/perf/measure-home.js` sur une base jetable) ; à surveiller sur votre serveur.
+- Tests attendus (v10, ZIP cumulatif) : serveur Jest 34 suites et 500 tests, e2e RLS 29 suites et 2 290 contrôles ; interface Vitest 12 fichiers et 194 tests ; Playwright `parcours` 15 (1 ignoré), `bureau` + `mobile` 235 (10 ignorés).
+- Retour arrière : redéployer les deux versions précédentes (API puis site). La page de l'ancien tableau de bord du secteur ne revient qu'avec l'ancien site ; aucune donnée n'est concernée. Les routes `/home/*` peuvent rester en place.

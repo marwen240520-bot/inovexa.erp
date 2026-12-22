@@ -2,9 +2,12 @@ import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { apiFor, capture, expect, signIn, test, uniq, type Session } from "../fixtures";
 
 /**
- * Écrans du secteur (édition Hôtellerie), sur ordinateur ET sur téléphone, avec des DONNÉES : tableau de bord du métier, bloc « métier »
- * du tableau de bord général (sur ordinateur : derrière « Vue générale »), accueil du bureau (grille des modules puis tableau de bord du
- * métier en entier), liste, formulaire et disponibilités des réservations.
+ * Écrans du secteur (édition Hôtellerie), sur ordinateur ET sur téléphone, avec des DONNÉES : le bloc « métier » du tableau de bord unique
+ * (indicateurs du métier, alertes, graphiques, modules du métier, échéances et dernières saisies), les indicateurs des modules ouverts de la
+ * même page, l'accueil du bureau (grille des modules puis tableau de bord), liste, formulaire et disponibilités des réservations.
+ *
+ * Le tableau de bord du secteur n'existe plus à part : il est le bloc « métier » (`#metier`) de /dashboard. Les pages des modules du métier
+ * (/dashboard/sector/bookings…) restent, avec leur bouton « Retour » vers ce bloc.
  *
  * Pourquoi ce fichier existe : ces écrans se mettent en forme avec des classes utilitaires (Tailwind). Sans la configuration de Tailwind
  * (tailwind.config.js, postcss.config.js et les directives @tailwind de app/globals.css), ils s'affichent « bruts » — liens bleus soulignés,
@@ -55,11 +58,15 @@ function seed(request: APIRequestContext, session: Session) {
   return seeded;
 }
 
-/** Une tuile d'indicateur doit être un cadre arrondi, avec un fond, et le lien ne doit pas être souligné. */
+/**
+ * Une tuile d'indicateur doit être un cadre arrondi, avec un fond, et le lien ne doit pas être souligné.
+ * Le cadre est le lien lui-même (indicateurs du tableau de bord) ou son premier enfant (tuiles du bloc « métier »).
+ */
 async function expectStyledTile(tile: Locator) {
   await expect(tile).toBeVisible();
   const s = await tile.evaluate((link) => {
-    const box = link.firstElementChild as HTMLElement;
+    const candidates = [link as HTMLElement, link.firstElementChild as HTMLElement | null].filter((el): el is HTMLElement => el !== null);
+    const box = candidates.find((el) => parseFloat(getComputedStyle(el).borderTopWidth) >= 1) ?? candidates[0];
     const card = getComputedStyle(box);
     return {
       decoration: getComputedStyle(link).textDecorationLine,
@@ -97,11 +104,11 @@ async function settle(page: Page) {
 }
 
 test.describe("Écrans du secteur (édition Hôtellerie)", () => {
-  test("tableau de bord du métier : chiffres justes, graphiques, alertes et modules mis en forme", async ({ page, request, sectorSession, isMobile }) => {
+  test("bloc « métier » du tableau de bord : chiffres justes, graphiques, alertes et modules mis en forme", async ({ page, request, sectorSession, isMobile }) => {
     await seed(request, sectorSession);
     await signIn(page, sectorSession);
-    await page.goto("/dashboard/sector");
-    await expect(page.locator("h1").first()).toContainText("Hôtellerie", { timeout: 25_000 });
+    await page.goto("/dashboard#metier");
+    await expect(page.locator("#ix-metier-title")).toContainText("Hôtellerie", { timeout: 25_000 });
     await expect(page.getByRole("heading", { name: "Indicateurs du métier" })).toBeVisible({ timeout: 25_000 });
     await expect(page.getByRole("heading", { name: "Dernières saisies" })).toBeVisible();
     await settle(page);
@@ -139,50 +146,74 @@ test.describe("Écrans du secteur (édition Hôtellerie)", () => {
     await capture(page, "secteur-tableau-de-bord", isMobile);
   });
 
-  test("tableau de bord général : le bloc « métier » est mis en forme", async ({ page, request, sectorSession, isMobile }) => {
+  test("tableau de bord unique : les blocs des modules ouverts de l'édition montrent les chiffres justes et sont mis en forme", async ({ page, request, sectorSession, isMobile }) => {
     await seed(request, sectorSession);
     await signIn(page, sectorSession);
     await page.goto("/dashboard");
-    // Sur ordinateur, l'accueil montre d'abord la grille des modules puis le tableau de bord du métier en entier (test suivant) :
-    // le tableau de bord général et son bloc « métier » en aperçu sont derrière le bouton « Vue générale ». Sur téléphone : l'accueil même.
-    if (!isMobile) await page.locator('[data-view="general"]').click();
-    await expect(page.getByRole("link", { name: /Voir tout le tableau de bord du métier/ })).toBeVisible({ timeout: 25_000 });
+    await expect(page.locator('[data-home="dashboard"][data-ready="true"]')).toBeAttached({ timeout: 25_000 });
+    await expect(page.locator('article[data-entry="clients"]')).toBeVisible({ timeout: 25_000 });
     await settle(page);
 
-    const stays = page.getByRole("link", { name: /^Clients en séjour/ });
-    await expect(stays).toHaveText(/^Clients en séjour\s*2$/);
-    await expectStyledTile(stays);
-    const more = await page.getByRole("link", { name: /Voir tout le tableau de bord du métier/ }).evaluate((el) => getComputedStyle(el).textDecorationLine);
-    expect(more, "le lien « tout le tableau de bord » est souligné comme un lien brut").toBe("none");
+    // Les modules de l'édition Hôtellerie : ventes, clients, produits… ; ni commandes, ni logistique, ni projets (non conseillés pour ce métier).
+    await expect(page.locator('article[data-entry="sales"]')).toBeVisible();
+    await expect(page.locator('article[data-entry="orders"]')).toHaveCount(0);
+    await expect(page.locator('article[data-entry="logistics"]')).toHaveCount(0);
+    await expect(page.locator('article[data-entry="projects"]')).toHaveCount(0);
+
+    // Chiffres du jeu de départ : des clients (l'agence, et le client de la vente au comptoir), une vente de 20 × 5 = 100 DT, un produit.
+    await expect(page.locator('a[data-kpi="clients"]')).toContainText(/Clients\s*[1-9]\d*$/);
+    await expect(page.locator('a[data-kpi="products"]')).toContainText(/Produits et services\s*1$/);
+    const revenue = page.locator('a[data-kpi="revenue_month"]').first();
+    await expect(revenue).toContainText(/Chiffre d.affaires du mois\s*100[,.]000/);
+
+    // Le bloc du métier porte aussi ses propres chiffres, sans doublon avec les indicateurs généraux (« Clients en séjour », pas « Clients »).
+    await expect(page.locator('a[data-sector-kpi]').first()).toBeVisible();
+    await expectStyledTile(revenue);
+    const card = await page.locator('article[data-entry="sales"]').evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { radius: parseFloat(cs.borderTopLeftRadius), border: parseFloat(cs.borderTopWidth), background: cs.backgroundColor };
+    });
+    expect(card.radius, "bloc de module sans coins arrondis").toBeGreaterThanOrEqual(12);
+    expect(card.border, "bloc de module sans cadre").toBeGreaterThanOrEqual(1);
+    expect(card.background, "bloc de module sans fond").not.toBe("rgba(0, 0, 0, 0)");
 
     await expectNoRawLinks(page);
     await expectNoHorizontalOverflow(page);
-    await capture(page, "secteur-bloc-tableau-de-bord", isMobile);
+    await capture(page, "secteur-tableau-de-bord-unique", isMobile);
   });
 
-  test("accueil du bureau : les modules puis le tableau de bord du métier en entier sont mis en forme", async ({ page, request, sectorSession, isMobile }) => {
+  test("accueil du bureau : la grille des modules, puis le bloc « métier » en entier, sont mis en forme", async ({ page, request, sectorSession, isMobile }) => {
     test.skip(isMobile, "grille réservée à l'ordinateur");
     await seed(request, sectorSession);
     await signIn(page, sectorSession);
     await page.goto("/dashboard");
-    await expect(page.getByRole("link", { name: /Modules et alertes du métier/ })).toBeVisible({ timeout: 25_000 });
+    await expect(page.locator('#metier a[data-sector-module="bookings"]')).toBeVisible({ timeout: 25_000 });
     await settle(page);
 
-    // Tableau de bord du métier (même mise en forme que sur sa page) : tuile d'indicateur et chiffre lu à l'écran.
+    // Bloc du métier : tuile d'indicateur, chiffre lu à l'écran, carte d'un module du métier sans soulignement.
     const stays = page.getByRole("link", { name: /^Clients en séjour/ });
     await expect(stays).toHaveText(/^Clients en séjour\s*2$/);
     await expectStyledTile(stays);
-    const more = await page.getByRole("link", { name: /Modules et alertes du métier/ }).evaluate((el) => getComputedStyle(el).textDecorationLine);
-    expect(more, "le lien « Modules et alertes du métier » est souligné comme un lien brut").toBe("none");
+    const more = await page.locator('#metier a[data-sector-module="bookings"]').evaluate((el) => getComputedStyle(el).textDecorationLine);
+    expect(more, "la carte d'un module du métier est soulignée comme un lien brut").toBe("none");
 
-    // La grille des modules est au-dessus du tableau de bord du métier.
+    // La grille des modules est au-dessus du bloc du métier, qui précède les indicateurs des modules.
     const order = await page.evaluate(() => {
-      const grid = document.querySelector('nav[aria-labelledby="ix-launcher-title"]');
-      const heading = Array.from(document.querySelectorAll("h2")).find((h) => /Indicateurs du métier/.test(h.textContent || ""));
-      return !!grid && !!heading && !!(grid.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const at = (sel: string) => document.querySelector(sel);
+      const grid = at('nav[aria-labelledby="ix-launcher-title"]');
+      const metier = at("#metier");
+      const modules = at('[data-section="modules"]');
+      if (!grid || !metier || !modules) return null;
+      return [Boolean(grid.compareDocumentPosition(metier) & Node.DOCUMENT_POSITION_FOLLOWING), Boolean(metier.compareDocumentPosition(modules) & Node.DOCUMENT_POSITION_FOLLOWING)];
     });
-    expect(order, "la grille des modules précède le tableau de bord du métier").toBe(true);
+    expect(order, "grille des modules → bloc du métier → indicateurs des modules").toEqual([true, true]);
 
+    // Cliquer le module du métier ouvre sa page.
+    await page.locator('#metier a[data-sector-module="bookings"]').click();
+    await page.waitForURL(/\/dashboard\/sector\/bookings/, { timeout: 25_000 });
+
+    await page.goBack();
+    await expect(page.locator("#metier")).toBeVisible({ timeout: 25_000 });
     await expectNoRawLinks(page);
     await expectNoHorizontalOverflow(page);
     await capture(page, "accueil-bureau-metier", isMobile);
