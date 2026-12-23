@@ -97,7 +97,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const { t, language } = useLanguage();
   const { theme } = useTheme();
-  const { isMobile, isTablet, isDesktop } = useResponsive();
+  const { isMobile, isTablet } = useResponsive();
   const [user, setUser] = useState<any>(null);
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [imageTimestamp, setImageTimestamp] = useState<number>(() => {
@@ -396,7 +396,7 @@ export default function DashboardPage() {
 
           {/* Le tableau de bord unique : chiffres clés, métier, activité et indicateurs des modules ouverts. Administrateur de la plateforme
               et transporteur n'ont pas de société : une page d'accueil à leur mesure. */}
-          {clientHome ? <HomeDashboard showLauncher={isDesktop} /> : <RoleHome role={user?.role} />}
+          {clientHome ? <HomeDashboard /> : <RoleHome role={user?.role} />}
         </div>
       </div>
     </div>

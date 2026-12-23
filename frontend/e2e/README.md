@@ -56,9 +56,10 @@ libellés français posent eux-mêmes le cookie `lang=fr`.
   sont rendus comme avant.
 - `accueil-bureau` : barre latérale (**toutes les rubriques repliées au chargement, même celle de la page ouverte** qui reste désignée par un point et `aria-current="true"` ; ce qu'on ouvre à la main
   reste ouvert en changeant de page, un rechargement remet tout à fermé ; sur téléphone, le tiroir « Plus » montre ses rubriques fermées à chaque ouverture) ; visite guidée (elle ouvre la rubrique de Ventes, Stock, Finance et Guides) ;
-  **tableau de bord unique** (un seul écran : grille des modules sur ordinateur, chiffres clés, bloc « métier », activité, puis un bloc par module ouvert ; **au moins un indicateur pour chaque page de chaque module ouvert**,
+  **tableau de bord unique** (un seul écran, sans grille « Vos modules » ni rubrique « Votre métier » dans le menu : chiffres clés, bloc « métier », activité, puis un bloc par module ouvert ; **au moins un indicateur pour chaque page de chaque module ouvert**,
   contrôlé contre le menu de chaque module et contre l'API `/home/overview` ; blocs repliés au chargement, « Tout déplier » ; fermer/rouvrir un module ; période de l'activité ; « Actualiser » ; anglais et espagnol ; ancienne adresse
   `/dashboard/sector` → `/dashboard#metier` ; édition Hôtellerie ; aucune lecture des sept listes de l'ancien tableau de bord). Voir `docs/ACCUEIL-BUREAU.md`.
+- `accueil-graphiques` (bureau **et** téléphone) : les 25 graphiques de `GET /home/charts` dessinés dans la carte de leur module avec leurs valeurs exactes (barres, arcs, segments, parts) ; pastille de la légende de la même couleur que l'arc ou le segment ; texte ≥ 11 px, aucun débordement ; clic sur un titre, « Actualiser » ; anglais et espagnol ; états (chargement, panne de `/home/charts` avec « Réessayer », graphique indisponible) ; barres négatives, noms très longs. Voir `docs/TABLEAU-DE-BORD.md`.
 
 ## Écrire un test (`fixtures.ts`)
 

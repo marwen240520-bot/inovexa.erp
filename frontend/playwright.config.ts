@@ -35,7 +35,7 @@ export default defineConfig({
       name: "mobile",
       testMatch: [
         "modules/affichage.spec.ts", "modules/clients.spec.ts", "modules/produits.spec.ts", "modules/caisse.spec.ts", "modules/rh.spec.ts",
-        "modules/devis-facture-reglement.spec.ts", "modules/secteur.spec.ts", "modules/accueil-bureau.spec.ts", "modules/mobile-pages.spec.ts",
+        "modules/devis-facture-reglement.spec.ts", "modules/secteur.spec.ts", "modules/accueil-bureau.spec.ts", "modules/accueil-graphiques.spec.ts", "modules/mobile-pages.spec.ts",
       ],
       use: { ...devices["Pixel 7"] },
     },

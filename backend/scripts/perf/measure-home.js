@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Mesure du tableau de bord unique sur un jeu de données volumineux : `/home/overview`, `/home/activity` (5 périodes), la page complète
- * (indicateurs + activité + 3 lectures du bloc « métier », en parallèle comme le navigateur) et, pour comparer, l'ANCIENNE page
+ * Mesure du tableau de bord unique sur un jeu de données volumineux : `/home/overview`, `/home/charts` (v11), `/home/activity` (5 périodes), la page complète
+ * (indicateurs + graphiques + activité + 3 lectures du bloc « métier », en parallèle comme le navigateur) et, pour comparer, l'ANCIENNE page
  * (sept listes complètes en parallèle). Base JETABLE uniquement (celle de `measure-perf.js`, sociétés « grande » et « moyenne » créées par `setup`).
  *
  *   BASE=http://127.0.0.1:4110 node scripts/perf/measure-home.js
@@ -44,12 +44,14 @@ async function measure(label, fn, n = 3) {
   for (const [name, email] of Object.entries(USERS)) {
     const token = await login(email);
     console.log(`\n=== société « ${name} » ===`);
-    const rows = [await measure('/home/overview', () => http('/home/overview', token))];
+    const rows = [await measure('/home/overview', () => http('/home/overview', token)), await measure('/home/charts', () => http('/home/charts', token))];
     for (const p of ['day', 'week', 'month', 'quarter', 'year']) rows.push(await measure(`/home/activity?period=${p}`, () => http(`/home/activity?period=${p}`, token)));
-    rows.push(await measure('NOUVELLE PAGE (indicateurs + activité + 3 lectures du métier)', () => parallel(['/home/overview', '/home/activity?period=month', '/sector/dashboard', '/sector/alerts', '/sector/pack'], token)));
+    rows.push(await measure('NOUVELLE PAGE (indicateurs + graphiques + activité + 3 lectures du métier)', () => parallel(['/home/overview', '/home/charts', '/home/activity?period=month', '/sector/dashboard', '/sector/alerts', '/sector/pack'], token)));
     rows.push(await measure('ANCIENNE PAGE (7 listes complètes en parallèle)', () => parallel(['/sales', '/purchases', '/clients', '/products', '/invoices', '/orders', '/employees'], token)));
     for (const r of rows) console.log(`${String(r.ms).padStart(6)} ms  ${(r.bytes / 1024).toFixed(0).padStart(8)} Ko  HTTP ${r.status}  ${r.label}`);
     const overview = (await http('/home/overview', token)).body();
     console.log(`indicateurs reçus : ${overview.kpis.length}, sans valeur : ${overview.kpis.filter((k) => k.value === null).length}`);
+    const charts = (await http('/home/charts', token)).body();
+    console.log(`graphiques reçus : ${charts.charts.length}, vides : ${charts.charts.filter((c) => c.empty).length}, indisponibles : ${charts.charts.filter((c) => c.unavailable).length}`);
   }
 })().catch((e) => { console.error(e.message || e); process.exit(1); });

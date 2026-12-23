@@ -114,14 +114,14 @@ const prv = (c: string) => `${c} >= ${P0} AND ${c} < ${M0}`;
 const sum = (col: string, where?: string) => `COALESCE(SUM(${col})${where ? ` FILTER (WHERE ${where})` : ''}, 0)`;
 const cnt = (where?: string) => `COUNT(*)${where ? ` FILTER (WHERE ${where})` : ''}`;
 /** Pièce validée (numérotée, immuable) et non annulée. */
-const VALID = `"lockedAt" IS NOT NULL AND "status" <> 'cancelled'`;
+export const VALID = `"lockedAt" IS NOT NULL AND "status" <> 'cancelled'`;
 const UNPAID = `"paymentStatus" IN ('unpaid','partial')`;
 /** Pièce validée, non annulée et pas encore soldée : créances, dettes, relances. */
 const OPEN_DOC = `${VALID} AND ${UNPAID}`;
 /** Vente, achat ou commande non annulée — même règle que l'assistant et les rapports (status IS DISTINCT FROM 'cancelled'). */
-const LIVE = `"status" IS DISTINCT FROM 'cancelled'`;
-const LIVE_S = `s."status" IS DISTINCT FROM 'cancelled'`;
-const LOW = `"isStockable" = true AND "minStock" > 0 AND "quantity" <= "minStock"`;
+export const LIVE = `"status" IS DISTINCT FROM 'cancelled'`;
+export const LIVE_S = `s."status" IS DISTINCT FROM 'cancelled'`;
+export const LOW = `"isStockable" = true AND "minStock" > 0 AND "quantity" <= "minStock"`;
 const OF = (table: string, where: string, agg = 'COALESCE(SUM("total"), 0)') => `(SELECT ${agg} FROM "${table}" WHERE "userId" = $1 AND ${where})`;
 /** Résultat d'une période : ventes − achats − dépenses (même définition pour le mois courant, le précédent et l'année). */
 const result = (salesWhere: string, purchasesWhere: string, expensesWhere: string) =>

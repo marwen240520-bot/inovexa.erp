@@ -1,6 +1,6 @@
 /**
- * Tailwind ne génère QUE les classes des écrans des modules métier (éditions sectorielles) et du tableau de bord unique (grille des modules,
- * chiffres clés, bloc « métier », activité, indicateurs des modules ouverts) : les fichiers de `content`.
+ * Tailwind ne génère QUE les classes des écrans des modules métier (éditions sectorielles) et du tableau de bord unique (chiffres clés,
+ * bloc « métier », activité, indicateurs et graphiques des modules ouverts) : les fichiers de `content`.
  * Le reste de l'interface garde son CSS (app/globals.css et styles en ligne). `preflight` est désactivé : aucune remise à
  * zéro des styles de base n'est ajoutée au reste du site.
  *

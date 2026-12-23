@@ -11,8 +11,9 @@
 import { getToken } from "@/lib/token";
 
 const ROUTE_ENDPOINTS: Record<string, string[]> = {
-  // Tableau de bord unique : le profil et les indicateurs des modules ouverts (le serveur agrège ; plus de listes complètes à télécharger).
-  "/dashboard": ["/users/profile", "/home/overview"],
+  // Tableau de bord unique : le profil, les indicateurs des modules ouverts et leurs graphiques (le serveur agrège ; plus de listes complètes
+  // à télécharger). Les graphiques partent avec les indicateurs : la page les lit à part, mais ils arrivent ensemble.
+  "/dashboard": ["/users/profile", "/home/overview", "/home/charts"],
   "/dashboard/products": ["/categories", "/products"],
   "/dashboard/categories": ["/categories", "/products"],
   "/dashboard/stock": ["/products", "/sales", "/purchases"],

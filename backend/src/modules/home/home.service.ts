@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import type { AuthUser } from '../../common/authed-request';
 import { PermissionsService } from '../auth/permissions.service';
 import { isModuleEnabled, isPlatformAdmin } from '../saas/account-access';
+import { ChartView, HOME_CHARTS, HomeChartDef, shapeChart } from './home.charts';
 import { HOME_KPIS, HomeKpiDef, SOURCES, SourceKey, toneOf } from './home.kpis';
 
 export const ACTIVITY_PERIODS = ['day', 'week', 'month', 'quarter', 'year'] as const;
@@ -23,6 +24,8 @@ const PERIODS: Record<ActivityPeriod, { start: string; step: string; n: number }
 
 /** Nombre de tables lues en même temps pour un accueil. */
 const PARALLEL_SOURCES = 6;
+/** Nombre de graphiques lus en même temps. */
+const PARALLEL_CHARTS = 6;
 
 const num = (v: unknown): number | null => {
   if (v === null || v === undefined) return null;
@@ -34,11 +37,11 @@ const num = (v: unknown): number | null => {
 type Viewer = Pick<AuthUser, 'role' | 'isTeamMember' | 'permissions' | 'modules'>;
 
 /**
- * Accueil : indicateurs de chaque module ouvert et activité récente de la société.
+ * Accueil : indicateurs et graphiques de chaque module ouvert, et activité récente de la société.
  *
  * Règles (testées) :
- *  - un indicateur n'est calculé que si son module est OUVERT pour la société (users.modules) ET si la personne a le droit de
- *    lire la page qu'il résume (permissions) : sinon il n'est ni lu ni envoyé ;
+ *  - un indicateur (ou un graphique) n'est calculé que si son module est OUVERT pour la société (users.modules) ET si la personne a
+ *    le droit de lire la page qu'il résume (permissions) : sinon il n'est ni lu ni envoyé ;
  *  - toutes les requêtes filtrent sur la société (`$1` = req.user.userId, jamais une valeur de l'URL) et passent par la
  *    connexion de la requête, donc sous la protection RLS de la base ;
  *  - les indicateurs d'une même table partagent UNE requête ; une table illisible n'efface pas le reste du tableau de bord.
@@ -58,6 +61,12 @@ export class HomeService {
   visibleKpis(viewer: Viewer): HomeKpiDef[] {
     if (!this.hasHome(viewer)) return [];
     return HOME_KPIS.filter((k) => isModuleEnabled(viewer.modules, k.module) && k.perm.every((p) => this.permissions.allows(viewer, p)));
+  }
+
+  /** Graphiques que cette personne a le droit de voir : mêmes règles que les indicateurs (module ouvert, droits de lecture). */
+  visibleCharts(viewer: Viewer): HomeChartDef[] {
+    if (!this.hasHome(viewer)) return [];
+    return HOME_CHARTS.filter((c) => isModuleEnabled(viewer.modules, c.module) && c.perm.every((p) => this.permissions.allows(viewer, p)));
   }
 
   private can(viewer: Viewer, module: string, perm: string): boolean {
@@ -111,6 +120,30 @@ export class HomeService {
         };
       }),
     };
+  }
+
+  private async readChart(user: AuthUser, def: HomeChartDef): Promise<ChartView> {
+    try {
+      // Source personnelle (assistant) : la personne connectée et son statut de propriétaire, en plus de la société.
+      const params = def.actor ? [user.userId, user.actorId, this.permissions.isOwnerLike(user.role, user.isTeamMember)] : [user.userId];
+      const rows: Array<Record<string, unknown>> = await this.ds.query(def.sql, params);
+      return shapeChart(def, rows);
+    } catch (e) {
+      // Un graphique illisible n'efface ni les autres graphiques ni les indicateurs.
+      this.log.warn(`Graphique « ${def.id} » indisponible : ${(e as Error).message}`);
+      return shapeChart(def, null);
+    }
+  }
+
+  /** Un graphique au moins par module ouvert : barres, anneau, segments, classement ou avancement (voir home.charts.ts). */
+  async charts(user: AuthUser) {
+    const defs = this.visibleCharts(user);
+    const done = new Map<string, ChartView>();
+    // Par petits groupes : un accueil ne doit pas occuper toutes les connexions de la base à lui seul.
+    for (let i = 0; i < defs.length; i += PARALLEL_CHARTS) {
+      await Promise.all(defs.slice(i, i + PARALLEL_CHARTS).map(async (d) => { done.set(d.id, await this.readChart(user, d)); }));
+    }
+    return { generatedAt: new Date().toISOString(), charts: defs.map((d) => done.get(d.id) as ChartView) };
   }
 
   /**

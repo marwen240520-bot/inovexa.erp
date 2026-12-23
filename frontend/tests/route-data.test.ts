@@ -5,12 +5,12 @@ import { routeEndpoints } from "../lib/routeData";
 const LEGACY_LISTS = ["/sales", "/purchases", "/clients", "/products", "/invoices", "/orders", "/employees"];
 
 describe("lectures préchargées de l'accueil (/dashboard)", () => {
-  it("le tableau de bord unique précharge le profil et les indicateurs agrégés, rien d'autre", () => {
-    expect(routeEndpoints("/dashboard")).toEqual(["/users/profile", "/home/overview"]);
+  it("le tableau de bord unique précharge le profil, les indicateurs agrégés et les graphiques, rien d'autre", () => {
+    expect(routeEndpoints("/dashboard")).toEqual(["/users/profile", "/home/overview", "/home/charts"]);
     // Avec une barre oblique finale, une chaîne de requête ou une ancre : même page.
-    expect(routeEndpoints("/dashboard/")).toEqual(["/users/profile", "/home/overview"]);
-    expect(routeEndpoints("/dashboard?tour=1")).toEqual(["/users/profile", "/home/overview"]);
-    expect(routeEndpoints("/dashboard#metier")).toEqual(["/users/profile", "/home/overview"]);
+    expect(routeEndpoints("/dashboard/")).toEqual(["/users/profile", "/home/overview", "/home/charts"]);
+    expect(routeEndpoints("/dashboard?tour=1")).toEqual(["/users/profile", "/home/overview", "/home/charts"]);
+    expect(routeEndpoints("/dashboard#metier")).toEqual(["/users/profile", "/home/overview", "/home/charts"]);
   });
 
   it("les listes complètes (ventes, achats, clients…) ne sont plus téléchargées pour calculer l'accueil", () => {
@@ -29,6 +29,6 @@ describe("lectures préchargées de l'accueil (/dashboard)", () => {
     expect(routeEndpoints("/dashboard/inconnue")).toEqual([]);
     const list = routeEndpoints("/dashboard");
     list.push("/x");
-    expect(routeEndpoints("/dashboard")).toEqual(["/users/profile", "/home/overview"]);
+    expect(routeEndpoints("/dashboard")).toEqual(["/users/profile", "/home/overview", "/home/charts"]);
   });
 });

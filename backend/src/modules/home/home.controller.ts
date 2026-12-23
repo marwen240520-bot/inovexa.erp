@@ -28,6 +28,12 @@ export class HomeController {
     return this.service.overview(req.user);
   }
 
+  /** Un graphique au moins par module ouvert (barres, anneau, segments, classement, avancement) : points déjà agrégés par le serveur. */
+  @Get('charts')
+  charts(@Request() req: AuthedRequest) {
+    return this.service.charts(req.user);
+  }
+
   /** Ventes et achats par période, meilleurs produits et clients, dernières pièces. */
   @Get('activity')
   activity(@Request() req: AuthedRequest, @Query() query: ActivityQuery) {

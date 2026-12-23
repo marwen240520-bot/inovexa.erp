@@ -8,9 +8,9 @@ import ActivitySection from "@/components/dashboard/ActivitySection";
 import HeadlineBand from "@/components/dashboard/HeadlineBand";
 import type { KpiContext } from "@/components/dashboard/KpiTile";
 import MetierDashboard from "@/components/dashboard/MetierDashboard";
-import ModuleKpiCards from "@/components/dashboard/ModuleKpiCards";
-import ModuleLauncher from "@/components/dashboard/ModuleLauncher";
+import ModuleKpiCards, { type ChartsState } from "@/components/dashboard/ModuleKpiCards";
 import { useCompanyProfile } from "@/lib/company-profile";
+import { type HomeCharts, chartsByEntry } from "@/lib/homeCharts";
 import { homeApi } from "@/lib/homeApi";
 import { type HomeOverview, kpisByEntry, pickHeadline } from "@/lib/homeOverview";
 
@@ -61,14 +61,19 @@ function Skeleton() {
  * Le tableau de bord unique de la société (page /dashboard) : chiffres clés, actions rapides, tableau de bord du métier (secteur),
  * activité de la période, puis un bloc d'indicateurs par module OUVERT — un indicateur au moins pour chaque page du module.
  * Tout vient du serveur, qui ne calcule et n'envoie que les modules ouverts de la société et les chiffres que la personne a le droit de lire :
- * deux sociétés (ou deux membres d'une équipe) n'ont donc pas la même page. `showLauncher` : la grille des modules (ordinateur).
+ * deux sociétés (ou deux membres d'une équipe) n'ont donc pas la même page. Il n'y a plus de grille « Vos modules » (v11) : le menu et les
+ * blocs de modules ci-dessous la remplacent, et chaque bloc porte maintenant son ou ses graphiques (GET /home/charts, lu à part).
  */
-export default function HomeDashboard({ showLauncher }: { showLauncher: boolean }) {
+export default function HomeDashboard() {
   const { language, locale } = useLanguage();
   const tx = TX[language] || TX.fr;
   const { features } = useCompanyProfile();
   const [refreshKey, setRefreshKey] = useState(0);
   const { data, error, loading, reload } = useLoad<HomeOverview>(() => homeApi.overview(refreshKey > 0), [refreshKey]);
+  // Les graphiques se lisent en parallèle, mais à part : les chiffres s'affichent sans les attendre, et un graphique qui échoue ne cache rien d'autre.
+  const charts = useLoad<HomeCharts>(() => homeApi.charts(refreshKey > 0), [refreshKey]);
+  const chartsState: ChartsState = charts.data ? "ready" : charts.error ? "error" : "loading";
+  const chartMap = useMemo(() => chartsByEntry(charts.data?.charts ?? []), [charts.data]);
 
   const byEntry = useMemo(() => kpisByEntry(data?.kpis ?? [], features), [data, features]);
   const visible = useMemo(() => [...byEntry.values()].flat(), [byEntry]);
@@ -91,14 +96,12 @@ export default function HomeDashboard({ showLauncher }: { showLauncher: boolean 
 
   return (
     <div data-home="dashboard" data-ready={data ? "true" : "false"} className="flex flex-col gap-6">
-      {showLauncher && <div className="[&>div]:mb-0"><ModuleLauncher /></div>}
-
       <div className="flex flex-wrap items-center justify-end gap-3">
         {data && <span data-updated className="text-xs text-[var(--theme-text-secondary)]">{tx.updated(time)}</span>}
         <button
           type="button"
           data-action="refresh"
-          disabled={loading}
+          disabled={loading || charts.loading}
           onClick={() => setRefreshKey((k) => k + 1)}
           className="inline-flex min-h-[36px] cursor-pointer items-center rounded-lg border border-[var(--theme-border)] bg-transparent px-3 text-xs font-semibold text-[var(--theme-text-secondary)] transition-colors hover:border-[var(--theme-primary)] hover:text-[var(--theme-primary)] disabled:cursor-default disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--theme-primary)]"
         >
@@ -133,7 +136,7 @@ export default function HomeDashboard({ showLauncher }: { showLauncher: boolean 
 
       {data && showActivity && <ActivitySection refreshKey={refreshKey} />}
 
-      {data && <ModuleKpiCards byEntry={byEntry} ctx={ctx} />}
+      {data && <ModuleKpiCards byEntry={byEntry} ctx={ctx} charts={chartMap} chartsState={chartsState} onRetryCharts={charts.reload} />}
 
       {data && byEntry.size === 0 && (
         <Card title={tx.emptyTitle}>

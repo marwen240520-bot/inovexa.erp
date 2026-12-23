@@ -4,7 +4,7 @@ import { apiFor, capture, expect, signIn, test, uniq, type Session } from "../fi
 /**
  * Écrans du secteur (édition Hôtellerie), sur ordinateur ET sur téléphone, avec des DONNÉES : le bloc « métier » du tableau de bord unique
  * (indicateurs du métier, alertes, graphiques, modules du métier, échéances et dernières saisies), les indicateurs des modules ouverts de la
- * même page, l'accueil du bureau (grille des modules puis tableau de bord), liste, formulaire et disponibilités des réservations.
+ * même page, l'accueil du bureau (tableau de bord unique, sans grille de modules), liste, formulaire et disponibilités des réservations.
  *
  * Le tableau de bord du secteur n'existe plus à part : il est le bloc « métier » (`#metier`) de /dashboard. Les pages des modules du métier
  * (/dashboard/sector/bookings…) restent, avec leur bouton « Retour » vers ce bloc.
@@ -182,8 +182,8 @@ test.describe("Écrans du secteur (édition Hôtellerie)", () => {
     await capture(page, "secteur-tableau-de-bord-unique", isMobile);
   });
 
-  test("accueil du bureau : la grille des modules, puis le bloc « métier » en entier, sont mis en forme", async ({ page, request, sectorSession, isMobile }) => {
-    test.skip(isMobile, "grille réservée à l'ordinateur");
+  test("accueil du bureau : le bloc « métier » en entier est mis en forme ; plus de grille « Vos modules »", async ({ page, request, sectorSession, isMobile }) => {
+    test.skip(isMobile, "vérifie l'ordinateur (le téléphone a le test précédent)");
     await seed(request, sectorSession);
     await signIn(page, sectorSession);
     await page.goto("/dashboard");
@@ -197,16 +197,16 @@ test.describe("Écrans du secteur (édition Hôtellerie)", () => {
     const more = await page.locator('#metier a[data-sector-module="bookings"]').evaluate((el) => getComputedStyle(el).textDecorationLine);
     expect(more, "la carte d'un module du métier est soulignée comme un lien brut").toBe("none");
 
-    // La grille des modules est au-dessus du bloc du métier, qui précède les indicateurs des modules.
+    // Plus de grille « Vos modules » : le bloc du métier précède les indicateurs des modules.
+    await expect(page.locator('nav[aria-labelledby="ix-launcher-title"]')).toHaveCount(0);
     const order = await page.evaluate(() => {
       const at = (sel: string) => document.querySelector(sel);
-      const grid = at('nav[aria-labelledby="ix-launcher-title"]');
       const metier = at("#metier");
       const modules = at('[data-section="modules"]');
-      if (!grid || !metier || !modules) return null;
-      return [Boolean(grid.compareDocumentPosition(metier) & Node.DOCUMENT_POSITION_FOLLOWING), Boolean(metier.compareDocumentPosition(modules) & Node.DOCUMENT_POSITION_FOLLOWING)];
+      if (!metier || !modules) return null;
+      return Boolean(metier.compareDocumentPosition(modules) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
-    expect(order, "grille des modules → bloc du métier → indicateurs des modules").toEqual([true, true]);
+    expect(order, "bloc du métier → indicateurs des modules").toBe(true);
 
     // Cliquer le module du métier ouvre sa page.
     await page.locator('#metier a[data-sector-module="bookings"]').click();

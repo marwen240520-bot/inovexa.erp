@@ -5,7 +5,7 @@ construction, éducation, restauration, logistique, industrie, services, agroali
 **hôtellerie et tourisme, immobilier, énergie et environnement, associations et ONG** (les quatre derniers : catalogue version 5), et « autre ».
 
 ## Ce que voit un client
-- Menu : une entrée **« Mon métier »** (portant le nom du secteur) → `/dashboard#metier` : le bloc « métier » du tableau de bord unique (indicateurs de l'édition, alertes, graphiques, modules du métier, échéances dépassées, dernières saisies). L'ancienne adresse `/dashboard/sector` y redirige.
+- Le bloc **« métier »** du tableau de bord unique (`/dashboard#metier`) : indicateurs de l'édition, alertes, graphiques, **cartes des modules du métier**, échéances dépassées, dernières saisies. Depuis la v11 il n'y a **plus de rubrique « Votre métier » ni d'entrée « Mon métier » dans le menu** (ordinateur, téléphone, Ctrl K) : les pages des modules du métier s'ouvrent depuis les cartes « modules du métier » de ce bloc, depuis les liens des alertes et par leur adresse ; le bouton « Tableau de bord » de chaque page de module ramène au bloc. L'ancienne adresse `/dashboard/sector` y redirige.
 - Chaque module : `/dashboard/sector/<module>` — liste, recherche, filtre par statut / en retard, création, modification, suppression.
 - Tableau de bord (`/dashboard`) : **une seule page** qui contient le tableau de bord du métier en entier et les indicateurs de chaque module ouvert (v10) ; voir [TABLEAU-DE-BORD.md](TABLEAU-DE-BORD.md).
 - Les modules génériques (ventes, stock, clients, factures…) restent communs ; le secteur ajoute ce qui lui est propre

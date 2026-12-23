@@ -411,7 +411,7 @@ const fr = {
         title: "Rapports et tableaux de bord",
         summary: "Chiffre d’affaires, marges, créances et exports Excel.",
         steps: [
-          "Le **Tableau de bord** résume vos ventes, achats, bénéfice, factures en attente et stock bas. Sur ordinateur, l’accueil montre d’abord vos modules, puis, sur la même page, le tableau de bord de votre métier et les indicateurs de chacun de vos modules ouverts.",
+          "Le **Tableau de bord** résume vos ventes, achats, bénéfice, factures en attente et stock bas. La même page montre aussi le tableau de bord de votre métier, puis une carte par module ouvert, avec ses indicateurs et un graphique.",
           "**Rapports › Générer le rapport** : générez un rapport et enregistrez-le ; il se retrouve dans **Rapports › Rapports sauvegardés**.",
           "**Rapports de gestion** : ses pages **Ventes**, **Marges** et **Valorisation du stock** détaillent chiffre d’affaires net, marges par produit et par client et valeur du stock, exportables en Excel.",
           "**Objectifs** : fixez vos objectifs et suivez leur avancement.",
@@ -845,7 +845,7 @@ const en: OnboardingTexts = {
         title: "Reports and dashboards",
         summary: "Revenue, margins, receivables and Excel exports.",
         steps: [
-          "The **Dashboard** summarizes your sales, purchases, profit, pending invoices and low stock. On a computer, the home screen first shows your modules, then, on the same page, your trade’s dashboard and the indicators of each of your open modules.",
+          "The **Dashboard** summarizes your sales, purchases, profit, pending invoices and low stock. The same page also shows your trade’s dashboard, then one card per open module, with its indicators and a chart.",
           "**Reports › Generate report**: generate a report and save it; you will find it in **Reports › Saved reports**.",
           "**Management reports**: its **Sales**, **Margins** and **Stock valuation** pages detail net revenue, margins by product and by client and stock value, exportable to Excel.",
           "**Goals**: set your goals and track their progress.",
@@ -1277,7 +1277,7 @@ const es: OnboardingTexts = {
         title: "Informes y paneles",
         summary: "Facturación, márgenes, cobros pendientes y exportaciones a Excel.",
         steps: [
-          "El **Tablero** resume sus ventas, compras, beneficio, facturas pendientes y stock bajo. En ordenador, el inicio muestra primero sus módulos y, en la misma página, el tablero de su actividad y los indicadores de cada uno de sus módulos abiertos.",
+          "El **Tablero** resume sus ventas, compras, beneficio, facturas pendientes y stock bajo. La misma página muestra también el tablero de su actividad y, después, una tarjeta por cada módulo abierto, con sus indicadores y un gráfico.",
           "**Informes › Generar informe**: genere un informe y guárdelo; lo encontrará en **Informes › Informes guardados**.",
           "**Informes de gestión**: sus páginas **Ventas**, **Márgenes** y **Valoración del stock** detallan la facturación neta, los márgenes por producto y por cliente y el valor del stock, exportables a Excel.",
           "**Objetivos**: fije sus objetivos y siga su avance.",

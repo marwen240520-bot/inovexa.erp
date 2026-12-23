@@ -8,13 +8,16 @@ import { MODULE_MENUS, visiblePages } from "../../lib/moduleNav";
  *  - barre latérale : TOUTES les rubriques sont repliées au chargement, même celle de la page ouverte (un point la désigne, elle ne s'ouvre
  *    jamais d'elle-même) ; on peut en ouvrir et en fermer une à la main (ordinateur) ; le tiroir « Plus » du téléphone fait de même ;
  *  - tableau de bord UNIQUE (ordinateur ET téléphone) : chiffres clés, actions rapides, tableau de bord du métier (secteur), activité de la
- *    période, puis une carte d'indicateurs par module OUVERT de la société — au moins un indicateur pour chaque page de chaque module.
- *    Il n'y a plus de « vue générale » séparée ni de tableau de bord du secteur à part ; sur ordinateur, la grille des modules reste au-dessus.
+ *    période, puis une carte par module OUVERT de la société — au moins un indicateur pour chaque page du module, ET un graphique (barres,
+ *    anneau, segments, classement ou avancement) qui résume ses données.
+ *    Il n'y a plus de « vue générale » séparée, de tableau de bord du secteur à part, de grille « Vos modules » ni de rubrique « Votre métier »
+ *    dans le menu (v11) : les pages des modules du métier s'ouvrent depuis le bloc « métier » du tableau de bord.
  * Les projets « bureau » (1280 × 800) et « mobile » (412 × 915) passent par ce fichier ; chaque test dit pour quel appareil il vaut.
  */
 
 const GROUP_HEADERS = 'button[id^="ix-nav-group-"][aria-expanded]';
-const LAUNCHER = 'nav[aria-labelledby="ix-launcher-title"]';
+/** L'ancienne grille « Vos modules » (retirée en v11) : aucun de ces éléments ne doit plus exister. */
+const OLD_LAUNCHER = 'nav[aria-labelledby="ix-launcher-title"]';
 /** Les sept listes complètes que lisait l'ancien tableau de bord général : le serveur agrège désormais tout (/home/overview, /home/activity). */
 const LEGACY_READS = ["/sales", "/purchases", "/clients", "/products", "/invoices", "/orders", "/employees"];
 
@@ -31,50 +34,6 @@ async function sidebarLinks(page: Page) {
 /** État (« true » / « false ») de la rubrique de la barre latérale qui contient cette entrée de menu. */
 const groupOf = (page: Page, href: string) =>
   page.locator(`a.ix-nav-link[href="${href}"]`).first().evaluate((el) => el.closest(".ix-nav-group-body")?.getAttribute("data-open") ?? "aucune rubrique");
-
-async function tiles(page: Page) {
-  return page.locator(`${LAUNCHER} a[data-module]`).evaluateAll((els) => els.map((a) => ({ href: a.getAttribute("href"), label: (a.textContent || "").trim() })));
-}
-
-/**
- * La grille des modules et les blocs du tableau de bord unique se mettent en forme avec des classes Tailwind : si leurs fichiers manquent à `content`
- * (tailwind.config.js), ils s'affichent « bruts » (liens bleus soulignés, pas de cadre, pictogrammes de taille libre) tout en passant le typage,
- * la compilation et les contrôles de structure. On lit donc les styles CALCULÉS.
- */
-async function expectStyledLauncher(page: Page) {
-  const s = await page.evaluate((sel) => {
-    const card = document.querySelector(`${sel} [data-group]`) as HTMLElement;
-    const list = card.querySelector("ul") as HTMLElement;
-    const link = card.querySelector("a[data-module]") as HTMLElement;
-    const box = link.firstElementChild as HTMLElement;
-    const svg = box.querySelector("svg") as SVGElement;
-    const css = (el: Element) => getComputedStyle(el);
-    // Tailles en pixels CSS (le tableau de bord est affiché à 90 % : les rectangles à l'écran seraient 0,9 fois plus petits).
-    const size = (el: Element) => [Math.round(parseFloat(css(el).width)), Math.round(parseFloat(css(el).height))];
-    const raw = Array.from(document.querySelectorAll(`${sel} a`)).filter((a) => css(a).color === "rgb(0, 0, 238)").length;
-    return {
-      card: { radius: parseFloat(css(card).borderTopLeftRadius), border: parseFloat(css(card).borderTopWidth), background: css(card).backgroundColor },
-      list: { display: css(list).display, columns: css(list).gridTemplateColumns.split(" ").length },
-      link: { decoration: css(link).textDecorationLine, display: css(link).display, direction: css(link).flexDirection },
-      box: { size: size(box), radius: parseFloat(css(box).borderTopLeftRadius), background: css(box).backgroundColor },
-      svg: size(svg),
-      raw,
-    };
-  }, LAUNCHER);
-  expect(s.card.radius, "coins arrondis de la rubrique").toBeGreaterThanOrEqual(12);
-  expect(s.card.border, "cadre de la rubrique").toBeGreaterThanOrEqual(1);
-  expect(s.card.background, "fond de la rubrique").not.toBe("rgba(0, 0, 0, 0)");
-  expect(s.list.display, "les modules d'une rubrique sont en grille").toBe("grid");
-  expect(s.list.columns, "colonnes de la grille").toBeGreaterThanOrEqual(1);
-  expect(s.link.decoration, "le module est souligné comme un lien brut").toBe("none");
-  expect(s.link.display).toBe("flex");
-  expect(s.link.direction, "pictogramme au-dessus du nom").toBe("column");
-  expect(s.box.size, "boîte du pictogramme (44 × 44)").toEqual([44, 44]);
-  expect(s.box.radius, "coins arrondis du pictogramme").toBeGreaterThanOrEqual(8);
-  expect(s.box.background, "fond du pictogramme").not.toBe("rgba(0, 0, 0, 0)");
-  expect(s.svg, "taille du pictogramme (22 × 22)").toEqual([22, 22]);
-  expect(s.raw, "liens de la grille à l'apparence brute du navigateur").toBe(0);
-}
 
 test.describe("Barre latérale : rubriques repliées au chargement", () => {
   test("ordinateur : aucune rubrique n'est ouverte au chargement, même celle de la page ouverte, qui reste désignée ; on ouvre et ferme à la main", async ({ page, session, isMobile }) => {
@@ -156,6 +115,10 @@ test.describe("Barre latérale : rubriques repliées au chargement", () => {
     await expect(drawerGroups.first()).toBeVisible();
     const total = await drawerGroups.count();
     expect(total, "rubriques du tiroir").toBeGreaterThanOrEqual(3);
+    // Plus de rubrique « Votre métier » ni d'entrée « Mon métier » dans le tiroir (v11) : le bloc « métier » est dans la page d'accueil.
+    await expect(page.locator("#ix-m-group-sector-title")).toHaveCount(0);
+    await expect(drawerGroups.filter({ hasText: /Votre métier/i })).toHaveCount(0);
+    await expect(page.locator('a.ix-nav-link[href="/dashboard#metier"]')).toHaveCount(0);
     for (let i = 0; i < total; i++) await expect(drawerGroups.nth(i), `rubrique ${i + 1} à l'ouverture du tiroir`).toHaveAttribute("aria-expanded", "false");
     // Un corps fermé est masqué : aucun lien du tiroir n'est touchable tant que la rubrique est fermée.
     const first = drawerGroups.first();
@@ -213,6 +176,7 @@ test.describe("Barre latérale : rubriques repliées au chargement", () => {
 
 
 // ═══ Tableau de bord unique ═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+// (les graphiques des cartes ont leur fichier : accueil-graphiques.spec.ts)
 
 const HOME = '[data-home="dashboard"]';
 const READY = `${HOME}[data-ready="true"]`;
@@ -315,35 +279,44 @@ async function expectStyledDashboard(page: Page) {
 }
 
 test.describe("Tableau de bord unique : chiffres clés, métier, activité et indicateurs des modules ouverts", () => {
-  test("ordinateur : la grille des modules, puis les chiffres clés, le métier, l'activité et les modules — dans cet ordre, sans « vue générale »", async ({ page, session, isMobile }) => {
-    test.skip(isMobile, "grille réservée à l'ordinateur");
+  test("ordinateur : les chiffres clés, le métier, l'activité et les modules — dans cet ordre ; ni grille « Vos modules », ni rubrique « Votre métier » dans le menu", async ({ page, session, isMobile }) => {
+    test.skip(isMobile, "menu latéral réservé à l'ordinateur");
     await signIn(page, session);
     await openHome(page);
 
-    // La grille montre les mêmes modules que le menu, dans le même ordre (la rubrique du métier mène désormais au bloc « métier » de cette page).
-    const expected = (await sidebarLinks(page)).filter((l) => l.href !== "/dashboard");
-    expect(expected.length, "modules du menu").toBeGreaterThan(8);
-    expect(await tiles(page)).toEqual(expected);
-    expect(expected.find((l) => l.href === "/dashboard#metier"), "le menu garde l'entrée du métier, qui mène au bloc de cette page").toBeTruthy();
-    await expectStyledLauncher(page);
-    const groups = await page.locator(`${LAUNCHER} [data-group]`).evaluateAll((els) => els.map((el) => el.getAttribute("data-group")));
-    expect(groups).toEqual(Object.keys(await expanded(page)));
+    // La grille « Vos modules » (v8 à v10) n'existe plus : ni son titre, ni son bloc, ni ses pastilles.
+    await expect(page.locator(OLD_LAUNCHER)).toHaveCount(0);
+    await expect(page.locator("#ix-launcher-title")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Vos modules", exact: true })).toHaveCount(0);
+    await expect(page.locator("a[data-module]")).toHaveCount(0);
+
+    // Le menu n'a plus de rubrique « Votre métier » ni d'entrée « Mon métier » : le bloc « métier » est dans cette page.
+    const links = await sidebarLinks(page);
+    expect(links.find((l) => l.href === "/dashboard#metier"), "entrée « métier » du menu").toBeUndefined();
+    await expect(page.locator("#ix-nav-group-sector-title")).toHaveCount(0);
+    await expect(page.locator(GROUP_HEADERS).filter({ hasText: /Votre métier/i })).toHaveCount(0);
+    // Les autres rubriques restent, dans l'ordre habituel, et chacune est fermée au chargement.
+    const groups = Object.keys(await expanded(page));
+    expect(groups).toEqual(["commercial", "procurement", "inventory", "finance", "insights", "account"].filter((g) => groups.includes(g)));
+    expect(groups.length, "rubriques du menu").toBeGreaterThanOrEqual(5);
 
     // Plus de bouton « Accueil | Vue générale » ni de tableau de bord du secteur à part : une seule page.
     await expect(page.locator("[data-view]")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Vue générale/ })).toHaveCount(0);
 
-    // Les blocs, dans l'ordre : grille → chiffres clés → actions rapides → métier → activité → modules.
+    // Les blocs, dans l'ordre : chiffres clés → actions rapides → métier → activité → modules (rien au-dessus des chiffres clés).
     for (const heading of ["Vue d'ensemble", "Actions rapides", "Indicateurs du métier", "Dernières saisies", "Échéances dépassées", "Indicateurs de vos modules"]) {
       await expect(page.getByRole("heading", { name: heading }).first(), `titre « ${heading} »`).toBeVisible();
     }
-    const order = await page.evaluate((launcher) => {
+    const order = await page.evaluate(() => {
       const at = (sel: string) => document.querySelector(sel);
-      const sequence = [launcher, '[data-section="headline"]', '[data-section="quick"]', '#metier', '#activite', '[data-section="modules"]'].map(at);
+      const sequence = ['[data-section="headline"]', '[data-section="quick"]', '#metier', '#activite', '[data-section="modules"]'].map(at);
       if (sequence.some((el) => !el)) return sequence.map((el) => !!el);
       return sequence.slice(1).map((el, i) => Boolean((sequence[i] as Element).compareDocumentPosition(el as Element) & Node.DOCUMENT_POSITION_FOLLOWING));
-    }, LAUNCHER);
-    expect(order, "ordre des blocs de la page").toEqual([true, true, true, true, true]);
+    });
+    expect(order, "ordre des blocs de la page").toEqual([true, true, true, true]);
+    // Le premier bloc de la page est la barre d'actualisation : plus aucune grille au-dessus des chiffres clés.
+    await expect(page.locator(`${HOME} > div:first-child [data-action="refresh"]`), "bloc au-dessus de la barre d'actualisation").toHaveCount(1);
 
     // Chiffres clés : de un à quatre, avec leur valeur.
     const headline = page.locator('[data-section="headline"] a[data-kpi]');
@@ -361,11 +334,11 @@ test.describe("Tableau de bord unique : chiffres clés, métier, activité et in
     await capture(page, "accueil-indicateurs-modules", isMobile);
   });
 
-  test("téléphone : pas de grille de modules ; le même tableau de bord unique, sans débordement", async ({ page, session, isMobile }) => {
+  test("téléphone : le même tableau de bord unique, sans grille de modules ni débordement", async ({ page, session, isMobile }) => {
     test.skip(!isMobile, "vérifie le téléphone");
     await signIn(page, session);
     await openHome(page);
-    await expect(page.locator(LAUNCHER)).toHaveCount(0);
+    await expect(page.locator(OLD_LAUNCHER)).toHaveCount(0);
     await expect(page.locator("[data-view]")).toHaveCount(0);
     for (const heading of ["Vue d'ensemble", "Actions rapides", "Indicateurs du métier", "Dernières saisies", "Indicateurs de vos modules"]) {
       await expect(page.getByRole("heading", { name: heading }).first(), `titre « ${heading} »`).toBeVisible();
@@ -536,7 +509,9 @@ test.describe("Tableau de bord unique : chiffres clés, métier, activité et in
       await expect(page.locator('article[data-entry="stock"]')).toHaveCount(1);
       await expect(page.locator('article[data-entry="hr"]')).toHaveCount(1);
       await expect(page.locator('a[data-kpi="stock_items"]')).toHaveCount(1);
-      if (!isMobile) await expect(page.locator(`${LAUNCHER} a[data-module="stock"]`)).toBeVisible();
+      await expect(page.locator('article[data-entry="stock"] [data-chart]')).toHaveCount(1, { timeout: 25_000 });
+      await expect(page.locator('article[data-entry="hr"] [data-chart]')).toHaveCount(1, { timeout: 25_000 });
+      if (!isMobile) await expect(page.locator('a.ix-nav-link[href="/dashboard/stock"]')).toHaveCount(1);
 
       // Stock et Ressources humaines fermés : plus de bloc, plus d'indicateur, plus de pastille dans la grille ; les autres modules restent.
       await setModules(request, emptySession, withoutStock);
@@ -546,15 +521,21 @@ test.describe("Tableau de bord unique : chiffres clés, métier, activité et in
       await expect(page.locator('article[data-entry="hr"]')).toHaveCount(0);
       await expect(page.locator('a[data-kpi="stock_items"]')).toHaveCount(0);
       await expect(page.locator('a[data-kpi="employees"]')).toHaveCount(0);
+      // Plus de graphique non plus : le serveur ne calcule rien pour un module fermé (/home/charts).
+      await expect(page.locator('article[data-entry="stock"] [data-chart], article[data-entry="hr"] [data-chart]')).toHaveCount(0);
+      await expect(page.locator('article[data-entry="sales"] [data-chart]').first()).toBeVisible({ timeout: 25_000 });
       if (!isMobile) {
-        await expect(page.locator(`${LAUNCHER} a[data-module="stock"]`)).toHaveCount(0);
-        await expect(page.locator(`${LAUNCHER} a[data-module="hr"]`)).toHaveCount(0);
-        await expect(page.locator(`${LAUNCHER} a[data-module="sales"]`)).toBeVisible();
+        await expect(page.locator('a.ix-nav-link[href="/dashboard/stock"]')).toHaveCount(0);
+        await expect(page.locator('a.ix-nav-link[href="/dashboard/hr"]')).toHaveCount(0);
+        await expect(page.locator('a.ix-nav-link[href="/dashboard/sales"]')).toHaveCount(1);
       }
       // Le serveur n'envoie pas non plus ces chiffres (un module fermé n'est jamais calculé).
       const overview = await apiFor(request, emptySession)<{ kpis: Array<{ id: string; module: string }> }>("GET", "/home/overview");
       expect(overview.kpis.filter((k) => k.module === "stock" || k.module === "hr"), "indicateurs de modules fermés envoyés par le serveur").toEqual([]);
       expect(overview.kpis.some((k) => k.module === "sales"), "les modules ouverts gardent leurs indicateurs").toBe(true);
+      const charts = await apiFor(request, emptySession)<{ charts: Array<{ id: string; module: string }> }>("GET", "/home/charts");
+      expect(charts.charts.filter((c) => c.module === "stock" || c.module === "hr"), "graphiques de modules fermés envoyés par le serveur").toEqual([]);
+      expect(charts.charts.some((c) => c.module === "sales"), "les modules ouverts gardent leurs graphiques").toBe(true);
       const counted = await page.locator("[data-modules-count]").innerText();
       expect(counted).toMatch(/^\d+ indicateurs · \d+ modules$/);
       await capture(page, "accueil-modules-fermes", isMobile);
@@ -642,38 +623,34 @@ test.describe("Tableau de bord unique : chiffres clés, métier, activité et in
     await capture(page, "accueil-metier-ancre", isMobile);
   });
 
-  test("le menu « métier » mène au bloc du tableau de bord, reste allumé sur les pages des modules du métier, et ne reste pas allumé après le clic", async ({ page, sectorSession, isMobile }) => {
+  test("le menu n'a plus d'entrée « métier » : on arrive aux modules du métier par le bloc du tableau de bord, et « Tableau de bord » reste allumé sur leurs pages", async ({ page, sectorSession, isMobile }) => {
     test.skip(isMobile, "barre latérale réservée à l'ordinateur");
     await signIn(page, sectorSession);
     await page.goto("/dashboard/sector/bookings");
     await expect(page.locator(GROUP_HEADERS).first()).toBeVisible({ timeout: 25_000 });
-    // Sur la page d'un module du métier : l'entrée « Hôtellerie » (et sa rubrique) est désignée, rien ne s'ouvre d'elle-même.
-    await expect(page.locator("#ix-nav-group-sector-title")).toHaveAttribute("aria-current", "true", { timeout: 25_000 });
-    await expect(page.locator("#ix-nav-group-sector-title")).toHaveAttribute("aria-expanded", "false");
-    await page.locator("#ix-nav-group-sector-title").click();
-    const entry = page.locator('a.ix-nav-link[href="/dashboard#metier"]');
-    await expect(entry).toBeVisible();
-    await expect(entry).toHaveAttribute("aria-current", "page");
-    await expect(entry).toContainText("Hôtellerie");
+    // Sur la page d'un module du métier : ni rubrique « Votre métier », ni entrée « Hôtellerie » dans le menu ; « Tableau de bord » est allumé.
+    await expect(page.locator("#ix-nav-group-sector-title")).toHaveCount(0);
+    await expect(page.locator('a.ix-nav-link[href="/dashboard#metier"]')).toHaveCount(0);
+    await expect(page.locator("a.ix-nav-link", { hasText: /Mon métier|Votre métier/ })).toHaveCount(0);
+    await expect(page.locator('a.ix-nav-link[href="/dashboard"]').first()).toHaveAttribute("aria-current", "page", { timeout: 25_000 });
+    // Rien ne s'ouvre de soi-même dans le menu.
+    for (const [group, state] of Object.entries(await expanded(page))) expect(state, `rubrique « ${group} » sur la page d'un module du métier`).toBe("false");
 
-    // Un clic : on arrive sur le tableau de bord, au bloc du métier ; l'entrée du tableau de bord est allumée, celle du métier ne reste pas allumée.
-    await entry.click();
+    // Le chemin vers le métier : le bloc de la page d'accueil (modules du métier), puis le bouton « Tableau de bord » de la page du module.
+    await page.getByRole("button", { name: "Tableau de bord", exact: true }).click();
     await page.waitForURL(/\/dashboard#metier$/, { timeout: 25_000 });
     await expect(page.locator("#metier")).toBeVisible({ timeout: 25_000 });
     await expect(page.locator('a.ix-nav-link[href="/dashboard"]').first()).toHaveAttribute("aria-current", "page");
-    await expect(entry).not.toHaveAttribute("aria-current", /.*/);
-    // Un second clic sur la même entrée, déjà sur la page : le bloc reste affiché et l'entrée ne reste pas « en attente » (pas d'état bloqué 8 s).
-    await entry.click();
-    await page.waitForTimeout(300);
-    await expect(entry).not.toHaveAttribute("aria-current", /.*/);
-    await expect(page).toHaveURL(/\/dashboard#metier$/);
+    await page.locator('#metier a[data-sector-module="bookings"]').click();
+    await page.waitForURL(/\/dashboard\/sector\/bookings/, { timeout: 25_000 });
+    await expect(page.locator("h1").first()).toHaveText("Réservations", { timeout: 25_000 });
   });
 
-  test("un clic sur un module de la grille ouvre sa page", async ({ page, session, isMobile }) => {
-    test.skip(isMobile, "grille réservée à l'ordinateur");
+  test("un clic sur le titre d'un bloc de module ouvre sa page, dont la rubrique reste fermée dans le menu", async ({ page, session, isMobile }) => {
+    test.skip(isMobile, "barre latérale réservée à l'ordinateur");
     await signIn(page, session);
-    await page.goto("/dashboard");
-    const suppliers = page.locator(`${LAUNCHER} a[data-module="suppliers"]`);
+    await openHome(page);
+    const suppliers = page.locator('article[data-entry="suppliers"] [data-entry-link="suppliers"]');
     await expect(suppliers).toBeVisible({ timeout: 25_000 });
     await suppliers.click();
     await page.waitForURL(/\/dashboard\/suppliers/, { timeout: 25_000 });
@@ -698,16 +675,13 @@ test.describe("Tableau de bord unique : chiffres clés, métier, activité et in
     await page.waitForURL(/\/dashboard\/sales$/, { timeout: 25_000 });
   });
 
-  test("édition Hôtellerie : la grille porte les noms du métier, comme le menu ; le bloc métier porte le nom de l'édition", async ({ page, sectorSession, isMobile }) => {
-    test.skip(isMobile, "grille réservée à l'ordinateur");
+  test("édition Hôtellerie : les blocs portent les noms du métier, comme le menu ; le bloc métier porte le nom de l'édition ; le menu n'a plus d'entrée métier", async ({ page, sectorSession, isMobile }) => {
+    test.skip(isMobile, "barre latérale réservée à l'ordinateur");
     await signIn(page, sectorSession);
     await openHome(page);
-    const expected = (await sidebarLinks(page)).filter((l) => l.href !== "/dashboard");
-    expect(await tiles(page)).toEqual(expected);
-    // La rubrique du métier porte le nom du secteur et son propre pictogramme (celui de l'édition Hôtellerie, pas la grille par défaut).
-    await expect(page.locator(`${LAUNCHER} a[data-module="sector"]`)).toHaveText(/Hôtellerie/);
-    const sectorIcon = await page.locator(`${LAUNCHER} a[data-module="sector"] svg`).evaluate((svg) => svg.innerHTML);
-    expect(sectorIcon, "pictogramme du secteur").toContain("M3 21V8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v13");
+    // Le menu : aucune rubrique ni entrée « métier » (le nom de l'édition n'est plus un lien de menu).
+    await expect(page.locator("#ix-nav-group-sector-title")).toHaveCount(0);
+    await expect(page.locator('a.ix-nav-link[href="/dashboard#metier"]')).toHaveCount(0);
     // Le titre de chaque bloc est le nom de l'entrée dans le menu (noms du métier compris : « Rendez-vous », « Projets »…).
     const menu = new Map((await sidebarLinks(page)).map((l) => [l.href, l.label] as const));
     const titles = await page.locator(`${CARDS} [data-entry-link]`).evaluateAll((els) => els.map((a) => [a.getAttribute("href") ?? "", (a.textContent ?? "").trim()] as const));
@@ -716,6 +690,16 @@ test.describe("Tableau de bord unique : chiffres clés, métier, activité et in
     // Le bloc métier : titre de l'édition, accroche, modules du métier.
     await expect(page.locator("#ix-metier-title")).toContainText("Hôtellerie");
     await expect(page.locator('#metier a[data-sector-module="bookings"]')).toBeVisible();
+    // Recherche Ctrl K : elle propose les pages du menu (« Réservations »), mais plus l'ancienne entrée « Hôtellerie » (« Mon métier »).
+    const search = page.getByRole("combobox", { name: "Rechercher dans votre espace…" });
+    await page.keyboard.press("Control+k");
+    await expect(search).toBeFocused();
+    await search.fill("Réservations");
+    await expect(page.getByRole("option").filter({ hasText: "Réservations" }).first(), "la recherche propose les pages du menu").toBeVisible({ timeout: 25_000 });
+    await search.fill("Hôtellerie");
+    await expect(page.locator("#global-search-results")).not.toContainText("Recherche en cours", { timeout: 25_000 });
+    await expect(page.getByRole("option").filter({ hasText: /^Hôtellerie$/ }), "entrée « métier » dans la recherche").toHaveCount(0);
+    await search.fill("");
     await capture(page, "accueil-modules-hotellerie", isMobile);
   });
 });
