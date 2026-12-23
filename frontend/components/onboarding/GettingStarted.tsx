@@ -1,14 +1,17 @@
 "use client";
 // components/onboarding/GettingStarted.tsx
-// Guide de démarrage du tableau de bord (propriétaire du compte). Les étapes se cochent TOUTES SEULES d'après les données
-// de la société : fiche société, premier client, premier produit, premier devis, assistant IA. La prochaine étape est
-// ouverte : son explication, le bouton qui mène à la bonne page, son guide pas à pas, et « Passer cette étape ».
+// Guide de démarrage du tableau de bord (propriétaire du compte). La liste est 100 % dynamique : le serveur choisit six tâches au
+// plus d'après les modules ERP ouverts (et, sans module ERP ouvert, d'après les modules du métier) ; elles se cochent TOUTES SEULES
+// d'après les données de la société. La prochaine tâche est ouverte : son explication, le bouton qui mène à la bonne page, son guide
+// pas à pas (sauf pour un module du métier) et « Passer cette étape ». Une tâche que cet écran ne connaît pas est ignorée.
 // Le guide se réduit (mémorisé par le navigateur) ou se masque ; il se réaffiche depuis « Guides et aide ».
 // Nero (la mascotte, lib/nero.ts) l'accompagne : il salue, et fête la fin de la configuration.
 import React, { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { loadOnboarding, openWelcomeTour, updateOnboarding, useAccountModules, useOnboarding, type StepKey } from "@/lib/onboarding";
+import { loadOnboarding, openWelcomeTour, updateOnboarding, useAccountModules, useOnboarding, type TaskKey } from "@/lib/onboarding";
+import { checklistSubtitle, taskTexts } from "@/lib/onboardingTasks";
 import { fillText, useOnboardingTexts } from "@/lib/onboardingTexts";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { getStoredUser } from "@/lib/session";
 import { NeroBadge } from "@/components/ui/Nero";
 import { HEADING_FONT, OIcon, guideHref, stepTarget, withPageGuide, type IconName } from "./shared";
@@ -49,48 +52,60 @@ export default function GettingStarted({ isMobile = false }: { isMobile?: boolea
   const view = useOnboarding();
   const modules = useAccountModules();
   const tx = useOnboardingTexts();
+  const { language } = useLanguage();
   const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
-  // Étape ouverte : `undefined` = la prochaine à faire ; `null` = toutes fermées par la personne.
-  const [openKey, setOpenKey] = useState<StepKey | null | undefined>(undefined);
+  // Tâche ouverte : `undefined` = la prochaine à faire ; `null` = toutes fermées par la personne.
+  const [openKey, setOpenKey] = useState<TaskKey | null | undefined>(undefined);
   const uid = useId();
 
-  // À chaque retour sur le tableau de bord, les étapes sont relues (un client vient peut-être d'être ajouté).
+  // À chaque retour sur le tableau de bord, les tâches sont relues (un client vient peut-être d'être ajouté, un module d'être ouvert).
   useEffect(() => { void loadOnboarding(true); }, []);
 
   const checklist = view?.enabled ? view.checklist : null;
   if (!checklist || checklist.hidden || !checklist.total) return null;
 
-  const pending = checklist.steps.filter((s) => !s.done).map((s) => s.key);
+  // Seules les tâches que cet écran sait afficher (textes + page) : un serveur plus récent peut en connaître d'autres.
+  const rows = checklist.steps.flatMap((step) => {
+    const texts = taskTexts(step, tx.checklist, language);
+    const target = stepTarget(step.key, modules);
+    return texts && target ? [{ step, texts, target }] : [];
+  });
+  if (!rows.length) return null;
+
+  const total = rows.length;
+  const done = rows.filter((r) => r.step.done).length;
+  const completed = done === total;
+  const pending = rows.filter((r) => !r.step.done).map((r) => r.step.key);
   const nextKey = pending[0] ?? null;
   const expanded = openKey === null ? null : openKey && pending.includes(openKey) ? openKey : nextKey;
-  const pct = Math.round((checklist.done / checklist.total) * 100);
-  const progressText = fillText(tx.checklist.progress, { done: checklist.done, total: checklist.total });
+  const pct = Math.round((done / total) * 100);
+  const progressText = fillText(tx.checklist.progress, { done, total });
   const hide = () => void updateOnboarding({ checklistHidden: true });
   const listId = `${uid}-steps`;
 
   return (
-    <section className="ix-gs" data-tour="checklist" aria-labelledby={`${uid}-title`} style={{ marginBottom: isMobile ? 16 : 24 }}>
+    <section className="ix-gs" data-tour="checklist" data-source={checklist.source ?? "legacy"} aria-labelledby={`${uid}-title`} style={{ marginBottom: isMobile ? 16 : 24 }}>
       <style dangerouslySetInnerHTML={{ __html: GS_CSS }} />
 
       <header className="ix-gs-head">
         <div className="ix-gs-intro">
-          <NeroBadge pose={checklist.completed ? "success" : "wave"} size={50} className="ix-gs-nero" />
+          <NeroBadge pose={completed ? "success" : "wave"} size={50} className="ix-gs-nero" />
           <div className="ix-gs-words">
-            <h2 id={`${uid}-title`}>{checklist.completed ? tx.checklist.allDoneTitle : tx.checklist.title}</h2>
-            <p>{checklist.completed ? tx.checklist.allDoneText : tx.checklist.subtitle}</p>
+            <h2 id={`${uid}-title`}>{completed ? tx.checklist.allDoneTitle : tx.checklist.title}</h2>
+            <p>{completed ? tx.checklist.allDoneText : checklistSubtitle(tx.checklist, checklist.source)}</p>
           </div>
         </div>
 
         <div className="ix-gs-tools">
-          {!checklist.completed && (
+          {!completed && (
             <div className="ix-gs-meter">
               <span className="ix-gs-meter-text">{progressText}</span>
-              <div className="ix-gs-bar" role="progressbar" aria-label={tx.checklist.title} aria-valuemin={0} aria-valuemax={checklist.total} aria-valuenow={checklist.done} aria-valuetext={progressText}>
+              <div className="ix-gs-bar" role="progressbar" aria-label={tx.checklist.title} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-valuetext={progressText}>
                 <span style={{ width: `${Math.max(pct, 3)}%` }} />
               </div>
             </div>
           )}
-          {checklist.completed ? (
+          {completed ? (
             <button type="button" className="ix-gs-btn ix-gs-btn-primary" onClick={hide}>{tx.checklist.allDoneHide}</button>
           ) : (
             <button
@@ -113,17 +128,15 @@ export default function GettingStarted({ isMobile = false }: { isMobile?: boolea
         </div>
       </header>
 
-      {!checklist.completed && !collapsed && (
+      {!completed && !collapsed && (
         <ol id={listId} className="ix-gs-list">
-          {checklist.steps.map((step) => {
-            const texts = tx.checklist.steps[step.key];
-            const target = stepTarget(step.key, modules);
+          {rows.map(({ step, texts, target }) => {
             const isOpen = step.key === expanded;
             const panelId = `${uid}-${step.key}`;
 
             if (step.done) {
               return (
-                <li key={step.key} className="ix-gs-row" data-state={step.manual ? "skipped" : "done"}>
+                <li key={step.key} className="ix-gs-row" data-task={step.key} data-state={step.manual ? "skipped" : "done"}>
                   <div className="ix-gs-line">
                     <span className="ix-gs-status" aria-hidden="true"><OIcon name={step.manual ? "minus" : "check"} size={13} strokeWidth={3} /></span>
                     <span className="ix-gs-title">{texts.title}</span>
@@ -143,7 +156,7 @@ export default function GettingStarted({ isMobile = false }: { isMobile?: boolea
             }
 
             return (
-              <li key={step.key} className="ix-gs-row" data-state={isOpen ? "open" : "todo"}>
+              <li key={step.key} className="ix-gs-row" data-task={step.key} data-state={isOpen ? "open" : "todo"}>
                 <h3 className="ix-gs-h3">
                   <button
                     type="button"
@@ -162,7 +175,7 @@ export default function GettingStarted({ isMobile = false }: { isMobile?: boolea
                     <p>{texts.text}</p>
                     <div className="ix-gs-actions">
                       <Link href={withPageGuide(target.href)} className="ix-gs-btn ix-gs-btn-primary">{texts.action}</Link>
-                      <Link href={guideHref(target.guide)} className="ix-gs-link">{tx.checklist.seeGuide}</Link>
+                      {target.guide && <Link href={guideHref(target.guide)} className="ix-gs-link">{tx.checklist.seeGuide}</Link>}
                       <button type="button" className="ix-gs-link ix-gs-link-quiet" onClick={() => void updateOnboarding({ check: step.key })}>{tx.checklist.skip}</button>
                     </div>
                   </div>

@@ -6,6 +6,7 @@
 - [SAAS-API.md](SAAS-API.md) — routes de la couche SaaS : authentification, compte, équipe, agenda, administration de la plateforme.
 - [CONFIGURATION-COMPTE.md](CONFIGURATION-COMPTE.md) — inscription allégée et assistant de configuration du compte (profil, société, secteur), icônes de secteurs de l'accueil.
 - [TABLEAU-DE-BORD.md](TABLEAU-DE-BORD.md) — tableau de bord unique (général + métier + indicateurs et graphiques de chaque module ouvert) : contenu, catalogue des 79 indicateurs et des 25 graphiques, règles de calcul, routes `/home/*`, mesures.
+- [GUIDE-DEMARRAGE.md](GUIDE-DEMARRAGE.md) — guide « Bien démarrer avec Inovexa ERP » 100 % dynamique (v13) : six tâches choisies parmi les modules ouverts, complétées par les modules du métier ; règles, `GET/PATCH /onboarding?v=2`, tests, décisions à valider.
 - [ACCUEIL-BUREAU.md](ACCUEIL-BUREAU.md) — barre latérale repliée (la grille « Vos modules » de la v8 et la rubrique « Votre métier » du menu sont retirées depuis la v11).
 - [MOBILE.md](MOBILE.md) — version téléphone de toutes les pages : audit, couche commune `mobile.css`, tableaux en cartes, tiroir « Plus », vérifications.
 

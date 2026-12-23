@@ -62,7 +62,10 @@ html, body {
  * conteneur de la page ; la classe du <body> n'existe que pendant que ce tableau de bord est affiché : les autres pages gardent « hidden ».
  * Un navigateur qui ne connaît pas « clip » garde « hidden » : la barre défile avec la page, rien d'autre ne change.
  */
-.ix-home-shell { overflow-x: hidden; overflow-x: clip; }
+/* `min-width: 0` : avec « clip », la taille minimale automatique d'un élément de ligne flexible n'est PAS nulle (elle l'est avec « hidden ») : le
+   conteneur ne pouvait plus rétrécir sous la largeur de son contenu et, à 1280 px avec beaucoup de modules ouverts (barre du haut de la page
+   large), la carte « Bien démarrer », le bouton de profil et « Actualiser » dépassaient de l'écran, coupés sur le bord droit. */
+.ix-home-shell { overflow-x: hidden; overflow-x: clip; min-width: 0; }
 body.ix-sticky-ok { overflow-x: clip; }
 
 body {

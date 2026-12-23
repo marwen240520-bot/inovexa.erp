@@ -10,14 +10,27 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { api } from "@/components/erp/kit";
 import { invalidateApiCache } from "@/lib/apiCache";
 import { MODULES_CHANGED_EVENT, SESSION_CLEARED_EVENT, getStoredUser, getToken, isPlatformAdmin } from "@/lib/session";
+import type { Localized, StepKey, TaskKey, TaskSource } from "@/lib/onboardingTasks";
 
-export type StepKey = "avatar" | "company" | "client" | "product" | "document" | "sale" | "ai";
+export type { StepKey, TaskKey, TaskSource } from "@/lib/onboardingTasks";
 
+/**
+ * Une tâche du guide de démarrage. Le serveur choisit les tâches (GET /onboarding?v=2) : étapes d'origine, tâches des autres modules
+ * ouverts, ou tâches des modules du métier (« sector:<module> »). Un ancien serveur (sans v=2) renvoie les 7 étapes d'origine, sans
+ * `kind`, `module`, `label` ni `one`.
+ */
 export interface OnboardingStep {
-  key: StepKey;
+  key: TaskKey;
   done: boolean;
   /** Cochée à la main (« Passer »), sans trace dans les données. */
   manual: boolean;
+  /** `setup` : réglages du compte ; `module` : module ERP ouvert ; `sector` : module du métier. */
+  kind?: "setup" | "module" | "sector";
+  /** Module ERP ouvert à l'origine de la tâche, ou clé du module du métier. */
+  module?: string | null;
+  /** Module du métier : son nom et un enregistrement, dans les trois langues. */
+  label?: Localized;
+  one?: Localized;
 }
 
 export interface OnboardingChecklist {
@@ -26,6 +39,8 @@ export interface OnboardingChecklist {
   done: number;
   total: number;
   completed: boolean;
+  /** D'où viennent les tâches : modules ERP ouverts, modules du métier, ou les deux (absent avec un ancien serveur). */
+  source?: TaskSource;
 }
 
 export interface OnboardingView {
@@ -44,8 +59,8 @@ export interface OnboardingPatch {
   tipSeen?: string;
   tipsOff?: boolean;
   tipsReset?: true;
-  check?: StepKey;
-  uncheck?: StepKey;
+  check?: TaskKey;
+  uncheck?: TaskKey;
   /** Première conversation avec l'assistant IA (l'historique est gardé par le navigateur). */
   aiUsed?: true;
 }
@@ -54,6 +69,12 @@ export interface OnboardingPatch {
 export const OPEN_TOUR_EVENT = "inovexa:open-tour";
 /** La cloche relit ses alertes (les messages de bienvenue viennent d'être déposés). */
 export const NOTIFICATIONS_CHANGED_EVENT = "inovexa:notifications-changed";
+
+/**
+ * Version du guide de démarrage demandée au serveur : 2 = liste 100 % dynamique (6 tâches au plus, d'après les modules ouverts, sinon
+ * ceux du métier). Un serveur qui ne la connaît pas renvoie la liste d'origine, que l'écran sait afficher aussi.
+ */
+export const CHECKLIST_VERSION = 2;
 
 let view: OnboardingView | null = null;
 let pending: Promise<OnboardingView | null> | null = null;
@@ -94,7 +115,7 @@ export function loadOnboarding(force = false): Promise<OnboardingView | null> {
   if (!onboardingConcerned()) return Promise.resolve(null);
   if (view && !force) return Promise.resolve(view);
   if (pending) return pending;
-  pending = api<OnboardingView>("/onboarding", { query: { lang: screenLanguage() } })
+  pending = api<OnboardingView>("/onboarding", { query: { lang: screenLanguage(), v: CHECKLIST_VERSION } })
     .then((v) => {
       if (isView(v)) {
         view = v;
@@ -139,7 +160,7 @@ export async function updateOnboarding(patch: OnboardingPatch): Promise<Onboardi
   if (!onboardingConcerned()) return null;
   if (view) { view = applyLocally(view, patch); emit(); }
   try {
-    const v = await api<OnboardingView>("/onboarding", { method: "PATCH", body: patch, query: { lang: screenLanguage() } });
+    const v = await api<OnboardingView>("/onboarding", { method: "PATCH", body: patch, query: { lang: screenLanguage(), v: CHECKLIST_VERSION } });
     if (isView(v)) { view = v; emit(); }
   } catch { /* le choix sera redemandé à la prochaine ouverture : rien de grave */ }
   return view;

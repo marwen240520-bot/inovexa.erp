@@ -167,6 +167,27 @@ const fr = {
       document: { title: "Créez votre premier devis", text: "Validez-le pour lui donner son numéro, puis convertissez-le en facture.", action: "Créer un devis" },
       sale: { title: "Enregistrez votre première vente", text: "À la caisse rapide, ou depuis la page Ventes.", action: "Vendre" },
       ai: { title: `Posez une question à ${NERO_NAME}`, text: "Par exemple : « Quel est mon chiffre d’affaires ce mois-ci ? »", action: `Parler à ${NERO_NAME}` },
+      // Tâches des autres modules ouverts (guide dynamique).
+      category: { title: "Créez votre première catégorie", text: "Classez vos produits : les rapports de marge se lisent ensuite par catégorie.", action: "Créer une catégorie" },
+      supplier: { title: "Ajoutez votre premier fournisseur", text: "Coordonnées, matricule fiscal et conditions : vos achats et bons de commande s’y rattachent.", action: "Ajouter un fournisseur" },
+      purchase: { title: "Enregistrez votre premier achat", text: "Produit, fournisseur, quantité et prix : chaque achat est suivi dans la page Achats.", action: "Enregistrer un achat" },
+      order: { title: "Enregistrez votre première commande", text: "Client, produit et quantité : suivez chaque commande et son statut.", action: "Ajouter une commande" },
+      stock: { title: "Faites un premier mouvement de stock", text: "Ajustement, perte, transfert ou inventaire : chaque mouvement reste tracé, avec son motif.", action: "Ouvrir le stock" },
+      finance: { title: "Enregistrez votre première dépense", text: "Loyer, abonnement, carburant… chaque dépense génère son écriture comptable.", action: "Ajouter une dépense" },
+      hr: { title: "Ajoutez votre premier employé", text: "Poste, salaire et situation familiale : la base des congés et des bulletins de paie.", action: "Ajouter un employé" },
+      appointment: { title: "Planifiez votre premier rendez-vous", text: "Créneau, client et ressource : une même ressource ne peut pas être réservée deux fois.", action: "Planifier un rendez-vous" },
+      project: { title: "Créez votre premier projet", text: "Client, budget, tâches et échéances : l’avancement se calcule tout seul.", action: "Créer un projet" },
+      shipment: { title: "Ajoutez votre premier envoi", text: "Destinataire, adresse et transporteur : un numéro de suivi identifie chaque envoi.", action: "Ajouter un envoi" },
+      objective: { title: "Fixez votre premier objectif", text: "Chiffre d’affaires, bénéfice ou nombre de ventes sur une période : l’avancement se calcule tout seul.", action: "Fixer un objectif" },
+      report: { title: "Générez et enregistrez un rapport", text: "Chiffre d’affaires, marges, créances : enregistrez le rapport pour le retrouver dans les rapports sauvegardés.", action: "Générer un rapport" },
+    },
+    // Une tâche d'un module de votre métier : le titre et le texte portent le nom du module ({label}) et de ses enregistrements ({one}).
+    sector: { title: "{label} : créez votre premier enregistrement", text: "Un module de votre métier : un enregistrement par {one}, avec son statut et son historique.", action: "Ouvrir le module" },
+    // Ce qui compose la liste, sous le titre du guide.
+    sources: {
+      modules: "Les étapes suivent les modules que vous avez ouverts. Chacune se coche dès qu’elle est faite.",
+      mixed: "Les étapes suivent vos modules ouverts, complétés par ceux de votre métier. Chacune se coche dès qu’elle est faite.",
+      sector: "Aucun module ERP à configurer : les étapes viennent des modules de votre métier. Chacune se coche dès qu’elle est faite.",
     },
   },
   pageGuide: {
@@ -601,6 +622,27 @@ const en: OnboardingTexts = {
       document: { title: "Create your first quote", text: "Validate it to give it its number, then convert it into an invoice.", action: "Create a quote" },
       sale: { title: "Record your first sale", text: "At the quick checkout, or from the Sales page.", action: "Sell" },
       ai: { title: `Ask ${NERO_NAME} a question`, text: "For example: “What is my revenue this month?”", action: `Talk to ${NERO_NAME}` },
+      // Tasks of the other open modules (dynamic guide).
+      category: { title: "Create your first category", text: "Group your products: margin reports can then be read by category.", action: "Create a category" },
+      supplier: { title: "Add your first supplier", text: "Contact details, tax ID and terms: your purchases and purchase orders attach to it.", action: "Add a supplier" },
+      purchase: { title: "Record your first purchase", text: "Product, supplier, quantity and price: every purchase is tracked on the Purchases page.", action: "Record a purchase" },
+      order: { title: "Record your first order", text: "Client, product and quantity: follow each order and its status.", action: "Add an order" },
+      stock: { title: "Make your first stock movement", text: "Adjustment, loss, transfer or stock count: every movement stays traceable, with its reason.", action: "Open stock" },
+      finance: { title: "Record your first expense", text: "Rent, subscription, fuel… every expense generates its accounting entry.", action: "Add an expense" },
+      hr: { title: "Add your first employee", text: "Position, salary and family status: the basis for leave and payslips.", action: "Add an employee" },
+      appointment: { title: "Schedule your first appointment", text: "Time slot, client and resource: the same resource cannot be booked twice.", action: "Schedule an appointment" },
+      project: { title: "Create your first project", text: "Client, budget, tasks and deadlines: progress is calculated for you.", action: "Create a project" },
+      shipment: { title: "Add your first shipment", text: "Recipient, address and carrier: a tracking number identifies each shipment.", action: "Add a shipment" },
+      objective: { title: "Set your first objective", text: "Revenue, profit or number of sales over a period: progress is calculated for you.", action: "Set an objective" },
+      report: { title: "Generate and save a report", text: "Revenue, margins, receivables: save the report to find it again under saved reports.", action: "Generate a report" },
+    },
+    // A task of one of your business modules: the title and text carry the module name ({label}) and its records ({one}).
+    sector: { title: "{label}: create your first record", text: "A module built for your business: one record per {one}, with its status and history.", action: "Open the module" },
+    // What the list is made of, under the guide title.
+    sources: {
+      modules: "The steps follow the modules you have opened. Each one ticks itself as soon as it is done.",
+      mixed: "The steps follow your open modules, completed with those of your business. Each one ticks itself as soon as it is done.",
+      sector: "No ERP module to set up: the steps come from your business modules. Each one ticks itself as soon as it is done.",
     },
   },
   pageGuide: {
@@ -1033,6 +1075,27 @@ const es: OnboardingTexts = {
       document: { title: "Cree su primer presupuesto", text: "Valídelo para darle su número y luego conviértalo en factura.", action: "Crear un presupuesto" },
       sale: { title: "Registre su primera venta", text: "En la caja rápida, o desde la página Ventas.", action: "Vender" },
       ai: { title: `Haga una pregunta a ${NERO_NAME}`, text: "Por ejemplo: «¿Cuál es mi facturación este mes?»", action: `Hablar con ${NERO_NAME}` },
+      // Tareas de los demás módulos abiertos (guía dinámica).
+      category: { title: "Cree su primera categoría", text: "Clasifique sus productos: los informes de margen se leen después por categoría.", action: "Crear una categoría" },
+      supplier: { title: "Añada su primer proveedor", text: "Datos de contacto, identificación fiscal y condiciones: sus compras y pedidos se vinculan a él.", action: "Añadir un proveedor" },
+      purchase: { title: "Registre su primera compra", text: "Producto, proveedor, cantidad y precio: cada compra se sigue en la página Compras.", action: "Registrar una compra" },
+      order: { title: "Registre su primer pedido", text: "Cliente, producto y cantidad: siga cada pedido y su estado.", action: "Añadir un pedido" },
+      stock: { title: "Haga su primer movimiento de stock", text: "Ajuste, pérdida, traspaso o recuento: cada movimiento queda registrado, con su motivo.", action: "Abrir el stock" },
+      finance: { title: "Registre su primer gasto", text: "Alquiler, suscripción, combustible… cada gasto genera su asiento contable.", action: "Añadir un gasto" },
+      hr: { title: "Añada su primer empleado", text: "Puesto, salario y situación familiar: la base de las vacaciones y las nóminas.", action: "Añadir un empleado" },
+      appointment: { title: "Programe su primera cita", text: "Franja, cliente y recurso: un mismo recurso no puede reservarse dos veces.", action: "Programar una cita" },
+      project: { title: "Cree su primer proyecto", text: "Cliente, presupuesto, tareas y plazos: el avance se calcula solo.", action: "Crear un proyecto" },
+      shipment: { title: "Añada su primer envío", text: "Destinatario, dirección y transportista: un número de seguimiento identifica cada envío.", action: "Añadir un envío" },
+      objective: { title: "Fije su primer objetivo", text: "Facturación, beneficio o número de ventas en un periodo: el avance se calcula solo.", action: "Fijar un objetivo" },
+      report: { title: "Genere y guarde un informe", text: "Facturación, márgenes, cobros pendientes: guarde el informe para encontrarlo en los informes guardados.", action: "Generar un informe" },
+    },
+    // Una tarea de uno de los módulos de su actividad: el título y el texto llevan el nombre del módulo ({label}) y de sus registros ({one}).
+    sector: { title: "{label}: cree su primer registro", text: "Un módulo de su actividad: un registro por {one}, con su estado y su historial.", action: "Abrir el módulo" },
+    // Lo que compone la lista, bajo el título de la guía.
+    sources: {
+      modules: "Los pasos siguen los módulos que ha abierto. Cada uno se marca en cuanto está hecho.",
+      mixed: "Los pasos siguen sus módulos abiertos, completados con los de su actividad. Cada uno se marca en cuanto está hecho.",
+      sector: "Ningún módulo ERP que configurar: los pasos vienen de los módulos de su actividad. Cada uno se marca en cuanto está hecho.",
     },
   },
   pageGuide: {

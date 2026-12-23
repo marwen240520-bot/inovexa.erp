@@ -4,7 +4,8 @@
 // pastille), carte des guides (page, module, rubrique), étapes du guide de démarrage.
 // Utilisées par la visite guidée, le guide de démarrage, les astuces et la page « Guides et aide ».
 import React, { type CSSProperties, type ReactNode } from "react";
-import { moduleOn, type StepKey } from "@/lib/onboarding";
+import { moduleOn } from "@/lib/onboarding";
+import { taskTarget, type TaskTarget } from "@/lib/onboardingTasks";
 import type { GuideKey } from "@/lib/onboardingTexts";
 
 /** Titres de l'accueil : la police de la marque (celle du menu) ; le texte courant garde la police de l'interface. */
@@ -154,15 +155,10 @@ export const guideHref = (key: GuideKey) => `/dashboard/guides#${key}`;
 
 // ───────────── Étapes du guide de démarrage ─────────────
 
-/** Page où se fait l'étape, et guide qui l'explique. */
-export function stepTarget(key: StepKey, modules: Record<string, boolean> | null | undefined): { href: string; guide: GuideKey } {
-  switch (key) {
-    case "avatar": return { href: "/dashboard/profile", guide: "profile" };
-    case "company": return { href: "/dashboard/company", guide: "company" };
-    case "client": return { href: "/dashboard/clients", guide: "clients" };
-    case "product": return { href: "/dashboard/products", guide: "products" };
-    case "document": return { href: "/dashboard/documents/new?type=quote", guide: "sales" };
-    case "sale": return moduleOn(modules, "pos") ? { href: "/dashboard/pos", guide: "pos" } : { href: "/dashboard/sales", guide: "sales" };
-    case "ai": return { href: "/dashboard/ai/chat", guide: "ai" };
-  }
+/**
+ * Page où se fait la tâche du guide de démarrage, et guide qui l'explique (aucun pour une tâche d'un module du métier).
+ * Une clé inconnue de cet écran (serveur plus récent) : null — la tâche n'est alors pas affichée.
+ */
+export function stepTarget(key: string, modules: Record<string, boolean> | null | undefined): TaskTarget | null {
+  return taskTarget(key, moduleOn(modules, "pos"));
 }

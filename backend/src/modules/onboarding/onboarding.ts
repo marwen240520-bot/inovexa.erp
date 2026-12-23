@@ -17,6 +17,27 @@ export const STEP_KEYS = ['avatar', 'company', 'client', 'product', 'document', 
 export type StepKey = (typeof STEP_KEYS)[number];
 export const isStepKey = (v: unknown): v is StepKey => typeof v === 'string' && (STEP_KEYS as readonly string[]).includes(v);
 
+/**
+ * Guide « dynamique » (GET /onboarding?v=2, voir onboarding-tasks.ts) : en plus des 7 étapes d'origine, une tâche par module ERP
+ * ouvert (premier fournisseur, premier achat, premier mouvement de stock…) et une tâche par module du MÉTIER de la société
+ * (« sector:<clé du module> »). Les 7 clés d'origine gardent leur sens : ce qui était déjà fait ou passé le reste.
+ */
+export const MODULE_TASK_KEYS = ['category', 'supplier', 'purchase', 'order', 'stock', 'finance', 'hr', 'appointment', 'project', 'shipment', 'objective', 'report'] as const;
+export type ModuleTaskKey = (typeof MODULE_TASK_KEYS)[number];
+/** Tâche d'un module ERP (ou étape d'origine) : sa clé est fixe. */
+export type CoreTaskKey = StepKey | ModuleTaskKey;
+/** Tâche d'un module du métier : « sector: » puis la clé du module dans le jeu de modules du secteur (ex. sector:bookings). */
+export type SectorTaskKey = `sector:${string}`;
+export type TaskKey = CoreTaskKey | SectorTaskKey;
+
+const SECTOR_TASK_KEY = /^sector:[a-z][a-z0-9_]{0,39}$/;
+export const isCoreTaskKey = (v: unknown): v is CoreTaskKey => isStepKey(v) || (typeof v === 'string' && (MODULE_TASK_KEYS as readonly string[]).includes(v));
+export const isSectorTaskKey = (v: unknown): v is SectorTaskKey => typeof v === 'string' && SECTOR_TASK_KEY.test(v);
+export const isTaskKey = (v: unknown): v is TaskKey => isCoreTaskKey(v) || isSectorTaskKey(v);
+export const sectorTaskKey = (moduleKey: string): SectorTaskKey => `sector:${moduleKey}`;
+/** Nombre maximal de tâches gardées dans `reached` et dans `checked` (les clés possibles sont bien moins nombreuses). */
+export const MAX_TASK_MARKS = 200;
+
 /** Ce que la personne a déjà vu ou fait. Les dates sont des chaînes ISO 8601 (ce que renvoie la colonne jsonb). */
 export interface OnboardingState {
   /** Visite guidée terminée ou passée : elle ne s'ouvre plus toute seule (on peut la revoir depuis « Guides et aide »). */
@@ -29,10 +50,10 @@ export interface OnboardingState {
   tips?: string[];
   /** Astuces de page désactivées. */
   tipsOff?: boolean;
-  /** Étapes constatées au moins une fois (données de la société, ou première conversation avec l'assistant IA) : elles restent faites. */
-  reached?: StepKey[];
-  /** Étapes passées à la main (« Passer »). */
-  checked?: StepKey[];
+  /** Tâches constatées au moins une fois (données de la société, ou première conversation avec l'assistant IA) : elles restent faites. */
+  reached?: TaskKey[];
+  /** Tâches passées à la main (« Passer »). */
+  checked?: TaskKey[];
   /** Compte ouvert avant l'arrivée de l'accueil : rien ne s'ouvre tout seul. */
   legacy?: boolean;
 }
@@ -75,8 +96,10 @@ export function readState(raw: unknown): OnboardingState {
   if (messagesAt) state.messagesAt = messagesAt;
   if (Array.isArray(r.tips)) state.tips = uniq(r.tips.filter((k): k is string => typeof k === 'string' && TIP_KEY.test(k))).slice(-MAX_TIPS);
   if (r.tipsOff === true) state.tipsOff = true;
-  if (Array.isArray(r.reached)) state.reached = uniq(r.reached.filter(isStepKey));
-  if (Array.isArray(r.checked)) state.checked = uniq(r.checked.filter(isStepKey));
+  // Les deux familles de clés sont gardées (étapes d'origine ET tâches du guide dynamique) : un ancien écran qui modifie l'état
+  // ne fait pas perdre au nouveau ce qui est déjà fait, et inversement.
+  if (Array.isArray(r.reached)) state.reached = uniq(r.reached.filter(isTaskKey)).slice(-MAX_TASK_MARKS);
+  if (Array.isArray(r.checked)) state.checked = uniq(r.checked.filter(isTaskKey)).slice(-MAX_TASK_MARKS);
   if (r.legacy === true) state.legacy = true;
   return state;
 }
@@ -96,7 +119,7 @@ export function availableSteps(modules: Record<string, boolean> | null | undefin
 
 /** Étapes dont il faut encore interroger la base (ni constatées, ni cochées). */
 export function pendingSteps(state: OnboardingState, modules: Record<string, boolean> | null | undefined): StepKey[] {
-  const known = new Set<StepKey>([...(state.reached || []), ...(state.checked || [])]);
+  const known = new Set<TaskKey>([...(state.reached || []), ...(state.checked || [])]);
   return availableSteps(modules).filter((key) => !known.has(key));
 }
 
@@ -131,9 +154,9 @@ export interface OnboardingPatch {
   tipsOff?: boolean;
   /** Réafficher toutes les astuces déjà lues. */
   tipsReset?: true;
-  /** Cocher ou décocher une étape à la main. */
-  check?: StepKey;
-  uncheck?: StepKey;
+  /** Cocher ou décocher une étape (ou une tâche du guide dynamique) à la main. */
+  check?: TaskKey;
+  uncheck?: TaskKey;
   /**
    * Première conversation avec l'assistant IA : l'historique est gardé par le navigateur, c'est donc lui qui la signale.
    * L'étape est alors faite (et non « passée »).
@@ -157,8 +180,8 @@ export function cleanPatch(body: unknown, opts: { owner?: boolean } = {}): Onboa
   if (typeof b.tipSeen === 'string' && TIP_KEY.test(b.tipSeen)) patch.tipSeen = b.tipSeen;
   if (typeof b.tipsOff === 'boolean') patch.tipsOff = b.tipsOff;
   if (b.tipsReset === true) patch.tipsReset = true;
-  if (isStepKey(b.check)) patch.check = b.check;
-  if (isStepKey(b.uncheck)) patch.uncheck = b.uncheck;
+  if (isTaskKey(b.check)) patch.check = b.check;
+  if (isTaskKey(b.uncheck)) patch.uncheck = b.uncheck;
   if (b.aiUsed === true) patch.aiUsed = true;
   if (opts.owner === false) for (const key of OWNER_ONLY_FIELDS) delete patch[key];
   return Object.keys(patch).length ? patch : null;
@@ -174,9 +197,9 @@ export function applyPatch(state: OnboardingState, patch: OnboardingPatch, now: 
   if (patch.tipSeen) next.tips = uniq([...(next.tips || []), patch.tipSeen]).slice(-MAX_TIPS);
   if (patch.tipsOff === true) next.tipsOff = true;
   if (patch.tipsOff === false) delete next.tipsOff;
-  if (patch.check) next.checked = uniq([...(next.checked || []), patch.check]);
+  if (patch.check) next.checked = uniq([...(next.checked || []), patch.check]).slice(-MAX_TASK_MARKS);
   if (patch.uncheck) next.checked = (next.checked || []).filter((k) => k !== patch.uncheck);
-  if (patch.aiUsed) next.reached = uniq([...(next.reached || []), 'ai' as const]);
+  if (patch.aiUsed) next.reached = uniq([...(next.reached || []), 'ai' as const]).slice(-MAX_TASK_MARKS);
   return next;
 }
 

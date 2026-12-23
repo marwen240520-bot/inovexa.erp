@@ -5,9 +5,13 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { isPlatformAdmin } from '../saas/account-access';
 import {
-  Checklist, CompanyFacts, OnboardingState, StepKey, applyPatch, buildChecklist, cleanPatch, newlyReached, pendingSteps, pickLang, readState,
-  welcomeMessages,
+  Checklist, CompanyFacts, CoreTaskKey, MAX_TASK_MARKS, ModuleTaskKey, OnboardingState, StepKey, TaskKey, applyPatch, buildChecklist, cleanPatch,
+  isSectorTaskKey, newlyReached, pendingSteps, pickLang, readState, sectorTaskKey, welcomeMessages,
 } from './onboarding';
+import {
+  SectorModuleInfo, TaskChecklist, TaskFacts, TaskPick, buildTaskChecklist, newlyReachedTasks, pendingTasks, selectTasks,
+} from './onboarding-tasks';
+import { packFor } from '../sector-modules/sector-modules.defs';
 import type { AuthedRequest } from '../../common/authed-request';
 
 /** Ce que reçoit le navigateur (GET et PATCH /onboarding). */
@@ -19,8 +23,12 @@ export interface OnboardingView {
   name: string;
   /** Première ouverture : la visite guidée s'ouvre toute seule. */
   showWelcome: boolean;
-  /** Guide de démarrage du tableau de bord (propriétaire seulement). */
-  checklist: Checklist | null;
+  /**
+   * Guide de démarrage du tableau de bord (propriétaire seulement). Sans `v=2` : la liste d'origine (7 étapes au plus, Checklist).
+   * Avec `v=2` : la liste dynamique, 6 tâches au plus choisies d'après les modules ouverts, sinon d'après les modules du métier
+   * (TaskChecklist, voir onboarding-tasks.ts).
+   */
+  checklist: Checklist | TaskChecklist | null;
   tips: { enabled: boolean; seen: string[] };
   /** Compte ouvert avant l'arrivée de l'accueil. */
   legacy: boolean;
@@ -47,6 +55,32 @@ const FACT_SQL: Record<StepKey, string> = {
   sale: `EXISTS (SELECT 1 FROM "sales" WHERE "userId" = $1)`,
   ai: `EXISTS (SELECT 1 FROM "ia_chats" WHERE "userId" = $1)`,
 };
+
+/**
+ * Tâches des autres modules ERP du guide dynamique (v=2). Chaque requête cherche UNE trace laissée par la société dans le module ;
+ * `userId` est la société (`shipments` la nomme `clientId`). Une création automatique ne compte pas : ni le dépôt principal, ni le
+ * stock initial d'un produit, ni les mouvements d'une vente ou d'un achat (le module Stock lui-même doit avoir servi).
+ */
+const TASK_FACT_SQL: Record<ModuleTaskKey, string> = {
+  category: `EXISTS (SELECT 1 FROM "categories" WHERE "userId" = $1)`,
+  supplier: `EXISTS (SELECT 1 FROM "suppliers" WHERE "userId" = $1)`,
+  purchase: `EXISTS (SELECT 1 FROM "purchases" WHERE "userId" = $1)`,
+  order: `EXISTS (SELECT 1 FROM "orders" WHERE "userId" = $1)`,
+  stock: `(EXISTS (SELECT 1 FROM "stock_movements" WHERE "userId" = $1 AND "reason" IN ('manual', 'loss', 'damage', 'found', 'inventory', 'production', 'transfer')) OR EXISTS (SELECT 1 FROM "stock_counts" WHERE "userId" = $1))`,
+  finance: `EXISTS (SELECT 1 FROM "expenses" WHERE "userId" = $1)`,
+  hr: `EXISTS (SELECT 1 FROM "employees" WHERE "userId" = $1)`,
+  appointment: `EXISTS (SELECT 1 FROM "appointments" WHERE "userId" = $1)`,
+  project: `EXISTS (SELECT 1 FROM "projects" WHERE "userId" = $1)`,
+  shipment: `EXISTS (SELECT 1 FROM "shipments" WHERE "clientId" = $1)`,
+  objective: `EXISTS (SELECT 1 FROM "objectives" WHERE "userId" = $1)`,
+  report: `EXISTS (SELECT 1 FROM "saved_reports" WHERE "userId" = $1)`,
+};
+
+/** Toutes les tâches à clé fixe du guide dynamique : les 7 étapes d'origine (mêmes requêtes) et celles des autres modules. */
+export const CORE_TASK_FACT_SQL: Record<CoreTaskKey, string> = { ...FACT_SQL, ...TASK_FACT_SQL };
+
+/** Modules du métier ayant au moins un enregistrement (archivé ou non) : la tâche « premier enregistrement » est faite. */
+const SECTOR_FACT_SQL = `SELECT DISTINCT "module" FROM "sector_records" WHERE "userId" = $1 AND "module" = ANY($2::text[])`;
 
 const DISABLED: OnboardingView = { enabled: false, isOwner: false, name: '', showWelcome: false, checklist: null, tips: { enabled: false, seen: [] }, legacy: false };
 
@@ -78,6 +112,29 @@ export class OnboardingService {
     return out;
   }
 
+  /** Modules du métier de la société : le jeu de son secteur (un secteur absent ou inconnu reçoit le jeu polyvalent). */
+  async sectorModules(companyId: number): Promise<SectorModuleInfo[]> {
+    const rows: Array<{ sector: string | null }> = await this.ds.query(`SELECT "sector" FROM "users" WHERE "id" = $1`, [companyId]);
+    return packFor(rows[0]?.sector ?? null).modules.map((m) => ({ key: m.key, code: m.code, label: m.label, one: m.one }));
+  }
+
+  /** Tâches de la liste dynamique constatées dans les données de la société, pour les seules tâches encore ouvertes. */
+  async taskFacts(companyId: number, picks: TaskPick[]): Promise<TaskFacts> {
+    const out: TaskFacts = {};
+    const fixed = picks.filter((p) => p.kind !== 'sector');
+    if (fixed.length) {
+      const [row] = await this.ds.query(`SELECT ${fixed.map((p) => `${CORE_TASK_FACT_SQL[p.key as CoreTaskKey]} AS "${p.key}"`).join(', ')}`, [companyId]);
+      for (const p of fixed) out[p.key] = row?.[p.key] === true;
+    }
+    const sector = picks.filter((p) => p.kind === 'sector' && p.code);
+    if (sector.length) {
+      const rows: Array<{ module: string }> = await this.ds.query(SECTOR_FACT_SQL, [companyId, sector.map((p) => p.code)]);
+      const used = new Set(rows.map((r) => r.module));
+      for (const p of sector) out[p.key] = used.has(p.code as string);
+    }
+    return out;
+  }
+
   /**
    * Messages de bienvenue : déposés une seule fois, même si deux onglets s'ouvrent en même temps (la ligne de la personne
    * est « réservée » par une mise à jour conditionnelle, dans la même transaction que les messages).
@@ -104,7 +161,14 @@ export class OnboardingService {
     });
   }
 
-  async view(user: Holder, lang?: string): Promise<OnboardingView> {
+  /** Garde dans l'état les tâches que la base vient de constater : elles restent faites (même si on supprime ensuite la donnée). */
+  private async keepReached(user: Holder, state: OnboardingState, reached: TaskKey[]): Promise<OnboardingState> {
+    const next: OnboardingState = { ...state, reached: [...(state.reached || []), ...reached].slice(-MAX_TASK_MARKS) };
+    await this.ds.query(`UPDATE "users" SET "onboarding" = coalesce("onboarding", '{}'::jsonb) || jsonb_build_object('reached', $2::jsonb) WHERE "id" = $1`, [user.actorId, JSON.stringify(next.reached)]);
+    return next;
+  }
+
+  async view(user: Holder, lang?: string, version: 1 | 2 = 1): Promise<OnboardingView> {
     if (!OnboardingService.concerned(user?.role)) return DISABLED;
     const isOwner = !user.isTeamMember;
     let actor = await this.actor(user.actorId);
@@ -118,15 +182,20 @@ export class OnboardingService {
       state = readState(actor.onboarding);
     }
 
-    let checklist: Checklist | null = null;
-    if (isOwner) {
+    let checklist: Checklist | TaskChecklist | null = null;
+    if (isOwner && version === 2) {
+      // Liste dynamique : les tâches suivent les modules ouverts, puis les modules du métier.
+      const picks = selectTasks(user.modules, await this.sectorModules(user.userId));
+      // Guide masqué : la base n'est pas interrogée (il suffit de savoir qu'il est masqué).
+      const facts = state.checklistHiddenAt ? {} : await this.taskFacts(user.userId, pendingTasks(state, picks));
+      const reached = newlyReachedTasks(state, picks, facts);
+      if (reached.length) state = await this.keepReached(user, state, reached);
+      checklist = buildTaskChecklist(state, facts, picks);
+    } else if (isOwner) {
       // Guide masqué : la base n'est pas interrogée (il suffit de savoir qu'il est masqué).
       const facts = state.checklistHiddenAt ? {} : await this.facts(user.userId, pendingSteps(state, user.modules));
       const reached = newlyReached(state, facts);
-      if (reached.length) {
-        state = { ...state, reached: [...(state.reached || []), ...reached] };
-        await this.ds.query(`UPDATE "users" SET "onboarding" = coalesce("onboarding", '{}'::jsonb) || jsonb_build_object('reached', $2::jsonb) WHERE "id" = $1`, [user.actorId, JSON.stringify(state.reached)]);
-      }
+      if (reached.length) state = await this.keepReached(user, state, reached);
       checklist = buildChecklist(state, facts, user.modules);
     }
 
@@ -141,19 +210,28 @@ export class OnboardingService {
     };
   }
 
-  async update(user: Holder, body: unknown, lang?: string): Promise<OnboardingView> {
+  async update(user: Holder, body: unknown, lang?: string, version: 1 | 2 = 1): Promise<OnboardingView> {
     if (!OnboardingService.concerned(user?.role)) return DISABLED;
     const patch = cleanPatch(body, { owner: !user.isTeamMember });
     if (!patch) throw new BadRequestException('Rien à modifier.');
+    // Une tâche d'un module du métier doit exister dans le jeu de modules du secteur de la société (« sector:pirate » : 400).
+    for (const key of [patch.check, patch.uncheck]) {
+      if (key && isSectorTaskKey(key) && !(await this.sectorModules(user.userId)).some((m) => sectorTaskKey(m.key) === key)) {
+        throw new BadRequestException('Cette tâche n’existe pas pour votre secteur d’activité.');
+      }
+    }
     await this.ds.transaction(async (em) => {
       const actor = await this.actor(user.actorId, em, true);
       if (!actor) throw new NotFoundException('Compte introuvable');
       const next: OnboardingState = applyPatch(readState(actor.onboarding), patch, new Date().toISOString());
       await em.query(`UPDATE "users" SET "onboarding" = $2::jsonb WHERE "id" = $1`, [user.actorId, JSON.stringify(next)]);
     });
-    return this.view(user, lang);
+    return this.view(user, lang, version);
   }
 }
+
+/** `?v=2` demande la liste dynamique ; sans lui (anciens écrans), la liste d'origine, inchangée. */
+const versionOf = (v?: string): 1 | 2 => (v === '2' ? 2 : 1);
 
 @ApiTags('Accueil')
 @ApiBearerAuth()
@@ -163,15 +241,15 @@ export class OnboardingController {
   constructor(private readonly svc: OnboardingService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Accueil de la personne connectée : visite guidée à afficher, guide de démarrage (étapes cochées d’après les données), astuces de page. À la première ouverture du propriétaire, dépose les messages de bienvenue dans la cloche (lang = langue de l’écran).' })
-  view(@Request() req: AuthedRequest, @Query('lang') lang?: string) {
-    return this.svc.view(req.user, lang);
+  @ApiOperation({ summary: 'Accueil de la personne connectée : visite guidée à afficher, guide de démarrage (étapes cochées d’après les données), astuces de page. À la première ouverture du propriétaire, dépose les messages de bienvenue dans la cloche (lang = langue de l’écran). v=2 : guide 100 % dynamique — 6 tâches au plus, choisies d’après les modules ouverts, sinon d’après les modules du métier ; sans v, la liste d’origine.' })
+  view(@Request() req: AuthedRequest, @Query('lang') lang?: string, @Query('v') v?: string) {
+    return this.svc.view(req.user, lang, versionOf(v));
   }
 
   @Patch()
   @ApiOperation({ summary: 'Visite vue (welcomeSeen), guide de démarrage masqué ou réaffiché (checklistHidden), étape passée ou reprise (check / uncheck), première conversation avec l’assistant IA (aiUsed), astuce lue (tipSeen), astuces désactivées (tipsOff) ou réaffichées (tipsReset)' })
-  update(@Request() req: AuthedRequest, @Body() body: any, @Query('lang') lang?: string) {
-    return this.svc.update(req.user, body, lang);
+  update(@Request() req: AuthedRequest, @Body() body: any, @Query('lang') lang?: string, @Query('v') v?: string) {
+    return this.svc.update(req.user, body, lang, versionOf(v));
   }
 }
 
