@@ -1,10 +1,12 @@
 "use client";
-import React from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Badge, Card, Empty, Loading, TableWrap, fmtDate, money, qty, td, th, useLoad } from "@/components/erp/kit";
 import { SectorIcon } from "@/components/site/SectorIcon";
 import { SectorDashboard as Dash, DashKpi, KpiTone, Tone, monthLabel, pick, sectorApi } from "@/lib/sectorModules";
+import { ANCHOR } from "@/lib/homeLayout";
+import { SCROLL_MARGIN } from "@/components/dashboard/styles";
 
 const T: Record<string, Record<string, string>> = {
   fr: {
@@ -103,7 +105,7 @@ function RowsTable({ rows, lang, tx, showLate }: { rows: Dash["overdue"]; lang: 
  * dernières saisies. Les indicateurs généraux de l'entreprise (ventes, achats, stock…) ne sont PAS repris ici : ils ont leur bloc par module.
  * Discret en cas de souci (droits du métier refusés, serveur ancien) : rien ne s'affiche plutôt qu'une erreur au milieu de la page.
  */
-export default function MetierDashboard({ refreshKey }: { refreshKey: number }) {
+export default function MetierDashboard({ refreshKey, onPresence }: { refreshKey: number; onPresence?: (present: boolean) => void }) {
   const { language, locale } = useLanguage();
   const tx = T[language] || T.fr;
   const fresh = refreshKey > 0;
@@ -112,7 +114,10 @@ export default function MetierDashboard({ refreshKey }: { refreshKey: number }) 
   const pack = useLoad(() => sectorApi.pack(fresh).catch(() => null), [refreshKey]);
 
   const data = dash.data;
-  if (!data) return dash.loading ? <section id="metier" data-section="metier" className="scroll-mt-4"><Loading /></section> : null;
+  // La barre du haut de la page n'a une pastille « métier » que si le bloc est affiché (société avec un métier et droits de lecture).
+  const present = Boolean(data);
+  useEffect(() => { onPresence?.(present); }, [present, onPresence]);
+  if (!data) return dash.loading ? <section id={ANCHOR.metier} data-section="metier" className={SCROLL_MARGIN}><Loading /></section> : null;
 
   const records = data.trend.records;
   const labels = data.trend.months.map((m) => monthLabel(m, locale));
@@ -123,7 +128,7 @@ export default function MetierDashboard({ refreshKey }: { refreshKey: number }) 
   const modules = pack.data?.modules ?? [];
 
   return (
-    <section id="metier" data-section="metier" aria-labelledby="ix-metier-title" className="scroll-mt-4">
+    <section id={ANCHOR.metier} data-section="metier" aria-labelledby="ix-metier-title" className={SCROLL_MARGIN}>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--theme-primary)_12%,transparent)] text-[var(--theme-primary)]">
           <SectorIcon code={data.sector || "other"} size={22} />
@@ -203,8 +208,8 @@ export default function MetierDashboard({ refreshKey }: { refreshKey: number }) 
         )}
 
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] gap-4">
-          <Card level={3} title={tx.overdue} pad={false} style={NO_MARGIN}>{data.overdue.length === 0 ? <Empty>{tx.none}</Empty> : <RowsTable rows={data.overdue} lang={language} tx={tx} showLate />}</Card>
-          <Card level={3} title={tx.recent} pad={false} style={NO_MARGIN}>{data.recent.length === 0 ? <Empty>{tx.noRecent}</Empty> : <RowsTable rows={data.recent} lang={language} tx={tx} />}</Card>
+          <Card level={3} title={tx.overdue} pad={false} style={NO_MARGIN} fill>{data.overdue.length === 0 ? <div className="flex flex-1 items-center justify-center"><Empty>{tx.none}</Empty></div> : <RowsTable rows={data.overdue} lang={language} tx={tx} showLate />}</Card>
+          <Card level={3} title={tx.recent} pad={false} style={NO_MARGIN} fill>{data.recent.length === 0 ? <div className="flex flex-1 items-center justify-center"><Empty>{tx.noRecent}</Empty></div> : <RowsTable rows={data.recent} lang={language} tx={tx} />}</Card>
         </div>
       </div>
     </section>

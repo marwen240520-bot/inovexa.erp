@@ -24,7 +24,7 @@ Si le site exige la vérification de l'email à l'inscription, désactivez-la da
 |---|---|---|---|
 | `parcours` | `*.spec.ts` à la racine de `e2e/` | ordinateur (un test sur téléphone) | inscription allégée → assistant « Configurez votre compte » (profil, société, secteur, **modules**) → ERP (`inscription-configuration`), accueil et page Produits (`inscription-edition`), inscription → facture → règlement → export TEIF, langues FR/EN/ES des factures, cookie de session |
 | `bureau` | `modules/**/*.spec.ts` (sauf `mobile-pages`) | 1280 × 800 | un fichier par module cœur (voir ci-dessous), plus `tableaux-ordinateur` |
-| `mobile` | `modules/` : affichage, clients, produits, caisse, rh, devis-facture-reglement, secteur, accueil-bureau, **mobile-pages** | Pixel 7 (412 × 915, tactile) | mêmes parcours, sur téléphone, et la mesure des 120 pages |
+| `mobile` | `modules/` : affichage, clients, produits, caisse, rh, devis-facture-reglement, secteur, accueil-bureau, accueil-graphiques, **accueil-presentation**, **mobile-pages** | Pixel 7 (412 × 915, tactile) | mêmes parcours, sur téléphone, et la mesure des 120 pages |
 
 `npx playwright test --project=bureau` (ou `mobile`, `parcours`) ; `npx playwright test e2e/modules/rh.spec.ts` pour un fichier.
 
@@ -60,6 +60,7 @@ libellés français posent eux-mêmes le cookie `lang=fr`.
   contrôlé contre le menu de chaque module et contre l'API `/home/overview` ; blocs repliés au chargement, « Tout déplier » ; fermer/rouvrir un module ; période de l'activité ; « Actualiser » ; anglais et espagnol ; ancienne adresse
   `/dashboard/sector` → `/dashboard#metier` ; édition Hôtellerie ; aucune lecture des sept listes de l'ancien tableau de bord). Voir `docs/ACCUEIL-BUREAU.md`.
 - `accueil-graphiques` (bureau **et** téléphone) : les 25 graphiques de `GET /home/charts` dessinés dans la carte de leur module avec leurs valeurs exactes (barres, arcs, segments, parts) ; pastille de la légende de la même couleur que l'arc ou le segment ; texte ≥ 11 px, aucun débordement ; clic sur un titre, « Actualiser » ; anglais et espagnol ; états (chargement, panne de `/home/charts` avec « Réessayer », graphique indisponible) ; barres négatives, noms très longs. Voir `docs/TABLEAU-DE-BORD.md`.
+- `accueil-presentation` (bureau **et** téléphone) : mise en page du tableau de bord quand beaucoup de modules sont ouverts — barre du haut (une pastille par bloc, dans l'ordre ; collée à 0 px ; clic et défilement ; aucun module ; anglais et espagnol ; règle `clip` du `<body>` seulement sur cette page), cartes de même hauteur et pieds alignés sans colonne vide, carte large, deux chiffres principaux alignés, courbes des chiffres clés, liste de pastilles défilante sur téléphone. Voir `docs/TABLEAU-DE-BORD.md`.
 
 ## Écrire un test (`fixtures.ts`)
 

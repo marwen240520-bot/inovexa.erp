@@ -157,18 +157,24 @@ export function Page({ title, eyebrow, subtitle, actions, children }: { title: s
   );
 }
 
-export function Card({ title, right, children, pad = true, style, level = 2 }: { title?: ReactNode; right?: ReactNode; children: ReactNode; pad?: boolean; style?: CSSProperties; level?: 2 | 3 }) {
+/** `fill` : la carte remplit la hauteur de sa case (cartes côte à côte de même hauteur) et son contenu s'étire (un message vide se centre au lieu de rester en haut). */
+const FILL_ROOT: CSSProperties = { display: "flex", flexDirection: "column", height: "100%" };
+const FILL_BODY: CSSProperties = { flex: 1, display: "flex", flexDirection: "column" };
+const PADDED_BODY: CSSProperties = { padding: 16 };
+const PADDED_FILL_BODY: CSSProperties = { ...FILL_BODY, padding: 16 };
+
+export function Card({ title, right, children, pad = true, style, level = 2, fill = false }: { title?: ReactNode; right?: ReactNode; children: ReactNode; pad?: boolean; style?: CSSProperties; level?: 2 | 3; fill?: boolean }) {
   // Niveau du titre : 2 pour une carte posée directement sous le titre de la page, 3 pour une carte à l'intérieur d'une section qui a déjà son propre titre de niveau 2.
   const Heading = level === 3 ? "h3" : "h2";
   return (
-    <section style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)", borderRadius: 14, marginBottom: 16, overflow: "hidden", ...style }}>
+    <section style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)", borderRadius: 14, marginBottom: 16, overflow: "hidden", ...(fill ? FILL_ROOT : null), ...style }}>
       {(title || right) && (
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "12px 16px", borderBottom: "1px solid var(--theme-border)" }}>
           <Heading style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>{title}</Heading>
           {right}
         </header>
       )}
-      <div style={pad ? { padding: 16 } : undefined}>{children}</div>
+      <div style={fill ? (pad ? PADDED_FILL_BODY : FILL_BODY) : pad ? PADDED_BODY : undefined}>{children}</div>
     </section>
   );
 }

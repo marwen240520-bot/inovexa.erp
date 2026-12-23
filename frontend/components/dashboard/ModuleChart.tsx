@@ -253,15 +253,24 @@ function Notice({ state, ctx }: { state: "empty" | "unavailable"; ctx: KpiContex
   );
 }
 
+/** Séparation d'un graphique et de ce qui le précède dans la carte : un trait fin (plus de cadre dans le cadre), et un trait vertical entre deux graphiques côte à côte. */
+const ZONE = "min-w-0 border-t border-[var(--theme-border)] px-4 pb-4 pt-2.5 sm:[&:nth-child(even)]:border-s";
+
 /** Emplacement gris pendant la lecture des graphiques (hauteur proche d'un vrai graphique : la carte ne saute presque pas quand il arrive). */
 export function ChartSkeleton() {
-  return <div aria-hidden="true" data-chart-skeleton className="mt-3 h-[168px] animate-pulse rounded-xl bg-[var(--theme-surface-hover)]" />;
+  return (
+    <div aria-hidden="true" data-chart-skeleton className={ZONE}>
+      <div className="h-[150px] animate-pulse rounded-xl bg-[var(--theme-surface-hover)]" />
+    </div>
+  );
 }
 
 /**
  * Un graphique d'une page de module, dans la carte du module : barres, anneau, segments, classement ou avancement selon les données.
  * `data-chart` : identifiant du graphique ; `data-chart-state` : « ready », « empty » (rien à tracer) ou « unavailable » (lecture échouée :
  * seul ce graphique le dit, le reste de la page est intact). Le titre est un lien vers la page qui contient les données.
+ * Pas de cadre propre : la carte du module le sépare du reste par un trait fin ; deux graphiques d'un même module se posent côte à côte
+ * (carte large) ou l'un sous l'autre (téléphone).
  */
 export default function ModuleChart({ chart, ctx }: Props) {
   const state = chart.unavailable ? "unavailable" : chart.empty ? "empty" : "ready";
@@ -273,7 +282,7 @@ export default function ModuleChart({ chart, ctx }: Props) {
       data-chart-entry={chart.entry}
       data-chart-state={state}
       aria-labelledby={titleId}
-      className="mt-3 min-w-0 rounded-xl border border-[var(--theme-border)] bg-[color-mix(in_srgb,var(--theme-surface-hover)_40%,transparent)] px-3 pb-3 pt-1.5"
+      className={ZONE}
     >
       <Link
         id={titleId}

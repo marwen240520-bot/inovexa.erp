@@ -244,7 +244,6 @@ export default function DashboardPage() {
     paddingBottom: isMobile ? "70px" : "16px",
     width: isMobile ? "100%" : "auto",
     minHeight: "100vh",
-    overflowX: "hidden" as const,
     background: theme.background
   };
 
@@ -316,7 +315,7 @@ export default function DashboardPage() {
 
   return (
     <div style={{ display: "flex", minHeight: "100vh", width: "100%", background: theme.background, padding: 0, margin: 0 }}>
-      <div style={mainContainerStyle}>
+      <div className="ix-home-shell" style={mainContainerStyle}>
         <div style={innerContainerStyle}>
           <style>{`
             @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }

@@ -56,7 +56,7 @@ Le tableau de bord est affiché à 90 % (propriété CSS `zoom`) : les tests com
 - Vitest `tests/route-data.test.ts` (4) : lectures préchargées au démarrage de l'accueil (le profil et `/home/overview`, plus aucune des sept listes de l'ancien tableau de bord).
 - Playwright `e2e/modules/accueil-bureau.spec.ts` : rubriques fermées au chargement et ouverture à la main (bureau et tiroir du téléphone) ; visite guidée qui ouvre Ventes, Stock, Finance et Guides ; **ni grille « Vos modules » ni rubrique « Votre métier »
   dans le menu** (bureau, téléphone) ; clic sur le titre d'un bloc de module (sa rubrique reste fermée) ; édition Hôtellerie (noms du métier) ; ainsi que les contrôles du tableau de bord unique
-  (liste dans [TABLEAU-DE-BORD.md](TABLEAU-DE-BORD.md) § Tests). Les graphiques ont leur fichier : `accueil-graphiques.spec.ts`.
+  (liste dans [TABLEAU-DE-BORD.md](TABLEAU-DE-BORD.md) § Tests). Les graphiques ont leur fichier : `accueil-graphiques.spec.ts` ; la mise en page (barre du haut collée, cartes alignées, courbes) a le sien : `accueil-presentation.spec.ts`.
 - Playwright `e2e/modules/secteur.spec.ts` : le bloc « métier » du tableau de bord unique et les blocs des modules ouverts sont mis en forme (cadres, coins arrondis, chiffres lus à l'écran) ; l'édition Hôtellerie ; les écrans des modules du métier.
 - Playwright `e2e/session-cookie.spec.ts` (test existant, manuel, hors CI) : **stabilisé en v8, aucune vérification retirée**. La vérification du ZIP l'a fait échouer une fois sur trois :
   le test se déconnectait pendant que la page finissait de charger (indicateurs du métier, guide), la page recevait un 401 et se redirigeait vers la connexion en pleine évaluation.

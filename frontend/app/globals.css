@@ -55,6 +55,16 @@ html, body {
   scroll-behavior: smooth;
 }
 
+/*
+ * Tableau de bord (page /dashboard) : la barre de navigation du haut de page reste collée en haut de l'écran (`position: sticky`, composant
+ * PageToolbar). Or un ancêtre qui coupe le débordement avec « hidden » devient une zone de défilement : la barre se colle alors à lui, qui ne
+ * défile jamais, et elle part avec la page. « clip » coupe de la même façon sans créer de zone de défilement. `.ix-home-shell` est le
+ * conteneur de la page ; la classe du <body> n'existe que pendant que ce tableau de bord est affiché : les autres pages gardent « hidden ».
+ * Un navigateur qui ne connaît pas « clip » garde « hidden » : la barre défile avec la page, rien d'autre ne change.
+ */
+.ix-home-shell { overflow-x: hidden; overflow-x: clip; }
+body.ix-sticky-ok { overflow-x: clip; }
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   line-height: 1.5;

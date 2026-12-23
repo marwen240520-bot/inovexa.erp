@@ -362,7 +362,11 @@ test.describe("Tableau de bord unique : chiffres clés, métier, activité et in
     const digits = (text: string) => text.replace(/[^\d]/g, "");
     const squash = (text: string) => text.replace(/[\s\u00a0\u202f]/g, "");
     const shown = await page.locator(`${HOME} a[data-kpi]`).evaluateAll((els) =>
-      els.map((a) => ({ id: a.getAttribute("data-kpi") ?? "", value: (a.children[1]?.textContent ?? "").trim(), delta: a.children[2] ? (a.children[2].textContent ?? "").trim() : null })),
+      els.map((a) => {
+        // La valeur et l'évolution se lisent par leur attribut (`data-kpi-value`, `data-kpi-delta`), pas par leur rang dans la tuile : la mise en page peut changer.
+        const part = (name: string) => { const el = a.querySelector(`[data-kpi-${name}]`); return el ? (el.textContent ?? "").trim() : null; };
+        return { id: a.getAttribute("data-kpi") ?? "", value: part("value") ?? "", delta: part("delta") };
+      }),
     );
     const byId = new Map<string, typeof shown>();
     for (const t of shown) byId.set(t.id, [...(byId.get(t.id) ?? []), t]);

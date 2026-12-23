@@ -6,6 +6,8 @@ import { Badge, Card, Empty, ErrorBox, Loading, moneyDT, useLoad } from "@/compo
 import { ICONS } from "@/components/Sidebar";
 import { homeApi } from "@/lib/homeApi";
 import { documentListPath } from "@/lib/moduleNav";
+import { ANCHOR } from "@/lib/homeLayout";
+import { SCROLL_MARGIN, SECTION_TITLE } from "@/components/dashboard/styles";
 import {
   ACTIVITY_PERIODS, type ActivityPeriod, type HomeRecent, type RankedAmount, RECENT_STATUS, barPercent, bucketLabel, pickText, sum,
 } from "@/lib/homeOverview";
@@ -36,6 +38,7 @@ const TX: Record<string, {
 
 const SALES_COLOR = "var(--theme-primary, #4f46e5)";
 const PURCHASES_COLOR = "#f59e0b";
+/** Une carte de la page n'a pas la marge du bas des cartes ordinaires (la grille a son propre écart). */
 const NO_MARGIN: React.CSSProperties = { marginBottom: 0 };
 const barBox = (percent: number, color: string): React.CSSProperties => ({ height: `${percent}%`, background: color });
 const swatchBox = (color: string): React.CSSProperties => ({ background: color });
@@ -154,15 +157,16 @@ export default function ActivitySection({ refreshKey }: { refreshKey: number }) 
         ...(chart.purchases ? [{ name: tx.purchases, color: PURCHASES_COLOR, values: chart.purchases }] : []),
       ]
     : [];
-  const hasSideBlocks = !!data && (data.topProducts !== null || data.topClients !== null);
+  // Blocs du côté (meilleurs produits, meilleurs clients) : 0, 1 ou 2. Ils se posent à droite du graphique et des dernières opérations.
+  const sides = data ? (data.topProducts !== null ? 1 : 0) + (data.topClients !== null ? 1 : 0) : 0;
   const totalSales = sum(chart?.sales);
   const totalPurchases = sum(chart?.purchases);
   const chartIsEmpty = series.every((s) => s.values.every((v) => !v));
 
   return (
-    <section id="activite" data-section="activity" aria-labelledby="ix-activity-title" className="scroll-mt-4">
+    <section id={ANCHOR.activity} data-section="activity" aria-labelledby="ix-activity-title" className={SCROLL_MARGIN}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 id="ix-activity-title" className="m-0 text-sm font-bold text-[var(--theme-text-secondary)]">{tx.title}</h2>
+        <h2 id="ix-activity-title" className={SECTION_TITLE}>{tx.title}</h2>
         <div role="group" aria-label={tx.periodLabel} className="inline-flex flex-wrap gap-1 rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface)] p-1">
           {ACTIVITY_PERIODS.map((p) => (
             <button
@@ -185,45 +189,39 @@ export default function ActivitySection({ refreshKey }: { refreshKey: number }) 
       {loading && !data && <Loading />}
 
       {data && (
-        <div aria-busy={loading} className={`flex flex-col gap-4 transition-opacity ${loading ? "opacity-60" : ""}`}>
-          {(chart || hasSideBlocks) && (
-            <div className={`grid grid-cols-1 gap-4 ${chart && hasSideBlocks ? "lg:grid-cols-3" : ""}`}>
-              {chart && (
-                <div className={hasSideBlocks ? "lg:col-span-2" : ""}>
-                  <Card
-                    level={3}
-                    title={tx.chart}
-                    style={NO_MARGIN}
-                    right={
-                      <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px] text-[var(--theme-text-secondary)]">
-                        {series.map((s) => (
-                          <span key={s.name} className="inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={swatchBox(s.color)} />{s.name}</span>
-                        ))}
-                      </span>
-                    }
-                  >
-                    {chartIsEmpty ? <Empty>{tx.noData}</Empty> : (
-                      <GroupedBars labels={labels} series={series} format={moneyDT} ariaLabel={`${tx.chart} · ${tx.periods[period]}`} />
-                    )}
-                    <div className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
-                      {chart.sales && <Total label={tx.sales} value={moneyDT(totalSales)} />}
-                      {chart.purchases && <Total label={tx.purchases} value={moneyDT(totalPurchases)} />}
-                      {chart.sales && chart.purchases && <Total label={tx.balance} value={moneyDT(totalSales - totalPurchases)} tone={totalSales - totalPurchases >= 0 ? "good" : "bad"} />}
-                    </div>
-                  </Card>
+        <div aria-busy={loading} className={`grid grid-cols-1 gap-4 [grid-auto-flow:dense] lg:grid-cols-3 transition-opacity ${loading ? "opacity-60" : ""}`}>
+          {chart && (
+            <div className={`min-w-0 ${sides >= 1 ? "lg:col-span-2" : "lg:col-span-3"}`}>
+              <Card
+                level={3}
+                title={tx.chart}
+                style={NO_MARGIN} fill
+                right={
+                  <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px] text-[var(--theme-text-secondary)]">
+                    {series.map((s) => (
+                      <span key={s.name} className="inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={swatchBox(s.color)} />{s.name}</span>
+                    ))}
+                  </span>
+                }
+              >
+                {chartIsEmpty ? <Empty>{tx.noData}</Empty> : (
+                  <GroupedBars labels={labels} series={series} format={moneyDT} ariaLabel={`${tx.chart} · ${tx.periods[period]}`} />
+                )}
+                <div className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
+                  {chart.sales && <Total label={tx.sales} value={moneyDT(totalSales)} />}
+                  {chart.purchases && <Total label={tx.purchases} value={moneyDT(totalPurchases)} />}
+                  {chart.sales && chart.purchases && <Total label={tx.balance} value={moneyDT(totalSales - totalPurchases)} tone={totalSales - totalPurchases >= 0 ? "good" : "bad"} />}
                 </div>
-              )}
-              {hasSideBlocks && (
-                <div className="flex flex-col gap-4">
-                  {data.topProducts !== null && <Card level={3} title={tx.products} style={NO_MARGIN}><RankList items={data.topProducts} empty={tx.noData} /></Card>}
-                  {data.topClients !== null && <Card level={3} title={tx.clients} style={NO_MARGIN}><RankList items={data.topClients} empty={tx.noData} /></Card>}
-                </div>
-              )}
+              </Card>
             </div>
           )}
+          {data.topProducts !== null && <div className="min-w-0"><Card level={3} title={tx.products} style={NO_MARGIN} fill><RankList items={data.topProducts} empty={tx.noData} /></Card></div>}
           {data.recent !== null && (
-            <Card level={3} title={tx.recent} pad={false} style={NO_MARGIN}><RecentList items={data.recent} tx={tx} language={language} locale={locale} /></Card>
+            <div className={`min-w-0 ${sides === 2 ? "lg:col-span-2" : "lg:col-span-3"}`}>
+              <Card level={3} title={tx.recent} pad={false} style={NO_MARGIN} fill><RecentList items={data.recent} tx={tx} language={language} locale={locale} /></Card>
+            </div>
           )}
+          {data.topClients !== null && <div className="min-w-0"><Card level={3} title={tx.clients} style={NO_MARGIN} fill><RankList items={data.topClients} empty={tx.noData} /></Card></div>}
         </div>
       )}
     </section>

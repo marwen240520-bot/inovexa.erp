@@ -9,25 +9,33 @@ import HeadlineBand from "@/components/dashboard/HeadlineBand";
 import type { KpiContext } from "@/components/dashboard/KpiTile";
 import MetierDashboard from "@/components/dashboard/MetierDashboard";
 import ModuleKpiCards, { type ChartsState } from "@/components/dashboard/ModuleKpiCards";
+import PageToolbar from "@/components/dashboard/PageToolbar";
+import { FOCUS_RING, SECTION_TITLE } from "@/components/dashboard/styles";
+import { useModuleGroups } from "@/components/dashboard/useModuleGroups";
 import { useCompanyProfile } from "@/lib/company-profile";
 import { type HomeCharts, chartsByEntry } from "@/lib/homeCharts";
 import { homeApi } from "@/lib/homeApi";
+import { navSections } from "@/lib/homeLayout";
 import { type HomeOverview, kpisByEntry, pickHeadline } from "@/lib/homeOverview";
 
 const TX: Record<string, {
-  refresh: string; updated: (time: string) => string; quick: string; deltaHint: string; emptyTitle: string; emptyText: string; manage: string;
+  refresh: string; updated: (time: string) => string; quick: string; deltaHint: string; deltaShort: string; emptyTitle: string; emptyText: string; manage: string;
+  navAria: string; navOverview: string; navMetier: string; navActivity: string;
 }> = {
   fr: {
-    refresh: "Actualiser", updated: (time) => `Mis à jour à ${time}`, quick: "Actions rapides", deltaHint: "par rapport au mois précédent",
+    refresh: "Actualiser", updated: (time) => `Mis à jour à ${time}`, quick: "Actions rapides", deltaHint: "par rapport au mois précédent", deltaShort: "vs mois préc.",
     emptyTitle: "Aucun indicateur à afficher", emptyText: "Aucun module n'est ouvert pour votre compte, ou vos droits ne permettent pas de lire leurs chiffres.", manage: "Gérer les modules",
+    navAria: "Sections de la page", navOverview: "Vue d'ensemble", navMetier: "Métier", navActivity: "Activité",
   },
   en: {
-    refresh: "Refresh", updated: (time) => `Updated at ${time}`, quick: "Quick actions", deltaHint: "compared with the previous month",
+    refresh: "Refresh", updated: (time) => `Updated at ${time}`, quick: "Quick actions", deltaHint: "compared with the previous month", deltaShort: "vs last month",
     emptyTitle: "No indicator to show", emptyText: "No module is open for your account, or your permissions do not allow reading their figures.", manage: "Manage modules",
+    navAria: "Page sections", navOverview: "Overview", navMetier: "Sector", navActivity: "Activity",
   },
   es: {
-    refresh: "Actualizar", updated: (time) => `Actualizado a las ${time}`, quick: "Acciones rápidas", deltaHint: "respecto al mes anterior",
+    refresh: "Actualizar", updated: (time) => `Actualizado a las ${time}`, quick: "Acciones rápidas", deltaHint: "respecto al mes anterior", deltaShort: "vs mes ant.",
     emptyTitle: "Ningún indicador que mostrar", emptyText: "Ningún módulo está abierto para su cuenta, o sus permisos no permiten leer sus cifras.", manage: "Gestionar módulos",
+    navAria: "Secciones de la página", navOverview: "Resumen", navMetier: "Sector", navActivity: "Actividad",
   },
 };
 
@@ -41,28 +49,29 @@ const QUICK: Array<{ id: string; module?: string; path: string; icon: string; la
   { id: "settings", path: "/dashboard/settings", icon: "settings", label: { fr: "Paramètres", en: "Settings", es: "Ajustes" } },
 ];
 
-const PILL = "inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface)] px-3.5 text-[13px] font-semibold text-[var(--theme-text)] no-underline transition-colors hover:border-[var(--theme-primary)] hover:text-[var(--theme-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--theme-primary)] [&_svg]:h-4 [&_svg]:w-4";
+const PILL = `inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface)] px-4 text-[13px] font-semibold text-[var(--theme-text)] no-underline shadow-[0_1px_2px_rgba(16,24,40,.04)] transition-colors hover:border-[var(--theme-primary)] hover:text-[var(--theme-primary)] ${FOCUS_RING} [&_svg]:h-4 [&_svg]:w-4`;
 
 /** Emplacements gris pendant la première lecture des indicateurs. */
 function Skeleton() {
   return (
     <div aria-busy="true" data-home-skeleton className="flex flex-col gap-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => <div key={i} className="h-[92px] animate-pulse rounded-xl bg-[var(--theme-surface-hover)]" />)}
+        {[0, 1, 2, 3].map((i) => <div key={i} className="h-[120px] animate-pulse rounded-xl bg-[var(--theme-surface-hover)]" />)}
       </div>
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
-        {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-[150px] animate-pulse rounded-2xl bg-[var(--theme-surface-hover)]" />)}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-[180px] animate-pulse rounded-2xl bg-[var(--theme-surface-hover)]" />)}
       </div>
     </div>
   );
 }
 
 /**
- * Le tableau de bord unique de la société (page /dashboard) : chiffres clés, actions rapides, tableau de bord du métier (secteur),
- * activité de la période, puis un bloc d'indicateurs par module OUVERT — un indicateur au moins pour chaque page du module.
+ * Le tableau de bord unique de la société (page /dashboard) : barre de navigation collée en haut, chiffres clés, actions rapides, tableau de
+ * bord du métier (secteur), activité de la période, puis un bloc d'indicateurs par module OUVERT — un indicateur au moins pour chaque page du module.
  * Tout vient du serveur, qui ne calcule et n'envoie que les modules ouverts de la société et les chiffres que la personne a le droit de lire :
  * deux sociétés (ou deux membres d'une équipe) n'ont donc pas la même page. Il n'y a plus de grille « Vos modules » (v11) : le menu et les
- * blocs de modules ci-dessous la remplacent, et chaque bloc porte maintenant son ou ses graphiques (GET /home/charts, lu à part).
+ * blocs de modules ci-dessous la remplacent, et chaque bloc porte son ou ses graphiques (GET /home/charts, lu à part).
+ * La barre du haut (v12) n'a une pastille que pour les blocs présents : un module fermé ne laisse ni bloc ni pastille.
  */
 export default function HomeDashboard() {
   const { language, locale } = useLanguage();
@@ -73,16 +82,32 @@ export default function HomeDashboard() {
   // Les graphiques se lisent en parallèle, mais à part : les chiffres s'affichent sans les attendre, et un graphique qui échoue ne cache rien d'autre.
   const charts = useLoad<HomeCharts>(() => homeApi.charts(refreshKey > 0), [refreshKey]);
   const chartsState: ChartsState = charts.data ? "ready" : charts.error ? "error" : "loading";
-  const chartMap = useMemo(() => chartsByEntry(charts.data?.charts ?? []), [charts.data]);
+  const chartList = useMemo(() => charts.data?.charts ?? [], [charts.data]);
+  const chartMap = useMemo(() => chartsByEntry(chartList), [chartList]);
 
   const byEntry = useMemo(() => kpisByEntry(data?.kpis ?? [], features), [data, features]);
   const visible = useMemo(() => [...byEntry.values()].flat(), [byEntry]);
   const headline = useMemo(() => pickHeadline(visible), [visible]);
   const openModules = useMemo(() => new Set(visible.map((k) => k.module)), [visible]);
   const showActivity = ["sales", "purchases", "orders", "invoices"].some((m) => openModules.has(m));
-  const ctx: KpiContext = useMemo(() => ({ language, locale, money: moneyDT, deltaHint: tx.deltaHint }), [language, locale, tx.deltaHint]);
+  const groups = useModuleGroups(byEntry);
+  const [metierPresent, setMetierPresent] = useState(false);
+  const ctx: KpiContext = useMemo(
+    () => ({ language, locale, money: moneyDT, deltaHint: tx.deltaHint, deltaShort: tx.deltaShort }),
+    [language, locale, tx.deltaHint, tx.deltaShort],
+  );
   const time = data ? new Date(data.generatedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) : "";
   const quick = QUICK.filter((q) => !q.module || openModules.has(q.module));
+  const sections = useMemo(
+    () => (data ? navSections({
+      overview: headline.length > 0,
+      metier: metierPresent,
+      activity: showActivity,
+      groups,
+      labels: { overview: tx.navOverview, metier: tx.navMetier, activity: tx.navActivity },
+    }) : []),
+    [data, headline.length, metierPresent, showActivity, groups, tx],
+  );
 
   // Arrivée par l'entrée « métier » du menu (« /dashboard#metier ») depuis une autre page : le bloc n'est pas encore à sa place quand le
   // navigateur cherche l'ancre (les chiffres du haut arrivent après). On y va une fois, dès que les indicateurs sont affichés.
@@ -95,29 +120,25 @@ export default function HomeDashboard() {
   }, [data]);
 
   return (
-    <div data-home="dashboard" data-ready={data ? "true" : "false"} className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        {data && <span data-updated className="text-xs text-[var(--theme-text-secondary)]">{tx.updated(time)}</span>}
-        <button
-          type="button"
-          data-action="refresh"
-          disabled={loading || charts.loading}
-          onClick={() => setRefreshKey((k) => k + 1)}
-          className="inline-flex min-h-[36px] cursor-pointer items-center rounded-lg border border-[var(--theme-border)] bg-transparent px-3 text-xs font-semibold text-[var(--theme-text-secondary)] transition-colors hover:border-[var(--theme-primary)] hover:text-[var(--theme-primary)] disabled:cursor-default disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--theme-primary)]"
-        >
-          {tx.refresh}
-        </button>
-      </div>
+    <div data-home="dashboard" data-ready={data ? "true" : "false"} className="flex flex-col gap-7">
+      <PageToolbar
+        sections={sections}
+        navLabel={tx.navAria}
+        updated={data ? tx.updated(time) : undefined}
+        refreshLabel={tx.refresh}
+        busy={loading || charts.loading}
+        onRefresh={() => setRefreshKey((k) => k + 1)}
+      />
 
       {error && !data && <ErrorBox message={error} onRetry={reload} />}
       {loading && !data && !error && <Skeleton />}
 
-      {data && <HeadlineBand kpis={headline} ctx={ctx} />}
+      {data && <HeadlineBand kpis={headline} ctx={ctx} charts={chartList} chartsState={chartsState} />}
 
       {data && quick.length > 0 && (
         <section data-section="quick" aria-labelledby="ix-quick-title">
-          <h2 id="ix-quick-title" className="m-0 mb-2.5 text-sm font-bold text-[var(--theme-text-secondary)]">{tx.quick}</h2>
-          <div className="flex flex-wrap gap-2">
+          <h2 id="ix-quick-title" className={`${SECTION_TITLE} mb-3`}>{tx.quick}</h2>
+          <div className="flex flex-wrap gap-2.5">
             {quick.map((q) => (
               <Link key={q.id} href={q.path} prefetch={false} data-quick={q.id} className={PILL}>
                 <span aria-hidden="true" className="flex text-[var(--theme-primary)]">{ICONS[q.icon]}</span>
@@ -131,12 +152,12 @@ export default function HomeDashboard() {
       {/* Le bloc du métier se lit en parallèle des indicateurs mais ne s'affiche qu'avec eux : sinon il apparaîtrait en haut de page puis
           serait repoussé par les chiffres clés qui arrivent au-dessus. (Une enveloppe sans classe : l'attribut `hidden` suffit.) */}
       <div hidden={loading && !data && !error}>
-        <MetierDashboard refreshKey={refreshKey} />
+        <MetierDashboard refreshKey={refreshKey} onPresence={setMetierPresent} />
       </div>
 
       {data && showActivity && <ActivitySection refreshKey={refreshKey} />}
 
-      {data && <ModuleKpiCards byEntry={byEntry} ctx={ctx} charts={chartMap} chartsState={chartsState} onRetryCharts={charts.reload} />}
+      {data && <ModuleKpiCards groups={groups} byEntry={byEntry} ctx={ctx} charts={chartMap} chartsState={chartsState} onRetryCharts={charts.reload} />}
 
       {data && byEntry.size === 0 && (
         <Card title={tx.emptyTitle}>
