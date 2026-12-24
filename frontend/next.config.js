@@ -264,6 +264,20 @@ const nextConfig = {
       // Le français n'a pas de préfixe d'adresse : « /fr/products » → « /products » (une seule adresse par page).
       { source: '/fr', destination: '/', permanent: true },
       { source: '/fr/:path*', destination: '/:path*', permanent: true },
+      // Ancien site statique (fichiers .html, encore en ligne fin novembre 2026) : Google et les liens partagés y mènent toujours. Sans ces
+      // règles, ils tombent en 404 et le référencement acquis est perdu. Les articles ont gardé leur nom ; le suffixe -fr / -es donne la
+      // langue, sans suffixe = anglais. Les règles -fr et -es doivent rester AVANT la règle générale. Pas de règle « /:page.html » :
+      // public/google….html (vérification Search Console) doit rester servi.
+      { source: '/blog-:slug-fr.html', destination: '/blog/:slug-fr', permanent: true },
+      { source: '/blog-:slug-es.html', destination: '/es/blog/:slug-es', permanent: true },
+      { source: '/blog-:slug.html', destination: '/en/blog/:slug', permanent: true },
+      { source: '/index.html', destination: '/', permanent: true },
+      { source: '/pricing.html', destination: '/en', permanent: true },
+      ...['products', 'about', 'contact', 'privacy', 'terms', 'blog'].map((page) => ({
+        source: `/${page}.html`,
+        destination: `/en/${page}`,
+        permanent: true,
+      })),
       { source: '/pricing', destination: '/', permanent: true },
       { source: '/subscription', destination: '/account', permanent: true },
       { source: '/dashboard/billing', destination: '/dashboard/modules', permanent: true },
