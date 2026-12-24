@@ -1,5 +1,5 @@
 # Image de production de l'interface Next.js (contexte de build : la racine du dépôt)
-FROM node:24-alpine AS builder
+FROM node:26-alpine AS builder
 WORKDIR /app
 COPY frontend/package*.json ./
 RUN npm ci
@@ -20,7 +20,7 @@ ARG SITE_HOST_REDIRECT=
 ENV SITE_HOST_REDIRECT=$SITE_HOST_REDIRECT
 RUN npm run build
 
-FROM node:24-alpine
+FROM node:26-alpine
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 WORKDIR /app
 # Sortie « standalone » de Next.js : seul le code et les dépendances réellement utilisés (image bien plus légère).
