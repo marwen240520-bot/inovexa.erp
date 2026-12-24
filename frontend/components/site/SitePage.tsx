@@ -3,7 +3,11 @@
 import type { Metadata } from "next";
 import { Blocks } from "@/components/site/SiteBlocks";
 import ContactForm from "@/components/site/ContactForm";
-import { getSiteLang, loadPage, plainText, siteT, type PageName, type SiteLang } from "@/lib/site/content";
+import JsonLd from "@/components/site/JsonLd";
+import { getSiteLang, loadPage, siteT, type PageName, type SiteLang } from "@/lib/site/content";
+import { localizedPath } from "@/lib/site/paths";
+import { PAGE_SEO } from "@/lib/site/pageSeo";
+import { buildPageMetadata, pageGraph, pathsForPage } from "@/lib/site/seo";
 
 const CONTACT_LABEL_KEYS = [
   "formTitle", "labelFirstName", "labelLastName", "labelCompany", "labelEmail", "labelPhone", "labelSize",
@@ -18,20 +22,14 @@ const LEGAL_NOTE: Partial<Record<SiteLang, string>> = {
   es: "Traducción de cortesía: en caso de discrepancia, prevalece la versión en inglés.",
 };
 
+/** Titre, description, adresse canonique, hreflang, Open Graph et Twitter d'une page de contenu (voir lib/site/pageSeo.ts). */
 export async function sitePageMetadata(name: PageName): Promise<Metadata> {
   const lang = await getSiteLang();
-  const data = await loadPage(name, lang);
-  const hero = data.blocks.find((block) => block.t === "hero");
-  const heroTitle = plainText(hero?.title);
-  const heroLead = plainText(hero?.blocks?.find((block: any) => block.t === "p")?.c);
-  // Les pages qui portent leurs propres titre et description dans chaque langue (« localized ») les utilisent tels quels ;
-  // les autres n'ont ces champs qu'en anglais : dans les autres langues, ils sont tirés du premier bloc.
-  const own = lang === "en" || (data as { localized?: boolean }).localized === true;
-  return {
-    title: own && data.title ? data.title : `${heroTitle} | Inovexa ERP`,
-    description: own && data.description ? data.description : heroLead || data.description,
-  };
+  const seo = PAGE_SEO[name][lang];
+  return buildPageMetadata({ lang, title: seo.title, description: seo.description, paths: pathsForPage(`/${name}`) });
 }
+
+const WEB_PAGE_TYPE = { about: "AboutPage", contact: "ContactPage" } as const;
 
 function ContactSection({ lang }: { lang: SiteLang }) {
   const t = siteT(lang);
@@ -97,9 +95,21 @@ function ContactSection({ lang }: { lang: SiteLang }) {
 export async function SitePage({ name }: { name: PageName }) {
   const lang = await getSiteLang();
   const data = await loadPage(name, lang);
+  const seo = PAGE_SEO[name][lang];
   const legalNote = name === "privacy" || name === "terms" ? LEGAL_NOTE[lang] : undefined;
   return (
     <div className={"st-page st-page-" + name}>
+      <JsonLd
+        data={pageGraph({
+          page: {
+            type: name === "about" || name === "contact" ? WEB_PAGE_TYPE[name] : "WebPage",
+            lang,
+            path: localizedPath(`/${name}`, lang),
+            title: seo.title,
+            description: seo.description,
+          },
+        })}
+      />
       <Blocks blocks={data.blocks} extras={name === "contact" ? { lang, contact: <ContactSection lang={lang} /> } : { lang }} />
       {legalNote ? (
         <p className="st-wrap st-muted st-legal-note" lang={lang}>

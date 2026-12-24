@@ -65,6 +65,7 @@ type Kind = "public" | "commerce" | "hotel" | "admin" | "transporteur" | "setup"
 const ROUTES: Array<[kind: Kind, name: string, path: string | ((ids: { invoiceId: number; quoteId: number }) => string)]> = [
   ["public", "site-accueil", "/"], ["public", "site-a-propos", "/about"], ["public", "site-blog", "/blog"], ["public", "site-blog-article", "/blog/agentic-erp-2026"],
   ["public", "site-contact", "/contact"], ["public", "site-confidentialite", "/privacy"], ["public", "site-produits", "/products"], ["public", "site-conditions", "/terms"],
+  ["public", "site-secteurs", "/sectors"], ["public", "site-secteur-commerce", "/sectors/commerce"], ["public", "site-secteur-introuvable", "/sectors/inconnu"],
   ["public", "auth-connexion", "/auth/login"], ["public", "auth-inscription", "/auth/register"], ["public", "auth-mot-de-passe-oublie", "/auth/forgot-password"],
   ["public", "auth-verifier-email", "/auth/verify-email"], ["public", "auth-reinitialiser", "/reset-password?token=abc"],
   ["setup", "configuration-compte", "/setup"], ["commerce", "compte", "/account"],
@@ -146,7 +147,11 @@ test.describe("Téléphone : toutes les pages", () => {
         await visit(page, kind, pathOf(target, none), setupSession);
       });
     } else {
-      test(`${name}`, async ({ page }) => visit(page, kind, pathOf(target, none), null));
+      test(`${name}`, async ({ page, guard }) => {
+        // La page « introuvable » répond 404 : c'est voulu (vrai statut pour les moteurs de recherche), la page reste lisible sur téléphone.
+        if (name.endsWith("introuvable")) guard.expect(/GET 404 .*\/sectors\/inconnu/);
+        await visit(page, kind, pathOf(target, none), null);
+      });
     }
   }
 });

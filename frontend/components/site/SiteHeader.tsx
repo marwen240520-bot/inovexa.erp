@@ -7,9 +7,11 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useLanguage } from "@/contexts/LanguageContext";
+import { usePathname } from "next/navigation";
 import { Flag, type LangCode } from "@/components/ui/LanguageMenu";
+import { isSupportedLanguage } from "@/lib/i18n";
+import { stripLangPrefix, switchLanguagePath } from "@/lib/site/paths";
+import { rememberLanguage } from "@/lib/site/rememberLanguage";
 import "./site-header.css";
 
 interface NavItem {
@@ -52,8 +54,6 @@ export default function SiteHeader({
   languages?: readonly string[];
 }) {
   const pathname = usePathname() || "/";
-  const router = useRouter();
-  const { changeLanguage } = useLanguage();
   const [open, setOpen] = useState(false);
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -64,6 +64,8 @@ export default function SiteHeader({
   // Une langue hors liste garde son code, sans drapeau.
   const known = (code: string): code is LangCode => code === "fr" || code === "en" || code === "es";
   const currentLabel = LANG_LABELS[lang] ?? lang.toUpperCase();
+  // Le logo mène à l'accueil dans la langue de la page (« / », « /en », « /es »).
+  const homeHref = nav.find((item) => stripLangPrefix(item.href) === "/")?.href ?? "/";
 
   // Ombre légère dès que la page a défilé : la barre se détache du contenu qui passe dessous.
   useEffect(() => {
@@ -106,27 +108,31 @@ export default function SiteHeader({
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  // La langue est celle de toute l'application (cookie « lang ») : après le changement,
-  // la page est redemandée au serveur pour être rendue dans la nouvelle langue.
-  const handleLanguageChange = useCallback(
-    async (code: string) => {
+  // Chaque langue a ses propres adresses (/products, /en/products, /es/products) : le menu est fait de vrais liens, que les moteurs
+  // de recherche et les clics au milieu / « ouvrir dans un nouvel onglet » comprennent. Le clic mémorise la langue (cookie) puis la
+  // navigation se fait normalement, par une VRAIE navigation du navigateur : l'en-tête, le pied de page et <html lang> sont rendus
+  // par le serveur dans la langue de l'adresse, ce qu'une navigation interne de Next.js ne rechargerait pas.
+  const handleLanguageClick = useCallback(
+    (code: string) => {
       setShowLanguageMenu(false);
-      langButtonRef.current?.focus();
-      if (code === lang) return;
-      await changeLanguage(code);
-      router.refresh();
+      if (isSupportedLanguage(code)) rememberLanguage(code);
     },
-    [changeLanguage, lang, router]
+    []
   );
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/"));
+  // Page active : on compare les adresses sans préfixe de langue (« /en/products » et « /products » désignent la même page).
+  const here = stripLangPrefix(pathname);
+  const isActive = (href: string) => {
+    const target = stripLangPrefix(href);
+    return target === "/" ? here === "/" : here === target || here.startsWith(target + "/");
+  };
 
   return (
     <header className={"st-header" + (scrolled ? " is-scrolled" : "") + (open ? " is-open" : "")}>
       <div className="st-header-row">
         {/* Gauche : logo */}
-        <Link href="/" className="st-brand" aria-label="Inovexa ERP">
-          <img src="/images/logo.png" alt="" width={40} height={40} />
+        <Link href={homeHref} className="st-brand" aria-label="Inovexa ERP">
+          <img src="/images/logo-92.png" alt="" width={92} height={77} />
           <span className="st-brand-name" lang="en" dir="ltr">
             <b>INOV</b>EXA <span>ERP</span>
           </span>
@@ -174,7 +180,7 @@ export default function SiteHeader({
                 className="st-chip-btn"
                 aria-haspopup="listbox"
                 aria-expanded={showLanguageMenu}
-                aria-label={`${labels.language} — ${currentLabel}`}
+                aria-label={`${lang.toUpperCase()} — ${labels.language}: ${currentLabel}`}
                 onClick={() => setShowLanguageMenu((value) => !value)}
               >
                 {known(lang) ? <Flag code={lang} width={18} /> : null}
@@ -188,18 +194,20 @@ export default function SiteHeader({
                 <ul role="listbox" aria-label={labels.language} className="st-lang-menu">
                   {languages.map((code) => {
                     const active = code === lang;
+                    const target = isSupportedLanguage(code) ? switchLanguagePath(pathname, code) : pathname;
                     return (
                       <li key={code} role="option" aria-selected={active}>
-                        <button
-                          type="button"
+                        <a
+                          href={target}
+                          hrefLang={code}
                           lang={code}
                           className={"st-lang-item" + (active ? " active" : "")}
-                          onClick={() => handleLanguageChange(code)}
+                          onClick={() => handleLanguageClick(code)}
                         >
                           {known(code) ? <Flag code={code} width={18} /> : null}
                           <span>{LANG_LABELS[code] ?? code.toUpperCase()}</span>
                           {active && <IconCheck />}
-                        </button>
+                        </a>
                       </li>
                     );
                   })}

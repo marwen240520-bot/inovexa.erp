@@ -2,8 +2,8 @@
 // Contenu des pages publiques (produits, à propos, contact, blog, mentions légales).
 // Les fichiers de content/site sont générés à partir de l'export docs/contenu-site (site inovexa-erp.com).
 // Module serveur uniquement (pas de "use client").
-import { cookies, headers } from "next/headers";
-import { LANG_COOKIE, lookup, pickLanguage } from "@/lib/i18n";
+import { lookup } from "@/lib/i18n";
+import { getRequestLanguage } from "@/lib/requestLanguage";
 import en from "@/content/site/i18n/en.json";
 import fr from "@/content/site/i18n/fr.json";
 import es from "@/content/site/i18n/es.json";
@@ -47,12 +47,12 @@ export interface Post extends PostHead {
 const DICTS: Record<SiteLang, any> = { en, fr, es };
 const POSTS = postsIndex as unknown as PostHead[];
 
-/** Langue des pages publiques : celle de l'application (cookie « lang »), français / anglais / espagnol. */
+/**
+ * Langue de la page publique demandée : celle de son adresse (/products → français, /en/products → anglais, /es/products → espagnol,
+ * voir lib/site/paths.ts et proxy.ts) ; hors adresse traduite, cookie « lang » puis navigateur.
+ */
 export async function getSiteLang(): Promise<SiteLang> {
-  const jar = await cookies();
-  const h = await headers();
-  const lang = pickLanguage(jar.get(LANG_COOKIE)?.value, h.get("accept-language"));
-  return lang === "fr" || lang === "es" ? lang : "en";
+  return getRequestLanguage();
 }
 
 /** Traducteur des textes du site : clé « section.cle », repli sur l'anglais puis sur la clé. */
@@ -98,4 +98,39 @@ export async function loadPost(slug: string): Promise<Post | null> {
   if (!/^[a-z0-9-]+$/.test(slug) || !POSTS.some((post) => post.slug === slug)) return null;
   const mod = await import(`@/content/site/posts/${slug}.json`);
   return mod.default as Post;
+}
+
+export interface RelatedItem {
+  badge: string;
+  title: string;
+  meta: string;
+  href: string;
+}
+
+/**
+ * « Articles liés » d'un article : toujours dans la langue de l'article quand c'est possible (les articles liés choisis par la rédaction sont
+ * tous anglais ; pour un article français ou espagnol on prend leur traduction si elle existe), complétés au besoin par les articles de la même
+ * rubrique puis les plus récents de la même langue. Un article anglais sans traduction n'est proposé qu'en dernier recours.
+ */
+export function relatedPosts(post: Post, limit = 3): RelatedItem[] {
+  const picked: PostHead[] = [];
+  const taken = new Set<string>([post.base]);
+  const add = (head: PostHead | undefined) => {
+    if (!head || taken.has(head.base) || picked.length >= limit) return;
+    taken.add(head.base);
+    picked.push(head);
+  };
+  const newestFirst = (a: PostHead, b: PostHead) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.slug.localeCompare(b.slug));
+  const sameLang = POSTS.filter((head) => head.lang === post.lang).sort(newestFirst);
+
+  const editorial = post.related.map((item) => POSTS.find((head) => head.slug === item.href.replace(/^\/blog\//, ""))).filter((head): head is PostHead => !!head);
+  for (const head of editorial) {
+    const inLanguage = postVariants(head.base).find((variant) => variant.lang === post.lang);
+    if (inLanguage) add(inLanguage);
+  }
+  for (const head of sameLang) if (head.kicker && head.kicker === post.kicker) add(head);
+  for (const head of sameLang) add(head);
+  for (const head of editorial) add(head);
+
+  return picked.map((head) => ({ badge: head.kicker, title: head.title, meta: head.dateLine, href: `/blog/${head.slug}` }));
 }

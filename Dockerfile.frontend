@@ -12,6 +12,12 @@ ARG NEXT_PUBLIC_AUTH_COOKIE=true
 ENV NEXT_PUBLIC_AUTH_COOKIE=$NEXT_PUBLIC_AUTH_COOKIE
 ARG NEXT_PUBLIC_AUTH_REFRESH=false
 ENV NEXT_PUBLIC_AUTH_REFRESH=$NEXT_PUBLIC_AUTH_REFRESH
+# Adresse publique du site (liens canoniques, hreflang, sitemap, redirection de l'hôte jumeau) : vide = https://www.inovexa-erp.com.
+# SITE_HOST_REDIRECT=off désactive la redirection inovexa-erp.com → www.inovexa-erp.com faite par l'application (voir docs/SEO.md).
+ARG NEXT_PUBLIC_SITE_URL=
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
+ARG SITE_HOST_REDIRECT=
+ENV SITE_HOST_REDIRECT=$SITE_HOST_REDIRECT
 RUN npm run build
 
 FROM node:24-alpine

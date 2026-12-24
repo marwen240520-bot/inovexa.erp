@@ -3,6 +3,26 @@
 const IS_DEV = process.env.NODE_ENV === 'development';
 const IS_PROD = process.env.NODE_ENV === 'production';
 
+const { normaliseSiteUrl, hostRedirects } = require('./lib/site/siteHost');
+
+// Pages publiques traduites (voir lib/site/paths.ts) : elles existent aussi sous /en/… et /es/… ; le français n'a pas de préfixe.
+const PUBLIC_PAGES = ['products', 'about', 'contact', 'privacy', 'terms', 'blog', 'sectors'];
+const PUBLIC_LANGS_WITH_PREFIX = ['en', 'es'];
+
+// Écrans privés ou sans contenu à référencer : « noindex » dans l'en-tête de réponse (en plus de la balise meta des layouts).
+// Ils ne sont pas interdits dans robots.txt : un moteur doit pouvoir les lire pour obéir à « noindex » (voir app/robots.ts).
+const NOINDEX_SOURCES = [
+  '/auth/login',
+  '/auth/forgot-password',
+  '/auth/verify-email',
+  '/reset-password',
+  '/setup',
+  '/account/:path*',
+  '/dashboard/:path*',
+  '/admin/:path*',
+  '/transporteur/:path*',
+];
+
 // Pas d'adresse d'API « par défaut » en production : un build sans NEXT_PUBLIC_API_URL parlerait au mauvais serveur.
 // Les déploiements d'APERÇU de Vercel (VERCEL_ENV=preview) sont tolérés : ils ne servent pas de vrais clients.
 if (IS_PROD && !process.env.NEXT_PUBLIC_API_URL && process.env.VERCEL_ENV !== 'preview') {
@@ -162,6 +182,10 @@ const nextConfig = {
           },
         ],
       },
+      ...NOINDEX_SOURCES.map((source) => ({
+        source,
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      })),
       // Images et traductions de /public : gardées en cache par le navigateur au lieu d'être
       // revalidées à chaque visite (le logo apparaît sur toutes les pages).
       {
@@ -170,6 +194,28 @@ const nextConfig = {
           {
             key: 'Cache-Control',
             value: 'public, max-age=86400, stale-while-revalidate=604800',
+          },
+        ],
+      },
+      // Image de fond de l'accueil (scripts/generate-seo-images.mjs) : le nom contient l'empreinte du fichier, il change si l'image change :
+      // un an, sans revalidation. Placée APRÈS la règle « /images/:path* » pour que sa valeur l'emporte.
+      {
+        source: '/images/hero/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      // Vidéos de démonstration (public/videos, 25 Mo chacune, noms sans empreinte) : une semaine en cache navigateur, puis revalidation en
+      // arrière-plan pendant un jour. Sans cette règle, Next.js envoie « max-age=0 » et chaque lecture repose la question au serveur.
+      {
+        source: '/videos/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=604800, stale-while-revalidate=86400',
           },
         ],
       },
@@ -194,10 +240,30 @@ const nextConfig = {
     ];
   },
 
+  // /en/products et /es/products affichent la page /products dans la langue de l'adresse : proxy.ts pose l'en-tête « x-lang »
+  // d'après le préfixe et lib/requestLanguage.ts le lit. Seules les pages publiques existent sous un préfixe (le reste donne une 404).
+  async rewrites() {
+    const rules = [];
+    for (const lang of PUBLIC_LANGS_WITH_PREFIX) {
+      rules.push({ source: `/${lang}`, destination: '/' });
+      for (const page of PUBLIC_PAGES) rules.push({ source: `/${lang}/${page}`, destination: `/${page}` });
+      rules.push({ source: `/${lang}/blog/:slug`, destination: '/blog/:slug' });
+      rules.push({ source: `/${lang}/sectors/:slug`, destination: '/sectors/:slug' });
+    }
+    return { beforeFiles: rules };
+  },
+
   // Inovexa ERP est gratuit et 100 % en ligne : les anciennes pages de tarifs et d'abonnement n'existent plus.
   // Redirections permanentes pour les liens déjà partagés, les favoris et les moteurs de recherche.
   async redirects() {
     return [
+      // Une seule adresse par page : « inovexa-erp.com » → « www.inovexa-erp.com » (301, chemin et paramètres conservés). Les deux hôtes
+      // répondaient 200 : Google voyait deux copies du site. Seulement en production, jamais pour localhost ni pour une adresse IP.
+      // SITE_HOST_REDIRECT=off au build la désactive (voir docs/SEO.md).
+      ...(IS_PROD ? hostRedirects(normaliseSiteUrl(process.env.NEXT_PUBLIC_SITE_URL), process.env.SITE_HOST_REDIRECT) : []),
+      // Le français n'a pas de préfixe d'adresse : « /fr/products » → « /products » (une seule adresse par page).
+      { source: '/fr', destination: '/', permanent: true },
+      { source: '/fr/:path*', destination: '/:path*', permanent: true },
       { source: '/pricing', destination: '/', permanent: true },
       { source: '/subscription', destination: '/account', permanent: true },
       { source: '/dashboard/billing', destination: '/dashboard/modules', permanent: true },

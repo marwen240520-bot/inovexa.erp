@@ -16,7 +16,7 @@ export interface HomeText {
   dashboardCta: string;
   productsCta: string;
   trust: string[];
-  header: { home: string; products: string; blog: string; about: string; contact: string; start: string; login: string; language: string };
+  header: { home: string; products: string; sectors: string; blog: string; about: string; contact: string; start: string; login: string; language: string };
   testimonials: { eyebrow: string; title: string; label: string; items: { quote: string; name: string; role: string }[] };
   why: { eyebrow: string; title: string; lead: string; ai: { title: string; badge: string; desc: string }; features: { title: string; desc: string }[] };
   modules: { eyebrow: string; title: string; lead: string; cta: string };
@@ -46,7 +46,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
     dashboardCta: "Accéder à mon espace",
     productsCta: "Découvrir les modules",
     trust: ["Gratuit, sans carte bancaire", "Rien à installer", "Votre devise, votre TVA, votre pays"],
-    header: { home: "Accueil", products: "Produits", blog: "Blog", about: "À propos", contact: "Contact", start: "Commencer gratuitement", login: "Se connecter", language: "Choisir la langue" },
+    header: { home: "Accueil", products: "Produits", sectors: "Secteurs", blog: "Blog", about: "À propos", contact: "Contact", start: "Commencer gratuitement", login: "Se connecter", language: "Choisir la langue" },
     testimonials: {
       eyebrow: "Témoignages",
       title: "Ils utilisent Inovexa ERP au quotidien",
@@ -131,7 +131,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
     dashboardCta: "Open my workspace",
     productsCta: "Explore the modules",
     trust: ["Free, no bank card", "Nothing to install", "Your currency, your VAT, your country"],
-    header: { home: "Home", products: "Products", blog: "Blog", about: "About", contact: "Contact", start: "Get started free", login: "Sign in", language: "Choose language" },
+    header: { home: "Home", products: "Products", sectors: "Industries", blog: "Blog", about: "About", contact: "Contact", start: "Get started free", login: "Sign in", language: "Choose language" },
     testimonials: {
       eyebrow: "Testimonials",
       title: "They use Inovexa ERP every day",
@@ -216,7 +216,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
     dashboardCta: "Abrir mi espacio",
     productsCta: "Descubrir los módulos",
     trust: ["Gratis, sin tarjeta bancaria", "Nada que instalar", "Su moneda, su IVA, su país"],
-    header: { home: "Inicio", products: "Productos", blog: "Blog", about: "Nosotros", contact: "Contacto", start: "Empezar gratis", login: "Iniciar sesión", language: "Elegir idioma" },
+    header: { home: "Inicio", products: "Productos", sectors: "Sectores", blog: "Blog", about: "Nosotros", contact: "Contacto", start: "Empezar gratis", login: "Iniciar sesión", language: "Elegir idioma" },
     testimonials: {
       eyebrow: "Testimonios",
       title: "Lo usan cada día en su empresa",

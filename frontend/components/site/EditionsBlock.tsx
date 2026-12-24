@@ -8,6 +8,9 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { EditionLogo } from "@/components/site/EditionLogo";
 import { SECTORS, pick } from "@/lib/catalog";
+import { isSupportedLanguage, type Lang } from "@/lib/i18n";
+import { localizedPath } from "@/lib/site/paths";
+import { SECTOR_TEXTS } from "@/lib/site/sectorPages";
 import { EDITION_TEXTS, editionHighlights, editionModules, editionName, editionTagline, sortEditions, type EditionLang } from "@/lib/editions";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -16,6 +19,8 @@ const tpl = (text: string, values: Record<string, number>) => text.replace(/\{(\
 
 export function EditionsBlock({ lang, labels }: { lang: string; labels: { modules: string; cta: string } }) {
   const t = EDITION_TEXTS[(lang === "en" || lang === "es" ? lang : "fr") as EditionLang];
+  const pageLang: Lang = isSupportedLanguage(lang) ? lang : "fr";
+  const seeEdition = SECTOR_TEXTS[pageLang].seeEdition;
   const [query, setQuery] = useState("");
   const editions = useMemo(
     () => sortEditions(SECTORS).map((sector) => ({
@@ -48,7 +53,9 @@ export function EditionsBlock({ lang, labels }: { lang: string; labels: { module
               <header>
                 <EditionLogo code={e.code} size="md" />
                 <div>
-                  <h3>{e.name}</h3>
+                  <h3>
+                    <Link href={localizedPath(`/sectors/${e.code}`, pageLang)}>{e.name}</Link>
+                  </h3>
                   <p className="st-sector-tag">{e.tagline}</p>
                 </div>
               </header>
@@ -64,6 +71,9 @@ export function EditionsBlock({ lang, labels }: { lang: string; labels: { module
                   {e.facts.workflow ? <li><span aria-hidden="true">✓</span> {cap(t.workflow)} · {e.facts.workflow} {unit(e.facts.workflow)}</li> : null}
                 </ul>
               ) : null}
+              <p className="st-sector-links">
+                <Link href={localizedPath(`/sectors/${e.code}`, pageLang)} className="st-sector-more">{seeEdition}</Link>
+              </p>
               <Link href={`/auth/register?sector=${e.code}`} className="st-sector-cta">{labels.cta} →</Link>
             </article>
           ))}

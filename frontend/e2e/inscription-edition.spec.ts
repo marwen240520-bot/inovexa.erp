@@ -41,12 +41,16 @@ test("la page Produits présente chaque édition avec ses vrais modules et ouvre
 
 test("l'accueil annonce les éditions avec leur logo et mène à leur fiche", async ({ page }) => {
   await page.goto("/");
-  const tile = page.locator('a.hp-sector[href="/products#sector-commerce"]');
+  // Chaque édition mène à sa propre page /sectors/<code> (explorable et indexable par les moteurs de recherche ; avant : une ancre de /products).
+  const tile = page.locator('a.hp-sector[href="/sectors/commerce"]');
   await expect(tile).toContainText("Inovexa ERP Commerce");
   await expect(tile).toContainText("5 modules métier");
   await expect(tile.locator(".ed-logo")).toBeVisible();
   await tile.click();
-  await expect(page).toHaveURL(/\/products#sector-commerce/);
+  await expect(page).toHaveURL(/\/sectors\/commerce$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Inovexa ERP Commerce");
+  // La fiche détaillée de la page Produits reste en place (rien n'est retiré).
+  await page.goto("/products#sector-commerce");
   await expect(page.locator("#sector-commerce")).toBeVisible();
 });
 
@@ -60,7 +64,7 @@ test("l'orbite de l'accueil montre les 19 secteurs (et non plus les modules), ch
   const codes = await items.evaluateAll((els) => els.map((el) => el.getAttribute("data-sector")));
   expect(new Set(codes).size).toBe(19);
   for (const code of ["commerce", "restaurant", "healthcare", "construction", "textile", "other"]) {
-    const link = items.locator(`a.hp-orbit-link[href="/products#sector-${code}"]`);
+    const link = items.locator(`a.hp-orbit-link[href="/sectors/${code}"]`);
     await expect(link, code).toHaveCount(1);
     expect(await link.getAttribute("aria-label"), code).toBeTruthy();
   }
@@ -71,11 +75,11 @@ test("l'orbite de l'accueil montre les 19 secteurs (et non plus les modules), ch
   expect(icons.every((markup) => markup.length > 20)).toBe(true);
   expect(new Set(icons).size).toBeGreaterThanOrEqual(15);
   // Le survol et le clavier montrent le nom du secteur.
-  const restaurant = items.locator('a.hp-orbit-link[href="/products#sector-restaurant"]');
+  const restaurant = items.locator('a.hp-orbit-link[href="/sectors/restaurant"]');
   await restaurant.focus();
   await expect(restaurant.locator(".hp-orbit-tip")).toHaveText("Restaurants et cafés");
   await restaurant.click();
-  await expect(page).toHaveURL(/\/products#sector-restaurant/);
+  await expect(page).toHaveURL(/\/sectors\/restaurant$/);
 });
 
 test("la section « Modules » de l'accueil garde les pictogrammes des modules", async ({ page }) => {

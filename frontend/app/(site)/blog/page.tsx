@@ -1,17 +1,23 @@
-// app/(site)/blog/page.tsx — liste des articles (content/site/posts/index.json)
+// app/(site)/blog/page.tsx — liste des articles (content/site/posts/index.json), une page par langue :
+//   /blog (français) · /en/blog (anglais) · /es/blog (espagnol).
+// Chaque langue présente d'abord les articles écrits dans sa langue, puis (français et espagnol) les articles qui n'existent qu'en anglais :
+// tous les articles sont ainsi à un clic d'une page de liste, quelle que soit la langue du moteur de recherche qui les explore.
 import type { Metadata } from "next";
 import Link from "next/link";
+import JsonLd from "@/components/site/JsonLd";
 import { getSiteLang, listPosts, siteT, type PostHead, type SiteLang } from "@/lib/site/content";
+import { localizedPath, postPath } from "@/lib/site/paths";
+import { PAGE_SEO } from "@/lib/site/pageSeo";
+import { buildPageMetadata, itemListLd, pageGraph, pathsForPage } from "@/lib/site/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = siteT(await getSiteLang());
-  return {
-    title: `${t("blog.heroTitle1")} ${t("blog.heroTitle2")} | Inovexa ERP`,
-    description: t("blog.heroSubtitle"),
-  };
+  const lang = await getSiteLang();
+  const seo = PAGE_SEO.blog[lang];
+  return buildPageMetadata({ lang, title: seo.title, description: seo.description, paths: pathsForPage("/blog") });
 }
 
 function PostCard({ post, lang, badge }: { post: PostHead; lang: SiteLang; badge?: string }) {
+  const href = postPath(post.slug);
   return (
     <article className="st-card" lang={post.lang}>
       <span className="st-badge">
@@ -20,7 +26,14 @@ function PostCard({ post, lang, badge }: { post: PostHead; lang: SiteLang; badge
         {post.lang !== lang ? ` · ${post.lang.toUpperCase()}` : ""}
       </span>
       <h3 className="st-card-title">
-        <Link href={`/blog/${post.slug}`}>{post.title}</Link>
+        {/* Article d'une autre langue : lien ordinaire (le navigateur recharge la page : en-tête et pied de page dans la bonne langue) */}
+        {post.lang !== lang ? (
+          <a href={href} hrefLang={post.lang}>
+            {post.title}
+          </a>
+        ) : (
+          <Link href={href}>{post.title}</Link>
+        )}
       </h3>
       <p>{post.description}</p>
       <p className="st-muted">{post.dateLine}</p>
@@ -31,10 +44,20 @@ function PostCard({ post, lang, badge }: { post: PostHead; lang: SiteLang; badge
 export default async function BlogPage() {
   const lang = await getSiteLang();
   const t = siteT(lang);
-  const [featured, ...others] = listPosts(lang);
+  const seo = PAGE_SEO.blog[lang];
+  const all = listPosts(lang);
+  const own = all.filter((post) => post.lang === lang);
+  const other = all.filter((post) => post.lang !== lang);
+  const [featured, ...others] = own;
 
   return (
     <div className="st-page st-page-blog">
+      <JsonLd
+        data={pageGraph({
+          page: { type: "Blog", lang, path: localizedPath("/blog", lang), title: seo.title, description: seo.description },
+          extra: [itemListLd(all.map((post) => ({ name: post.title, path: postPath(post.slug) })))],
+        })}
+      />
       <section className="st-hero">
         <div className="st-wrap">
           <p className="st-eyebrow">
@@ -66,6 +89,23 @@ export default async function BlogPage() {
           </div>
         </div>
       </section>
+
+      {other.length > 0 ? (
+        <section className="st-section" aria-labelledby="blog-other-language">
+          <div className="st-wrap">
+            <header className="st-section-head">
+              <h2 className="st-h2" id="blog-other-language">
+                {t("blog.otherLanguage")}
+              </h2>
+            </header>
+            <div className="st-cards">
+              {other.map((post) => (
+                <PostCard key={post.slug} post={post} lang={lang} />
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <section className="st-section st-cta-band">
         <div className="st-wrap">

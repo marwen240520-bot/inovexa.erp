@@ -3,6 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import type { Block, Inline } from "@/lib/site/content";
+import { isSupportedLanguage, type Lang } from "@/lib/i18n";
+import { localizeHref, splitLangPrefix, isPublicPath } from "@/lib/site/paths";
 import { CatalogStats, FreeBlock, ModulesBlock, StepsBlock } from "@/components/site/CatalogBlocks";
 import { EditionsBlock } from "@/components/site/EditionsBlock";
 import { Nero, NeroAvatar } from "@/components/ui/Nero";
@@ -19,14 +21,30 @@ export function SiteLink({
   href,
   className,
   children,
+  lang,
 }: {
   href: string;
   className?: string;
   children: React.ReactNode;
+  /** Langue de la page : un lien interne mène à la page dans cette langue (« /products » → « /en/products » en anglais). */
+  lang?: string;
 }) {
   if (href.startsWith("/")) {
+    const pageLang: Lang = isSupportedLanguage(lang) ? (lang as Lang) : "fr";
+    const target = localizeHref(href, pageLang);
+    // Un lien vers une page publique d'une AUTRE langue (un article anglais depuis une page française…) est un lien ordinaire : le
+    // navigateur recharge la page, donc l'en-tête, le pied de page et <html lang> sont rendus dans la langue de la page d'arrivée.
+    const { prefix, path } = splitLangPrefix(target.replace(/[?#].*$/, ""));
+    const targetLang: Lang | null = isPublicPath(path) ? prefix ?? "fr" : null;
+    if (targetLang && targetLang !== pageLang) {
+      return (
+        <a href={target} hrefLang={targetLang} className={className}>
+          {children}
+        </a>
+      );
+    }
     return (
-      <Link href={href} className={className}>
+      <Link href={target} className={className}>
         {children}
       </Link>
     );
@@ -39,20 +57,20 @@ export function SiteLink({
   );
 }
 
-export function Inlines({ nodes }: { nodes?: Inline[] }) {
+export function Inlines({ nodes, lang }: { nodes?: Inline[]; lang?: string }) {
   if (!nodes) return null;
   return (
     <>
       {nodes.map((node, i) => (
-        <InlineNode key={i} node={node} />
+        <InlineNode key={i} node={node} lang={lang} />
       ))}
     </>
   );
 }
 
-function InlineNode({ node }: { node: Inline }) {
+function InlineNode({ node, lang }: { node: Inline; lang?: string }) {
   if (typeof node === "string") return <>{node}</>;
-  const kids = <Inlines nodes={node.c} />;
+  const kids = <Inlines nodes={node.c} lang={lang} />;
   switch (node.t) {
     case "b":
       return <strong>{kids}</strong>;
@@ -67,7 +85,11 @@ function InlineNode({ node }: { node: Inline }) {
     case "img":
       return node.src ? <img src={node.src} alt={node.alt || ""} loading="lazy" className="st-inline-img" /> : null;
     case "a":
-      return <SiteLink href={node.href || "#"}>{kids}</SiteLink>;
+      return (
+        <SiteLink href={node.href || "#"} lang={lang}>
+          {kids}
+        </SiteLink>
+      );
     default:
       return kids;
   }
@@ -85,18 +107,23 @@ export function Blocks({ blocks, extras }: { blocks?: Block[]; extras?: BlockExt
 }
 
 /** Élément de liste : un seul paragraphe → texte direct, sinon blocs. */
-function ListItem({ blocks }: { blocks: Block[] }) {
-  if (blocks.length === 1 && blocks[0].t === "p") return <Inlines nodes={blocks[0].c} />;
+function ListItem({ blocks, extras }: { blocks: Block[]; extras?: BlockExtras }) {
+  if (blocks.length === 1 && blocks[0].t === "p") return <Inlines nodes={blocks[0].c} lang={extras?.lang} />;
   return (
     <>
       {blocks.map((block, i) =>
-        i === 0 && block.t === "p" ? <Inlines key={i} nodes={block.c} /> : <BlockNode key={i} block={block} />
+        i === 0 && block.t === "p" ? (
+          <Inlines key={i} nodes={block.c} lang={extras?.lang} />
+        ) : (
+          <BlockNode key={i} block={block} extras={extras} />
+        )
       )}
     </>
   );
 }
 
 function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras }) {
+  const lang = extras?.lang;
   switch (b.t) {
     case "hero":
       return (
@@ -104,7 +131,7 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
           <div className="st-wrap">
             {b.eyebrow ? <p className="st-eyebrow">{b.eyebrow}</p> : null}
             <h1 className="st-h1">
-              <Inlines nodes={b.title} />
+              <Inlines nodes={b.title} lang={lang} />
             </h1>
             <div className="st-hero-body">
               <Blocks blocks={b.blocks} extras={extras} />
@@ -121,11 +148,11 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
             <header className="st-section-head">
               {b.eyebrow ? <p className="st-eyebrow">{b.eyebrow}</p> : null}
               <h2 className="st-h2">
-                <Inlines nodes={b.title} />
+                <Inlines nodes={b.title} lang={lang} />
               </h2>
               {b.lead ? (
                 <p className="st-lead">
-                  <Inlines nodes={b.lead} />
+                  <Inlines nodes={b.lead} lang={lang} />
                 </p>
               ) : null}
             </header>
@@ -143,14 +170,14 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
                 {/* « icon: nero » : le visage de Nero devant le titre (la carte de l'assistant IA) */}
                 {item.icon === "nero" ? <NeroAvatar size={32} className="st-card-nero" /> : null}
                 {item.href ? (
-                  <SiteLink href={item.href}>
-                    <Inlines nodes={item.title} />
+                  <SiteLink href={item.href} lang={lang}>
+                    <Inlines nodes={item.title} lang={lang} />
                   </SiteLink>
                 ) : (
-                  <Inlines nodes={item.title} />
+                  <Inlines nodes={item.title} lang={lang} />
                 )}
               </h3>
-              <Blocks blocks={item.body} />
+              <Blocks blocks={item.body} extras={extras} />
             </article>
           ))}
         </div>
@@ -172,7 +199,7 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
       return (
         <p className="st-actions">
           {links.map((link, i) => (
-            <SiteLink key={i} href={link.href} className={i === 0 ? "st-btn" : "st-btn st-btn-ghost"}>
+            <SiteLink key={i} href={link.href} lang={lang} className={i === 0 ? "st-btn" : "st-btn st-btn-ghost"}>
               {link.label}
             </SiteLink>
           ))}
@@ -219,7 +246,7 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
               <tr>
                 {b.head.map((cell: Inline[], i: number) => (
                   <th key={i} scope="col">
-                    <Inlines nodes={cell} />
+                    <Inlines nodes={cell} lang={lang} />
                   </th>
                 ))}
               </tr>
@@ -229,7 +256,7 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
                 <tr key={i}>
                   {row.map((cell, j) => (
                     <td key={j}>
-                      <Inlines nodes={cell} />
+                      <Inlines nodes={cell} lang={lang} />
                     </td>
                   ))}
                 </tr>
@@ -242,12 +269,12 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
       return React.createElement(
         "h" + Math.min(6, Math.max(2, Number(b.l) || 2)),
         { className: "st-h" },
-        <Inlines nodes={b.c} />
+        <Inlines nodes={b.c} lang={lang} />
       );
     case "p":
       return (
         <p>
-          <Inlines nodes={b.c} />
+          <Inlines nodes={b.c} lang={lang} />
         </p>
       );
     case "ul":
@@ -255,7 +282,7 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
         <ul className="st-list">
           {b.items.map((item: Block[], i: number) => (
             <li key={i}>
-              <ListItem blocks={item} />
+              <ListItem blocks={item} extras={extras} />
             </li>
           ))}
         </ul>
@@ -265,7 +292,7 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
         <ol className="st-list" start={b.start}>
           {b.items.map((item: Block[], i: number) => (
             <li key={i}>
-              <ListItem blocks={item} />
+              <ListItem blocks={item} extras={extras} />
             </li>
           ))}
         </ol>
@@ -273,7 +300,7 @@ function BlockNode({ block: b, extras }: { block: Block; extras?: BlockExtras })
     case "quote":
       return (
         <blockquote className="st-quote">
-          <Blocks blocks={b.c} />
+          <Blocks blocks={b.c} extras={extras} />
         </blockquote>
       );
     case "hr":

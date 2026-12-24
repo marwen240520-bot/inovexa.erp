@@ -11,19 +11,14 @@
 // Pour héberger les vidéos hors du dépôt (CDN, stockage objet), définir NEXT_PUBLIC_DEMO_VIDEO_BASE.
 import React from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { DEMO_VIDEO_TEXTS, demoVideoPath } from "@/lib/site/demoVideo";
 
 type L = "fr" | "en" | "es";
-const BASE = process.env.NEXT_PUBLIC_DEMO_VIDEO_BASE || "/videos";
-const TEXTS: Record<L, { eyebrow: string; title: string; lead: string; label: string }> = {
-  fr: { eyebrow: "Démonstration", title: "Découvrez INOVEXA ERP en vidéo", lead: "Une visite guidée de la plateforme, de la gestion commerciale à l'assistant IA.", label: "Vidéo de démonstration d'INOVEXA ERP" },
-  en: { eyebrow: "Demo", title: "See INOVEXA ERP in action", lead: "A guided tour of the platform, from sales management to the AI assistant.", label: "INOVEXA ERP demo video" },
-  es: { eyebrow: "Demostración", title: "Descubra INOVEXA ERP en vídeo", lead: "Una visita guiada de la plataforma, de la gestión comercial al asistente IA.", label: "Vídeo de demostración de INOVEXA ERP" },
-};
 
 export default function DemoVideoSection() {
   const { language } = useLanguage();
   const lang: L = language === "fr" || language === "es" ? language : "en";
-  const t = TEXTS[lang];
+  const t = DEMO_VIDEO_TEXTS[lang];
   return (
     <section className="hp-section hp-tint" aria-labelledby="hp-demo-title">
       <div className="hp-wrap">
@@ -36,7 +31,7 @@ export default function DemoVideoSection() {
         <div className="hp-demo-frame">
           {/* key = langue : le lecteur est rechargé quand le visiteur change de langue */}
           <video key={lang} className="hp-demo-video" controls playsInline preload="metadata" aria-label={t.label}>
-            <source src={`${BASE}/inovexa-demo-${lang}.mp4#t=0.001`} type="video/mp4" />
+            <source src={`${demoVideoPath(lang)}#t=0.001`} type="video/mp4" />
           </video>
         </div>
       </div>

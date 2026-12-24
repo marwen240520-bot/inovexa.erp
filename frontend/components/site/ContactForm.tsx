@@ -8,6 +8,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { apiMessage, isEmail } from "@/lib/apiError";
+import { localizedPath } from "@/lib/site/paths";
 
 const CONTACT_EMAIL = "contact@inovexa-erp.com";
 const WHATSAPP_URL = "https://wa.me/21626583168";
@@ -45,6 +46,8 @@ export default function ContactForm({ lang, labels }: { lang: string; labels: Re
   const [invalid, setInvalid] = useState<string[]>([]);
   const [rateLimited, setRateLimited] = useState(false);
   const text = TEXT[lang] || TEXT.en;
+  // La politique de confidentialité existe dans chaque langue (/privacy, /en/privacy, /es/privacy) : le lien suit la langue de la page.
+  const privacyHref = localizedPath("/privacy", lang === "fr" || lang === "es" ? lang : "en");
 
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -175,7 +178,7 @@ export default function ContactForm({ lang, labels }: { lang: string; labels: Re
       </div>
 
       <p className="st-form-privacy">
-        {labels.privacyA} <Link href="/privacy">{labels.privacyPolicy}</Link>
+        {labels.privacyA} <Link href={privacyHref}>{labels.privacyPolicy}</Link>
         {labels.privacyB}
       </p>
 

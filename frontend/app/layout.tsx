@@ -11,7 +11,8 @@ import ResponsiveTables from "@/components/ui/ResponsiveTables";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { DeviceProvider } from "@/contexts/DeviceContext";
 import AppBoot from "@/components/AppBoot";
-import { LANG_COOKIE, deepMerge, pickLanguage, type Lang } from "@/lib/i18n";
+import { deepMerge, type Lang } from "@/lib/i18n";
+import { getRequestLanguage } from "@/lib/requestLanguage";
 import { THEMES, THEME_COOKIE, normalizeThemeId, themeCssVars } from "@/lib/themes";
 import { HOME_SEO } from "@/components/home/homeSeo";
 import { SITE_URL } from "@/lib/site/siteUrl";
@@ -84,19 +85,14 @@ export const viewport: Viewport = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const jar = await cookies();
-  const h = await headers();
-  const lang = pickLanguage(
-    jar.get(LANG_COOKIE)?.value,
-    h.get("accept-language")
-  );
+  const lang = await getRequestLanguage();
 
   return {
     metadataBase: new URL(SITE_URL),
     applicationName: "Inovexa ERP",
     title: "Inovexa ERP",
     description: HOME_SEO[lang].description,
-    icons: { icon: "/images/favicon.png" },
+    icons: { icon: "/images/favicon.png", apple: [{ url: "/images/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
     openGraph: { siteName: "Inovexa ERP", type: "website" },
   };
 }
@@ -108,10 +104,8 @@ export default async function RootLayout({
   h.get("x-nonce");
 
   const jar = await cookies();
-  const language = pickLanguage(
-    jar.get(LANG_COOKIE)?.value,
-    h.get("accept-language")
-  );
+  // Pages publiques : la langue de l'adresse (/en/…, /es/…, sinon français) ; autres pages : cookie puis navigateur.
+  const language = await getRequestLanguage();
   const themeId = normalizeThemeId(jar.get(THEME_COOKIE)?.value);
   const theme = THEMES[themeId];
   const ua = h.get("user-agent") || "";

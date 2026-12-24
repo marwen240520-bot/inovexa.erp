@@ -1,7 +1,9 @@
 // components/site/SiteFooter.tsx
 // Pied de page des pages publiques. Composant serveur.
 import Link from "next/link";
+import LanguageLinks from "@/components/site/LanguageLinks";
 import { siteT, type SiteLang } from "@/lib/site/content";
+import { localizedPath } from "@/lib/site/paths";
 
 const SOCIALS = [
   { label: "TikTok", href: "https://www.tiktok.com/@inovexa.erp" },
@@ -12,16 +14,18 @@ const SOCIALS = [
 export default function SiteFooter({ lang }: { lang: SiteLang }) {
   const t = siteT(lang);
   const year = new Date().getFullYear();
+  const to = (path: string) => (path.startsWith("/auth/") ? path : localizedPath(path, lang));
   const company = [
-    { href: "/", label: t("footer.home") },
-    { href: "/products", label: t("footer.products") },
-    { href: "/blog", label: t("footer.blog") },
-    { href: "/about", label: t("nav.about") },
-    { href: "/contact", label: t("footer.contact") },
+    { href: to("/"), label: t("footer.home") },
+    { href: to("/products"), label: t("footer.products") },
+    { href: to("/sectors"), label: t("nav.sectors") },
+    { href: to("/blog"), label: t("footer.blog") },
+    { href: to("/about"), label: t("nav.about") },
+    { href: to("/contact"), label: t("footer.contact") },
     { href: "/auth/login", label: t("cta.signIn") },
     { href: "/auth/register", label: t("cta.createAccount") },
   ];
-  // Chaque secteur renvoie à sa fiche sur la page Produits (ancres « sector-<code> » du catalogue).
+  // Chaque métier renvoie à la page de son édition (/sectors/<code>), avec ses modules, sa description et son bouton d'inscription.
   const industries = [
     { key: "manufacturing", sector: "manufacturing" },
     { key: "retail", sector: "commerce" },
@@ -35,8 +39,8 @@ export default function SiteFooter({ lang }: { lang: SiteLang }) {
     <footer className="st-footer">
       <div className="st-wrap st-footer-grid">
         <div>
-          <Link href="/" className="st-brand" aria-label="Inovexa ERP">
-            <img src="/images/logo.png" alt="" width={40} height={40} />
+          <Link href={to("/")} className="st-brand" aria-label="Inovexa ERP">
+            <img src="/images/logo-92.png" alt="" width={92} height={77} />
             <span className="st-brand-name" lang="en">
               <b>INOV</b>EXA <span>ERP</span>
             </span>
@@ -67,9 +71,12 @@ export default function SiteFooter({ lang }: { lang: SiteLang }) {
           <ul>
             {industries.map(({ key, sector }) => (
               <li key={key}>
-                <Link href={`/products#sector-${sector}`}>{t("footer." + key)}</Link>
+                <Link href={to(`/sectors/${sector}`)}>{t("footer." + key)}</Link>
               </li>
             ))}
+            <li>
+              <Link href={to("/sectors")}>{t("footer.allIndustries")}</Link>
+            </li>
           </ul>
         </nav>
 
@@ -97,10 +104,13 @@ export default function SiteFooter({ lang }: { lang: SiteLang }) {
           </a>
         </p>
         <p>
-          <Link href="/privacy">{t("footer.privacyPolicy")}</Link>
-          <Link href="/terms">{t("footer.termsOfService")}</Link>
-          <Link href="/privacy#cookies">{t("footer.cookiePolicy")}</Link>
+          <Link href={to("/privacy")}>{t("footer.privacyPolicy")}</Link>
+          <Link href={to("/terms")}>{t("footer.termsOfService")}</Link>
+          <Link href={to("/privacy") + "#cookies"}>{t("footer.cookiePolicy")}</Link>
         </p>
+      </div>
+      <div className="st-wrap">
+        <LanguageLinks current={lang} label={t("footer.language")} />
       </div>
     </footer>
   );

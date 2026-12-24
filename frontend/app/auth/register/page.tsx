@@ -13,6 +13,7 @@ import AuthShell, {
   AuthField, AuthMessage, IconMail, PasswordField, SubmitButton, failed, isEmail, passwordChecks, useAuthTexts, type AuthProblem, type AuthUi,
 } from "@/components/auth/AuthShell";
 import { EditionNote } from "@/components/auth/EditionNote";
+import { useLocalizedHref } from "@/components/site/useLocalizedHref";
 import SocialSignIn, { PROVIDER_NAMES, type SocialCredential } from "@/components/auth/SocialSignIn";
 import {
   clearPendingSocial, finishSignIn, markCodeSent, readPendingSocial, resumeSession, socialBody, type PendingSocial, type SignInResponse,
@@ -35,6 +36,7 @@ function RegisterForm() {
   const params = useSearchParams();
   const { language, tx, ui, explain } = useAuthTexts();
   const st = setupTextsFor(language);
+  const to = useLocalizedHref();
 
   const [form, setForm] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -216,7 +218,7 @@ function RegisterForm() {
           <input id="rg-terms" type="checkbox" checked={form.acceptTerms} onChange={(e) => set("acceptTerms", e.target.checked)} aria-invalid={errors.acceptTerms ? true : undefined} />
           <div>
             <label htmlFor="rg-terms">
-              {tx.terms} <Link href="/terms" target="_blank">{tx.termsLink}</Link> {tx.and} <Link href="/privacy" target="_blank">{tx.privacyLink}</Link>.
+              {tx.terms} <Link href={to("/terms")} target="_blank">{tx.termsLink}</Link> {tx.and} <Link href={to("/privacy")} target="_blank">{tx.privacyLink}</Link>.
             </label>
             {errors.acceptTerms ? <p className="lg-field-error">{errorText("acceptTerms")}</p> : null}
           </div>

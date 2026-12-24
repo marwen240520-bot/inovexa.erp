@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
 import SiteHeader from "@/components/site/SiteHeader";
+import { useLocalizedHref } from "@/components/site/useLocalizedHref";
 import Spinner, { FULLSCREEN_SPINNER_SIZE } from "@/components/ui/Spinner";
 import { ModuleIcon } from "@/components/site/ModuleIcon";
 import { SECTOR_ICON_PATHS } from "@/components/site/SectorIcon";
@@ -26,6 +27,7 @@ import { HOME_TEXTS, fillText, type HomeLang } from "@/components/home/homeTexts
 import { ALL_MODULES, FREE_INCLUDED, MODULE_GROUPS, MODULE_INFO, SECTORS, pick, type Localized } from "@/lib/catalog";
 import { getStoredUser, getToken, homeFor } from "@/lib/session";
 import { Nero, NeroBadge } from "@/components/ui/Nero";
+import { HERO_AVIF_SRCSET, HERO_FALLBACK, HERO_HEIGHT, HERO_SIZES, HERO_WEBP_SRCSET, HERO_WIDTH } from "@/lib/site/heroImages";
 
 const HOME_LANGS: HomeLang[] = ["fr", "en", "es"];
 /**
@@ -34,7 +36,6 @@ const HOME_LANGS: HomeLang[] = ["fr", "en", "es"];
  * (une seule colonne), les groupes s'empilent dans ce même ordre.
  */
 const GROUP_ORDER: string[] = ["commercial", "insights", "supply", "finance"];
-const BG_IMAGE = "/images/3.png";
 
 // ─── Icônes ────────────────────────────────────────────────────────────────────
 const stroke = { fill: "none", stroke: "currentColor", strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true, focusable: "false" as const };
@@ -72,6 +73,7 @@ const FEATURE_ICONS = [IconTarget, IconBars, IconShield, IconFlag];
 const SECTOR_NAMES: Record<string, Localized> = Object.fromEntries(SECTORS.map((s) => [s.code, s.name]));
 
 function SectorOrbit({ lang, label }: { lang: HomeLang; label: string }) {
+  const to = useLocalizedHref();
   const nameOf = (code: string) => (SECTOR_NAMES[code] ? pick(SECTOR_NAMES[code], lang) : code);
   return (
     <div className="hp-orbit">
@@ -111,7 +113,7 @@ function SectorOrbit({ lang, label }: { lang: HomeLang; label: string }) {
               data-sector={m.code}
               style={{ left: `${(m.x / ORBIT_IMG_W) * 100}%`, top: `${(m.y / ORBIT_IMG_H) * 100}%`, "--i": i } as React.CSSProperties}
             >
-              <Link href={`/products#sector-${m.code}`} className="hp-orbit-link" aria-label={nameOf(m.code)}>
+              <Link href={to(`/sectors/${m.code}`)} className="hp-orbit-link" aria-label={nameOf(m.code)}>
                 <span className="hp-orbit-tile">
                   <svg viewBox="0 0 24 24" fill="none" stroke="url(#hp-orbit-icon-grad)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
                     {SECTOR_ICON_PATHS[m.code] ?? SECTOR_ICON_PATHS.other}
@@ -152,16 +154,16 @@ function TestimonialList({ items, hidden }: { items: { quote: string; name: stri
 }
 
 // ─── Écran de chargement ───────────────────────────────────────────────────────
-// Le logo (loader unique de l'application, components/ui/Spinner) tourne en plein écran jusqu'à ce que l'image de fond
-// du premier écran soit téléchargée ET décodée ; la page apparaît ensuite en fondu, image comprise.
-// Trois sécurités empêchent de rester bloqué sur le logo :
+// Le logo (loader unique de l'application, components/ui/Spinner) tourne en plein écran le temps que l'image de fond du premier écran
+// soit téléchargée ET décodée (22 à 39 Ko : une fraction de seconde) ; la page apparaît ensuite en fondu, image comprise.
+// L'attente est courte et bornée : le contenu de l'accueil ne reste jamais caché derrière le logo (moteurs de recherche, connexions lentes) :
 //  - image introuvable ou en erreur : la page s'affiche tout de suite ;
-//  - image trop lente : la page s'affiche au bout de BG_MAX_WAIT_MS ;
+//  - image trop lente : la page s'affiche au bout de BG_MAX_WAIT_MS (l'image apparaît quand elle arrive) ;
 //  - JavaScript qui ne démarre pas : le CSS affiche la page au bout de BG_NO_SCRIPT_MS.
-/** Attente maximale de l'image de fond, en millisecondes (1 minute). */
-const BG_MAX_WAIT_MS = 60_000;
+/** Attente maximale de l'image de fond, en millisecondes. */
+const BG_MAX_WAIT_MS = 2_500;
 /** Si JavaScript ne démarre pas : délai avant que le CSS affiche la page, en millisecondes. */
-const BG_NO_SCRIPT_MS = 10_000;
+const BG_NO_SCRIPT_MS = 4_000;
 /** Durée du fondu de sortie, en millisecondes. */
 const LOADER_FADE_MS = 350;
 /** L'écran de chargement a déjà joué dans cet onglet : au retour sur l'accueil, la page s'affiche directement. */
@@ -243,6 +245,7 @@ function HomeLoader({ imgRef, onGone }: { imgRef: React.RefObject<HTMLImageEleme
 // ─── Page ──────────────────────────────────────────────────────────────────────
 export default function HomePage(): React.ReactElement {
   const { language } = useLanguage();
+  const to = useLocalizedHref();
   const lang: HomeLang = HOME_LANGS.includes(language as HomeLang) ? (language as HomeLang) : "en";
   const text = HOME_TEXTS[lang];
 
@@ -260,12 +263,14 @@ export default function HomePage(): React.ReactElement {
   const onLoaderGone = useCallback(() => setPageShown(true), []);
 
   const year = new Date().getFullYear();
+  // Mêmes entrées que le menu des autres pages publiques (app/(site)/layout.tsx), dans l'adresse de la langue de l'écran.
   const nav = [
-    { href: "/", label: text.header.home },
-    { href: "/products", label: text.header.products },
-    { href: "/blog", label: text.header.blog },
-    { href: "/about", label: text.header.about },
-    { href: "/contact", label: text.header.contact },
+    { href: to("/"), label: text.header.home },
+    { href: to("/products"), label: text.header.products },
+    { href: to("/sectors"), label: text.header.sectors },
+    { href: to("/blog"), label: text.header.blog },
+    { href: to("/about"), label: text.header.about },
+    { href: to("/contact"), label: text.header.contact },
   ];
 
   return (
@@ -288,7 +293,13 @@ export default function HomePage(): React.ReactElement {
         {/* ── Premier écran ── */}
         <section className="hp-hero" aria-labelledby="hp-title">
           {/* fetchPriority « high » : le navigateur télécharge l'image de fond en premier (le logo tourne en l'attendant) */}
-          <img ref={bgRef} className="hp-bg-img" src={BG_IMAGE} alt="" aria-hidden="true" draggable={false} decoding="async" fetchPriority="high" />
+          {/* Image de fond : AVIF ou WebP (22 à 39 Ko au lieu des 1,2 Mo du PNG d'origine, public/images/3.png), 4 largeurs (lib/site/heroImages.ts,
+              généré par scripts/generate-seo-images.mjs). Largeur et hauteur : le navigateur réserve la place avant le téléchargement. */}
+          <picture>
+            <source type="image/avif" srcSet={HERO_AVIF_SRCSET} sizes={HERO_SIZES} />
+            <source type="image/webp" srcSet={HERO_WEBP_SRCSET} sizes={HERO_SIZES} />
+            <img ref={bgRef} className="hp-bg-img" src={HERO_FALLBACK} width={HERO_WIDTH} height={HERO_HEIGHT} alt="" aria-hidden="true" draggable={false} decoding="async" fetchPriority="high" />
+          </picture>
           <SectorOrbit lang={lang} label={text.orbitLabel} />
 
           <div className="hp-hero-content">
@@ -307,7 +318,7 @@ export default function HomePage(): React.ReactElement {
                     {text.dashboardCta}
                     <span className="hp-cta-arrow"><IconArrow /></span>
                   </Link>
-                  <Link href="/products" className="hp-ghost">{text.productsCta}</Link>
+                  <Link href={to("/products")} className="hp-ghost">{text.productsCta}</Link>
                 </>
               ) : (
                 <>
@@ -413,7 +424,7 @@ export default function HomePage(): React.ReactElement {
                 );
               })}
             </div>
-            <p className="hp-more"><Link href="/products" className="hp-link">{text.modules.cta} <IconArrow /></Link></p>
+            <p className="hp-more"><Link href={to("/products")} className="hp-link">{text.modules.cta} <IconArrow /></Link></p>
           </div>
         </section>
 
@@ -428,7 +439,7 @@ export default function HomePage(): React.ReactElement {
             <ul className="hp-sectors">
               {sortEditions(SECTORS).map((sector) => (
                 <li key={sector.code}>
-                  <Link href={`/products#sector-${sector.code}`} className="hp-sector">
+                  <Link href={to(`/sectors/${sector.code}`)} className="hp-sector">
                     <EditionLogo code={sector.code} size="md" />
                     <span className="hp-sector-name">{editionName(sector.code, lang, pick(sector.name, lang))}</span>
                     <span className="hp-sector-tag">{editionTagline(sector.code, lang)}</span>
@@ -437,7 +448,7 @@ export default function HomePage(): React.ReactElement {
                 </li>
               ))}
             </ul>
-            <p className="hp-more"><Link href="/products#sectors" className="hp-link">{text.sectors.cta} <IconArrow /></Link></p>
+            <p className="hp-more"><Link href={to("/sectors")} className="hp-link">{text.sectors.cta} <IconArrow /></Link></p>
           </div>
         </section>
 
@@ -499,7 +510,7 @@ export default function HomePage(): React.ReactElement {
                 {workspace ? text.dashboardCta : text.final.primary}
                 <span className="hp-cta-arrow"><IconArrow /></span>
               </Link>
-              <Link href="/products" className="hp-ghost hp-ghost-light">{text.final.secondary}</Link>
+              <Link href={to("/products")} className="hp-ghost hp-ghost-light">{text.final.secondary}</Link>
             </div>
           </div>
         </section>
@@ -508,8 +519,8 @@ export default function HomePage(): React.ReactElement {
       <footer className="hp-footer">
         <div className="hp-wrap hp-footer-grid">
           <div>
-            <Link href="/" className="st-brand" aria-label="Inovexa ERP">
-              <img src="/images/logo.png" alt="" width={40} height={40} />
+            <Link href={to("/")} className="st-brand" aria-label="Inovexa ERP">
+              <img src="/images/logo-92.png" alt="" width={92} height={77} />
               <span className="st-brand-name" lang="en" dir="ltr"><b>INOV</b>EXA <span>ERP</span></span>
             </Link>
             <p className="hp-footer-tagline">{text.footer.tagline}</p>
@@ -517,15 +528,15 @@ export default function HomePage(): React.ReactElement {
           <nav aria-label={text.footer.product}>
             <h2 className="hp-footer-title">{text.footer.product}</h2>
             <ul>
-              <li><Link href="/products">{text.header.products}</Link></li>
-              <li><Link href="/blog">{text.header.blog}</Link></li>
+              <li><Link href={to("/products")}>{text.header.products}</Link></li>
+              <li><Link href={to("/blog")}>{text.header.blog}</Link></li>
             </ul>
           </nav>
           <nav aria-label={text.footer.company}>
             <h2 className="hp-footer-title">{text.footer.company}</h2>
             <ul>
-              <li><Link href="/about">{text.header.about}</Link></li>
-              <li><Link href="/contact">{text.header.contact}</Link></li>
+              <li><Link href={to("/about")}>{text.header.about}</Link></li>
+              <li><Link href={to("/contact")}>{text.header.contact}</Link></li>
             </ul>
           </nav>
           <nav aria-label={text.footer.account}>
@@ -544,8 +555,8 @@ export default function HomePage(): React.ReactElement {
             <a href="https://msai-systems.com" target="_blank" rel="noopener noreferrer">MSAI Systems</a>
           </p>
           <p>
-            <Link href="/privacy">{text.footer.privacy}</Link>
-            <Link href="/terms">{text.footer.terms}</Link>
+            <Link href={to("/privacy")}>{text.footer.privacy}</Link>
+            <Link href={to("/terms")}>{text.footer.terms}</Link>
           </p>
         </div>
       </footer>

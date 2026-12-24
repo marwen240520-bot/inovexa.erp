@@ -49,7 +49,12 @@ async function openHome(page: Page, context: BrowserContext, lang: Lang): Promis
   await setLang(context, lang);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await expect(page.locator(".hp-groups > .hp-group")).toHaveCount(4);
+  const cards = page.locator(".hp-groups > .hp-group");
+  await expect(cards).toHaveCount(4);
+  // Le contenu de la page est envoyé dans un bloc « hidden » (écran de chargement de la route) que Next affiche par un petit script : les cartes sont
+  // déjà dans le document mais sans largeur (display: none) tant que ce script n'a pas tourné, surtout sur une machine chargée. On ne mesure donc
+  // qu'une fois les quatre cartes réellement affichées.
+  for (let i = 0; i < 4; i += 1) await expect(cards.nth(i)).toBeVisible();
 }
 
 for (const lang of LANGS) {

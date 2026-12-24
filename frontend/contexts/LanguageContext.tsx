@@ -2,6 +2,7 @@
 "use client";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { LANG_COOKIE, deepMerge, intlLocale, isSupportedLanguage, lookup } from "@/lib/i18n";
+import { isPublicPath, stripLangPrefix } from "@/lib/site/paths";
 
 interface LanguageContextType {
   language: string;
@@ -86,12 +87,15 @@ export function LanguageProvider({
     }
   }, []);
 
-  // Migration : langue choisie avant l'existence du cookie (stockée seulement dans localStorage)
+  // Migration : langue choisie avant l'existence du cookie (stockée seulement dans localStorage).
+  // Jamais sur une page publique traduite : son adresse (/, /en, /es…) fixe sa langue, et la contredire après coup
+  // donnerait un contenu qui ne correspond plus à l'adresse (ni à l'<html lang> servi aux moteurs de recherche).
   useEffect(() => {
     let saved: string | null = null;
     try { saved = localStorage.getItem("language"); } catch { /* ignoré */ }
     const hasCookie = typeof document !== "undefined" && document.cookie.includes(`${LANG_COOKIE}=`);
-    if (!hasCookie && isSupportedLanguage(saved) && saved !== state.language) {
+    const onPublicPage = isPublicPath(stripLangPrefix(window.location.pathname));
+    if (!hasCookie && !onPublicPage && isSupportedLanguage(saved) && saved !== state.language) {
       changeLanguage(saved);
     } else {
       persistLanguage(state.language);

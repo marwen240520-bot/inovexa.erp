@@ -1,30 +1,19 @@
-﻿"use client";
+// app/not-found.tsx — page 404 : toute adresse inconnue, et tout notFound() d'une page.
+// Dans la langue de l'adresse (/…, /en/…, /es/…) et avec l'en-tête et le pied de page du site public ; le statut reste 404 (et Next ajoute « noindex »).
+import type { Metadata } from "next";
+import SiteLayout from "@/app/(site)/layout";
+import NotFoundContent from "@/components/site/NotFoundContent";
+import { getSiteLang, siteT } from "@/lib/site/content";
 
-import Link from "next/link";
+export async function generateMetadata(): Promise<Metadata> {
+  const t = siteT(await getSiteLang());
+  return { title: t("notFound.title"), robots: { index: false, follow: true } };
+}
 
 export default function NotFound() {
   return (
-    <div style={{
-      minHeight: "100vh",
-      background: "var(--theme-background)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      flexDirection: "column",
-      gap: "20px"
-    }}>
-      <div style={{ fontSize: "64px" }}>🔍</div>
-      <h1 style={{ color: "var(--theme-text)", fontSize: "24px" }}>Page non trouvée</h1>
-      <p style={{ color: "var(--theme-text-secondary)" }}>La page que vous cherchez n'existe pas.</p>
-      <Link href="/" style={{
-        padding: "12px 24px",
-        background: "#667eea",
-        color: "white",
-        textDecoration: "none",
-        borderRadius: "8px"
-      }}>
-        Retour à l'accueil
-      </Link>
-    </div>
+    <SiteLayout>
+      <NotFoundContent />
+    </SiteLayout>
   );
 }

@@ -114,8 +114,9 @@ n'est pas terminé : c'est un guidage de l'interface, pas un contrôle d'accès 
 ## 5. Page d'accueil : icônes des secteurs
 
 La couronne d'icônes du premier écran montre maintenant **les 19 secteurs** (un pictogramme par édition, les mêmes que sur les cartes de la page
-Produits : `frontend/components/site/SectorIcon.tsx`) à la place des icônes de modules. Chaque pastille est un lien vers la fiche du secteur
-(`/products#sector-<code>`), nomme le secteur au survol et au clavier, et reste accessible (`aria-label`). La section « Modules » plus bas sur la page
+Produits : `frontend/components/site/SectorIcon.tsx`) à la place des icônes de modules. Chaque pastille est un lien vers la page du secteur
+(`/sectors/<code>`, `/en/sectors/<code>`, `/es/sectors/<code>` depuis la v15 : une adresse que les moteurs de recherche peuvent explorer ; avant, une ancre de la
+page Produits, qui reste en place), nomme le secteur au survol et au clavier, et reste accessible (`aria-label`). La section « Modules » plus bas sur la page
 garde les pictogrammes des **modules** : seule l'orbite a changé. Comme avant, l'orbite est masquée sous 1200 px de large (tablette et téléphone).
 
 ## 6. Décisions prises par défaut, à valider

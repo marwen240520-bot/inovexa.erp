@@ -42,11 +42,24 @@ retirez-les de Render.
 | Variable | Rôle |
 |---|---|
 | `NEXT_PUBLIC_API_URL` | Adresse publique de l'API de CET environnement. |
-| `NEXT_PUBLIC_SITE_URL` | `https://www.inovexa-erp.com` (liens canoniques, sitemap). C'est aussi la valeur par défaut du code. |
+| `NEXT_PUBLIC_SITE_URL` | `https://www.inovexa-erp.com` (liens canoniques, hreflang, sitemap, données structurées, redirection de l'hôte jumeau). C'est aussi la valeur par défaut du code ; variable lue **au build** : la modifier demande un nouveau déploiement. |
+| `SITE_HOST_REDIRECT` | Facultatif, lu **au build**. `off` désactive la redirection `inovexa-erp.com` → `www.inovexa-erp.com` faite par l'application (à utiliser si l'hébergeur la fait déjà ou la fait dans l'autre sens). |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AI_RATE_LIMIT` | Assistant IA (clé **secrète**, côté serveur Vercel uniquement). |
 | `NEXT_PUBLIC_DEMO_VIDEO_BASE` | Facultatif : adresse d'hébergement des vidéos de démonstration. Il suffit d'y mettre les trois fichiers `inovexa-demo-fr.mp4`, `inovexa-demo-en.mp4` et `inovexa-demo-es.mp4` (ni sous-titres, ni affiche). |
 
 Le domaine `www.inovexa-erp.com` est le domaine principal du projet Vercel ; `inovexa-erp.com` (sans www) redirige vers lui.
+Depuis la v15, l'application fait elle-même cette redirection (301, chemin et paramètres conservés, **production seulement**) : avant, les deux
+adresses répondaient 200 avec le même contenu et Google voyait deux copies du site. **Les deux réglages doivent désigner le même hôte**
+(sinon : boucle de redirections). Vérification après déploiement (PowerShell) :
+
+```powershell
+curl.exe -sI https://inovexa-erp.com/products
+curl.exe -sI https://www.inovexa-erp.com/products
+```
+
+Le premier doit répondre `301` avec `Location: https://www.inovexa-erp.com/products` ; le second `200`. Si l'hébergeur redirige déjà dans l'autre
+sens (www → sans www), renseignez `NEXT_PUBLIC_SITE_URL=https://inovexa-erp.com` (même build) ou posez `SITE_HOST_REDIRECT=off`. Détails, adresses par
+langue (`/`, `/en`, `/es`) et contrôles SEO : `docs/SEO.md`.
 L'adresse `*.vercel.app` n'est communiquée à aucun client. Les anciennes adresses `/pricing`, `/subscription`,
 `/dashboard/billing`, `/admin/plans` et `/admin/payments` redirigent d'elles-mêmes (`frontend/next.config.js`).
 
