@@ -22,7 +22,7 @@ Si le site exige la vérification de l'email à l'inscription, désactivez-la da
 
 | Projet | Fichiers | Écran | Contenu |
 |---|---|---|---|
-| `parcours` | `*.spec.ts` à la racine de `e2e/` | ordinateur (un test sur téléphone) | inscription allégée → assistant « Configurez votre compte » (profil, société, secteur, **modules**) → ERP (`inscription-configuration`), accueil et page Produits (`inscription-edition`), inscription → facture → règlement → export TEIF, langues FR/EN/ES des factures, cookie de session |
+| `parcours` | `*.spec.ts` à la racine de `e2e/` | ordinateur (un test sur téléphone) | inscription allégée → assistant « Configurez votre compte » (profil, société, secteur, **modules**) → ERP (`inscription-configuration`), accueil et page Produits (`inscription-edition`), **accueil : quatre cartes de modules de même taille et vidéo sans sous-titres, en FR/EN/ES (`accueil-cartes-video`, sans compte)**, inscription → facture → règlement → export TEIF, langues FR/EN/ES des factures, cookie de session |
 | `bureau` | `modules/**/*.spec.ts` (sauf `mobile-pages`) | 1280 × 800 | un fichier par module cœur (voir ci-dessous), plus `tableaux-ordinateur` |
 | `mobile` | `modules/` : affichage, clients, produits, caisse, rh, devis-facture-reglement, secteur, accueil-bureau, accueil-graphiques, **accueil-presentation**, **guide-demarrage**, **mobile-pages** | Pixel 7 (412 × 915, tactile) | mêmes parcours, sur téléphone, et la mesure des 120 pages |
 

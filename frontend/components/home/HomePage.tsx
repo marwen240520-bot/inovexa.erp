@@ -28,8 +28,12 @@ import { getStoredUser, getToken, homeFor } from "@/lib/session";
 import { Nero, NeroBadge } from "@/components/ui/Nero";
 
 const HOME_LANGS: HomeLang[] = ["fr", "en", "es"];
-/** Répartition des groupes de modules (lib/catalog.ts › MODULE_GROUPS) sur deux colonnes. */
-const GROUP_COLUMNS: string[][] = [["commercial", "insights"], ["supply", "finance"]];
+/**
+ * Ordre des quatre groupes de modules (lib/catalog.ts › MODULE_GROUPS) sur la page d'accueil. La grille se remplit par
+ * colonne : colonne de gauche = commercial puis insights, colonne de droite = supply puis finance. Sur un écran étroit
+ * (une seule colonne), les groupes s'empilent dans ce même ordre.
+ */
+const GROUP_ORDER: string[] = ["commercial", "insights", "supply", "finance"];
 const BG_IMAGE = "/images/3.png";
 
 // ─── Icônes ────────────────────────────────────────────────────────────────────
@@ -386,32 +390,28 @@ export default function HomePage(): React.ReactElement {
               <h2 id="hp-modules-title" className="hp-h2">{text.modules.title}</h2>
               <p className="hp-lead">{text.modules.lead}</p>
             </header>
-            {/* Deux colonnes de hauteur voisine : les groupes courts sont empilés avec les longs */}
+            {/* Quatre cartes de même taille : deux colonnes × deux rangées de même hauteur (la plus haute des quatre) */}
             <div className="hp-groups">
-              {GROUP_COLUMNS.map((column) => (
-                <div key={column.join("-")} className="hp-groups-col">
-                  {column.map((id) => {
-                    const group = MODULE_GROUPS.find((g) => g.id === id);
-                    if (!group) return null;
-                    return (
-                      <article key={group.id} className="hp-group">
-                        <h3 className="hp-group-title">{pick(group.label, lang)}</h3>
-                        <ul className="hp-modules">
-                          {group.modules.map((key) => (
-                            <li key={key}>
-                              <span className="hp-module-icon"><ModuleIcon name={key} size={18} /></span>
-                              <span>
-                                <strong>{pick(MODULE_INFO[key].label, lang)}</strong>
-                                <span className="hp-module-desc">{pick(MODULE_INFO[key].desc, lang)}</span>
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </article>
-                    );
-                  })}
-                </div>
-              ))}
+              {GROUP_ORDER.map((id) => {
+                const group = MODULE_GROUPS.find((g) => g.id === id);
+                if (!group) return null;
+                return (
+                  <article key={group.id} className="hp-group" data-group={group.id}>
+                    <h3 className="hp-group-title">{pick(group.label, lang)}</h3>
+                    <ul className="hp-modules">
+                      {group.modules.map((key) => (
+                        <li key={key}>
+                          <span className="hp-module-icon"><ModuleIcon name={key} size={18} /></span>
+                          <span>
+                            <strong>{pick(MODULE_INFO[key].label, lang)}</strong>
+                            <span className="hp-module-desc">{pick(MODULE_INFO[key].desc, lang)}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                );
+              })}
             </div>
             <p className="hp-more"><Link href="/products" className="hp-link">{text.modules.cta} <IconArrow /></Link></p>
           </div>
@@ -725,8 +725,10 @@ const STYLES = `
   .hp-ai-badge { display: inline-flex; vertical-align: middle; margin-inline-start: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(91, 63, 224, 0.1); color: var(--hp-accent); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.4; white-space: nowrap; }
 
   /* Modules, par groupe */
-  .hp-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
-  .hp-groups-col { display: grid; gap: 18px; }
+  /* Quatre cartes identiques : 2 colonnes égales × 2 rangées « 1fr » (les deux rangées prennent la hauteur de la plus haute
+     carte) ; la grille se remplit par colonne, donc commercial/insights à gauche et supply/finance à droite. Les cartes
+     s'étirent (pas d'align-items: start) et leur contenu reste aligné en haut. */
+  .hp-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, 1fr); grid-auto-flow: column; gap: 18px; }
   .hp-group { padding: 24px; border-radius: 20px; background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(255, 255, 255, 0.95); box-shadow: 0 12px 32px rgba(62, 84, 190, 0.1); }
   .hp-group-title { margin-bottom: 14px !important; padding-bottom: 12px; border-bottom: 1px solid var(--hp-line); font-size: 19px; font-weight: 700; }
   .hp-modules { display: grid; gap: 14px; }
@@ -793,6 +795,8 @@ const STYLES = `
     .hp-sectors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 860px) {
+    /* Une seule colonne : même largeur pour les quatre cartes, hauteur propre à chacune (pas de grand vide sous les courtes) */
+    .hp-groups { grid-template-rows: none; grid-auto-flow: row; }
     .hp-groups, .hp-steps { grid-template-columns: 1fr; }
     .hp-footer-grid { grid-template-columns: 1fr 1fr; }
   }
