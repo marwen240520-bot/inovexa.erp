@@ -1,0 +1,192 @@
+{
+  "code": "tunisia",
+  "currencies": [
+    "TND"
+  ],
+  "sectors": [
+    "textile",
+    "agrifood",
+    "commerce",
+    "hospitality",
+    "manufacturing",
+    "services"
+  ],
+  "articles": [
+    "top-erp-tunisia",
+    "tunisia-textile-erp"
+  ],
+  "fr": {
+    "name": "Tunisie",
+    "countries": [
+      "Tunisie"
+    ],
+    "summary": "TVA 0, 7, 13 et 19 %, timbre fiscal, retenue à la source, fichier TEIF pour El Fatoora et paie CNSS : les règles tunisiennes sont intégrées.",
+    "seoTitle": "ERP Tunisie : logiciel de gestion cloud gratuit | Inovexa",
+    "seoDescription": "Inovexa ERP pour les entreprises tunisiennes : TVA 0, 7, 13 et 19 %, timbre fiscal, retenue à la source, TEIF El Fatoora et paie. Gratuit, 100 % en ligne.",
+    "h1": "Logiciel ERP en Tunisie : gestion cloud gratuite pour votre entreprise",
+    "lead": "Inovexa ERP est conçu à Tunis. Pour une société tunisienne, la TVA, le timbre fiscal, la retenue à la source, le fichier TEIF d'El Fatoora et la paie sont pris en charge, en plus des ventes, du stock, des achats, de la facturation et de la comptabilité. Gratuit, 100 % en ligne, sans carte bancaire.",
+    "setup": [
+      {
+        "label": "Devise",
+        "value": "Dinar tunisien (TND), toujours, avec trois décimales."
+      },
+      {
+        "label": "TVA",
+        "value": "0, 7, 13 et 19 % proposés d'office ; taux et seuils se règlent dans les paramètres de la société."
+      },
+      {
+        "label": "Identifiant fiscal",
+        "value": "Matricule fiscal contrôlé (ou CIN à huit chiffres)."
+      },
+      {
+        "label": "Langues",
+        "value": "Interface en français, en anglais et en espagnol ; pas d'interface en arabe."
+      }
+    ],
+    "can": [
+      "Devis, bons de livraison, factures et avoirs ; droit de timbre sur les factures et retenue à la source (taux client, seuil) appliqués.",
+      "Fichier TEIF 1.8.8 attendu par El Fatoora : la signature et l'envoi se font sur la plateforme de Tunisie TradeNet, avec votre certificat.",
+      "Paie avec CNSS, barème IRPP et CSS, bulletins en PDF : les taux sont à faire valider par votre comptable.",
+      "Montant en toutes lettres en dinars sur les PDF, caisse avec rapport Z, stock multi-dépôts et déclaration de TVA."
+    ],
+    "cannot": [
+      "Pas d'interface en arabe : l'écran existe en français, en anglais et en espagnol, et les PDF sont en caractères latins avec des libellés en français.",
+      "Pas de signature électronique ni d'envoi automatique à TTN : ils restent à faire sur la plateforme d'El Fatoora.",
+      "Une société travaille dans une seule devise : pas de factures en devise étrangère ni de taux de change."
+    ],
+    "faq": [
+      {
+        "q": "Inovexa ERP convient-il à une PME tunisienne ?",
+        "a": "Oui : la TVA tunisienne, le timbre, la retenue à la source, le fichier TEIF et la paie CNSS et IRPP sont prévus. Vous choisissez votre secteur à l'inscription et les modules utiles sont activés d'office."
+      },
+      {
+        "q": "Génère-t-il la facture électronique El Fatoora ?",
+        "a": "Il produit le fichier TEIF 1.8.8. La signature avec votre certificat et l'envoi se font sur la plateforme d'El Fatoora de TTN."
+      },
+      {
+        "q": "Est-ce vraiment gratuit en Tunisie ?",
+        "a": "Oui : aucun abonnement, aucun paiement, tous les modules et des utilisateurs illimités. L'ERP est 100 % en ligne."
+      },
+      {
+        "q": "En quoi diffère-t-il d'un ERP open source installé sur un serveur ?",
+        "a": "Inovexa ERP est un service en ligne : rien à installer, à héberger ni à mettre à jour. Ce n'est pas un logiciel open source à déployer soi-même."
+      }
+    ]
+  },
+  "en": {
+    "name": "Tunisia",
+    "countries": [
+      "Tunisia"
+    ],
+    "summary": "0, 7, 13 and 19% VAT, stamp duty, withholding tax, the TEIF file for El Fatoora and CNSS payroll: Tunisian rules are built in.",
+    "seoTitle": "ERP Software for Tunisia: Free Cloud ERP | Inovexa ERP",
+    "seoDescription": "Inovexa ERP for Tunisian businesses: 0, 7, 13 and 19% VAT, stamp duty, withholding tax, El Fatoora TEIF file and payroll. Free and 100% online, no bank card.",
+    "h1": "ERP software in Tunisia: free cloud management for your business",
+    "lead": "Inovexa ERP is designed in Tunis. For a Tunisian company, VAT, stamp duty, withholding tax, the El Fatoora TEIF file and payroll are handled, on top of sales, stock, purchasing, invoicing and accounting. Free, 100% online, no bank card.",
+    "setup": [
+      {
+        "label": "Currency",
+        "value": "Tunisian dinar (TND), always, with three decimals."
+      },
+      {
+        "label": "VAT",
+        "value": "0, 7, 13 and 19% offered from the start; rates and thresholds are set in the company settings."
+      },
+      {
+        "label": "Tax ID",
+        "value": "Checked tax registration number (or an eight-digit ID card number)."
+      },
+      {
+        "label": "Languages",
+        "value": "Interface in French, English and Spanish; no Arabic interface."
+      }
+    ],
+    "can": [
+      "Quotes, delivery notes, invoices and credit notes; stamp duty on invoices and withholding tax (customer rate, threshold) applied.",
+      "The TEIF 1.8.8 file expected by El Fatoora: signing and sending are done on the Tunisie TradeNet platform, with your certificate.",
+      "Payroll with CNSS, the IRPP scale and CSS, payslips as PDF: the rates should be validated by your accountant.",
+      "Amount in words in dinars on PDFs, point of sale with Z report, multi-warehouse stock and VAT return."
+    ],
+    "cannot": [
+      "No Arabic interface: the screen exists in French, English and Spanish, and PDFs use Latin characters with French labels.",
+      "No electronic signature or automatic sending to TTN: these remain to be done on the El Fatoora platform.",
+      "A company works in a single currency: no foreign-currency invoices and no exchange rates."
+    ],
+    "faq": [
+      {
+        "q": "Is Inovexa ERP suitable for a Tunisian SME?",
+        "a": "Yes: Tunisian VAT, stamp duty, withholding tax, the TEIF file and CNSS and IRPP payroll are provided. You pick your sector when you sign up and the useful modules are switched on."
+      },
+      {
+        "q": "Does it generate the El Fatoora electronic invoice?",
+        "a": "It produces the TEIF 1.8.8 file. Signing it with your certificate and sending it are done on TTN's El Fatoora platform."
+      },
+      {
+        "q": "Is it really free in Tunisia?",
+        "a": "Yes: no subscription, no payment, every module and unlimited users. The ERP is 100% online."
+      },
+      {
+        "q": "How does it differ from an open-source ERP installed on a server?",
+        "a": "Inovexa ERP is an online service: nothing to install, host or update. It is not open-source software that you deploy yourself."
+      }
+    ]
+  },
+  "es": {
+    "name": "Túnez",
+    "countries": [
+      "Túnez"
+    ],
+    "summary": "IVA del 0, 7, 13 y 19 %, timbre fiscal, retención en origen, archivo TEIF para El Fatoora y nómina CNSS: las reglas tunecinas están integradas.",
+    "seoTitle": "ERP para Túnez: software de gestión en la nube | Inovexa",
+    "seoDescription": "Inovexa ERP para empresas tunecinas: IVA del 0, 7, 13 y 19 %, timbre fiscal, retención en origen, archivo TEIF de El Fatoora y nómina. Gratis y 100 % en línea.",
+    "h1": "Software ERP en Túnez: gestión en la nube gratuita para su empresa",
+    "lead": "Inovexa ERP está diseñado en Túnez. Para una empresa tunecina, el IVA, el timbre fiscal, la retención en origen, el archivo TEIF de El Fatoora y la nómina están cubiertos, además de las ventas, el stock, las compras, la facturación y la contabilidad. Gratis, 100 % en línea, sin tarjeta.",
+    "setup": [
+      {
+        "label": "Moneda",
+        "value": "Dinar tunecino (TND), siempre, con tres decimales."
+      },
+      {
+        "label": "IVA",
+        "value": "0, 7, 13 y 19 % de entrada; los tipos y los umbrales se ajustan en los parámetros de la empresa."
+      },
+      {
+        "label": "Identificación fiscal",
+        "value": "Número de identificación fiscal controlado (o DNI de ocho cifras)."
+      },
+      {
+        "label": "Idiomas",
+        "value": "Interfaz en francés, inglés y español; sin interfaz en árabe."
+      }
+    ],
+    "can": [
+      "Presupuestos, albaranes, facturas y abonos; timbre fiscal en las facturas y retención en origen (tipo del cliente, umbral) aplicados.",
+      "Archivo TEIF 1.8.8 que espera El Fatoora: la firma y el envío se hacen en la plataforma de Tunisie TradeNet, con su certificado.",
+      "Nómina con CNSS, escala del IRPP y CSS, recibos en PDF: su contable debe validar los tipos.",
+      "Importe en letras en dinares en los PDF, caja con informe Z, stock multialmacén y declaración de IVA."
+    ],
+    "cannot": [
+      "Sin interfaz en árabe: la pantalla existe en francés, inglés y español, y los PDF usan caracteres latinos con etiquetas en francés.",
+      "Sin firma electrónica ni envío automático a TTN: se hacen en la plataforma de El Fatoora.",
+      "Una empresa trabaja en una sola moneda: sin facturas en divisa extranjera ni tipos de cambio."
+    ],
+    "faq": [
+      {
+        "q": "¿Sirve Inovexa ERP para una pyme tunecina?",
+        "a": "Sí: el IVA tunecino, el timbre, la retención en origen, el archivo TEIF y la nómina con CNSS e IRPP están previstos. Al registrarse elige su sector y se activan los módulos útiles."
+      },
+      {
+        "q": "¿Genera la factura electrónica de El Fatoora?",
+        "a": "Produce el archivo TEIF 1.8.8. La firma con su certificado y el envío se hacen en la plataforma El Fatoora de TTN."
+      },
+      {
+        "q": "¿Es realmente gratis en Túnez?",
+        "a": "Sí: sin suscripción, sin pagos, todos los módulos y usuarios ilimitados. El ERP es 100 % en línea."
+      },
+      {
+        "q": "¿En qué se diferencia de un ERP de código abierto instalado en un servidor?",
+        "a": "Inovexa ERP es un servicio en línea: nada que instalar, alojar ni actualizar. No es un software de código abierto que usted despliegue."
+      }
+    ]
+  }
+}

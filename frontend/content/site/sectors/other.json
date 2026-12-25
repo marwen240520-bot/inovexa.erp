@@ -1,0 +1,142 @@
+{
+  "code": "other",
+  "articles": [
+    "how-to-choose-erp",
+    "what-is-erp"
+  ],
+  "fr": {
+    "intro": [
+      "Votre activité ne rentre dans aucune des autres éditions, ou elle en mélange plusieurs ? L'édition Polyvalent ouvre tous les modules de gestion : ventes, caisse, achats, commandes, stock, livraison, ressources humaines, rendez-vous et projets.",
+      "Trois modules simples s'y ajoutent pour ce qui ne rentre pas ailleurs : les contrats, les équipements et actifs, les demandes et le suivi. Gratuit, 100 % en ligne."
+    ],
+    "scenarios": [
+      {
+        "title": "Suivre ses contrats",
+        "text": "Un contrat indique son sens et ses conditions, et avance : brouillon, actif, à renouveler, terminé. Vous voyez ce qui arrive à échéance.",
+        "modules": [
+          "contracts",
+          "core:clients"
+        ]
+      },
+      {
+        "title": "Garder la trace de ses équipements",
+        "text": "Chaque équipement ou actif a son numéro de série et son emplacement, avec un état : actif, en réparation, ou sorti de l'inventaire.",
+        "modules": [
+          "assets"
+        ]
+      },
+      {
+        "title": "Traiter les demandes internes ou clients",
+        "text": "Une demande a sa priorité et son détail, et passe de « Ouvert » à « En cours » puis « Clôturé ». Une seule liste pour tout ce qui ne s'est pas encore transformé en vente ou en projet.",
+        "modules": [
+          "requests",
+          "core:projects"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Comment choisir entre Polyvalent et une édition métier ?",
+        "a": "Si une édition correspond à votre métier, elle ajoute des modules spécialisés ; sinon, Polyvalent ouvre tous les modules de gestion. Vous pouvez ajuster les modules après l'inscription."
+      },
+      {
+        "q": "Faut-il payer pour activer tous les modules ?",
+        "a": "Non. Tous les modules sont gratuits, sans abonnement et sans carte bancaire, avec des utilisateurs illimités."
+      },
+      {
+        "q": "L'ERP s'adapte-t-il à plusieurs activités dans une même société ?",
+        "a": "Oui : produits, catégories et services se paramètrent librement, et le module Ventes suit les ventes par client, par produit et par période."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "Does your business fit none of the other editions, or mix several of them? The General edition opens all the management modules: sales, point of sale, purchasing, orders, stock, delivery, human resources, appointments and projects.",
+      "Three simple modules are added for whatever fits nowhere else: contracts, equipment and assets, requests and follow-up. Free, 100% online."
+    ],
+    "scenarios": [
+      {
+        "title": "Follow your contracts",
+        "text": "A contract states its direction and its conditions, and moves forward: draft, active, to renew, finished. You see what is coming due.",
+        "modules": [
+          "contracts",
+          "core:clients"
+        ]
+      },
+      {
+        "title": "Keep track of your equipment",
+        "text": "Each piece of equipment or asset has its serial number and its location, with a state: active, under repair, or removed from the inventory.",
+        "modules": [
+          "assets"
+        ]
+      },
+      {
+        "title": "Handle internal or customer requests",
+        "text": "A request has its priority and its detail, and moves from open to in progress and then closed. One list for everything that has not yet turned into a sale or a project.",
+        "modules": [
+          "requests",
+          "core:projects"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "How do I choose between General and an industry edition?",
+        "a": "If an edition matches your trade, it adds specialised modules; otherwise, General opens all the management modules. You can adjust the modules after signing up."
+      },
+      {
+        "q": "Do I have to pay to switch on every module?",
+        "a": "No. Every module is free, with no subscription and no bank card, and users are unlimited."
+      },
+      {
+        "q": "Does the ERP suit several activities in one company?",
+        "a": "Yes: products, categories and services can be set up freely, and the Sales module follows sales by customer, by product and by period."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "¿Su actividad no encaja en ninguna de las demás ediciones, o mezcla varias? La edición General abre todos los módulos de gestión: ventas, caja, compras, pedidos, stock, entregas, recursos humanos, citas y proyectos.",
+      "Se suman tres módulos sencillos para lo que no cabe en otra parte: contratos, equipos y activos, y solicitudes y seguimiento. Gratis y 100 % en línea."
+    ],
+    "scenarios": [
+      {
+        "title": "Seguir sus contratos",
+        "text": "Un contrato indica su sentido y sus condiciones, y avanza: borrador, activo, por renovar, terminado. Ve lo que está a punto de vencer.",
+        "modules": [
+          "contracts",
+          "core:clients"
+        ]
+      },
+      {
+        "title": "Llevar el rastro de sus equipos",
+        "text": "Cada equipo o activo tiene su número de serie y su ubicación, con un estado: activo, en reparación o dado de baja del inventario.",
+        "modules": [
+          "assets"
+        ]
+      },
+      {
+        "title": "Tratar las solicitudes internas o de clientes",
+        "text": "Una solicitud tiene su prioridad y su detalle, y pasa de abierta a en curso y luego cerrada. Una sola lista para todo lo que aún no se ha convertido en una venta o un proyecto.",
+        "modules": [
+          "requests",
+          "core:projects"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo elegir entre General y una edición sectorial?",
+        "a": "Si una edición corresponde a su oficio, añade módulos especializados; si no, General abre todos los módulos de gestión. Puede ajustar los módulos después de registrarse."
+      },
+      {
+        "q": "¿Hay que pagar para activar todos los módulos?",
+        "a": "No. Todos los módulos son gratuitos, sin suscripción ni tarjeta, con usuarios ilimitados."
+      },
+      {
+        "q": "¿Se adapta el ERP a varias actividades en una misma empresa?",
+        "a": "Sí: los productos, las categorías y los servicios se configuran libremente, y el módulo Ventas sigue las ventas por cliente, por producto y por periodo."
+      }
+    ]
+  }
+}

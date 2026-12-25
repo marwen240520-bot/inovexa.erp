@@ -44,14 +44,18 @@ export function pathsForPage(path: string, available: readonly Lang[] = SUPPORTE
   return out;
 }
 
-/** Adresses absolues pour <link rel="alternate" hreflang> : une par langue disponible + « x-default » (français si disponible). */
+/**
+ * Adresses absolues pour <link rel="alternate" hreflang> : une par langue disponible + « x-default ». x-default est l'anglais quand il existe
+ * (langue de repli pour les marchés du Golfe, du Moyen-Orient, d'Europe et d'Amérique du Sud dont la langue n'est ni le français, ni l'anglais, ni
+ * l'espagnol), sinon le français, sinon l'espagnol. L'ancien site avait aussi l'anglais pour x-default.
+ */
 export function hreflangMap(paths: LangPaths): Record<string, string> {
   const out: Record<string, string> = {};
   for (const lang of SUPPORTED_LANGUAGES) {
     const path = paths[lang];
     if (path) out[lang] = absoluteUrl(path);
   }
-  const fallback = paths[DEFAULT_SITE_LANG] ?? paths.en ?? paths.es;
+  const fallback = paths.en ?? paths[DEFAULT_SITE_LANG] ?? paths.es;
   if (fallback) out["x-default"] = absoluteUrl(fallback);
   return out;
 }
@@ -270,7 +274,7 @@ export function videoLd(input: { lang: Lang; name: string; description: string; 
 }
 
 /** Article de blog : l'auteur est l'équipe Inovexa (« Inovexa Team » dans les articles), jamais une personne inventée. */
-export function blogPostingLd(input: { lang: Lang; path: string; title: string; description: string; published: string; section?: string }) {
+export function blogPostingLd(input: { lang: Lang; path: string; title: string; description: string; published: string; modified?: string; section?: string }) {
   const url = absoluteUrl(input.path);
   return {
     "@type": "BlogPosting",
@@ -280,7 +284,7 @@ export function blogPostingLd(input: { lang: Lang; path: string; title: string; 
     description: input.description,
     inLanguage: input.lang,
     datePublished: input.published,
-    dateModified: input.published,
+    dateModified: input.modified ?? input.published,
     image: [ogImage(input.lang).url],
     author: { "@type": "Organization", name: `${SITE_NAME} Team`, url: absoluteUrl("/"), "@id": ORGANIZATION_ID },
     publisher: { "@id": ORGANIZATION_ID },

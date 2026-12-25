@@ -1,0 +1,144 @@
+{
+  "code": "restaurant",
+  "articles": [
+    "inventory-management-erp"
+  ],
+  "fr": {
+    "intro": [
+      "En restauration, la marge se gagne sur la fiche technique, se perd dans le gaspillage et se protège par l'hygiène. L'édition Restauration chiffre chaque plat, enregistre les pertes, contrôle les livraisons à réception et suit les banquets, de l'acompte à la facture.",
+      "La caisse, le stock, les achats, les fournisseurs et l'agenda des tables sont inclus. Tout est gratuit et 100 % en ligne."
+    ],
+    "scenarios": [
+      {
+        "title": "Connaître le coût réel de chaque plat",
+        "text": "Une fiche technique liste les ingrédients (des produits du stock) et leurs quantités : le coût matière et le coût par portion sont calculés, à comparer au prix de vente. La fiche passe de brouillon à active, puis retirée de la carte.",
+        "modules": [
+          "recipes",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Mesurer le gaspillage",
+        "text": "Chaque perte (cause, produit, quantité) sort du stock une seule fois et reste enregistrée : vous voyez ce qui part à la poubelle, et pourquoi.",
+        "modules": [
+          "waste",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Contrôler une livraison à réception",
+        "text": "À l'arrivée, notez la température à réception et le numéro de facture ou de bon de livraison : la livraison est acceptée ou refusée. Les contrôles d'hygiène suivent le même esprit : conforme, ou à corriger avec la correction à faire.",
+        "modules": [
+          "deliveries",
+          "hygiene"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Comment gérer un banquet ou un événement ?",
+        "a": "Un événement a son menu, son acompte versé et avance : devis, confirmé, terminé (ou annulé). Il peut générer une facture en brouillon une fois confirmé ou terminé."
+      },
+      {
+        "q": "Peut-on réserver les tables ?",
+        "a": "Oui. Le module Rendez-vous et réservations propose un agenda par table : un créneau ne se réserve qu'une fois."
+      },
+      {
+        "q": "La caisse est-elle incluse ?",
+        "a": "Oui. Le module Caisse gère la vente au comptoir, les sessions de caisse, les tickets numérotés et le rapport Z."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "In catering, margin is earned on the recipe card, lost in waste and protected by hygiene. The Restaurant edition costs each dish, records losses, checks deliveries on receipt and follows banquets, from deposit to invoice.",
+      "The till, stock, purchasing, suppliers and the table calendar are included. All of it is free and 100% online."
+    ],
+    "scenarios": [
+      {
+        "title": "Know the real cost of each dish",
+        "text": "A recipe lists the ingredients (products from stock) and their quantities: the material cost and the cost per portion are calculated, to compare with the selling price. The recipe goes from draft to active, then withdrawn from the menu.",
+        "modules": [
+          "recipes",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Measure waste",
+        "text": "Each loss (cause, product, quantity) leaves stock once and stays on record: you see what goes in the bin, and why.",
+        "modules": [
+          "waste",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Check a delivery on receipt",
+        "text": "On arrival, note the temperature at receipt and the invoice or delivery note number: the delivery is accepted or refused. Hygiene checks follow the same spirit: compliant, or to correct with the correction to make.",
+        "modules": [
+          "deliveries",
+          "hygiene"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "How do I handle a banquet or an event?",
+        "a": "An event has its menu, the deposit paid and moves forward: quote, confirmed, finished (or cancelled). It can generate a draft invoice once confirmed or finished."
+      },
+      {
+        "q": "Can I book tables?",
+        "a": "Yes. The Appointments and bookings module offers a calendar per table: a slot can only be booked once."
+      },
+      {
+        "q": "Is the till included?",
+        "a": "Yes. The Point of sale module handles counter sales, till sessions, numbered receipts and the Z report."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "En restauración, el margen se gana en el escandallo, se pierde en el desperdicio y se protege con la higiene. La edición Restauración calcula el coste de cada plato, registra las mermas, controla las entregas a la recepción y sigue los banquetes, del anticipo a la factura.",
+      "La caja, el stock, las compras, los proveedores y la agenda de mesas están incluidos. Todo es gratuito y 100 % en línea."
+    ],
+    "scenarios": [
+      {
+        "title": "Conocer el coste real de cada plato",
+        "text": "Un escandallo enumera los ingredientes (productos del stock) y sus cantidades: el coste de materia y el coste por ración se calculan, para compararlos con el precio de venta. El escandallo pasa de borrador a activo y luego retirado de la carta.",
+        "modules": [
+          "recipes",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Medir el desperdicio",
+        "text": "Cada merma (causa, producto, cantidad) sale del stock una sola vez y queda registrada: ve lo que va a la basura y por qué.",
+        "modules": [
+          "waste",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Controlar una entrega a la recepción",
+        "text": "Al llegar, anote la temperatura a la recepción y el número de factura o albarán: la entrega se acepta o se rechaza. Los controles de higiene siguen el mismo espíritu: conforme, o por corregir con la corrección a realizar.",
+        "modules": [
+          "deliveries",
+          "hygiene"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo se gestiona un banquete o un evento?",
+        "a": "Un evento tiene su menú, el anticipo pagado y avanza: presupuesto, confirmado, terminado (o cancelado). Puede generar una factura en borrador una vez confirmado o terminado."
+      },
+      {
+        "q": "¿Se pueden reservar mesas?",
+        "a": "Sí. El módulo Citas y reservas ofrece una agenda por mesa: un hueco solo se reserva una vez."
+      },
+      {
+        "q": "¿Está incluida la caja?",
+        "a": "Sí. El módulo Caja gestiona la venta en mostrador, las sesiones de caja, los tickets numerados y el informe Z."
+      }
+    ]
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "code": "wholesale",
+  "articles": [
+    "inventory-management-erp"
+  ],
+  "fr": {
+    "intro": [
+      "Le grossiste vend à des revendeurs qui achètent à crédit, par palier de volume, et reçoit sa marchandise par conteneurs. L'édition Gros et Distribution suit ces quatre réalités : les tournées de livraison, les tarifs par palier, l'encours de chaque client et les arrivages, du port à l'entrepôt.",
+      "Elle repose sur la gestion complète : commandes clients, achats et fournisseurs, stock multi-dépôts, livraison avec transporteurs, factures et finance. Le tout est gratuit et 100 % en ligne."
+    ],
+    "scenarios": [
+      {
+        "title": "Surveiller l'encours avant de livrer",
+        "text": "Pour chaque client, saisissez la limite accordée et l'encours actuel. Dès que l'encours dépasse la limite, le dossier passe tout seul en « À réviser » : vous le voyez avant d'accepter la commande suivante.",
+        "modules": [
+          "credit_limits",
+          "core:clients"
+        ]
+      },
+      {
+        "title": "Réceptionner un conteneur",
+        "text": "Un arrivage suit le trajet : attendu, au port, en douane, reçu. À la réception, les colis sont convertis en unités (colis × unités par colis) et entrent en stock au coût unitaire, une seule fois.",
+        "modules": [
+          "arrivals",
+          "core:purchases",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Calculer les remises de fin d'année",
+        "text": "Saisissez le chiffre d'affaires de l'année et le taux convenu avec le revendeur : la remise est calculée par le serveur. Elle suit un cycle simple (à calculer, approuvée, payée) et ne peut pas être approuvée ou payée à zéro.",
+        "modules": [
+          "rebates",
+          "reseller_prices"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Comment organiser les tournées de livraison ?",
+        "a": "Une tournée a un véhicule, une zone et un nombre d'arrêts ; elle passe de « Planifié » à « Chargée », « En route » puis « Livré ». Les expéditions et les transporteurs se gèrent dans le module Livraison."
+      },
+      {
+        "q": "Peut-on avoir des tarifs différents selon le volume ?",
+        "a": "Oui : chaque tarif revendeur est défini par un palier, une remise et un volume minimum, avec un cycle brouillon, actif puis expiré. Les listes de prix se retrouvent aussi dans la fiche client."
+      },
+      {
+        "q": "Peut-on suivre des arrivages importés ?",
+        "a": "Oui : le numéro de conteneur, le port, l'étape de douane et les unités par colis sont enregistrés pour chaque arrivage. À savoir : une société travaille dans une seule devise, sans taux de change."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "A wholesaler sells to resellers who buy on credit, by volume tier, and receives goods by container. The Wholesale edition follows those four realities: delivery rounds, tiered prices, each customer's credit exposure and arrivals, from the port to the warehouse.",
+      "It rests on complete business management: customer orders, purchasing and suppliers, multi-warehouse stock, delivery with carriers, invoices and finance. All of it is free and 100% online."
+    ],
+    "scenarios": [
+      {
+        "title": "Watch credit exposure before delivering",
+        "text": "For each customer, enter the credit limit granted and the current outstanding amount. As soon as the outstanding amount exceeds the limit, the file switches to under review on its own: you see it before accepting the next order.",
+        "modules": [
+          "credit_limits",
+          "core:clients"
+        ]
+      },
+      {
+        "title": "Receive a container",
+        "text": "An arrival follows the journey: expected, at the port, in customs, received. On receipt, parcels are converted into units (parcels × units per parcel) and enter stock at unit cost, once.",
+        "modules": [
+          "arrivals",
+          "core:purchases",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Work out year-end rebates",
+        "text": "Enter the year's turnover and the rate agreed with the reseller: the server calculates the rebate. It follows a simple cycle (to calculate, approved, paid) and cannot be approved or paid at zero.",
+        "modules": [
+          "rebates",
+          "reseller_prices"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "How do I organise delivery rounds?",
+        "a": "A round has a vehicle, a zone and a number of stops; it moves from planned to loaded, on the road and delivered. Shipments and carriers are managed in the Delivery module."
+      },
+      {
+        "q": "Can I have different prices depending on volume?",
+        "a": "Yes: each reseller price is defined by a tier, a discount and a minimum volume, with a cycle of draft, active and expired. Price lists also appear on the customer record."
+      },
+      {
+        "q": "Can I follow imported arrivals?",
+        "a": "Yes: the container number, the port, the customs step and the units per parcel are recorded for each arrival. Worth knowing: a company works in a single currency, without exchange rates."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "El mayorista vende a revendedores que compran a crédito, por tramos de volumen, y recibe la mercancía en contenedores. La edición Mayoristas sigue esas cuatro realidades: las rutas de reparto, las tarifas por tramos, el riesgo de crédito de cada cliente y las llegadas, del puerto al almacén.",
+      "Se apoya en la gestión completa: pedidos de clientes, compras y proveedores, stock multialmacén, entregas con transportistas, facturas y finanzas. Todo es gratuito y 100 % en línea."
+    ],
+    "scenarios": [
+      {
+        "title": "Vigilar el riesgo de crédito antes de entregar",
+        "text": "Para cada cliente, introduzca el límite concedido y el saldo vivo. En cuanto el saldo supera el límite, el expediente pasa solo a por revisar: lo ve antes de aceptar el siguiente pedido.",
+        "modules": [
+          "credit_limits",
+          "core:clients"
+        ]
+      },
+      {
+        "title": "Recibir un contenedor",
+        "text": "Una llegada sigue el trayecto: esperada, en el puerto, en aduana, recibida. Al recibirla, los bultos se convierten en unidades (bultos × unidades por bulto) y entran en el stock al coste unitario, una sola vez.",
+        "modules": [
+          "arrivals",
+          "core:purchases",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Calcular los rappels de fin de año",
+        "text": "Introduzca la facturación del año y el tipo pactado con el revendedor: el servidor calcula el rappel. Sigue un ciclo sencillo (por calcular, aprobado, pagado) y no puede aprobarse ni pagarse a cero.",
+        "modules": [
+          "rebates",
+          "reseller_prices"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo se organizan las rutas de reparto?",
+        "a": "Una ruta tiene un vehículo, una zona y un número de paradas; pasa de planificada a cargada, en ruta y entregada. Los envíos y los transportistas se gestionan en el módulo Entregas."
+      },
+      {
+        "q": "¿Se pueden tener tarifas distintas según el volumen?",
+        "a": "Sí: cada tarifa de revendedor se define por un tramo, un descuento y un volumen mínimo, con un ciclo de borrador, activa y caducada. Las listas de precios también aparecen en la ficha del cliente."
+      },
+      {
+        "q": "¿Se pueden seguir llegadas de importación?",
+        "a": "Sí: el número de contenedor, el puerto, la etapa de aduana y las unidades por bulto se registran en cada llegada. Conviene saber que una empresa trabaja en una sola moneda, sin tipos de cambio."
+      }
+    ]
+  }
+}

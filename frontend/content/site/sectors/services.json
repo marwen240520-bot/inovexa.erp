@@ -1,0 +1,145 @@
+{
+  "code": "services",
+  "articles": [
+    "erp-for-startups",
+    "erp-small-business"
+  ],
+  "fr": {
+    "intro": [
+      "Un cabinet de conseil, une agence ou un bureau d'études vend du temps et de l'expertise : il faut suivre les propositions, les missions, les heures passées et les honoraires récurrents jusqu'à la facture. L'édition Services relie ces quatre étapes.",
+      "Les projets (budget, coût réel, tâches, échéances), l'agenda et les ressources humaines complètent l'ensemble, gratuitement et 100 % en ligne."
+    ],
+    "scenarios": [
+      {
+        "title": "Suivre le pipeline commercial",
+        "text": "Une proposition avance : piste, qualifiée, proposition envoyée, gagnée (ou perdue). Elle porte la probabilité de gain et l'origine du contact, ce qui permet de comparer ce qui rapporte.",
+        "modules": [
+          "proposals",
+          "core:clients"
+        ]
+      },
+      {
+        "title": "Facturer le temps passé",
+        "text": "Une feuille de temps (mission, taux horaire) passe de brouillon à soumise, approuvée, puis facturée ; une facture en brouillon peut être préparée dès qu'elle est approuvée.",
+        "modules": [
+          "timesheets",
+          "core:invoices"
+        ]
+      },
+      {
+        "title": "Facturer les missions et les honoraires récurrents",
+        "text": "Une mission confirmée, en cours ou livrée peut générer une facture en brouillon ; un honoraire récurrent actif en prépare une aussi, et peut être mis en pause.",
+        "modules": [
+          "engagements",
+          "retainers"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Comment suivre l'avancement d'une mission ?",
+        "a": "Chaque mission a son responsable et son avancement, et passe de « Confirmé » à « En cours » puis « Livrée » (ou annulée). Le module Projets en suit le budget et les tâches."
+      },
+      {
+        "q": "Peut-on planifier les rendez-vous avec les clients ?",
+        "a": "Oui. Le module Rendez-vous et réservations tient un agenda par collaborateur ou par salle."
+      },
+      {
+        "q": "L'ERP convient-il à une agence ou à un freelance ?",
+        "a": "Oui, tant que vous facturez du temps ou des forfaits : il n'y a pas de limite d'utilisateurs, et rien à installer. Aucun abonnement."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "A consultancy, an agency or an engineering office sells time and expertise: proposals, engagements, hours worked and recurring fees must be followed through to the invoice. The Professional Services edition links those four steps.",
+      "Projects (budget, actual cost, tasks, deadlines), the calendar and human resources complete the whole, free and 100% online."
+    ],
+    "scenarios": [
+      {
+        "title": "Follow the sales pipeline",
+        "text": "A proposal moves forward: lead, qualified, proposal sent, won (or lost). It carries the probability of winning and the source of the contact, so you can compare what pays off.",
+        "modules": [
+          "proposals",
+          "core:clients"
+        ]
+      },
+      {
+        "title": "Invoice time spent",
+        "text": "A timesheet (engagement, hourly rate) goes from draft to submitted, approved, then invoiced; a draft invoice can be prepared as soon as it is approved.",
+        "modules": [
+          "timesheets",
+          "core:invoices"
+        ]
+      },
+      {
+        "title": "Invoice engagements and recurring fees",
+        "text": "A confirmed, in-progress or delivered engagement can generate a draft invoice; an active retainer prepares one too, and can be paused.",
+        "modules": [
+          "engagements",
+          "retainers"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "How do I follow the progress of an engagement?",
+        "a": "Each engagement has its manager and its progress, and moves from confirmed to in progress and then delivered (or cancelled). The Projects module follows its budget and tasks."
+      },
+      {
+        "q": "Can I schedule meetings with customers?",
+        "a": "Yes. The Appointments and bookings module keeps a calendar per team member or room."
+      },
+      {
+        "q": "Does the ERP suit an agency or a freelancer?",
+        "a": "Yes, as long as you invoice time or fixed packages: there is no user limit and nothing to install. No subscription."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "Una consultora, una agencia o un estudio de ingeniería vende tiempo y experiencia: hay que seguir las propuestas, los encargos, las horas trabajadas y las igualas hasta la factura. La edición Servicios enlaza esas cuatro etapas.",
+      "Los proyectos (presupuesto, coste real, tareas, plazos), la agenda y los recursos humanos completan el conjunto, gratis y 100 % en línea."
+    ],
+    "scenarios": [
+      {
+        "title": "Seguir el embudo comercial",
+        "text": "Una propuesta avanza: contacto, cualificada, propuesta enviada, ganada (o perdida). Lleva la probabilidad de ganarla y el origen del contacto, para comparar lo que rinde.",
+        "modules": [
+          "proposals",
+          "core:clients"
+        ]
+      },
+      {
+        "title": "Facturar el tiempo dedicado",
+        "text": "Un parte de horas (encargo, tarifa horaria) pasa de borrador a presentado, aprobado y facturado; puede prepararse una factura en borrador en cuanto se aprueba.",
+        "modules": [
+          "timesheets",
+          "core:invoices"
+        ]
+      },
+      {
+        "title": "Facturar encargos e igualas",
+        "text": "Un encargo confirmado, en curso o entregado puede generar una factura en borrador; una iguala activa también prepara una, y puede ponerse en pausa.",
+        "modules": [
+          "engagements",
+          "retainers"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo se sigue el avance de un encargo?",
+        "a": "Cada encargo tiene su responsable y su avance, y pasa de confirmado a en curso y luego entregado (o cancelado). El módulo Proyectos sigue su presupuesto y sus tareas."
+      },
+      {
+        "q": "¿Se pueden planificar las reuniones con clientes?",
+        "a": "Sí. El módulo Citas y reservas lleva una agenda por colaborador o por sala."
+      },
+      {
+        "q": "¿Sirve el ERP para una agencia o un autónomo?",
+        "a": "Sí, siempre que facture tiempo o paquetes: no hay límite de usuarios y no hay nada que instalar. Sin suscripción."
+      }
+    ]
+  }
+}

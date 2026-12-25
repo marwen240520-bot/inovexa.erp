@@ -9,7 +9,9 @@
 - [GUIDE-DEMARRAGE.md](GUIDE-DEMARRAGE.md) — guide « Bien démarrer avec Inovexa ERP » 100 % dynamique (v13) : six tâches choisies parmi les modules ouverts, complétées par les modules du métier ; règles, `GET/PATCH /onboarding?v=2`, tests, décisions à valider.
 - [ACCUEIL-BUREAU.md](ACCUEIL-BUREAU.md) — barre latérale repliée (la grille « Vos modules » de la v8 et la rubrique « Votre métier » du menu sont retirées depuis la v11).
 - [MOBILE.md](MOBILE.md) — version téléphone de toutes les pages : audit, couche commune `mobile.css`, tableaux en cartes, tiroir « Plus », vérifications.
-- [SEO.md](SEO.md) — référencement du site public (v15) : hôte unique `www`, une adresse par langue (`/`, `/en`, `/es`), vrais 404 et 308, titres et descriptions, données structurées, pages de secteur, image de fond légère, `noindex` des écrans privés, plan du site, vérifications et décisions à valider.
+- [SEO.md](SEO.md) — référencement du site public (v15 et v16) : hôte unique `www`, une adresse par langue (`/`, `/en`, `/es`), vrais 404 et 308, anciennes adresses `.html` en 301, titres et descriptions, données structurées, pages de secteur au contenu propre, pages de marché, blog en thèmes, page Produits allégée, plan du site (173 adresses), vérifications, actions de votre côté et décisions à valider.
+- [SEO-MARCHES.md](SEO-MARCHES.md) — pages « pays et régions » (Tunisie, Afrique du Nord, Golfe, Moyen-Orient, Europe, Amérique du Sud) : ce qui est couvert et ce qui ne l'est pas, preuve dans le code de chaque phrase, mots-clés visés, comment ajouter une région.
+- [SEO-AFFIRMATIONS-A-VALIDER.md](SEO-AFFIRMATIONS-A-VALIDER.md) — ce que le site public peut affirmer (faits vérifiés dans le code), ce qui a été retiré (avant / après), le test qui l'interdit, et les points que vous devez valider.
 
 ## Sécurité
 - [../SECURITY.md](../SECURITY.md) — signaler une faille, ce qui est en place, en cas de fuite de secret.

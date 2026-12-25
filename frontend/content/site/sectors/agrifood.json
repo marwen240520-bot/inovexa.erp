@@ -1,0 +1,141 @@
+{
+  "code": "agrifood",
+  "articles": [
+    "inventory-management-erp"
+  ],
+  "fr": {
+    "intro": [
+      "En agroalimentaire, tout se joue sur la traçabilité : savoir de quelles parcelles viennent les apports, dans quel lot ils ont été transformés et à quels clients ce lot a été expédié. L'édition Agroalimentaire suit ce chemin dans les deux sens.",
+      "Parcelles et campagnes, récoltes, lots de transformation, certifications et dossiers d'export sont des modules métier reliés au stock, aux achats, à la livraison et aux factures."
+    ],
+    "scenarios": [
+      {
+        "title": "Relier l'apport au lot fabriqué",
+        "text": "Chaque récolte ou apport reçoit un numéro de lot d'apport, avec sa variété, son calibre ou sa qualité et son humidité. Un lot de transformation indique les lots d'apport utilisés et la quantité obtenue : on remonte du lot au producteur, et inversement.",
+        "modules": [
+          "harvests",
+          "batches"
+        ]
+      },
+      {
+        "title": "Préparer un dossier d'export",
+        "text": "Le dossier d'export réunit les lots expédiés, l'Incoterm, la destination, le numéro de conteneur et les documents, et avance : en préparation, en douane, expédié, livré. Les lots expédiés restent rattachés à la traçabilité.",
+        "modules": [
+          "export_files",
+          "batches"
+        ]
+      },
+      {
+        "title": "Ne jamais laisser expirer une certification",
+        "text": "Chaque certification a son référentiel, son numéro et sa date : valide, à renouveler, puis expirée. Vous voyez ce qui arrive à échéance avant qu'un client ne le demande.",
+        "modules": [
+          "certifications"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Peut-on suivre les parcelles et les campagnes ?",
+        "a": "Oui. Chaque parcelle a sa culture, sa campagne et son irrigation ; elle passe de « Planifié » à « En culture » puis « Récoltée »."
+      },
+      {
+        "q": "Comment gérer les lots et les dates de péremption ?",
+        "a": "Le module Stock gère les lots avec date de péremption, les seuils d'alerte, le coût moyen pondéré et les inventaires, avec des mouvements tracés."
+      },
+      {
+        "q": "L'ERP génère-t-il les documents d'export officiels ?",
+        "a": "Non : il regroupe les informations du dossier (lots, Incoterm, destination, conteneur, documents) mais ne produit pas de document propre à un pays. Les factures sortent en PDF."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "In food processing, everything hinges on traceability: knowing which plots the intake came from, which batch it was processed into and which customers that batch was shipped to. The Agri-food edition follows that path in both directions.",
+      "Plots and seasons, harvests, processing batches, certifications and export files are trade modules linked to stock, purchasing, delivery and invoices."
+    ],
+    "scenarios": [
+      {
+        "title": "Link intake to the batch produced",
+        "text": "Each harvest or intake gets an intake batch number, with its variety, grade or quality and moisture. A processing batch lists the intake batches used and the quantity obtained: you can trace from the batch to the grower, and back.",
+        "modules": [
+          "harvests",
+          "batches"
+        ]
+      },
+      {
+        "title": "Prepare an export file",
+        "text": "The export file gathers the shipped batches, the Incoterm, the destination, the container number and the documents, and moves forward: in preparation, in customs, shipped, delivered. Shipped batches stay tied to traceability.",
+        "modules": [
+          "export_files",
+          "batches"
+        ]
+      },
+      {
+        "title": "Never let a certification lapse",
+        "text": "Each certification has its standard, its number and its date: valid, to renew, then expired. You see what is coming due before a customer asks.",
+        "modules": [
+          "certifications"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Can I follow plots and seasons?",
+        "a": "Yes. Each plot has its crop, its season and its irrigation; it moves from planned to growing and then harvested."
+      },
+      {
+        "q": "How do I manage batches and expiry dates?",
+        "a": "The Stock module manages batches with an expiry date, alert thresholds, weighted average cost and inventories, with traced movements."
+      },
+      {
+        "q": "Does the ERP generate official export documents?",
+        "a": "No: it gathers the file's information (batches, Incoterm, destination, container, documents) but does not produce country-specific documents. Invoices come out as PDF."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "En la agroalimentación todo gira en torno a la trazabilidad: saber de qué parcelas vienen las entradas, en qué lote se transformaron y a qué clientes se envió ese lote. La edición Agroalimentario sigue ese camino en los dos sentidos.",
+      "Parcelas y campañas, cosechas, lotes de transformación, certificaciones y expedientes de exportación son módulos del oficio enlazados con el stock, las compras, las entregas y las facturas."
+    ],
+    "scenarios": [
+      {
+        "title": "Enlazar la entrada con el lote fabricado",
+        "text": "Cada cosecha o recepción recibe un número de lote de entrada, con su variedad, su calibre o calidad y su humedad. Un lote de transformación indica los lotes de entrada usados y la cantidad obtenida: se remonta del lote al productor y a la inversa.",
+        "modules": [
+          "harvests",
+          "batches"
+        ]
+      },
+      {
+        "title": "Preparar un expediente de exportación",
+        "text": "El expediente reúne los lotes enviados, el Incoterm, el destino, el número de contenedor y los documentos, y avanza: en preparación, en aduana, enviado, entregado. Los lotes enviados siguen unidos a la trazabilidad.",
+        "modules": [
+          "export_files",
+          "batches"
+        ]
+      },
+      {
+        "title": "No dejar nunca caducar una certificación",
+        "text": "Cada certificación tiene su referencial, su número y su fecha: válida, por renovar y después caducada. Ve lo que vence antes de que un cliente lo pida.",
+        "modules": [
+          "certifications"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Se pueden seguir las parcelas y las campañas?",
+        "a": "Sí. Cada parcela tiene su cultivo, su campaña y su riego; pasa de planificada a en cultivo y luego cosechada."
+      },
+      {
+        "q": "¿Cómo se gestionan los lotes y las fechas de caducidad?",
+        "a": "El módulo Stock gestiona lotes con fecha de caducidad, umbrales de alerta, coste medio ponderado e inventarios, con movimientos trazados."
+      },
+      {
+        "q": "¿Genera el ERP los documentos oficiales de exportación?",
+        "a": "No: reúne la información del expediente (lotes, Incoterm, destino, contenedor, documentos), pero no produce documentos propios de cada país. Las facturas salen en PDF."
+      }
+    ]
+  }
+}

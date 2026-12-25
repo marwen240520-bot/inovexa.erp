@@ -1,0 +1,144 @@
+{
+  "code": "commerce",
+  "articles": [
+    "inventory-management-erp"
+  ],
+  "fr": {
+    "intro": [
+      "Une boutique vit de trois gestes répétés chaque jour : encaisser, ranger, recommander. L'édition Commerce les réunit : la caisse enregistre la vente, le stock garde la trace de chaque mouvement et les produits sous leur seuil d'alerte remontent sur le tableau de bord avant la rupture.",
+      "Promotions, cartes de fidélité, retours, réassort et écarts de caisse sont des modules métier. Ils s'ajoutent à la gestion complète de l'entreprise (ventes, achats, fournisseurs, factures, finance, ressources humaines), sans rien installer."
+    ],
+    "scenarios": [
+      {
+        "title": "Lancer une promotion sans se tromper",
+        "text": "Créez la promotion (pourcentage, montant fixe ou « 2 achetés = 1 offert »), indiquez le rayon ou les produits concernés et ses dates. Une remise en pourcentage ne dépasse jamais 100 % et une promotion active doit avoir une valeur positive : sinon, le serveur refuse l'enregistrement.",
+        "modules": [
+          "promotions",
+          "core:pos"
+        ]
+      },
+      {
+        "title": "Traiter un retour sans fausser le stock",
+        "text": "Le retour suit trois étapes : demandé, approuvé, traité. Le produit rentre en stock une seule fois, au moment où le retour est traité ; un retour refusé ne touche pas au stock.",
+        "modules": [
+          "returns",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Fermer la caisse sans mauvaise surprise",
+        "text": "Le soir, saisissez le montant théorique et le montant compté : l'écart (compté moins attendu) est calculé par le serveur. Un écart non nul n'est marqué « Justifié » qu'avec une explication écrite, conservée dans l'historique.",
+        "modules": [
+          "cash_audit",
+          "core:pos"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Comment suivre le réassort d'un rayon ou d'un magasin ?",
+        "a": "Chaque besoin de réassort est saisi pour un rayon ou un magasin, avec une priorité. Il passe de « À commander » à « Commandé » puis « Reçu » ; à la réception, le stock est mis à jour une seule fois."
+      },
+      {
+        "q": "Peut-on gérer des cartes de fidélité ?",
+        "a": "Oui. Chaque carte a un titulaire, un niveau (Bronze, Argent ou Or), des points, le total dépensé et une date d'expiration. Elle passe de « Actif » à « Suspendue » ou « Expiré ». Ces données personnelles ont leur propre droit d'accès."
+      },
+      {
+        "q": "Peut-on encaisser au comptoir avec Inovexa ERP ?",
+        "a": "Oui. Le module Caisse gère la vente au comptoir, les sessions de caisse, les tickets numérotés et le rapport Z. Les écarts constatés à la fermeture se suivent dans le module Écarts de caisse."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "A shop runs on three gestures repeated every day: ringing up, putting away and reordering. The Retail edition keeps them together: the till records the sale, stock keeps a trace of every movement, and products below their alert threshold show up on the dashboard before you run out.",
+      "Promotions, loyalty cards, returns, replenishment and cash discrepancies are trade modules. They sit on top of complete business management (sales, purchasing, suppliers, invoices, finance, human resources), with nothing to install."
+    ],
+    "scenarios": [
+      {
+        "title": "Launch a promotion without mistakes",
+        "text": "Create the promotion (percentage, fixed amount or “buy 2, get 1 free”), name the aisle or products it covers and set its dates. A percentage discount never exceeds 100% and an active promotion must have a positive value: otherwise the server refuses the record.",
+        "modules": [
+          "promotions",
+          "core:pos"
+        ]
+      },
+      {
+        "title": "Handle a return without skewing stock",
+        "text": "A return goes through three steps: requested, approved, processed. The product goes back into stock once, when the return is processed; a refused return never touches stock.",
+        "modules": [
+          "returns",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Close the till without surprises",
+        "text": "In the evening, enter the expected and the counted amounts: the server calculates the difference (counted minus expected). A non-zero difference can only be marked as justified with a written explanation, kept in the history.",
+        "modules": [
+          "cash_audit",
+          "core:pos"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "How do I track replenishment for an aisle or a shop?",
+        "a": "Each replenishment need is entered for an aisle or a shop, with a priority. It moves from to order to ordered and then received; on receipt, stock is updated once."
+      },
+      {
+        "q": "Can I run loyalty cards?",
+        "a": "Yes. Each card has a holder, a level (Bronze, Silver or Gold), points, the total spent and an expiry date. It moves from active to suspended or expired. This personal data has its own access right."
+      },
+      {
+        "q": "Can I ring up sales at the counter with Inovexa ERP?",
+        "a": "Yes. The Point of sale module handles counter sales, till sessions, numbered receipts and the Z report. Differences found at closing are followed in the Cash discrepancies module."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "Una tienda vive de tres gestos diarios: cobrar, colocar y reponer. La edición Comercio los reúne: la caja registra la venta, el stock guarda la huella de cada movimiento y los productos por debajo de su umbral de alerta aparecen en el panel antes de agotarse.",
+      "Promociones, tarjetas de fidelidad, devoluciones, reposición y diferencias de caja son módulos del oficio. Se suman a la gestión completa de la empresa (ventas, compras, proveedores, facturas, finanzas, recursos humanos), sin instalar nada."
+    ],
+    "scenarios": [
+      {
+        "title": "Lanzar una promoción sin errores",
+        "text": "Cree la promoción (porcentaje, importe fijo o «2 comprados = 1 gratis»), indique la sección o los productos y sus fechas. Un descuento en porcentaje nunca supera el 100 % y una promoción activa debe tener un valor positivo: si no, el servidor rechaza el registro.",
+        "modules": [
+          "promotions",
+          "core:pos"
+        ]
+      },
+      {
+        "title": "Tramitar una devolución sin falsear el stock",
+        "text": "La devolución pasa por tres etapas: solicitada, aprobada y tramitada. El producto vuelve al stock una sola vez, cuando se tramita; una devolución rechazada no toca el stock.",
+        "modules": [
+          "returns",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Cerrar la caja sin sorpresas",
+        "text": "Por la noche, introduzca el importe teórico y el contado: el servidor calcula la diferencia (contado menos esperado). Una diferencia distinta de cero solo se marca como justificada con una explicación escrita, que queda en el historial.",
+        "modules": [
+          "cash_audit",
+          "core:pos"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo se sigue la reposición de una sección o de una tienda?",
+        "a": "Cada necesidad de reposición se introduce para una sección o una tienda, con una prioridad. Pasa de por pedir a pedida y luego recibida; al recibirla, el stock se actualiza una sola vez."
+      },
+      {
+        "q": "¿Se pueden gestionar tarjetas de fidelidad?",
+        "a": "Sí. Cada tarjeta tiene un titular, un nivel (Bronce, Plata u Oro), puntos, el total gastado y una fecha de caducidad. Pasa de activa a suspendida o caducada. Estos datos personales tienen su propio derecho de acceso."
+      },
+      {
+        "q": "¿Se puede cobrar en el mostrador con Inovexa ERP?",
+        "a": "Sí. El módulo Caja gestiona la venta en mostrador, las sesiones de caja, los tickets numerados y el informe Z. Las diferencias detectadas al cerrar se siguen en el módulo Diferencias de caja."
+      }
+    ]
+  }
+}

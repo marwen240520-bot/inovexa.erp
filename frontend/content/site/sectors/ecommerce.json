@@ -1,0 +1,144 @@
+{
+  "code": "ecommerce",
+  "articles": [
+    "erp-integrations-apps"
+  ],
+  "fr": {
+    "intro": [
+      "Vendre en ligne, c'est gérer des commandes qui partent vite, des colis qui reviennent et un paiement à la livraison qu'il faut ensuite récupérer auprès du livreur. L'édition E-commerce suit chaque commande de sa création à sa livraison, avec son canal de vente, sa ville et son numéro de suivi.",
+      "Les encaissements à la livraison, les retours clients et les campagnes ont chacun leur module, reliés au stock, aux ventes, aux achats et à la livraison."
+    ],
+    "scenarios": [
+      {
+        "title": "Suivre une commande de bout en bout",
+        "text": "Une commande passe de « Nouvelle » à « Préparée », « Expédié » puis « Livré » ; elle peut finir « Retournée » ou « Annulé ». Une facture en brouillon peut être préparée une fois la commande expédiée ou livrée.",
+        "modules": [
+          "web_orders",
+          "core:orders",
+          "core:logistics"
+        ]
+      },
+      {
+        "title": "Récupérer l'argent du paiement à la livraison",
+        "text": "Chaque encaissement suit son cycle : à encaisser, encaissé, reversé, avec un statut « Litige » quand le montant ne correspond pas. Filtrez les encaissements « À encaisser » pour voir ce qui reste dû.",
+        "modules": [
+          "cod_collections"
+        ]
+      },
+      {
+        "title": "Mesurer ce que rapporte une campagne",
+        "text": "Chaque campagne a un canal, ses dates et le chiffre « Ventes générées » que vous saisissez : en un tableau, vous voyez quel canal rapporte et lequel n'a rien donné.",
+        "modules": [
+          "campaigns",
+          "core:sales"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Comment gérer les retours clients ?",
+        "a": "Un retour garde le lien avec la commande d'origine et son motif. Il suit : demandé, reçu, remboursé, ou refusé."
+      },
+      {
+        "q": "Comment distinguer les commandes selon leur canal ?",
+        "a": "Chaque commande porte son canal, son moyen de paiement, sa ville et son numéro de suivi : vous retrouvez et comparez vos commandes par canal."
+      },
+      {
+        "q": "Peut-on suivre les livraisons avec des transporteurs ?",
+        "a": "Oui. Le module Livraison gère les expéditions, les transporteurs (qui ont leur propre espace), le suivi et le taux de livraison."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "Selling online means handling orders that leave fast, parcels that come back and cash on delivery that must then be collected from the courier. The E-commerce edition follows each order from creation to delivery, with its sales channel, its city and its tracking number.",
+      "Cash-on-delivery collections, customer returns and campaigns each have their own module, linked to stock, sales, purchasing and delivery."
+    ],
+    "scenarios": [
+      {
+        "title": "Follow an order from end to end",
+        "text": "An order moves from new to prepared, shipped and delivered; it can end as returned or cancelled. A draft invoice can be prepared once the order has shipped or been delivered.",
+        "modules": [
+          "web_orders",
+          "core:orders",
+          "core:logistics"
+        ]
+      },
+      {
+        "title": "Get the cash-on-delivery money back",
+        "text": "Each collection follows its cycle: to collect, collected, handed over, with a dispute status when the amount does not match. Filter the collections still to collect to see what remains due.",
+        "modules": [
+          "cod_collections"
+        ]
+      },
+      {
+        "title": "Measure what a campaign brings in",
+        "text": "Each campaign has a channel, its dates and the figure for sales generated that you enter: in one table, you see which channel pays off and which brought nothing.",
+        "modules": [
+          "campaigns",
+          "core:sales"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "How do I handle customer returns?",
+        "a": "A return keeps its link to the original order and its reason. It follows: requested, received, refunded, or refused."
+      },
+      {
+        "q": "How do I tell orders apart by channel?",
+        "a": "Each order carries its channel, payment method, city and tracking number: you find and compare your orders by channel."
+      },
+      {
+        "q": "Can I follow deliveries with carriers?",
+        "a": "Yes. The Delivery module manages shipments, carriers (who have their own space), tracking and delivery rate."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "Vender en línea es gestionar pedidos que salen rápido, paquetes que vuelven y un pago contra reembolso que luego hay que recuperar del repartidor. La edición E-commerce sigue cada pedido desde su creación hasta la entrega, con su canal de venta, su ciudad y su número de seguimiento.",
+      "Los cobros contra reembolso, las devoluciones de clientes y las campañas tienen cada uno su módulo, enlazados con el stock, las ventas, las compras y las entregas."
+    ],
+    "scenarios": [
+      {
+        "title": "Seguir un pedido de principio a fin",
+        "text": "Un pedido pasa de nuevo a preparado, enviado y entregado; puede terminar devuelto o cancelado. Una factura en borrador puede prepararse cuando el pedido se ha enviado o entregado.",
+        "modules": [
+          "web_orders",
+          "core:orders",
+          "core:logistics"
+        ]
+      },
+      {
+        "title": "Recuperar el dinero del contra reembolso",
+        "text": "Cada cobro sigue su ciclo: por cobrar, cobrado, entregado, con un estado de litigio cuando el importe no coincide. Filtre los cobros por cobrar para ver lo que queda pendiente.",
+        "modules": [
+          "cod_collections"
+        ]
+      },
+      {
+        "title": "Medir lo que aporta una campaña",
+        "text": "Cada campaña tiene un canal, sus fechas y la cifra de ventas generadas que usted introduce: en una tabla ve qué canal rinde y cuál no aportó nada.",
+        "modules": [
+          "campaigns",
+          "core:sales"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo se gestionan las devoluciones de clientes?",
+        "a": "Una devolución conserva el vínculo con el pedido original y su motivo. Sigue: solicitada, recibida, reembolsada, o rechazada."
+      },
+      {
+        "q": "¿Cómo distinguir los pedidos según su canal?",
+        "a": "Cada pedido lleva su canal, su forma de pago, su ciudad y su número de seguimiento: puede encontrar y comparar los pedidos por canal."
+      },
+      {
+        "q": "¿Se pueden seguir las entregas con transportistas?",
+        "a": "Sí. El módulo Entregas gestiona los envíos, los transportistas (que tienen su propio espacio), el seguimiento y la tasa de entrega."
+      }
+    ]
+  }
+}

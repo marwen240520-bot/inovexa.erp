@@ -35,6 +35,8 @@ export interface PostHead {
   kicker: string;
   dateLine: string;
   date: string;
+  /** Date (AAAA-MM-JJ) de la dernière mise à jour de fond ; absente tant que l'article n'a pas été revu. */
+  modified?: string;
 }
 
 export interface Post extends PostHead {
@@ -82,13 +84,16 @@ export function postVariants(base: string): PostHead[] {
   return POSTS.filter((post) => post.base === base);
 }
 
-/** Articles affichés dans une langue : la version traduite si elle existe, sinon l'article en anglais. */
+/**
+ * Articles affichés dans une langue : la version traduite si elle existe, sinon l'article en anglais. Un article écrit seulement en français
+ * (ou seulement en espagnol) n'est listé que dans sa langue : la liste anglaise ne propose pas de texte français, ni l'inverse.
+ */
 export function listPosts(lang: SiteLang): PostHead[] {
   const bases = Array.from(new Set(POSTS.map((post) => post.base)));
   const picked: PostHead[] = [];
   for (const base of bases) {
     const variants = postVariants(base);
-    const post = variants.find((v) => v.lang === lang) ?? variants.find((v) => v.lang === "en") ?? variants[0];
+    const post = variants.find((v) => v.lang === lang) ?? variants.find((v) => v.lang === "en");
     if (post) picked.push(post);
   }
   return picked.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.slug.localeCompare(b.slug)));

@@ -3,10 +3,15 @@
 // Tout vient du catalogue réel de l'ERP (lib/catalog.ts et lib/editions.ts, eux-mêmes contrôlés contre le serveur par des tests) :
 // nom, accroche, description, modules métier, modules de gestion inclus. Les phrases autour (titres, questions fréquentes) ne font que
 // reprendre ce que le site affirme déjà (ERP gratuit, 100 % en ligne, sans carte bancaire, modules activés à l'inscription et ajustables).
-// Aucun chiffre, client ni témoignage inventé. Pur (sans serveur) : testé par tests/site-sectors.test.ts.
-import { FREE_INCLUDED, MODULE_GROUPS, MODULE_INFO, SECTORS, pick } from "@/lib/catalog";
+// Aucun chiffre, client ni témoignage inventé. Depuis la v16, chaque page reçoit en plus un contenu PROPRE à son secteur (lib/site/sectorStories.ts :
+// introduction, trois situations de tous les jours avec leurs modules, trois questions fréquentes du métier, articles liés) : deux pages de secteur
+// ne partagent plus que les blocs du catalogue. Pur (sans serveur) : testé par tests/site-sectors.test.ts et tests/site-sector-stories.test.ts.
+import { FREE_INCLUDED, MODULE_GROUPS, MODULE_INFO, SECTORS, pick, type CatalogModule } from "@/lib/catalog";
 import { EDITION_TEXTS, editionHighlights, editionModules, editionName, editionTagline, sortEditions, type EditionModuleView } from "@/lib/editions";
 import type { Lang } from "@/lib/i18n";
+import postsIndex from "@/content/site/posts/index.json";
+import { localizedPath, postPath } from "@/lib/site/paths";
+import { sectorArticleBases, sectorStory } from "@/lib/site/sectorStories";
 
 /** Codes des éditions, dans l'ordre d'affichage du catalogue. */
 export const SECTOR_CODES: string[] = sortEditions(SECTORS).map((sector) => sector.code);
@@ -29,6 +34,11 @@ interface SectorTexts {
   relatedTitle: string;
   seeEdition: string;
   allSectors: string;
+  introTitle: (name: string) => string;
+  scenariosTitle: string;
+  scenariosLead: string;
+  modulesInvolved: string;
+  articlesTitle: string;
   ctaTitle: (name: string) => string;
   ctaText: string;
   ctaButton: string;
@@ -50,7 +60,7 @@ export const SECTOR_TEXTS: Record<Lang, SectorTexts> = {
     hubTitle: "Un ERP pour chaque secteur d'activité",
     hubLead:
       "Choisissez l'édition d'Inovexa ERP de votre métier : ses modules sont activés dès l'inscription. Toutes les éditions sont gratuites et 100 % en ligne.",
-    hubSeoTitle: "Éditions métier : un ERP pour chaque secteur | Inovexa ERP",
+    hubSeoTitle: "ERP par secteur : commerce, industrie, hôtellerie | Inovexa",
     hubSeoDescription:
       "Commerce, santé, restauration, BTP, industrie, textile… choisissez l'édition d'Inovexa ERP de votre secteur. Modules métier inclus, gratuit, 100 % en ligne.",
     modulesTitle: "Les modules propres à votre métier",
@@ -61,6 +71,11 @@ export const SECTOR_TEXTS: Record<Lang, SectorTexts> = {
     relatedTitle: "Autres éditions métier",
     seeEdition: "Voir l'édition",
     allSectors: "Tous les secteurs",
+    introTitle: (name) => `${name} : l'ERP de votre métier en pratique`,
+    scenariosTitle: "Trois situations de tous les jours",
+    scenariosLead: "Ce que fait l'édition, étape par étape, avec les modules concernés.",
+    modulesInvolved: "Modules concernés",
+    articlesTitle: "Pour aller plus loin",
     ctaTitle: (name) => `Créez votre compte ${name}`,
     ctaText: "Gratuit, sans carte bancaire : les modules de votre métier sont activés pour vous.",
     ctaButton: "Créer mon compte gratuit",
@@ -82,7 +97,7 @@ export const SECTOR_TEXTS: Record<Lang, SectorTexts> = {
     hubTitle: "An ERP for every industry",
     hubLead:
       "Choose the Inovexa ERP edition for your trade: its modules are switched on as soon as you sign up. Every edition is free and 100% online.",
-    hubSeoTitle: "Industry Editions: an ERP for Every Sector | Inovexa ERP",
+    hubSeoTitle: "ERP by Industry: Retail, Manufacturing, Hotels | Inovexa",
     hubSeoDescription:
       "Retail, healthcare, restaurants, construction, manufacturing, textile… pick the Inovexa ERP edition for your sector. Trade modules included, free, 100% online.",
     modulesTitle: "Modules built for your trade",
@@ -93,6 +108,11 @@ export const SECTOR_TEXTS: Record<Lang, SectorTexts> = {
     relatedTitle: "Other industry editions",
     seeEdition: "See the edition",
     allSectors: "All industries",
+    introTitle: (name) => `${name}: the ERP for your trade, in practice`,
+    scenariosTitle: "Three everyday situations",
+    scenariosLead: "What the edition does, step by step, with the modules involved.",
+    modulesInvolved: "Modules involved",
+    articlesTitle: "Further reading",
     ctaTitle: (name) => `Create your ${name} account`,
     ctaText: "Free, no bank card: the modules for your trade are switched on for you.",
     ctaButton: "Create my free account",
@@ -114,7 +134,7 @@ export const SECTOR_TEXTS: Record<Lang, SectorTexts> = {
     hubTitle: "Un ERP para cada sector de actividad",
     hubLead:
       "Elija la edición de Inovexa ERP de su oficio: sus módulos se activan al registrarse. Todas las ediciones son gratuitas y 100 % en línea.",
-    hubSeoTitle: "Ediciones por sector: un ERP para cada negocio | Inovexa",
+    hubSeoTitle: "ERP por sector: comercio, industria, hoteles | Inovexa",
     hubSeoDescription:
       "Comercio, salud, restauración, construcción, industria… elija la edición de Inovexa ERP de su sector. Módulos sectoriales incluidos, gratis, 100 % en línea.",
     modulesTitle: "Los módulos propios de su oficio",
@@ -125,6 +145,11 @@ export const SECTOR_TEXTS: Record<Lang, SectorTexts> = {
     relatedTitle: "Otras ediciones sectoriales",
     seeEdition: "Ver la edición",
     allSectors: "Todos los sectores",
+    introTitle: (name) => `${name}: el ERP de su oficio, en la práctica`,
+    scenariosTitle: "Tres situaciones de cada día",
+    scenariosLead: "Lo que hace la edición, paso a paso, con los módulos implicados.",
+    modulesInvolved: "Módulos implicados",
+    articlesTitle: "Para ir más lejos",
     ctaTitle: (name) => `Cree su cuenta ${name}`,
     ctaText: "Gratis y sin tarjeta: los módulos de su oficio se activan por usted.",
     ctaButton: "Crear mi cuenta gratuita",
@@ -149,11 +174,36 @@ export interface CoreGroup {
   modules: { code: string; label: string; desc: string }[];
 }
 
+/** Un module cité dans une situation : module de l'édition (ancre de la page) ou module de gestion (page Produits). */
+export interface StoryModuleLink {
+  key: string;
+  label: string;
+  kind: "edition" | "core";
+  href: string;
+}
+
+export interface StoryScenarioView {
+  title: string;
+  text: string;
+  modules: StoryModuleLink[];
+}
+
+export interface SectorArticle {
+  slug: string;
+  title: string;
+  description: string;
+  href: string;
+}
+
 export interface SectorPage {
   code: string;
   name: string;
   tagline: string;
   desc: string;
+  /** Introduction propre au secteur (2 paragraphes). */
+  intro: string[];
+  scenarios: StoryScenarioView[];
+  articles: SectorArticle[];
   modules: EditionModuleView[];
   facts: { invoice: number; stock: number; workflow: number };
   coreGroups: CoreGroup[];
@@ -188,6 +238,38 @@ export function fitDescription(parts: string[], min = 110, max = 160): string {
   return out;
 }
 
+/** Ancre d'un module de l'édition sur la page du secteur. */
+export function editionModuleAnchor(key: string): string {
+  return `module-${key}`;
+}
+
+/** Résout les modules cités par une situation (« cle » ou « core:code ») en liens ; les références inconnues sont ignorées (un test les interdit). */
+function storyModules(refs: string[], lang: Lang, owned: Set<string>, modules: EditionModuleView[]): StoryModuleLink[] {
+  const links: StoryModuleLink[] = [];
+  for (const ref of refs) {
+    if (ref.startsWith("core:")) {
+      const coreCode = ref.slice(5);
+      const info = MODULE_INFO[coreCode as CatalogModule];
+      if (info && owned.has(coreCode)) links.push({ key: ref, label: pick(info.label, lang), kind: "core", href: `${localizedPath("/products", lang)}#module-${coreCode}` });
+    } else {
+      const found = modules.find((module) => module.key === ref);
+      if (found) links.push({ key: ref, label: found.label, kind: "edition", href: `#${editionModuleAnchor(ref)}` });
+    }
+  }
+  return links;
+}
+
+/** Articles du blog liés à un secteur, dans la langue de la page (un article qui n'existe pas dans cette langue n'est pas proposé). */
+function sectorArticles(code: string, lang: Lang): SectorArticle[] {
+  const heads = postsIndex as unknown as { slug: string; lang: string; base: string; title: string; description: string }[];
+  const out: SectorArticle[] = [];
+  for (const base of sectorArticleBases(code)) {
+    const head = heads.find((post) => post.base === base && post.lang === lang);
+    if (head) out.push({ slug: head.slug, title: head.title, description: head.description, href: postPath(head.slug) });
+  }
+  return out;
+}
+
 export function sectorPage(code: string, lang: Lang): SectorPage | null {
   const sector = SECTORS.find((item) => item.code === code);
   if (!sector) return null;
@@ -206,7 +288,10 @@ export function sectorPage(code: string, lang: Lang): SectorPage | null {
   })).filter((group) => group.modules.length > 0);
 
   const edition = EDITION_TEXTS[lang];
+  const story = sectorStory(code, lang);
   const faq = [
+    // D'abord les questions propres au métier, puis celles que partagent toutes les éditions.
+    ...(story?.faq ?? []),
     { q: txt.faq.free.q(name), a: txt.faq.free.a },
     ...(modules.length > 0 ? [{ q: txt.faq.modules.q(name), a: `${modules.map((m) => m.label).join(", ")}. ${edition.core}` }] : []),
     { q: txt.faq.adjust.q, a: edition.lead },
@@ -224,6 +309,9 @@ export function sectorPage(code: string, lang: Lang): SectorPage | null {
     name,
     tagline,
     desc: pick(sector.desc, lang),
+    intro: story?.intro ?? [],
+    scenarios: (story?.scenarios ?? []).map((scenario) => ({ title: scenario.title, text: scenario.text, modules: storyModules(scenario.modules, lang, owned, modules) })),
+    articles: sectorArticles(code, lang),
     modules,
     facts: editionHighlights(code),
     coreGroups,

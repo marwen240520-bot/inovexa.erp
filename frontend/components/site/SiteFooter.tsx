@@ -3,6 +3,7 @@
 import Link from "next/link";
 import LanguageLinks from "@/components/site/LanguageLinks";
 import { siteT, type SiteLang } from "@/lib/site/content";
+import { MARKET_CODES, MARKET_NAMES } from "@/lib/site/marketCodes";
 import { localizedPath } from "@/lib/site/paths";
 
 const SOCIALS = [
@@ -66,19 +67,35 @@ export default function SiteFooter({ lang }: { lang: SiteLang }) {
           </ul>
         </nav>
 
-        <nav aria-label={t("footer.industries")}>
-          <h2 className="st-footer-title">{t("footer.industries")}</h2>
-          <ul>
-            {industries.map(({ key, sector }) => (
-              <li key={key}>
-                <Link href={to(`/sectors/${sector}`)}>{t("footer." + key)}</Link>
+        <div>
+          <nav aria-label={t("footer.industries")}>
+            <h2 className="st-footer-title">{t("footer.industries")}</h2>
+            <ul>
+              {industries.map(({ key, sector }) => (
+                <li key={key}>
+                  <Link href={to(`/sectors/${sector}`)}>{t("footer." + key)}</Link>
+                </li>
+              ))}
+              <li>
+                <Link href={to("/sectors")}>{t("footer.allIndustries")}</Link>
               </li>
-            ))}
-            <li>
-              <Link href={to("/sectors")}>{t("footer.allIndustries")}</Link>
-            </li>
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+          {/* Une page par région (/markets/<région>) : un lien depuis chaque page du site aide les moteurs de recherche à les trouver. */}
+          <nav aria-label={t("footer.markets")} className="st-footer-sub">
+            <h2 className="st-footer-title">{t("footer.markets")}</h2>
+            <ul>
+              {MARKET_CODES.map((code) => (
+                <li key={code}>
+                  <Link href={to(`/markets/${code}`)}>{MARKET_NAMES[code][lang]}</Link>
+                </li>
+              ))}
+              <li>
+                <Link href={to("/markets")}>{t("footer.allMarkets")}</Link>
+              </li>
+            </ul>
+          </nav>
+        </div>
 
         <div>
           <h2 className="st-footer-title">{t("footer.getInTouch")}</h2>

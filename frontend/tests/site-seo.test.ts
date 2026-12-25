@@ -104,10 +104,10 @@ describe('longueur des titres et descriptions : raccourcis sans rien inventer', 
     expect((meta.twitter as { description: string }).description).toBe(meta.description);
   });
 
-  it('les 63 articles : titre de 60 caractères au plus et description de 160 au plus, dans leur langue, une fois raccourcis', () => {
+  it('les 70 articles : titre de 60 caractères au plus et description de 160 au plus, dans leur langue, une fois raccourcis', () => {
     const dir = path.resolve(__dirname, '..', 'content', 'site', 'posts');
     const files = fs.readdirSync(dir).filter((name) => name.endsWith('.json') && name !== 'index.json');
-    expect(files).toHaveLength(63);
+    expect(files).toHaveLength(70);
     const titles = new Set<string>();
     for (const name of files) {
       const post = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')) as { seoTitle?: string; title: string; description: string };
@@ -118,13 +118,13 @@ describe('longueur des titres et descriptions : raccourcis sans rien inventer', 
       titles.add(title);
     }
     // aucun doublon de titre entre articles : le raccourcissement ne rend jamais deux titres identiques
-    expect(titles.size).toBe(63);
+    expect(titles.size).toBe(70);
   });
 });
 
 describe('métadonnées : adresse canonique, hreflang, Open Graph, Twitter', () => {
   it("une page existe dans les trois langues : canonique de sa langue, mêmes hreflang quelle que soit la langue demandée", () => {
-    const expected = { fr: `${SITE_URL}/products`, en: `${SITE_URL}/en/products`, es: `${SITE_URL}/es/products`, 'x-default': `${SITE_URL}/products` };
+    const expected = { fr: `${SITE_URL}/products`, en: `${SITE_URL}/en/products`, es: `${SITE_URL}/es/products`, 'x-default': `${SITE_URL}/en/products` };
     for (const lang of SUPPORTED_LANGUAGES) {
       const meta = buildPageMetadata({ lang, title: 'T', description: 'D', paths: pathsForPage('/products') });
       expect(meta.alternates?.canonical).toBe(expected[lang]);
@@ -134,9 +134,10 @@ describe('métadonnées : adresse canonique, hreflang, Open Graph, Twitter', () 
     }
   });
 
-  it("le x-default est le français ; l'accueil est « / », « /en », « /es »", () => {
+  it("le x-default est l'anglais (repli des marchés dont la langue n'est pas gérée) ; l'accueil est « / », « /en », « /es »", () => {
     const map = hreflangMap(pathsForPage('/'));
-    expect(map['x-default']).toBe(`${SITE_URL}/`);
+    expect(map['x-default']).toBe(`${SITE_URL}/en`);
+    expect(map.fr).toBe(`${SITE_URL}/`);
     expect(map.en).toBe(`${SITE_URL}/en`);
     expect(map.es).toBe(`${SITE_URL}/es`);
   });
@@ -288,8 +289,8 @@ describe('plan du site (sitemap.xml) et robots.txt', () => {
   const entries = sitemap();
   const byUrl = new Map(entries.map((entry) => [entry.url, entry]));
 
-  it('145 adresses : 8 pages × 3 langues, l\'inscription, 19 secteurs × 3 langues, 63 articles ; toutes uniques et en https absolu', () => {
-    expect(entries).toHaveLength(8 * 3 + 1 + 19 * 3 + 63);
+  it('173 adresses : 9 pages × 3 langues, l\'inscription, 19 secteurs × 3 langues, 6 régions × 3 langues, 70 articles ; toutes uniques et en https absolu', () => {
+    expect(entries).toHaveLength(9 * 3 + 1 + 19 * 3 + 6 * 3 + 70);
     expect(byUrl.size).toBe(entries.length);
     expect(entries.every((entry) => entry.url.startsWith(`${SITE_URL}/`))).toBe(true);
     expect(entries.filter((entry) => entry.url === `${SITE_URL}/auth/register`)).toHaveLength(1);
@@ -313,9 +314,9 @@ describe('plan du site (sitemap.xml) et robots.txt', () => {
         if (!other) { problems.push(`${entry.url} → ${target} : adresse absente du plan`); continue; }
         expect(JSON.stringify(other.alternates?.languages)).toBe(JSON.stringify(languages));
       }
-      // x-default : le français quand il existe
-      const french = languages.fr;
-      if (french) expect(languages['x-default']).toBe(french);
+      // x-default : l'anglais quand il existe, sinon le français
+      const fallback = languages.en ?? languages.fr;
+      if (fallback) expect(languages['x-default']).toBe(fallback);
     }
     expect(problems).toEqual([]);
   });
@@ -333,15 +334,19 @@ describe('plan du site (sitemap.xml) et robots.txt', () => {
 
   it('les articles sont à leur adresse de langue ; ceux qui existent en trois langues se renvoient l\'un à l\'autre', () => {
     const posts = entries.filter((entry) => /\/blog\/[^/]+$/.test(entry.url));
-    expect(posts).toHaveLength(63);
+    expect(posts).toHaveLength(70);
     const french = posts.filter((entry) => /-fr$/.test(entry.url));
     const spanish = posts.filter((entry) => /-es$/.test(entry.url));
     const english = posts.filter((entry) => !/-(fr|es)$/.test(entry.url));
-    expect([french.length, spanish.length, english.length]).toEqual([12, 12, 39]);
+    expect([french.length, spanish.length, english.length]).toEqual([19, 12, 39]);
     expect(spanish.every((entry) => entry.url.includes('/es/blog/'))).toBe(true);
     expect(english.every((entry) => entry.url.includes('/en/blog/'))).toBe(true);
     expect(french.every((entry) => !/\/(en|es)\/blog\//.test(entry.url))).toBe(true);
-    expect(french.every((entry) => Object.keys(entry.alternates?.languages ?? {}).sort().join() === 'en,es,fr,x-default')).toBe(true);
+    // 12 articles français sont des traductions (renvoi croisé en, es, fr) ; 7 n'existent qu'en français (leur adresse et x-default, qui est alors le français)
+    const frenchOnly = french.filter((entry) => Object.keys(entry.alternates?.languages ?? {}).length === 2);
+    expect(frenchOnly).toHaveLength(7);
+    expect(frenchOnly.every((entry) => Object.keys(entry.alternates?.languages ?? {}).sort().join() === 'fr,x-default' && entry.alternates?.languages?.['x-default'] === entry.url)).toBe(true);
+    expect(french.filter((entry) => !frenchOnly.includes(entry)).every((entry) => Object.keys(entry.alternates?.languages ?? {}).sort().join() === 'en,es,fr,x-default')).toBe(true);
     // article disponible dans une seule langue : sa propre adresse et x-default
     const single = english.filter((entry) => Object.keys(entry.alternates?.languages ?? {}).length === 2);
     expect(single).toHaveLength(27);
@@ -358,7 +363,7 @@ describe('plan du site (sitemap.xml) et robots.txt', () => {
       const isPost = /\/blog\/[^/]+$/.test(entry.url);
       if (isPost) continue;
       const rel = entry.url.replace(SITE_URL, '').replace(/^\/(en|es)(?=\/|$)/, '') || '/';
-      const key = rel.startsWith('/sectors/') ? '/sectors' : rel;
+      const key = rel.startsWith('/sectors/') ? '/sectors' : rel.startsWith('/markets/') ? '/markets' : rel;
       expect(Boolean(entry.lastModified), entry.url).toBe(key in PAGE_UPDATED);
     }
   });

@@ -1,0 +1,144 @@
+{
+  "code": "energy",
+  "articles": [
+    "inventory-management-erp"
+  ],
+  "fr": {
+    "intro": [
+      "Un installateur ou un exploitant d'énergie alterne entre chantiers d'installation, interventions chez les clients, contrats de maintenance, relevés de compteurs et dossiers de subvention. L'édition Énergie met ces cinq activités dans un même outil.",
+      "Les interventions et les contrats de maintenance peuvent générer des factures en brouillon, et les relevés calculent la consommation tout seuls. Le tout s'appuie sur le stock, les achats, les projets et la livraison."
+    ],
+    "scenarios": [
+      {
+        "title": "Suivre une installation de la visite à la mise en service",
+        "text": "Une installation avance : visite technique, devis, en installation, mise en service (ou annulée). Elle porte son type et l'adresse du site ; le module Projets et chantiers peut en suivre le budget et les échéances.",
+        "modules": [
+          "installations",
+          "core:projects"
+        ]
+      },
+      {
+        "title": "Relever un compteur sans erreur de calcul",
+        "text": "Saisissez l'ancien et le nouvel index : la consommation en kWh est calculée par le serveur. Un index qui recule est refusé (en cas de compteur remplacé, laissez les index vides). Le relevé passe ensuite à « Facturé ».",
+        "modules": [
+          "meter_readings"
+        ]
+      },
+      {
+        "title": "Facturer interventions et contrats",
+        "text": "Une intervention terminée peut produire une facture en brouillon, avec son compte rendu. Un contrat de maintenance actif ou à renouveler peut aussi en produire une, et indique les visites prévues par an.",
+        "modules": [
+          "interventions",
+          "service_contracts",
+          "core:invoices"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Comment suivre les dossiers de subvention ?",
+        "a": "Chaque dossier a son programme et son numéro, et avance : en préparation, soumis, approuvé, payé, ou refusé."
+      },
+      {
+        "q": "Un technicien peut-il saisir un compte rendu ?",
+        "a": "Oui. Chaque intervention porte le client, le site et le compte rendu du technicien ; elle passe de « Planifié » à « En cours » puis « Terminé »."
+      },
+      {
+        "q": "Les pièces et le matériel sont-ils suivis en stock ?",
+        "a": "Oui. Le module Stock suit les mouvements, le coût moyen pondéré et les seuils d'alerte ; les achats et les réceptions le mettent à jour."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "An installer or energy operator alternates between installation jobs, customer interventions, maintenance contracts, meter readings and subsidy files. The Energy edition puts those five activities in one tool.",
+      "Interventions and maintenance contracts can generate draft invoices, and meter readings work out consumption on their own. All of it rests on stock, purchasing, projects and delivery."
+    ],
+    "scenarios": [
+      {
+        "title": "Follow an installation from survey to commissioning",
+        "text": "An installation moves forward: site survey, quote, being installed, commissioned (or cancelled). It carries its type and the site address; the Projects and job sites module can follow its budget and deadlines.",
+        "modules": [
+          "installations",
+          "core:projects"
+        ]
+      },
+      {
+        "title": "Read a meter without calculation errors",
+        "text": "Enter the old and new index: consumption in kWh is calculated by the server. An index that goes backwards is refused (for a replaced meter, leave the indexes empty). The reading then moves to invoiced.",
+        "modules": [
+          "meter_readings"
+        ]
+      },
+      {
+        "title": "Invoice interventions and contracts",
+        "text": "A finished intervention can produce a draft invoice, with its report. An active or renewable maintenance contract can also produce one, and states the visits planned per year.",
+        "modules": [
+          "interventions",
+          "service_contracts",
+          "core:invoices"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "How do I follow subsidy files?",
+        "a": "Each file has its programme and number, and moves forward: in preparation, submitted, approved, paid, or refused."
+      },
+      {
+        "q": "Can a technician enter a report?",
+        "a": "Yes. Each intervention carries the customer, the site and the technician's report; it moves from planned to in progress and then finished."
+      },
+      {
+        "q": "Are parts and equipment tracked in stock?",
+        "a": "Yes. The Stock module tracks movements, weighted average cost and alert thresholds; purchases and receipts update it."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "Un instalador o explotador de energía alterna entre obras de instalación, intervenciones en casa de los clientes, contratos de mantenimiento, lecturas de contadores y expedientes de subvención. La edición Energía reúne esas cinco actividades en una sola herramienta.",
+      "Las intervenciones y los contratos de mantenimiento pueden generar facturas en borrador, y las lecturas calculan el consumo por sí solas. Todo se apoya en el stock, las compras, los proyectos y las entregas."
+    ],
+    "scenarios": [
+      {
+        "title": "Seguir una instalación de la visita a la puesta en marcha",
+        "text": "Una instalación avanza: visita técnica, presupuesto, en instalación, puesta en marcha (o cancelada). Lleva su tipo y la dirección del sitio; el módulo Proyectos y obras puede seguir su presupuesto y sus plazos.",
+        "modules": [
+          "installations",
+          "core:projects"
+        ]
+      },
+      {
+        "title": "Leer un contador sin errores de cálculo",
+        "text": "Introduzca el índice anterior y el nuevo: el servidor calcula el consumo en kWh. Un índice que retrocede se rechaza (si se ha cambiado el contador, deje los índices vacíos). La lectura pasa después a facturada.",
+        "modules": [
+          "meter_readings"
+        ]
+      },
+      {
+        "title": "Facturar intervenciones y contratos",
+        "text": "Una intervención terminada puede producir una factura en borrador, con su informe. Un contrato de mantenimiento activo o por renovar también puede producirla, e indica las visitas previstas al año.",
+        "modules": [
+          "interventions",
+          "service_contracts",
+          "core:invoices"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo se siguen los expedientes de subvención?",
+        "a": "Cada expediente tiene su programa y su número, y avanza: en preparación, presentado, aprobado, pagado, o rechazado."
+      },
+      {
+        "q": "¿Puede un técnico introducir un informe?",
+        "a": "Sí. Cada intervención lleva el cliente, el sitio y el informe del técnico; pasa de planificada a en curso y luego terminada."
+      },
+      {
+        "q": "¿Se siguen en stock las piezas y el material?",
+        "a": "Sí. El módulo Stock sigue los movimientos, el coste medio ponderado y los umbrales de alerta; las compras y las recepciones lo actualizan."
+      }
+    ]
+  }
+}

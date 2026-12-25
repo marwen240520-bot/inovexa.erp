@@ -84,9 +84,9 @@ describe('adresses des pages publiques (une par langue)', () => {
     expect(postPath('mon-article')).toBe('/en/blog/mon-article');
   });
 
-  it("la règle « suffixe = langue » est vraie pour tous les articles du catalogue (63)", () => {
+  it("la règle « suffixe = langue » est vraie pour tous les articles du catalogue (70)", () => {
     const posts = postsIndex as Array<{ slug: string; lang: string; base: string }>;
-    expect(posts.length).toBeGreaterThanOrEqual(63);
+    expect(posts.length).toBeGreaterThanOrEqual(70);
     const wrong = posts.filter((post) => postLangFromSlug(post.slug) !== post.lang).map((post) => `${post.slug} (${post.lang})`);
     expect(wrong).toEqual([]);
     // une seule adresse par article et par langue
@@ -109,6 +109,7 @@ describe('next.config.js : réécritures, redirections et en-têtes des adresses
       for (const path of PUBLIC_STATIC_PATHS.filter((p) => p !== '/')) expected.push([`/${lang}${path}`, path]);
       expected.push([`/${lang}/blog/:slug`, '/blog/:slug']);
       expected.push([`/${lang}/sectors/:slug`, '/sectors/:slug']);
+      expected.push([`/${lang}/markets/:slug`, '/markets/:slug']);
     }
     expect(rewrites.map((r) => [r.source, r.destination])).toEqual(expected);
   });

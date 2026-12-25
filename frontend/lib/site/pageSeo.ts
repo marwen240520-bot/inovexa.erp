@@ -15,19 +15,19 @@ export interface PageSeoText {
 export const PAGE_SEO: Record<SeoPageName, Record<Lang, PageSeoText>> = {
   products: {
     fr: {
-      title: "Modules et secteurs de l'ERP gratuit | Inovexa ERP",
+      title: "Modules ERP | Stock, Ventes, Achats, Comptabilité – Inovexa",
       description:
-        "Ventes, achats, stock, facturation, caisse, comptabilité, RH et logistique : découvrez les modules d'Inovexa ERP, activés selon votre secteur. 100 % en ligne.",
+        "Découvrez les modules d'Inovexa ERP : gestion commerciale, stock, fournisseurs, facturation, comptabilité, caisse, RH et plus. Gratuit, 100 % en ligne.",
     },
     en: {
-      title: "ERP Modules and Industry Editions | Inovexa ERP",
+      title: "ERP Modules | Stock, Sales, Purchasing, Accounting – Inovexa",
       description:
-        "Sales, purchasing, stock, invoicing, point of sale, accounting, HR and logistics: explore Inovexa ERP modules, switched on for your sector. Free, 100% online.",
+        "Explore Inovexa ERP modules: sales, stock, suppliers, invoicing, accounting, point of sale, HR and more. Free, 100% online, switched on for your sector.",
     },
     es: {
-      title: "Módulos y sectores del ERP gratuito | Inovexa ERP",
+      title: "Módulos ERP | Stock, Ventas, Compras, Contabilidad – Inovexa",
       description:
-        "Ventas, compras, stock, facturación, caja, contabilidad, RR. HH. y logística: descubre los módulos de Inovexa ERP, activados según tu sector. 100 % en línea.",
+        "Descubra los módulos de Inovexa ERP: ventas, stock, proveedores, facturación, contabilidad, caja, RR. HH. y más. Gratis, 100 % en línea, según su sector.",
     },
   },
   about: {
@@ -100,19 +100,19 @@ export const PAGE_SEO: Record<SeoPageName, Record<Lang, PageSeoText>> = {
   },
   blog: {
     fr: {
-      title: "Blog : ERP, IA et transformation digitale | Inovexa ERP",
+      title: "Blog ERP : guides, comparatifs et conseils | Inovexa ERP",
       description:
-        "Guides d'achat, conseils de mise en œuvre, IA dans l'ERP et analyses de marché pour les entreprises en croissance, en français, en anglais et en espagnol.",
+        "Guides ERP pour les entreprises en croissance : choisir un ERP, gérer le stock, comparer les logiciels, ERP cloud et conseils par secteur. Par l'équipe Inovexa.",
     },
     en: {
-      title: "Blog: ERP, AI and Digital Transformation | Inovexa ERP",
+      title: "ERP Blog: Guides, Comparisons and Advice | Inovexa ERP",
       description:
-        "Buying guides, implementation advice, AI in ERP and market analysis for growing businesses: practical articles from the Inovexa team.",
+        "ERP guides for growing businesses: how to choose an ERP, stock management, software comparisons, cloud ERP and advice by industry from the Inovexa team.",
     },
     es: {
-      title: "Blog: ERP, IA y transformación digital | Inovexa ERP",
+      title: "Blog ERP: guías, comparativas y consejos | Inovexa ERP",
       description:
-        "Guías de compra, consejos de implantación, IA en el ERP y análisis de mercado para empresas en crecimiento, en español, inglés y francés.",
+        "Guías ERP para empresas en crecimiento: cómo elegir un ERP, gestión de stock, comparativas de software, ERP en la nube y consejos por sector.",
     },
   },
   register: {

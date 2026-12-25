@@ -12,11 +12,12 @@ import type { Lang } from "@/lib/i18n";
 export const DEFAULT_SITE_LANG: Lang = "fr";
 
 /** Pages publiques à adresse fixe, sans préfixe de langue. */
-export const PUBLIC_STATIC_PATHS: readonly string[] = ["/", "/products", "/about", "/contact", "/privacy", "/terms", "/blog", "/sectors"];
+export const PUBLIC_STATIC_PATHS: readonly string[] = ["/", "/products", "/about", "/contact", "/privacy", "/terms", "/blog", "/sectors", "/markets"];
 
 const SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const POST_PATH = new RegExp(`^/blog/(${SLUG})$`);
 const SECTOR_PATH = new RegExp(`^/sectors/(${SLUG})$`);
+const MARKET_PATH = new RegExp(`^/markets/(${SLUG})$`);
 const LANG_PREFIX = /^\/(fr|en|es)(\/.*)?$/;
 
 /** Retire la barre oblique finale (sauf pour la racine) ; ne touche ni à la requête ni à l'ancre. */
@@ -38,10 +39,10 @@ export function stripLangPrefix(pathname: string): string {
   return splitLangPrefix(pathname).path;
 }
 
-/** Vrai pour une page publique traduite (chemin SANS préfixe de langue) : accueil, produits, secteurs, blog, mentions légales… */
+/** Vrai pour une page publique traduite (chemin SANS préfixe de langue) : accueil, produits, secteurs, marchés, blog, mentions légales… */
 export function isPublicPath(path: string): boolean {
   const clean = trimSlash(path || "/");
-  return PUBLIC_STATIC_PATHS.includes(clean) || POST_PATH.test(clean) || SECTOR_PATH.test(clean);
+  return PUBLIC_STATIC_PATHS.includes(clean) || POST_PATH.test(clean) || SECTOR_PATH.test(clean) || MARKET_PATH.test(clean);
 }
 
 /** Vrai pour la page d'un article « /blog/<slug> » (chemin sans préfixe). */

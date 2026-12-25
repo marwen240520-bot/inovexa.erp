@@ -1,0 +1,150 @@
+{
+  "code": "automotive",
+  "articles": [
+    "inventory-management-erp"
+  ],
+  "fr": {
+    "intro": [
+      "Un atelier jongle entre un véhicule sur le pont, une pièce attendue chez le fournisseur et un client qui demande où en est sa voiture. L'édition Automobile suit chaque ordre de réparation du devis à la livraison, avec l'immatriculation, le kilométrage et le diagnostic.",
+      "Les véhicules clients, les demandes de pièces et les garanties sont reliés à l'ordre de réparation. L'agenda réserve les ponts d'atelier : un créneau ne se réserve qu'une fois."
+    ],
+    "scenarios": [
+      {
+        "title": "De la prise en charge à la remise des clés",
+        "text": "L'ordre de réparation avance : devis, approuvé, en réparation, prêt, livré. Il porte l'immatriculation, le kilométrage et le diagnostic, et peut générer une facture en brouillon dès qu'il est approuvé.",
+        "modules": [
+          "repair_orders",
+          "vehicles",
+          "core:invoices"
+        ]
+      },
+      {
+        "title": "Commander la pièce, la sortir du stock au montage",
+        "text": "Une demande de pièces suit : demandée, commandée, arrivée, montée. La sortie de stock se fait une seule fois, au moment où la pièce est montée.",
+        "modules": [
+          "parts_requests",
+          "core:stock",
+          "core:purchases"
+        ]
+      },
+      {
+        "title": "Suivre une réclamation sous garantie",
+        "text": "Une réclamation reste liée à l'ordre de réparation d'origine : ouverte, approuvée ou refusée, puis clôturée. Vous retrouvez au même endroit ce qui a été fait et ce qui est contesté.",
+        "modules": [
+          "warranties",
+          "repair_orders"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Peut-on planifier les ponts et les créneaux d'atelier ?",
+        "a": "Oui. Le module Rendez-vous et réservations propose un agenda par pont d'atelier : un créneau ne se réserve qu'une fois."
+      },
+      {
+        "q": "Que contient la fiche d'un véhicule client ?",
+        "a": "La marque, le modèle, l'année et le numéro de châssis, rattachés au client. L'ordre de réparation porte, lui, l'immatriculation, le kilométrage et le diagnostic de chaque passage."
+      },
+      {
+        "q": "La caisse sert-elle à vendre des pièces au comptoir ?",
+        "a": "Oui. L'édition inclut le module Caisse (vente au comptoir, sessions de caisse, tickets numérotés, rapport Z) à côté du stock de pièces."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "A workshop juggles a car on the lift, a part awaited from the supplier and a customer asking where their car stands. The Automotive edition follows each repair order from quote to delivery, with the registration number, the mileage and the diagnosis.",
+      "Customer vehicles, parts requests and warranties are linked to the repair order. The calendar books workshop bays: a slot can only be booked once."
+    ],
+    "scenarios": [
+      {
+        "title": "From drop-off to handing back the keys",
+        "text": "The repair order moves forward: quote, approved, being repaired, ready, delivered. It carries the registration number, the mileage and the diagnosis, and can generate a draft invoice as soon as it is approved.",
+        "modules": [
+          "repair_orders",
+          "vehicles",
+          "core:invoices"
+        ]
+      },
+      {
+        "title": "Order the part, take it out of stock when fitted",
+        "text": "A parts request follows: requested, ordered, arrived, fitted. Stock goes out once, at the moment the part is fitted.",
+        "modules": [
+          "parts_requests",
+          "core:stock",
+          "core:purchases"
+        ]
+      },
+      {
+        "title": "Follow a warranty claim",
+        "text": "A claim stays linked to the original repair order: open, approved or refused, then closed. You find in one place what was done and what is disputed.",
+        "modules": [
+          "warranties",
+          "repair_orders"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Can I schedule workshop bays and slots?",
+        "a": "Yes. The Appointments and bookings module offers a calendar per workshop bay: a slot can only be booked once."
+      },
+      {
+        "q": "What does a customer vehicle record contain?",
+        "a": "The make, model, year and chassis number, attached to the customer. The repair order carries the registration number, mileage and diagnosis of each visit."
+      },
+      {
+        "q": "Can the till be used to sell parts over the counter?",
+        "a": "Yes. The edition includes the Point of sale module (counter sales, till sessions, numbered receipts, Z report) alongside the parts stock."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "Un taller hace malabares entre un coche en el elevador, una pieza que espera al proveedor y un cliente que pregunta cómo va su vehículo. La edición Automoción sigue cada orden de reparación del presupuesto a la entrega, con la matrícula, el kilometraje y el diagnóstico.",
+      "Los vehículos de clientes, las solicitudes de recambios y las garantías están enlazados con la orden de reparación. La agenda reserva los elevadores del taller: un hueco solo se reserva una vez."
+    ],
+    "scenarios": [
+      {
+        "title": "De la recepción a la entrega de llaves",
+        "text": "La orden de reparación avanza: presupuesto, aprobada, en reparación, lista, entregada. Lleva la matrícula, el kilometraje y el diagnóstico, y puede generar una factura en borrador en cuanto se aprueba.",
+        "modules": [
+          "repair_orders",
+          "vehicles",
+          "core:invoices"
+        ]
+      },
+      {
+        "title": "Pedir la pieza y sacarla del stock al montarla",
+        "text": "Una solicitud de recambios sigue: solicitada, pedida, llegada, montada. La salida de stock se hace una sola vez, cuando la pieza se monta.",
+        "modules": [
+          "parts_requests",
+          "core:stock",
+          "core:purchases"
+        ]
+      },
+      {
+        "title": "Seguir una reclamación en garantía",
+        "text": "Una reclamación queda enlazada con la orden de reparación de origen: abierta, aprobada o rechazada, y después cerrada. Encuentra en un mismo sitio lo que se hizo y lo que se discute.",
+        "modules": [
+          "warranties",
+          "repair_orders"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Se pueden planificar los elevadores y los huecos del taller?",
+        "a": "Sí. El módulo Citas y reservas ofrece una agenda por elevador de taller: un hueco solo se reserva una vez."
+      },
+      {
+        "q": "¿Qué contiene la ficha de un vehículo de cliente?",
+        "a": "La marca, el modelo, el año y el número de bastidor, asociados al cliente. La orden de reparación lleva la matrícula, el kilometraje y el diagnóstico de cada visita."
+      },
+      {
+        "q": "¿Sirve la caja para vender recambios en el mostrador?",
+        "a": "Sí. La edición incluye el módulo Caja (venta en mostrador, sesiones de caja, tickets numerados, informe Z) junto al stock de recambios."
+      }
+    ]
+  }
+}

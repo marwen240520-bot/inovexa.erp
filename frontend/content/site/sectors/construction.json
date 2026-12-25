@@ -1,0 +1,147 @@
+{
+  "code": "construction",
+  "articles": [
+    "erp-implementation-guide"
+  ],
+  "fr": {
+    "intro": [
+      "Un chantier se pilote avec trois chiffres : ce qui était budgété, ce qui a été réellement exécuté et ce qui a déjà été facturé. L'édition BTP les met face à face, lot par lot, avec le journal de chantier, les sous-traitants, le matériel et la sécurité.",
+      "Elle s'appuie sur le module Projets et chantiers (budget, coût réel, tâches, échéances, avancement) et sur les achats, le stock, les fournisseurs, la livraison et les factures."
+    ],
+    "scenarios": [
+      {
+        "title": "Comparer le budget et le réel",
+        "text": "Le budget approuvé de chaque chantier est saisi par lot ou poste, puis comparé aux métrés et aux situations de travaux. Un métré calcule la valeur exécutée (quantité × prix unitaire) et signale un dépassement de budget.",
+        "modules": [
+          "budgets",
+          "quantities",
+          "core:projects"
+        ]
+      },
+      {
+        "title": "Établir une situation de travaux sans incohérence",
+        "text": "La situation (numéro unique par chantier) porte l'avancement cumulé, qui doit rester cohérent d'une situation à l'autre, et la retenue de garantie. Elle passe de brouillon à soumise, approuvée, facturée puis payée, avec une facture en brouillon à la clé.",
+        "modules": [
+          "progress_claims",
+          "core:invoices"
+        ]
+      },
+      {
+        "title": "Tenir le journal et la sécurité du chantier",
+        "text": "Le journal consigne la météo, les travaux réalisés et les problèmes rencontrés. Chaque événement de sécurité a sa nature et son action corrective : ouvert, action planifiée, clôturé.",
+        "modules": [
+          "site_diary",
+          "safety"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Comment suivre les sous-traitants ?",
+        "a": "Chaque situation d'un sous-traitant est rattachée à un chantier avec son avancement ; elle passe de « Soumis » à « Approuvé » puis « Payé », ou « Refusé »."
+      },
+      {
+        "q": "Peut-on suivre le matériel et les engins ?",
+        "a": "Oui : chaque engin a son immatriculation ou son numéro de série, sa propriété et son état : disponible, sur chantier, en maintenance, rendu."
+      },
+      {
+        "q": "Le suivi du budget remplace-t-il la comptabilité ?",
+        "a": "Non. Il compare le budget aux métrés et aux situations ; la comptabilité (journaux, grand livre, balance, TVA) reste dans le module Finance et comptabilité."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "A building site is steered with three figures: what was budgeted, what has really been executed and what has already been invoiced. The Construction edition sets them side by side, lot by lot, with the site diary, subcontractors, equipment and safety.",
+      "It builds on the Projects and job sites module (budget, actual cost, tasks, deadlines, progress) and on purchasing, stock, suppliers, delivery and invoices."
+    ],
+    "scenarios": [
+      {
+        "title": "Compare budget and actuals",
+        "text": "The approved budget of each site is entered by lot or item, then compared with the quantities and progress claims. A quantity record calculates the value executed (quantity × unit price) and flags a budget overrun.",
+        "modules": [
+          "budgets",
+          "quantities",
+          "core:projects"
+        ]
+      },
+      {
+        "title": "Issue a progress claim without inconsistencies",
+        "text": "The claim (a unique number per site) carries the cumulative progress, which must stay consistent from one claim to the next, and the retention. It goes from draft to submitted, approved, invoiced and paid, with a draft invoice along the way.",
+        "modules": [
+          "progress_claims",
+          "core:invoices"
+        ]
+      },
+      {
+        "title": "Keep the site diary and safety log",
+        "text": "The diary records the weather, the work done and the problems met. Each safety event has its nature and its corrective action: open, action planned, closed.",
+        "modules": [
+          "site_diary",
+          "safety"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "How do I follow subcontractors?",
+        "a": "Each subcontractor claim is attached to a site with its progress; it moves from submitted to approved and then paid, or refused."
+      },
+      {
+        "q": "Can I follow equipment and machinery?",
+        "a": "Yes: each machine has its registration or serial number, its ownership and its state: available, on site, under maintenance, returned."
+      },
+      {
+        "q": "Does budget tracking replace accounting?",
+        "a": "No. It compares the budget with quantities and claims; accounting (journals, general ledger, trial balance, VAT) stays in the Finance and accounting module."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "Una obra se dirige con tres cifras: lo presupuestado, lo realmente ejecutado y lo ya facturado. La edición Construcción las pone frente a frente, capítulo por capítulo, con el diario de obra, los subcontratistas, la maquinaria y la seguridad.",
+      "Se apoya en el módulo Proyectos y obras (presupuesto, coste real, tareas, plazos, avance) y en las compras, el stock, los proveedores, las entregas y las facturas."
+    ],
+    "scenarios": [
+      {
+        "title": "Comparar presupuesto y real",
+        "text": "El presupuesto aprobado de cada obra se introduce por capítulo o partida y se compara con las mediciones y las certificaciones. Una medición calcula el valor ejecutado (cantidad × precio unitario) y señala un exceso de presupuesto.",
+        "modules": [
+          "budgets",
+          "quantities",
+          "core:projects"
+        ]
+      },
+      {
+        "title": "Emitir una certificación de obra sin incoherencias",
+        "text": "La certificación (número único por obra) lleva el avance acumulado, que debe seguir siendo coherente de una a la siguiente, y la retención de garantía. Pasa de borrador a presentada, aprobada, facturada y pagada, con una factura en borrador por el camino.",
+        "modules": [
+          "progress_claims",
+          "core:invoices"
+        ]
+      },
+      {
+        "title": "Llevar el diario y la seguridad de la obra",
+        "text": "El diario recoge el tiempo, los trabajos realizados y los problemas encontrados. Cada suceso de seguridad tiene su naturaleza y su acción correctiva: abierto, acción planificada, cerrado.",
+        "modules": [
+          "site_diary",
+          "safety"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo se siguen los subcontratistas?",
+        "a": "Cada certificación de un subcontratista se asocia a una obra con su avance; pasa de presentada a aprobada y luego pagada, o rechazada."
+      },
+      {
+        "q": "¿Se pueden seguir los equipos y la maquinaria?",
+        "a": "Sí: cada máquina tiene su matrícula o número de serie, su propiedad y su estado: disponible, en obra, en mantenimiento, devuelta."
+      },
+      {
+        "q": "¿Sustituye el seguimiento del presupuesto a la contabilidad?",
+        "a": "No. Compara el presupuesto con las mediciones y las certificaciones; la contabilidad (diarios, libro mayor, balance, IVA) sigue en el módulo Finanzas y contabilidad."
+      }
+    ]
+  }
+}

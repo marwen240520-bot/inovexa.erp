@@ -1,0 +1,147 @@
+{
+  "code": "realestate",
+  "articles": [
+    "erp-small-business"
+  ],
+  "fr": {
+    "intro": [
+      "Une agence ou un gestionnaire immobilier suit des biens, des prospects qui visitent, des baux et des loyers à encaisser chaque mois. L'édition Immobilier relie le bien, le prospect, le bail et le loyer, avec les mandats confiés à l'agence.",
+      "L'agenda planifie les visites ; les projets, les factures et les ressources humaines complètent l'ensemble, gratuitement et 100 % en ligne."
+    ],
+    "scenarios": [
+      {
+        "title": "Gérer un bail et ses loyers sans les ressaisir",
+        "text": "Un bail porte le dépôt de garantie et la révision annuelle. Sa génération de l'échéancier de loyers peut être rejouée sans créer de doublon : chaque loyer à encaisser apparaît une fois.",
+        "modules": [
+          "leases",
+          "rent"
+        ]
+      },
+      {
+        "title": "Encaisser le loyer et émettre la quittance",
+        "text": "Chaque loyer est rattaché à un bien et passe de « À encaisser » à « Payé », avec son numéro de quittance et son mode de paiement. Une facture en brouillon peut être préparée tant qu'il est dû.",
+        "modules": [
+          "rent",
+          "core:invoices"
+        ]
+      },
+      {
+        "title": "Suivre les prospects de la première visite à la signature",
+        "text": "Un prospect avance : nouveau, visite prévue, négociation, conclu (ou perdu). Il garde son téléphone, le bien visité et l'origine du contact ; les visites se planifient dans l'agenda.",
+        "modules": [
+          "leads",
+          "properties",
+          "core:appointments"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Comment suivre les mandats de vente ou de gestion ?",
+        "a": "Chaque mandat a sa nature et sa commission, et passe de « Actif » à « Expiré » ou « Réalisé »."
+      },
+      {
+        "q": "Quelles informations garde la fiche d'un bien ?",
+        "a": "Le type, l'opération (vente ou location), l'adresse, la ville et le nombre de pièces ; le bien passe de « Disponible » à « Réservé », « Vendu ou loué », ou « Retiré »."
+      },
+      {
+        "q": "Peut-on suivre des travaux sur un bien ?",
+        "a": "Oui. Le module Projets et chantiers suit le budget, le coût réel, les tâches, les échéances et l'avancement."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "An agency or a property manager follows properties, prospects who view them, leases and rents to collect every month. The Real Estate edition links the property, the prospect, the lease and the rent, with the mandates entrusted to the agency.",
+      "The calendar plans viewings; projects, invoices and human resources complete the whole, free and 100% online."
+    ],
+    "scenarios": [
+      {
+        "title": "Manage a lease and its rents without re-keying",
+        "text": "A lease carries the security deposit and the annual review. Generating its rent schedule can be replayed without creating duplicates: each rent to collect appears once.",
+        "modules": [
+          "leases",
+          "rent"
+        ]
+      },
+      {
+        "title": "Collect the rent and issue the receipt",
+        "text": "Each rent is tied to a property and moves from to collect to paid, with its receipt number and payment method. A draft invoice can be prepared as long as it is due.",
+        "modules": [
+          "rent",
+          "core:invoices"
+        ]
+      },
+      {
+        "title": "Follow prospects from first viewing to signature",
+        "text": "A lead moves forward: new, viewing planned, negotiation, closed (or lost). It keeps the phone number, the property viewed and the source; viewings are planned in the calendar.",
+        "modules": [
+          "leads",
+          "properties",
+          "core:appointments"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "How do I follow sale or management mandates?",
+        "a": "Each mandate has its nature and its commission, and moves from active to expired or completed."
+      },
+      {
+        "q": "What does a property record keep?",
+        "a": "The type, the operation (sale or rental), the address, the city and the number of rooms; the property moves from available to reserved, sold or let, or withdrawn."
+      },
+      {
+        "q": "Can I follow works on a property?",
+        "a": "Yes. The Projects and job sites module follows the budget, actual cost, tasks, deadlines and progress."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "Una agencia o un administrador de fincas sigue inmuebles, contactos que los visitan, contratos de alquiler y rentas que cobrar cada mes. La edición Inmobiliaria enlaza el inmueble, el contacto, el contrato y la renta, con los mandatos confiados a la agencia.",
+      "La agenda planifica las visitas; los proyectos, las facturas y los recursos humanos completan el conjunto, gratis y 100 % en línea."
+    ],
+    "scenarios": [
+      {
+        "title": "Gestionar un contrato y sus rentas sin reintroducirlas",
+        "text": "Un contrato lleva la fianza y la revisión anual. La generación de su calendario de rentas puede repetirse sin crear duplicados: cada renta por cobrar aparece una sola vez.",
+        "modules": [
+          "leases",
+          "rent"
+        ]
+      },
+      {
+        "title": "Cobrar la renta y emitir el recibo",
+        "text": "Cada renta se asocia a un inmueble y pasa de por cobrar a pagada, con su número de recibo y su forma de pago. Puede prepararse una factura en borrador mientras esté pendiente.",
+        "modules": [
+          "rent",
+          "core:invoices"
+        ]
+      },
+      {
+        "title": "Seguir a los contactos de la primera visita a la firma",
+        "text": "Un contacto avanza: nuevo, visita prevista, negociación, cerrado (o perdido). Conserva el teléfono, el inmueble visitado y el origen; las visitas se planifican en la agenda.",
+        "modules": [
+          "leads",
+          "properties",
+          "core:appointments"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo se siguen los mandatos de venta o de gestión?",
+        "a": "Cada mandato tiene su naturaleza y su comisión, y pasa de activo a caducado o realizado."
+      },
+      {
+        "q": "¿Qué información conserva la ficha de un inmueble?",
+        "a": "El tipo, la operación (venta o alquiler), la dirección, la ciudad y el número de habitaciones; el inmueble pasa de disponible a reservado, vendido o alquilado, o retirado."
+      },
+      {
+        "q": "¿Se pueden seguir obras en un inmueble?",
+        "a": "Sí. El módulo Proyectos y obras sigue el presupuesto, el coste real, las tareas, los plazos y el avance."
+      }
+    ]
+  }
+}

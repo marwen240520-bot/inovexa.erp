@@ -1,0 +1,218 @@
+{
+  "code": "south-america",
+  "currencies": [
+    "ARS",
+    "CLP",
+    "COP",
+    "PEN",
+    "UYU",
+    "USD"
+  ],
+  "sectors": [
+    "commerce",
+    "agrifood",
+    "restaurant",
+    "services",
+    "ecommerce",
+    "education"
+  ],
+  "articles": [
+    "erp-for-startups",
+    "digital-transformation-sme"
+  ],
+  "fr": {
+    "name": "Amérique du Sud",
+    "countries": [
+      "Argentine",
+      "Chili",
+      "Colombie",
+      "Pérou",
+      "Uruguay",
+      "Équateur",
+      "Paraguay",
+      "Bolivie"
+    ],
+    "summary": "Interface en espagnol, votre devise, votre IVA et votre identifiant fiscal. Sans portugais pour le Brésil et sans facturation électronique locale.",
+    "seoTitle": "ERP Amérique du Sud : Chili, Colombie, Pérou | Inovexa ERP",
+    "seoDescription": "ERP gratuit en ligne et en espagnol pour l'Argentine, le Chili, la Colombie, le Pérou et l'Uruguay : votre devise, votre IVA, votre identifiant fiscal.",
+    "h1": "ERP pour l'Amérique du Sud : Argentine, Chili, Colombie, Pérou",
+    "lead": "L'interface d'Inovexa ERP existe en espagnol : elle convient aux sociétés d'Argentine, du Chili, de Colombie, du Pérou, d'Uruguay, d'Équateur, du Paraguay ou de Bolivie. Vous réglez votre devise, vos taux d'IVA et votre identifiant fiscal. Pas de portugais pour le Brésil, ni de facturation électronique officielle locale pour le moment.",
+    "setup": [
+      {
+        "label": "Devise",
+        "value": "Peso argentin, chilien, colombien ou uruguayen, sol péruvien, dollar américain en Équateur : deux décimales, sauf le peso chilien (CLP) et le guaraní (PYG), sans décimale. Le montant en toutes lettres est géré pour le dollar américain, pas pour les autres devises de la région (la phrase est omise des PDF)."
+      },
+      {
+        "label": "TVA (IVA)",
+        "value": "Liste libre, jusqu'à 20 taux : vous saisissez ceux de votre pays, à valider avec votre comptable."
+      },
+      {
+        "label": "Identifiant fiscal",
+        "value": "Format libre de 3 à 40 caractères : RUT, NIT, RUC, CUIT ou tout autre identifiant."
+      },
+      {
+        "label": "Langues",
+        "value": "Interface en espagnol (et en français ou en anglais) ; pas de portugais ; PDF en caractères latins, avec des libellés en français."
+      }
+    ],
+    "can": [
+      "Gérer ventes, stock multi-dépôts, achats, facturation, caisse, comptabilité et livraison dans la devise de votre société, en espagnol.",
+      "Choisir une édition métier : commerce, agroalimentaire, restauration, services, e-commerce, éducation… avec leurs modules.",
+      "Suivre les règlements partiels, la balance âgée et les relances de factures impayées en trois niveaux.",
+      "Travailler dans votre navigateur, sans installation, avec des utilisateurs illimités et sans abonnement."
+    ],
+    "cannot": [
+      "Pas de facturation électronique officielle d'un pays (DTE au Chili, DIAN en Colombie, SUNAT au Pérou, ARCA en Argentine, NF-e au Brésil).",
+      "Pas de portugais, donc pas de version pour le Brésil ; les libellés des PDF sont en français.",
+      "Pas de paie ni de plan comptable national ; une seule devise par société, sans taux de change."
+    ],
+    "faq": [
+      {
+        "q": "L'ERP existe-t-il en espagnol ?",
+        "a": "Oui : l'interface complète est en espagnol, ainsi que le site. Les PDF ont des libellés en français pour le moment."
+      },
+      {
+        "q": "Gère-t-il la facturation électronique du Chili ou de la Colombie ?",
+        "a": "Non : il ne produit pas les documents électroniques officiels d'un autre pays que la Tunisie. Vous facturez en PDF et l'envoi aux autorités se fait avec un outil agréé."
+      },
+      {
+        "q": "Peut-on l'utiliser au Brésil ?",
+        "a": "Pas en portugais : l'interface est disponible en espagnol, en français et en anglais, et il n'y a pas de facture électronique brésilienne (NF-e)."
+      },
+      {
+        "q": "Le peso chilien a-t-il des décimales ?",
+        "a": "Non : le peso chilien (CLP) et le guaraní paraguayen (PYG) sont gérés sans décimale, les autres devises de la région avec deux."
+      }
+    ]
+  },
+  "en": {
+    "name": "South America",
+    "countries": [
+      "Argentina",
+      "Chile",
+      "Colombia",
+      "Peru",
+      "Uruguay",
+      "Ecuador",
+      "Paraguay",
+      "Bolivia"
+    ],
+    "summary": "Interface in Spanish, your currency, your VAT and your tax ID. No Portuguese for Brazil and no local electronic invoicing.",
+    "seoTitle": "ERP for South America: Chile, Colombia, Peru | Inovexa ERP",
+    "seoDescription": "Free online ERP in Spanish for Argentina, Chile, Colombia, Peru and Uruguay: your currency, your VAT, your tax ID. No Portuguese and no local e-invoicing.",
+    "h1": "ERP for South America: Argentina, Chile, Colombia, Peru",
+    "lead": "The Inovexa ERP interface exists in Spanish: it suits companies in Argentina, Chile, Colombia, Peru, Uruguay, Ecuador, Paraguay or Bolivia. You set your currency, your VAT rates and your tax ID. There is no Portuguese for Brazil, and no official local e-invoicing for now.",
+    "setup": [
+      {
+        "label": "Currency",
+        "value": "Argentine, Chilean, Colombian or Uruguayan peso, Peruvian sol, US dollar in Ecuador: two decimals, except the Chilean peso (CLP) and the Paraguayan guaraní (PYG), with none. Amount in words is handled for the US dollar, not for the other currencies of the region (the phrase is left out of PDFs)."
+      },
+      {
+        "label": "VAT (IVA)",
+        "value": "Free list, up to 20 rates: you enter those of your country, to be checked with your accountant."
+      },
+      {
+        "label": "Tax ID",
+        "value": "Free format of 3 to 40 characters: RUT, NIT, RUC, CUIT or any other identifier."
+      },
+      {
+        "label": "Languages",
+        "value": "Interface in Spanish (and in French or English); no Portuguese; PDFs in Latin characters, with French labels."
+      }
+    ],
+    "can": [
+      "Handle sales, multi-warehouse stock, purchasing, invoicing, point of sale, accounting and delivery in your company's currency, in Spanish.",
+      "Pick an industry edition: retail, agri-food, restaurants, services, e-commerce, education… with their modules.",
+      "Follow partial payments, the aged balance and overdue-invoice reminders in three levels.",
+      "Work in your browser, with nothing to install, unlimited users and no subscription."
+    ],
+    "cannot": [
+      "No official e-invoicing of any country (DTE in Chile, DIAN in Colombia, SUNAT in Peru, ARCA in Argentina, NF-e in Brazil).",
+      "No Portuguese, so no version for Brazil; PDF labels are in French.",
+      "No payroll or national chart of accounts; a single currency per company, without exchange rates."
+    ],
+    "faq": [
+      {
+        "q": "Does the ERP exist in Spanish?",
+        "a": "Yes: the full interface is in Spanish, and so is the website. PDFs have French labels for now."
+      },
+      {
+        "q": "Does it handle Chile's or Colombia's electronic invoicing?",
+        "a": "No: it does not produce the official electronic documents of any country other than Tunisia. You invoice in PDF and sending to the authorities is done with an approved tool."
+      },
+      {
+        "q": "Can it be used in Brazil?",
+        "a": "Not in Portuguese: the interface is available in Spanish, French and English, and there is no Brazilian e-invoice (NF-e)."
+      },
+      {
+        "q": "Does the Chilean peso have decimals?",
+        "a": "No: the Chilean peso (CLP) and the Paraguayan guaraní (PYG) are handled without decimals, the other currencies of the region with two."
+      }
+    ]
+  },
+  "es": {
+    "name": "Sudamérica",
+    "countries": [
+      "Argentina",
+      "Chile",
+      "Colombia",
+      "Perú",
+      "Uruguay",
+      "Ecuador",
+      "Paraguay",
+      "Bolivia"
+    ],
+    "summary": "Interfaz en español, su moneda, su IVA y su identificación fiscal. Sin portugués para Brasil y sin facturación electrónica local.",
+    "seoTitle": "ERP para Sudamérica: Argentina, Chile, Colombia | Inovexa",
+    "seoDescription": "ERP gratuito en línea y en español para Argentina, Chile, Colombia, Perú y Uruguay: su moneda, su IVA y su identificación fiscal. Sin portugués.",
+    "h1": "ERP para Sudamérica: Argentina, Chile, Colombia, Perú",
+    "lead": "La interfaz de Inovexa ERP existe en español: sirve para empresas de Argentina, Chile, Colombia, Perú, Uruguay, Ecuador, Paraguay o Bolivia. Usted fija su moneda, sus tipos de IVA y su identificación fiscal. No hay portugués para Brasil ni facturación electrónica oficial local por ahora.",
+    "setup": [
+      {
+        "label": "Moneda",
+        "value": "Peso argentino, chileno, colombiano o uruguayo, sol peruano, dólar estadounidense en Ecuador: dos decimales, salvo el peso chileno (CLP) y el guaraní (PYG), sin decimales. El importe en letras está previsto para el dólar estadounidense, no para las demás monedas de la región (la frase se omite en los PDF)."
+      },
+      {
+        "label": "IVA",
+        "value": "Lista libre, hasta 20 tipos: usted introduce los de su país, a validar con su contable."
+      },
+      {
+        "label": "Identificación fiscal",
+        "value": "Formato libre de 3 a 40 caracteres: RUT, NIT, RUC, CUIT u otro identificador."
+      },
+      {
+        "label": "Idiomas",
+        "value": "Interfaz en español (y en francés o inglés); sin portugués; PDF en caracteres latinos, con etiquetas en francés."
+      }
+    ],
+    "can": [
+      "Gestionar ventas, stock multialmacén, compras, facturación, caja, contabilidad y entregas en la moneda de su empresa, en español.",
+      "Elegir una edición sectorial: comercio, agroalimentario, restauración, servicios, comercio electrónico, educación… con sus módulos.",
+      "Seguir los cobros parciales, la antigüedad de saldos y los recordatorios de facturas impagadas en tres niveles.",
+      "Trabajar en el navegador, sin instalar nada, con usuarios ilimitados y sin suscripción."
+    ],
+    "cannot": [
+      "Sin facturación electrónica oficial de ningún país (DTE en Chile, DIAN en Colombia, SUNAT en Perú, ARCA en Argentina, NF-e en Brasil).",
+      "Sin portugués, por lo que no hay versión para Brasil; las etiquetas de los PDF están en francés.",
+      "Sin nómina ni plan contable nacional; una sola moneda por empresa, sin tipos de cambio."
+    ],
+    "faq": [
+      {
+        "q": "¿Existe el ERP en español?",
+        "a": "Sí: la interfaz completa está en español, igual que el sitio web. Los PDF tienen por ahora etiquetas en francés."
+      },
+      {
+        "q": "¿Gestiona la facturación electrónica de Chile o Colombia?",
+        "a": "No: no produce los documentos electrónicos oficiales de ningún país distinto de Túnez. Usted factura en PDF y el envío a las autoridades se hace con una herramienta homologada."
+      },
+      {
+        "q": "¿Se puede usar en Brasil?",
+        "a": "No en portugués: la interfaz está disponible en español, francés e inglés, y no hay factura electrónica brasileña (NF-e)."
+      },
+      {
+        "q": "¿Tiene decimales el peso chileno?",
+        "a": "No: el peso chileno (CLP) y el guaraní paraguayo (PYG) se gestionan sin decimales, las demás monedas de la región con dos."
+      }
+    ]
+  }
+}

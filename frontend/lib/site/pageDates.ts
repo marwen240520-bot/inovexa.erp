@@ -6,5 +6,6 @@ export const PAGE_UPDATED: Record<string, string> = {
   "/": "2026-12-24",
   "/products": "2026-12-24",
   "/sectors": "2026-12-24",
+  "/markets": "2026-12-24",
   "/blog": "2026-12-24",
 };

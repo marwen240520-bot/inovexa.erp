@@ -1,0 +1,139 @@
+{
+  "code": "hospitality",
+  "articles": [],
+  "fr": {
+    "intro": [
+      "Un hôtel ou une maison d'hôtes doit répondre à une question simple : quelle chambre est libre, à quelles dates ? L'édition Hôtellerie tient les réservations, l'état des chambres, les agences partenaires, les forfaits et les demandes des clients au même endroit.",
+      "Une chambre ne se réserve pas deux fois sur la même période. La caisse, le stock, les achats et les factures complètent la gestion, gratuitement et 100 % en ligne."
+    ],
+    "scenarios": [
+      {
+        "title": "Réserver sans double réservation",
+        "text": "Une réservation porte la chambre, le nombre de personnes, le canal, la formule et l'acompte. Elle avance : option, confirmée, en séjour, parti (ou annulée, absent). Le serveur contrôle les disponibilités et peut générer une facture en brouillon.",
+        "modules": [
+          "bookings",
+          "rooms"
+        ]
+      },
+      {
+        "title": "Suivre l'état des chambres",
+        "text": "Chaque chambre a son type et son étage, et un état : prête, à nettoyer, occupée ou en travaux. La disponibilité se lit par période, chambre libre ou non.",
+        "modules": [
+          "rooms"
+        ]
+      },
+      {
+        "title": "Travailler avec des agences et vendre des forfaits",
+        "text": "Pour chaque agence ou tour-opérateur, suivez la commission et les chambres allouées ; pour chaque forfait ou excursion, le programme et le coût du prestataire.",
+        "modules": [
+          "agencies",
+          "packages"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Comment traiter les réclamations des clients ?",
+        "a": "Chaque demande ou réclamation est rattachée à une chambre, avec sa nature et la réponse apportée : ouverte, en cours, clôturée."
+      },
+      {
+        "q": "Peut-on gérer la restauration et le bar de l'hôtel ?",
+        "a": "Oui. L'édition inclut la caisse (tickets numérotés, rapport Z), le stock avec lots et seuils d'alerte et les achats fournisseurs."
+      },
+      {
+        "q": "Les canaux de réservation sont-ils distingués ?",
+        "a": "Oui. Chaque réservation indique son canal et sa formule : vous retrouvez et comparez vos réservations par canal."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "A hotel or guesthouse must answer one simple question: which room is free, on which dates? The Hospitality edition keeps bookings, room status, partner agencies, packages and guest requests in one place.",
+      "A room cannot be booked twice for the same period. The till, stock, purchasing and invoices complete the management, free and 100% online."
+    ],
+    "scenarios": [
+      {
+        "title": "Book without double bookings",
+        "text": "A booking carries the room, number of guests, channel, board plan and deposit. It moves forward: option, confirmed, in stay, departed (or cancelled, no-show). The server checks availability and can generate a draft invoice.",
+        "modules": [
+          "bookings",
+          "rooms"
+        ]
+      },
+      {
+        "title": "Follow room status",
+        "text": "Each room has its type and floor, and a state: ready, to clean, occupied or under works. Availability is read by period, room free or not.",
+        "modules": [
+          "rooms"
+        ]
+      },
+      {
+        "title": "Work with agencies and sell packages",
+        "text": "For each agency or tour operator, follow the commission and the rooms allotted; for each package or excursion, the programme and the supplier's cost.",
+        "modules": [
+          "agencies",
+          "packages"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "How do I handle guest complaints?",
+        "a": "Each request or complaint is tied to a room, with its nature and the reply given: open, in progress, closed."
+      },
+      {
+        "q": "Can I manage the hotel's restaurant and bar?",
+        "a": "Yes. The edition includes the till (numbered receipts, Z report), stock with batches and alert thresholds, and supplier purchasing."
+      },
+      {
+        "q": "Are booking channels told apart?",
+        "a": "Yes. Each booking states its channel and board plan: you find and compare your bookings by channel."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "Un hotel o una casa de huéspedes debe responder a una pregunta sencilla: ¿qué habitación está libre y en qué fechas? La edición Hotelería reúne las reservas, el estado de las habitaciones, las agencias asociadas, los paquetes y las solicitudes de los clientes.",
+      "Una habitación no se reserva dos veces en el mismo periodo. La caja, el stock, las compras y las facturas completan la gestión, gratis y 100 % en línea."
+    ],
+    "scenarios": [
+      {
+        "title": "Reservar sin doble reserva",
+        "text": "Una reserva lleva la habitación, el número de personas, el canal, el régimen y el anticipo. Avanza: opción, confirmada, en estancia, salida (o cancelada, no presentado). El servidor controla la disponibilidad y puede generar una factura en borrador.",
+        "modules": [
+          "bookings",
+          "rooms"
+        ]
+      },
+      {
+        "title": "Seguir el estado de las habitaciones",
+        "text": "Cada habitación tiene su tipo y su planta, y un estado: lista, por limpiar, ocupada o en obras. La disponibilidad se lee por periodo, habitación libre o no.",
+        "modules": [
+          "rooms"
+        ]
+      },
+      {
+        "title": "Trabajar con agencias y vender paquetes",
+        "text": "Para cada agencia o turoperador, siga la comisión y las habitaciones asignadas; para cada paquete o excursión, el programa y el coste del proveedor.",
+        "modules": [
+          "agencies",
+          "packages"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo se tratan las quejas de los clientes?",
+        "a": "Cada solicitud o queja se asocia a una habitación, con su naturaleza y la respuesta dada: abierta, en curso, cerrada."
+      },
+      {
+        "q": "¿Se puede gestionar el restaurante y el bar del hotel?",
+        "a": "Sí. La edición incluye la caja (tickets numerados, informe Z), el stock con lotes y umbrales de alerta, y las compras a proveedores."
+      },
+      {
+        "q": "¿Se distinguen los canales de reserva?",
+        "a": "Sí. Cada reserva indica su canal y su régimen: puede encontrar y comparar las reservas por canal."
+      }
+    ]
+  }
+}

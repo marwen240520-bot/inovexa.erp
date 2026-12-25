@@ -1,0 +1,212 @@
+{
+  "code": "gulf",
+  "currencies": [
+    "SAR",
+    "AED",
+    "QAR",
+    "KWD",
+    "BHD",
+    "OMR"
+  ],
+  "sectors": [
+    "construction",
+    "hospitality",
+    "realestate",
+    "logistics",
+    "commerce",
+    "restaurant"
+  ],
+  "articles": [
+    "cloud-erp-security",
+    "erp-implementation-guide"
+  ],
+  "fr": {
+    "name": "Golfe",
+    "countries": [
+      "Arabie saoudite",
+      "Émirats arabes unis",
+      "Qatar",
+      "Koweït",
+      "Bahreïn",
+      "Oman"
+    ],
+    "summary": "SAR, AED, QAR, KWD, BHD et OMR avec les bonnes décimales, et vos taux de TVA. Sans interface en arabe ni ZATCA : à vérifier avant de vous inscrire.",
+    "seoTitle": "ERP Golfe : Arabie saoudite, Émirats, Qatar | Inovexa",
+    "seoDescription": "ERP gratuit en ligne pour l'Arabie saoudite, les Émirats, le Qatar, le Koweït, Bahreïn et Oman : vos devises, vos taux de TVA. Sans arabe : à vérifier.",
+    "h1": "ERP pour les pays du Golfe : Arabie saoudite, Émirats, Qatar, Koweït, Bahreïn, Oman",
+    "lead": "Inovexa ERP gère les devises du Golfe (SAR, AED, QAR, KWD, BHD, OMR) avec le bon nombre de décimales et vos propres taux de TVA. Avant de choisir, vérifiez les limites : l'interface est en anglais, en français ou en espagnol, sans arabe, et il n'y a pas de facturation électronique saoudienne (ZATCA).",
+    "setup": [
+      {
+        "label": "Devise",
+        "value": "Riyal saoudien (SAR), dirham des Émirats (AED), riyal qatari (QAR) : deux décimales ; dinar koweïtien (KWD), dinar bahreïni (BHD), rial omanais (OMR) : trois décimales. Le montant en toutes lettres des PDF est géré pour SAR, AED, QAR et KWD."
+      },
+      {
+        "label": "TVA",
+        "value": "À régler par vous. Au moment de la rédaction (décembre 2026) : 15 % en Arabie saoudite, 10 % à Bahreïn, 5 % aux Émirats et à Oman ; le Koweït et le Qatar n'ont pas de TVA. À valider avec votre conseil fiscal."
+      },
+      {
+        "label": "Identifiant fiscal",
+        "value": "Format libre de 3 à 40 caractères : par exemple le numéro d'enregistrement fiscal (TRN) aux Émirats."
+      },
+      {
+        "label": "Langues",
+        "value": "Interface en anglais, en français et en espagnol ; PDF en caractères latins ; pas d'arabe ni d'écriture de droite à gauche."
+      }
+    ],
+    "can": [
+      "Facturer, suivre le stock, les achats, la caisse (avec rapport Z) et la comptabilité dans la devise de votre société.",
+      "Utiliser les éditions métier utiles dans la région : BTP, hôtellerie, restauration, immobilier, logistique, commerce, santé.",
+      "Régler jusqu'à 20 taux de TVA et l'identifiant fiscal de votre pays ; les montants sont arrondis par pièce, sans dérive de solde.",
+      "Travailler à plusieurs, sans limite d'utilisateurs, depuis un navigateur sur ordinateur, tablette ou téléphone."
+    ],
+    "cannot": [
+      "Pas de facturation électronique officielle : ni ZATCA (Fatoora) en Arabie saoudite, ni les systèmes annoncés aux Émirats ou à Oman. Les factures sortent en PDF, sans QR code réglementaire.",
+      "Pas d'interface ni de document en arabe ; les libellés des PDF sont en français.",
+      "Pas de paie (aucun pack pour ces pays) ni de plan comptable national ; une seule devise par société, sans taux de change."
+    ],
+    "faq": [
+      {
+        "q": "Inovexa ERP est-il conforme à ZATCA (Fatoora) en Arabie saoudite ?",
+        "a": "Non : il ne produit ni la facture XML signée ni le QR code exigés par ZATCA, et ne la transmet pas. Pour facturer en Arabie saoudite, une solution agréée est nécessaire en complément."
+      },
+      {
+        "q": "Gère-t-il le dinar koweïtien avec trois décimales ?",
+        "a": "Oui : KWD, BHD et OMR sont arrondis à trois décimales, et les règlements sont arrondis de la même façon : un solde ne dérive pas d'un millime."
+      },
+      {
+        "q": "Peut-on l'utiliser en arabe ?",
+        "a": "Pas pour le moment : l'interface existe en anglais, en français et en espagnol, et les PDF sont en caractères latins. Si l'arabe est indispensable à vos équipes, ce n'est pas encore le bon outil."
+      },
+      {
+        "q": "Une société de Dubaï ou de Riyad peut-elle ouvrir un compte ?",
+        "a": "Oui : une société de n'importe quel pays peut ouvrir un compte et choisir sa devise, ses taux de TVA et son identifiant fiscal. Inovexa ERP est gratuit et 100 % en ligne dans tous les pays."
+      }
+    ]
+  },
+  "en": {
+    "name": "Gulf",
+    "countries": [
+      "Saudi Arabia",
+      "United Arab Emirates",
+      "Qatar",
+      "Kuwait",
+      "Bahrain",
+      "Oman"
+    ],
+    "summary": "SAR, AED, QAR, KWD, BHD and OMR with the right decimals, and your VAT rates. No Arabic interface and no ZATCA: check before you sign up.",
+    "seoTitle": "ERP for the Gulf: Saudi Arabia, UAE, Qatar, Kuwait | Inovexa",
+    "seoDescription": "Free online ERP for Saudi Arabia, the UAE, Qatar, Kuwait, Bahrain and Oman: your currencies and VAT rates. No Arabic interface and no ZATCA: check first.",
+    "h1": "ERP for the Gulf countries: Saudi Arabia, UAE, Qatar, Kuwait, Bahrain, Oman",
+    "lead": "Inovexa ERP handles Gulf currencies (SAR, AED, QAR, KWD, BHD, OMR) with the right number of decimals and your own VAT rates. Before choosing, check the limits: the interface is in English, French or Spanish, without Arabic, and there is no Saudi e-invoicing (ZATCA).",
+    "setup": [
+      {
+        "label": "Currency",
+        "value": "Saudi riyal (SAR), UAE dirham (AED), Qatari riyal (QAR): two decimals; Kuwaiti dinar (KWD), Bahraini dinar (BHD), Omani rial (OMR): three decimals. Amount in words on PDFs is handled for SAR, AED, QAR and KWD."
+      },
+      {
+        "label": "VAT",
+        "value": "Set by you. At the time of writing (December 2026): 15% in Saudi Arabia, 10% in Bahrain, 5% in the UAE and Oman; Kuwait and Qatar have no VAT. To be checked with your tax adviser."
+      },
+      {
+        "label": "Tax ID",
+        "value": "Free format of 3 to 40 characters: for example the tax registration number (TRN) in the UAE."
+      },
+      {
+        "label": "Languages",
+        "value": "Interface in English, French and Spanish; PDFs in Latin characters; no Arabic and no right-to-left writing."
+      }
+    ],
+    "can": [
+      "Invoice, follow stock, purchasing, point of sale (with Z report) and accounting in your company's currency.",
+      "Use the industry editions that matter in the region: construction, hospitality, restaurants, real estate, logistics, retail, healthcare.",
+      "Set up to 20 VAT rates and your country's tax ID; amounts are rounded per document, with no balance drift.",
+      "Work as a team, with no user limit, from a browser on a computer, tablet or phone."
+    ],
+    "cannot": [
+      "No official e-invoicing: neither ZATCA (Fatoora) in Saudi Arabia nor the systems announced in the UAE or Oman. Invoices come out as PDF, without a regulatory QR code.",
+      "No Arabic interface or documents; PDF labels are in French.",
+      "No payroll (no pack for these countries) and no national chart of accounts; a single currency per company, without exchange rates."
+    ],
+    "faq": [
+      {
+        "q": "Is Inovexa ERP compliant with ZATCA (Fatoora) in Saudi Arabia?",
+        "a": "No: it produces neither the signed XML invoice nor the QR code that ZATCA requires, and it does not transmit it. To invoice in Saudi Arabia, an approved solution is needed alongside."
+      },
+      {
+        "q": "Does it handle the Kuwaiti dinar with three decimals?",
+        "a": "Yes: KWD, BHD and OMR are rounded to three decimals, and payments are rounded the same way: a balance never drifts by a fils."
+      },
+      {
+        "q": "Can it be used in Arabic?",
+        "a": "Not at the moment: the interface exists in English, French and Spanish, and PDFs use Latin characters. If your teams need Arabic, it is not yet the right tool."
+      },
+      {
+        "q": "Can a company in Dubai or Riyadh open an account?",
+        "a": "Yes: a company from any country can open an account and choose its currency, VAT rates and tax ID. Inovexa ERP is free and 100% online in every country."
+      }
+    ]
+  },
+  "es": {
+    "name": "Golfo",
+    "countries": [
+      "Arabia Saudí",
+      "Emiratos Árabes Unidos",
+      "Catar",
+      "Kuwait",
+      "Baréin",
+      "Omán"
+    ],
+    "summary": "SAR, AED, QAR, KWD, BHD y OMR con los decimales correctos, y sus tipos de IVA. Sin interfaz en árabe ni ZATCA: compruébelo antes de registrarse.",
+    "seoTitle": "ERP para el Golfo: Arabia Saudí, Emiratos, Catar | Inovexa",
+    "seoDescription": "ERP gratuito en línea para Arabia Saudí, Emiratos, Catar, Kuwait, Baréin y Omán: sus monedas y sus tipos de IVA. Sin interfaz en árabe ni ZATCA: compruébelo.",
+    "h1": "ERP para los países del Golfo: Arabia Saudí, Emiratos, Catar, Kuwait, Baréin, Omán",
+    "lead": "Inovexa ERP gestiona las monedas del Golfo (SAR, AED, QAR, KWD, BHD, OMR) con el número de decimales correcto y sus propios tipos de IVA. Antes de elegir, compruebe los límites: la interfaz está en inglés, francés o español, sin árabe, y no hay facturación electrónica saudí (ZATCA).",
+    "setup": [
+      {
+        "label": "Moneda",
+        "value": "Riyal saudí (SAR), dírham de los Emiratos (AED), riyal catarí (QAR): dos decimales; dinar kuwaití (KWD), dinar bahreiní (BHD), rial omaní (OMR): tres decimales. El importe en letras de los PDF está previsto para SAR, AED, QAR y KWD."
+      },
+      {
+        "label": "IVA",
+        "value": "Lo fija usted. En el momento de redactar esto (diciembre de 2026): 15 % en Arabia Saudí, 10 % en Baréin, 5 % en Emiratos y Omán; Kuwait y Catar no tienen IVA. A validar con su asesor fiscal."
+      },
+      {
+        "label": "Identificación fiscal",
+        "value": "Formato libre de 3 a 40 caracteres: por ejemplo el número de registro fiscal (TRN) en los Emiratos."
+      },
+      {
+        "label": "Idiomas",
+        "value": "Interfaz en inglés, francés y español; PDF en caracteres latinos; sin árabe ni escritura de derecha a izquierda."
+      }
+    ],
+    "can": [
+      "Facturar, seguir el stock, las compras, la caja (con informe Z) y la contabilidad en la moneda de su empresa.",
+      "Usar las ediciones sectoriales útiles en la región: construcción, hotelería, restauración, inmobiliaria, logística, comercio, salud.",
+      "Fijar hasta 20 tipos de IVA y la identificación fiscal de su país; los importes se redondean por documento, sin desviación de saldos.",
+      "Trabajar en equipo, sin límite de usuarios, desde un navegador en ordenador, tableta o móvil."
+    ],
+    "cannot": [
+      "Sin facturación electrónica oficial: ni ZATCA (Fatoora) en Arabia Saudí, ni los sistemas anunciados en Emiratos u Omán. Las facturas salen en PDF, sin código QR reglamentario.",
+      "Sin interfaz ni documentos en árabe; las etiquetas de los PDF están en francés.",
+      "Sin nómina (no hay paquete para estos países) ni plan contable nacional; una sola moneda por empresa, sin tipos de cambio."
+    ],
+    "faq": [
+      {
+        "q": "¿Cumple Inovexa ERP con ZATCA (Fatoora) en Arabia Saudí?",
+        "a": "No: no produce ni la factura XML firmada ni el código QR que exige ZATCA, y no la transmite. Para facturar en Arabia Saudí hace falta una solución homologada como complemento."
+      },
+      {
+        "q": "¿Gestiona el dinar kuwaití con tres decimales?",
+        "a": "Sí: KWD, BHD y OMR se redondean a tres decimales, y los cobros se redondean igual: un saldo nunca se desvía ni un fils."
+      },
+      {
+        "q": "¿Se puede usar en árabe?",
+        "a": "Por ahora no: la interfaz existe en inglés, francés y español, y los PDF usan caracteres latinos. Si sus equipos necesitan el árabe, todavía no es la herramienta adecuada."
+      },
+      {
+        "q": "¿Puede abrir una cuenta una empresa de Dubái o Riad?",
+        "a": "Sí: una empresa de cualquier país puede abrir una cuenta y elegir su moneda, sus tipos de IVA y su identificación fiscal. Inovexa ERP es gratuito y 100 % en línea en todos los países."
+      }
+    ]
+  }
+}

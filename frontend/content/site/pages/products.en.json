@@ -1,20 +1,20 @@
 {
-  "title": "Product — Inovexa ERP | Modules and sectors",
-  "description": "Inovexa ERP: sales, purchasing, stock, invoicing in your own currency and with your own VAT, point of sale, accounting and logistics, 100% online. Modules switched on for your sector, free ERP, 100% online.",
+  "title": "ERP Modules | Stock, Sales, Purchasing, Accounting – Inovexa",
+  "description": "Explore Inovexa ERP modules: sales, stock, suppliers, invoicing, accounting, point of sale, HR and more. Free, 100% online, switched on for your sector.",
   "lang": "en",
   "localized": true,
   "blocks": [
     {
       "t": "hero",
-      "eyebrow": "Free ERP · 100% online",
+      "eyebrow": "ERP modules · free · 100% online",
       "title": [
-        "Your whole business, managed in one place"
+        "ERP modules: sales, stock, purchasing, invoicing and accounting"
       ],
       "blocks": [
         {
           "t": "p",
           "c": [
-            "Inovexa ERP brings together sales, purchasing, stock, invoicing, point of sale, accounting, human resources, logistics, appointments and projects. You pick your sector when you sign up: the right modules are switched on for you, and everything runs in your browser, with nothing to install."
+            "Inovexa ERP is online business software that brings together sales, purchasing, stock, invoicing, point of sale, accounting, human resources, logistics, appointments and projects. You pick your sector when you sign up: the right modules are switched on for you, and everything runs in your browser, with nothing to install."
           ]
         },
         {
@@ -31,6 +31,10 @@
             {
               "label": "See the modules",
               "href": "#modules"
+            },
+            {
+              "label": "Countries and regions",
+              "href": "#marches"
             }
           ]
         }
@@ -154,6 +158,153 @@
       ],
       "eyebrow": "International",
       "id": "international"
+    },
+    {
+      "t": "section",
+      "eyebrow": "Markets",
+      "id": "marches",
+      "title": [
+        "For businesses in your region"
+      ],
+      "lead": [
+        "Inovexa ERP is open to companies in every country. Each region has its own page: currency, VAT, tax ID, and what is covered, or not yet."
+      ],
+      "blocks": [
+        {
+          "t": "cards",
+          "items": [
+            {
+              "title": [
+                "Tunisia"
+              ],
+              "body": [
+                {
+                  "t": "p",
+                  "c": [
+                    "Tunisia"
+                  ]
+                },
+                {
+                  "t": "p",
+                  "c": [
+                    "0, 7, 13 and 19% VAT, stamp duty, withholding tax, the TEIF file for El Fatoora and CNSS payroll: Tunisian rules are built in."
+                  ]
+                }
+              ],
+              "href": "/markets/tunisia"
+            },
+            {
+              "title": [
+                "North Africa"
+              ],
+              "body": [
+                {
+                  "t": "p",
+                  "c": [
+                    "Morocco, Algeria, Libya, Egypt"
+                  ]
+                },
+                {
+                  "t": "p",
+                  "c": [
+                    "Morocco, Algeria, Libya, Egypt: your currency, your VAT rates and your tax ID. Complete management, without payroll or local e-invoicing."
+                  ]
+                }
+              ],
+              "href": "/markets/north-africa"
+            },
+            {
+              "title": [
+                "Gulf"
+              ],
+              "body": [
+                {
+                  "t": "p",
+                  "c": [
+                    "Saudi Arabia, United Arab Emirates, Qatar, Kuwait, Bahrain, Oman"
+                  ]
+                },
+                {
+                  "t": "p",
+                  "c": [
+                    "SAR, AED, QAR, KWD, BHD and OMR with the right decimals, and your VAT rates. No Arabic interface and no ZATCA: check before you sign up."
+                  ]
+                }
+              ],
+              "href": "/markets/gulf"
+            },
+            {
+              "title": [
+                "Middle East"
+              ],
+              "body": [
+                {
+                  "t": "p",
+                  "c": [
+                    "Jordan, Lebanon, Iraq, Türkiye"
+                  ]
+                },
+                {
+                  "t": "p",
+                  "c": [
+                    "Jordan, Lebanon, Iraq, Türkiye: dinars with three decimals, your VAT rates and your currency. No Arabic or Turkish on screen, no local e-invoicing."
+                  ]
+                }
+              ],
+              "href": "/markets/middle-east"
+            },
+            {
+              "title": [
+                "Europe"
+              ],
+              "body": [
+                {
+                  "t": "p",
+                  "c": [
+                    "France, Spain, Italy, Portugal, Germany, Belgium, United Kingdom, Switzerland"
+                  ]
+                },
+                {
+                  "t": "p",
+                  "c": [
+                    "Euro, pound sterling or Swiss franc, free VAT rates, interface in French, English and Spanish. No European e-invoicing or intra-EU VAT handling."
+                  ]
+                }
+              ],
+              "href": "/markets/europe"
+            },
+            {
+              "title": [
+                "South America"
+              ],
+              "body": [
+                {
+                  "t": "p",
+                  "c": [
+                    "Argentina, Chile, Colombia, Peru, Uruguay, Ecuador, Paraguay, Bolivia"
+                  ]
+                },
+                {
+                  "t": "p",
+                  "c": [
+                    "Interface in Spanish, your currency, your VAT and your tax ID. No Portuguese for Brazil and no local electronic invoicing."
+                  ]
+                }
+              ],
+              "href": "/markets/south-america"
+            }
+          ]
+        },
+        {
+          "t": "actions",
+          "links": [
+            {
+              "label": "All regions",
+              "href": "/markets"
+            }
+          ]
+        }
+      ]
     },
     {
       "t": "section",
@@ -436,6 +587,26 @@
             {
               "q": "Does the ERP replace my accountant?",
               "a": "No. The ERP keeps your journals and prepares your statements; the chart of accounts and payroll settings should be validated with your accountant."
+            },
+            {
+              "q": "Is it really free?",
+              "a": "Yes. There is no subscription, no payment and no bank card to enter: every module is included and the number of users is unlimited."
+            },
+            {
+              "q": "Is Inovexa ERP open source?",
+              "a": "No. Inovexa ERP is a free online service that you use in your browser: there is nothing to install or host, and it is not open-source software that you deploy yourself."
+            },
+            {
+              "q": "What is the difference between an online ERP and a traditional ERP?",
+              "a": "A traditional ERP is installed on your servers: licences, updates and maintenance are your job. An online ERP such as Inovexa ERP runs in the browser: there is no server to manage, and it is free."
+            },
+            {
+              "q": "Is it suitable for a Tunisian company?",
+              "a": "Yes: for a Tunisian company, VAT at 0, 7, 13 and 19%, stamp duty, withholding tax, the El Fatoora TEIF file and CNSS and IRPP payroll are provided. Signing and sending to El Fatoora are done on the TTN platform."
+            },
+            {
+              "q": "Can I use it outside Tunisia?",
+              "a": "Yes: a company from any country can open an account and choose its currency, VAT rates and tax ID. The interface is in French, English and Spanish, with no Arabic for now. The region pages say what is covered and what is not."
             }
           ]
         }
@@ -479,8 +650,16 @@
           "t": "actions",
           "links": [
             {
-              "href": "/blog",
-              "label": "All articles"
+              "label": "All articles",
+              "href": "/blog"
+            },
+            {
+              "label": "Countries and regions",
+              "href": "/markets"
+            },
+            {
+              "label": "ERP by industry",
+              "href": "/sectors"
             }
           ]
         },
@@ -489,27 +668,27 @@
           "items": [
             {
               "title": [
-                "ERP for Manufacturing: Streamlining Production, Quality, and Compliance"
+                "Top ERP Solutions in Tunisia 2026: Best Picks for Tunisian Businesses"
               ],
               "body": [],
-              "badge": "Manufacturing",
-              "href": "/blog/erp-manufacturing-africa"
+              "badge": "Tunisia",
+              "href": "/blog/top-erp-tunisia"
             },
             {
               "title": [
-                "ERP in Tunisia's Textile Industry: Inside the Industry 4.0 Shift"
+                "How to Choose the Right ERP for Your Business: A Step-by-Step Guide"
               ],
               "body": [],
-              "badge": "Tunisia · Industry 4.0",
-              "href": "/blog/tunisia-textile-erp"
+              "badge": "Choosing an ERP",
+              "href": "/blog/how-to-choose-erp"
             },
             {
               "title": [
-                "Multi-Currency ERP: Managing Cross-Border Trade Across Markets"
+                "Do Small Businesses Need ERP? When It Makes Sense (and When It Doesn't)"
               ],
               "body": [],
-              "badge": "Multi-Currency",
-              "href": "/blog/multi-currency-erp"
+              "badge": "Small business",
+              "href": "/blog/erp-small-business"
             }
           ]
         }

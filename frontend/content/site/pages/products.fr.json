@@ -1,20 +1,20 @@
 {
-  "title": "Produit — Inovexa ERP | Modules et secteurs",
-  "description": "Inovexa ERP : ventes, achats, stock, facturation dans la devise et avec la TVA de votre pays, caisse, comptabilité et logistique, 100 % en ligne. Des modules activés selon votre secteur, ERP gratuit, 100 % en ligne.",
+  "title": "Modules ERP | Stock, Ventes, Achats, Comptabilité – Inovexa",
+  "description": "Découvrez les modules d'Inovexa ERP : gestion commerciale, stock, fournisseurs, facturation, comptabilité, caisse, RH et plus. Gratuit, 100 % en ligne.",
   "lang": "fr",
   "localized": true,
   "blocks": [
     {
       "t": "hero",
-      "eyebrow": "ERP gratuit · 100 % en ligne",
+      "eyebrow": "Modules ERP · gratuit · 100 % en ligne",
       "title": [
-        "Toute la gestion de votre entreprise, dans un seul espace"
+        "Modules ERP : ventes, stock, achats, facturation et comptabilité"
       ],
       "blocks": [
         {
           "t": "p",
           "c": [
-            "Inovexa ERP réunit ventes, achats, stock, facturation, caisse, comptabilité, ressources humaines, logistique, rendez-vous et projets. Vous choisissez votre secteur à l’inscription : les modules utiles sont activés d’office, et tout fonctionne dans votre navigateur, sans installation."
+            "Inovexa ERP est un logiciel de gestion en ligne qui réunit ventes, achats, stock, facturation, caisse, comptabilité, ressources humaines, logistique, rendez-vous et projets. Vous choisissez votre secteur à l’inscription : les modules utiles sont activés d’office, et tout fonctionne dans votre navigateur, sans installation."
           ]
         },
         {
@@ -31,6 +31,10 @@
             {
               "label": "Voir les modules",
               "href": "#modules"
+            },
+            {
+              "label": "Pays et régions",
+              "href": "#marches"
             }
           ]
         }
@@ -154,6 +158,153 @@
       ],
       "eyebrow": "International",
       "id": "international"
+    },
+    {
+      "t": "section",
+      "eyebrow": "Marchés",
+      "id": "marches",
+      "title": [
+        "Pour les entreprises de votre région"
+      ],
+      "lead": [
+        "Inovexa ERP est ouvert aux sociétés de tous les pays. Chaque région a sa page : devise, TVA, identifiant fiscal, et ce qui est géré, ou ne l’est pas encore."
+      ],
+      "blocks": [
+        {
+          "t": "cards",
+          "items": [
+            {
+              "title": [
+                "Tunisie"
+              ],
+              "body": [
+                {
+                  "t": "p",
+                  "c": [
+                    "Tunisie"
+                  ]
+                },
+                {
+                  "t": "p",
+                  "c": [
+                    "TVA 0, 7, 13 et 19 %, timbre fiscal, retenue à la source, fichier TEIF pour El Fatoora et paie CNSS : les règles tunisiennes sont intégrées."
+                  ]
+                }
+              ],
+              "href": "/markets/tunisia"
+            },
+            {
+              "title": [
+                "Afrique du Nord"
+              ],
+              "body": [
+                {
+                  "t": "p",
+                  "c": [
+                    "Maroc, Algérie, Libye, Égypte"
+                  ]
+                },
+                {
+                  "t": "p",
+                  "c": [
+                    "Maroc, Algérie, Libye, Égypte : votre devise, vos taux de TVA et votre identifiant fiscal. Gestion complète, sans paie ni e-facturation locale."
+                  ]
+                }
+              ],
+              "href": "/markets/north-africa"
+            },
+            {
+              "title": [
+                "Golfe"
+              ],
+              "body": [
+                {
+                  "t": "p",
+                  "c": [
+                    "Arabie saoudite, Émirats arabes unis, Qatar, Koweït, Bahreïn, Oman"
+                  ]
+                },
+                {
+                  "t": "p",
+                  "c": [
+                    "SAR, AED, QAR, KWD, BHD et OMR avec les bonnes décimales, et vos taux de TVA. Sans interface en arabe ni ZATCA : à vérifier avant de vous inscrire."
+                  ]
+                }
+              ],
+              "href": "/markets/gulf"
+            },
+            {
+              "title": [
+                "Moyen-Orient"
+              ],
+              "body": [
+                {
+                  "t": "p",
+                  "c": [
+                    "Jordanie, Liban, Irak, Turquie"
+                  ]
+                },
+                {
+                  "t": "p",
+                  "c": [
+                    "Jordanie, Liban, Irak, Turquie : dinars à trois décimales, vos taux de TVA et votre devise. Sans arabe ni turc à l'écran, sans e-facturation locale."
+                  ]
+                }
+              ],
+              "href": "/markets/middle-east"
+            },
+            {
+              "title": [
+                "Europe"
+              ],
+              "body": [
+                {
+                  "t": "p",
+                  "c": [
+                    "France, Espagne, Italie, Portugal, Allemagne, Belgique, Royaume-Uni, Suisse"
+                  ]
+                },
+                {
+                  "t": "p",
+                  "c": [
+                    "Euro, livre sterling ou franc suisse, taux de TVA libres, interface en français, anglais et espagnol. Sans e-facture européenne ni TVA intracommunautaire."
+                  ]
+                }
+              ],
+              "href": "/markets/europe"
+            },
+            {
+              "title": [
+                "Amérique du Sud"
+              ],
+              "body": [
+                {
+                  "t": "p",
+                  "c": [
+                    "Argentine, Chili, Colombie, Pérou, Uruguay, Équateur, Paraguay, Bolivie"
+                  ]
+                },
+                {
+                  "t": "p",
+                  "c": [
+                    "Interface en espagnol, votre devise, votre IVA et votre identifiant fiscal. Sans portugais pour le Brésil et sans facturation électronique locale."
+                  ]
+                }
+              ],
+              "href": "/markets/south-america"
+            }
+          ]
+        },
+        {
+          "t": "actions",
+          "links": [
+            {
+              "label": "Toutes les régions",
+              "href": "/markets"
+            }
+          ]
+        }
+      ]
     },
     {
       "t": "section",
@@ -436,6 +587,26 @@
             {
               "q": "L’ERP remplace-t-il mon expert-comptable ?",
               "a": "Non. L’ERP tient vos journaux et prépare vos états ; le plan de comptes et les paramètres de paie sont à valider avec votre expert-comptable."
+            },
+            {
+              "q": "Est-ce vraiment gratuit ?",
+              "a": "Oui. Il n’y a ni abonnement, ni paiement, ni carte bancaire à saisir : tous les modules sont inclus et le nombre d’utilisateurs est illimité."
+            },
+            {
+              "q": "Inovexa ERP est-il open source ?",
+              "a": "Non. Inovexa ERP est un service en ligne gratuit, que vous utilisez dans votre navigateur : il n’y a rien à installer ni à héberger, et ce n’est pas un logiciel open source à déployer soi-même."
+            },
+            {
+              "q": "Quelle différence entre un ERP en ligne et un ERP traditionnel ?",
+              "a": "Un ERP traditionnel s’installe sur vos serveurs : licence, mises à jour et maintenance sont à votre charge. Un ERP en ligne comme Inovexa ERP s’utilise dans le navigateur : il n’y a aucun serveur à gérer, et il est gratuit."
+            },
+            {
+              "q": "Convient-il à une entreprise tunisienne ?",
+              "a": "Oui : pour une société tunisienne, la TVA à 0, 7, 13 et 19 %, le timbre fiscal, la retenue à la source, le fichier TEIF d’El Fatoora et la paie CNSS et IRPP sont prévus. La signature et l’envoi à El Fatoora se font sur la plateforme de TTN."
+            },
+            {
+              "q": "Puis-je l’utiliser en dehors de la Tunisie ?",
+              "a": "Oui : une société de n’importe quel pays peut ouvrir un compte et choisir sa devise, ses taux de TVA et son identifiant fiscal. L’interface est en français, en anglais et en espagnol, sans arabe pour le moment. Les pages par région disent ce qui est géré et ce qui ne l’est pas."
             }
           ]
         }
@@ -479,8 +650,16 @@
           "t": "actions",
           "links": [
             {
-              "href": "/blog",
-              "label": "Tous les articles"
+              "label": "Tous les articles",
+              "href": "/blog"
+            },
+            {
+              "label": "Pays et régions",
+              "href": "/markets"
+            },
+            {
+              "label": "ERP par secteur",
+              "href": "/sectors"
             }
           ]
         },
@@ -489,27 +668,27 @@
           "items": [
             {
               "title": [
-                "ERP pour l'industrie : rationaliser production, qualité et conformité"
+                "Meilleurs ERP en Tunisie 2026 : les meilleurs choix pour les entreprises tunisiennes"
               ],
               "body": [],
-              "badge": "Industrie",
-              "href": "/blog/erp-manufacturing-africa"
+              "badge": "Tunisie",
+              "href": "/blog/top-erp-tunisia-fr"
             },
             {
               "title": [
-                "L'ERP dans l'industrie textile tunisienne : au cœur de la transition Industrie 4.0"
+                "Coûts cachés de l’ERP en 2026 : ce que SAP, Oracle et NetSuite ne vous disent pas"
               ],
               "body": [],
-              "badge": "Tunisie · Industrie 4.0",
-              "href": "/blog/tunisia-textile-erp"
+              "badge": "Coûts",
+              "href": "/blog/erp-hidden-costs-fr"
             },
             {
               "title": [
-                "ERP multi-devises : gérer le commerce transfrontalier sur tous les marchés"
+                "Pourquoi les ERP échouent : 7 erreurs coûteuses à éviter en 2026"
               ],
               "body": [],
-              "badge": "Multidevise",
-              "href": "/blog/multi-currency-erp"
+              "badge": "Mise en œuvre",
+              "href": "/blog/erp-implementation-failures-fr"
             }
           ]
         }

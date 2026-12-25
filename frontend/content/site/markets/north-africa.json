@@ -1,0 +1,204 @@
+{
+  "code": "north-africa",
+  "currencies": [
+    "MAD",
+    "DZD",
+    "EGP",
+    "LYD"
+  ],
+  "sectors": [
+    "wholesale",
+    "agrifood",
+    "construction",
+    "commerce",
+    "logistics",
+    "textile"
+  ],
+  "articles": [
+    "cloud-erp-africa",
+    "erp-manufacturing-africa"
+  ],
+  "fr": {
+    "name": "Afrique du Nord",
+    "countries": [
+      "Maroc",
+      "Algérie",
+      "Libye",
+      "Égypte"
+    ],
+    "summary": "Maroc, Algérie, Libye, Égypte : votre devise, vos taux de TVA et votre identifiant fiscal. Gestion complète, sans paie ni e-facturation locale.",
+    "seoTitle": "ERP Afrique du Nord : Maroc, Algérie, Égypte | Inovexa ERP",
+    "seoDescription": "ERP gratuit en ligne pour le Maroc, l'Algérie, la Libye et l'Égypte : votre devise, vos taux de TVA, votre identifiant fiscal, stock, achats et factures.",
+    "h1": "ERP pour l'Afrique du Nord : Maroc, Algérie, Libye, Égypte",
+    "lead": "Une société marocaine, algérienne, libyenne ou égyptienne ouvre son compte dans son pays, facture dans sa devise et règle ses propres taux de TVA. Ventes, stock, achats, facturation, caisse et comptabilité fonctionnent comme partout ; les règles propres à la Tunisie (timbre, retenue à la source, TEIF, paie) ne s'y appliquent pas.",
+    "setup": [
+      {
+        "label": "Devise",
+        "value": "Dirham marocain (MAD), dinar algérien (DZD), livre égyptienne (EGP) : deux décimales ; dinar libyen (LYD) : trois décimales. Le montant en toutes lettres des PDF est géré pour ces quatre devises."
+      },
+      {
+        "label": "TVA",
+        "value": "Liste libre, jusqu'à 20 taux : vous saisissez ceux de votre pays (par exemple 20 % au Maroc, 19 % en Algérie, 14 % en Égypte), à valider avec votre comptable."
+      },
+      {
+        "label": "Identifiant fiscal",
+        "value": "Format libre de 3 à 40 caractères : ICE au Maroc, NIF en Algérie, ou tout autre identifiant."
+      },
+      {
+        "label": "Langues",
+        "value": "Interface en français, en anglais et en espagnol ; pas d'arabe à l'écran ni dans les PDF."
+      }
+    ],
+    "can": [
+      "Facturer en dirhams, dinars ou livres, avec les bonnes décimales : un solde ne dérive jamais d'un centime.",
+      "Suivre le stock multi-dépôts, les achats, les fournisseurs, la caisse et les livraisons avec leurs transporteurs.",
+      "Tenir les employés et les congés, et modifier les codes de comptes par défaut pour les adapter à votre plan comptable.",
+      "Choisir une édition métier : grossiste, agroalimentaire, BTP, textile, logistique, commerce… avec leurs modules."
+    ],
+    "cannot": [
+      "Pas de paie : aucun pack de paie n'existe pour ces pays ; les employés et les congés restent disponibles.",
+      "Pas de plan comptable national fourni ni de facturation électronique officielle : un comptable local adapte les comptes.",
+      "Pas d'arabe ; une société travaille dans une seule devise, sans taux de change."
+    ],
+    "faq": [
+      {
+        "q": "Puis-je utiliser Inovexa ERP au Maroc ou en Algérie ?",
+        "a": "Oui : une société de n'importe quel pays peut ouvrir un compte, choisir sa devise, ses taux de TVA et son identifiant fiscal. La paie et les règles propres à la Tunisie ne s'y appliquent pas."
+      },
+      {
+        "q": "Le dinar libyen a-t-il trois décimales ?",
+        "a": "Oui : le dinar libyen est arrondi à trois décimales, comme le dinar tunisien, koweïtien, bahreïni, jordanien et irakien, et le rial omanais."
+      },
+      {
+        "q": "Comment suivre des importations ou des exportations ?",
+        "a": "L'édition Gros et Distribution suit les arrivages (conteneur, port, étape de douane), Agroalimentaire les dossiers export (incoterm, destination, lots expédiés) et Logistique les dossiers de transit et douane. Il n'y a pas de taux de change : tout reste dans la devise de la société."
+      },
+      {
+        "q": "L'interface existe-t-elle en arabe ?",
+        "a": "Pas pour le moment : français, anglais et espagnol. Les PDF sont en caractères latins."
+      }
+    ]
+  },
+  "en": {
+    "name": "North Africa",
+    "countries": [
+      "Morocco",
+      "Algeria",
+      "Libya",
+      "Egypt"
+    ],
+    "summary": "Morocco, Algeria, Libya, Egypt: your currency, your VAT rates and your tax ID. Complete management, without payroll or local e-invoicing.",
+    "seoTitle": "ERP for North Africa: Morocco, Algeria, Egypt | Inovexa ERP",
+    "seoDescription": "Free online ERP for Morocco, Algeria, Libya and Egypt: your currency, your VAT rates, your tax ID, plus stock, purchasing, invoices and point of sale.",
+    "h1": "ERP for North Africa: Morocco, Algeria, Libya, Egypt",
+    "lead": "A Moroccan, Algerian, Libyan or Egyptian company opens its account in its own country, invoices in its currency and sets its own VAT rates. Sales, stock, purchasing, invoicing, point of sale and accounting work the same everywhere; the rules specific to Tunisia (stamp duty, withholding tax, TEIF, payroll) do not apply.",
+    "setup": [
+      {
+        "label": "Currency",
+        "value": "Moroccan dirham (MAD), Algerian dinar (DZD), Egyptian pound (EGP): two decimals; Libyan dinar (LYD): three decimals. Amount in words on PDFs is handled for these four currencies."
+      },
+      {
+        "label": "VAT",
+        "value": "Free list, up to 20 rates: you enter those of your country (for example 20% in Morocco, 19% in Algeria, 14% in Egypt), to be checked with your accountant."
+      },
+      {
+        "label": "Tax ID",
+        "value": "Free format of 3 to 40 characters: ICE in Morocco, NIF in Algeria, or any other identifier."
+      },
+      {
+        "label": "Languages",
+        "value": "Interface in French, English and Spanish; no Arabic on screen or in PDFs."
+      }
+    ],
+    "can": [
+      "Invoice in dirhams, dinars or pounds, with the right decimals: a balance never drifts by a cent.",
+      "Follow multi-warehouse stock, purchasing, suppliers, point of sale and deliveries with their carriers.",
+      "Keep employees and leave, and edit the default account codes to fit your chart of accounts.",
+      "Pick an industry edition: wholesale, agri-food, construction, textile, logistics, retail… with their modules."
+    ],
+    "cannot": [
+      "No payroll: there is no payroll pack for these countries; employees and leave remain available.",
+      "No national chart of accounts supplied and no official e-invoicing: a local accountant adapts the accounts.",
+      "No Arabic; a company works in a single currency, without exchange rates."
+    ],
+    "faq": [
+      {
+        "q": "Can I use Inovexa ERP in Morocco or Algeria?",
+        "a": "Yes: a company from any country can open an account and choose its currency, VAT rates and tax ID. Payroll and the rules specific to Tunisia do not apply."
+      },
+      {
+        "q": "Does the Libyan dinar have three decimals?",
+        "a": "Yes: the Libyan dinar is rounded to three decimals, like the Tunisian, Kuwaiti, Bahraini, Jordanian and Iraqi dinars and the Omani rial."
+      },
+      {
+        "q": "How do I follow imports or exports?",
+        "a": "The Wholesale edition follows arrivals (container, port, customs step), Agri-food follows export files (incoterm, destination, shipped batches) and Logistics follows transit and customs files. There are no exchange rates: everything stays in the company's currency."
+      },
+      {
+        "q": "Is there an Arabic interface?",
+        "a": "Not at the moment: French, English and Spanish. PDFs use Latin characters."
+      }
+    ]
+  },
+  "es": {
+    "name": "Norte de África",
+    "countries": [
+      "Marruecos",
+      "Argelia",
+      "Libia",
+      "Egipto"
+    ],
+    "summary": "Marruecos, Argelia, Libia, Egipto: su moneda, sus tipos de IVA y su identificación fiscal. Gestión completa, sin nómina ni e-factura local.",
+    "seoTitle": "ERP para el norte de África: Marruecos, Argelia | Inovexa",
+    "seoDescription": "ERP gratuito en línea para Marruecos, Argelia, Libia y Egipto: su moneda, sus tipos de IVA, su identificación fiscal, stock, compras, facturas y caja.",
+    "h1": "ERP para el norte de África: Marruecos, Argelia, Libia, Egipto",
+    "lead": "Una empresa marroquí, argelina, libia o egipcia abre su cuenta en su país, factura en su moneda y fija sus propios tipos de IVA. Ventas, stock, compras, facturación, caja y contabilidad funcionan igual en todas partes; las reglas propias de Túnez (timbre, retención en origen, TEIF, nómina) no se aplican.",
+    "setup": [
+      {
+        "label": "Moneda",
+        "value": "Dírham marroquí (MAD), dinar argelino (DZD), libra egipcia (EGP): dos decimales; dinar libio (LYD): tres decimales. El importe en letras de los PDF está previsto para estas cuatro monedas."
+      },
+      {
+        "label": "IVA",
+        "value": "Lista libre, hasta 20 tipos: usted introduce los de su país (por ejemplo 20 % en Marruecos, 19 % en Argelia, 14 % en Egipto), a validar con su contable."
+      },
+      {
+        "label": "Identificación fiscal",
+        "value": "Formato libre de 3 a 40 caracteres: ICE en Marruecos, NIF en Argelia u otro identificador."
+      },
+      {
+        "label": "Idiomas",
+        "value": "Interfaz en francés, inglés y español; sin árabe en pantalla ni en los PDF."
+      }
+    ],
+    "can": [
+      "Facturar en dírhams, dinares o libras, con los decimales correctos: un saldo nunca se desvía ni un céntimo.",
+      "Seguir el stock multialmacén, las compras, los proveedores, la caja y las entregas con sus transportistas.",
+      "Llevar empleados y vacaciones, y modificar los códigos de cuenta por defecto para adaptarlos a su plan contable.",
+      "Elegir una edición sectorial: mayorista, agroalimentario, construcción, textil, logística, comercio… con sus módulos."
+    ],
+    "cannot": [
+      "Sin nómina: no existe paquete de nómina para estos países; los empleados y las vacaciones siguen disponibles.",
+      "Sin plan contable nacional ni facturación electrónica oficial: un contable local adapta las cuentas.",
+      "Sin árabe; una empresa trabaja en una sola moneda, sin tipos de cambio."
+    ],
+    "faq": [
+      {
+        "q": "¿Puedo usar Inovexa ERP en Marruecos o Argelia?",
+        "a": "Sí: una empresa de cualquier país puede abrir una cuenta y elegir su moneda, sus tipos de IVA y su identificación fiscal. La nómina y las reglas propias de Túnez no se aplican."
+      },
+      {
+        "q": "¿Tiene el dinar libio tres decimales?",
+        "a": "Sí: el dinar libio se redondea a tres decimales, como el dinar tunecino, kuwaití, bahreiní, jordano e iraquí y el rial omaní."
+      },
+      {
+        "q": "¿Cómo se siguen las importaciones o exportaciones?",
+        "a": "La edición Mayoristas sigue las llegadas (contenedor, puerto, etapa de aduana), Agroalimentario los expedientes de exportación (incoterm, destino, lotes enviados) y Logística los expedientes de tránsito y aduana. No hay tipos de cambio: todo queda en la moneda de la empresa."
+      },
+      {
+        "q": "¿Existe interfaz en árabe?",
+        "a": "Por ahora no: francés, inglés y español. Los PDF usan caracteres latinos."
+      }
+    ]
+  }
+}

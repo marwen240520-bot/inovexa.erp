@@ -101,12 +101,12 @@ for (const lang of LANGS) {
       expect(info.title.length, `${url} : « ${info.title} »`).toBeLessThanOrEqual(60);
       expect((info.description ?? "").length, url).toBeGreaterThanOrEqual(100);
       expect((info.description ?? "").length, url).toBeLessThanOrEqual(160);
-      // Adresse canonique = l'adresse de la page, sur l'hôte du site ; chaque version annonce les trois langues et x-default (le français)
+      // Adresse canonique = l'adresse de la page, sur l'hôte du site ; chaque version annonce les trois langues et x-default (l'anglais)
       expect(info.canonical, url).toMatch(/^https:\/\/www\.inovexa-erp\.com(\/|$)/);
       expect(new URL(info.canonical!).pathname.replace(/\/$/, "") || "/", url).toBe((url.replace(/\/$/, "") || "/"));
       expect(Object.keys(info.alternates).sort(), url).toEqual(["en", "es", "fr", "x-default"]);
       expect(info.alternates[lang], url).toBe(info.canonical);
-      expect(info.alternates["x-default"], url).toBe(info.alternates.fr);
+      expect(info.alternates["x-default"], url).toBe(info.alternates.en);
       expect(info.ogUrl, url).toBe(info.canonical);
       expect(info.ogImage, url).toBe(`https://www.inovexa-erp.com/images/og/inovexa-erp-${lang}.png`);
       expect(info.ogLocale, url).toBe({ fr: "fr_FR", en: "en_US", es: "es_ES" }[lang]);
@@ -122,12 +122,12 @@ for (const lang of LANGS) {
 
 test("aucune page publique ne renvoie vers une autre langue (hors sélecteur de langue du pied de page) sauf vers un article publié en anglais seulement, signalé par hreflang", async ({ page }) => {
   for (const lang of LANGS) {
-    for (const path of ["", "/products", "/sectors", "/sectors/commerce", "/about", "/contact", "/privacy", "/terms", "/blog"]) {
+    for (const path of ["", "/products", "/sectors", "/sectors/commerce", "/markets", "/markets/tunisia", "/about", "/contact", "/privacy", "/terms", "/blog"]) {
       await page.goto(`${PREFIX[lang]}${path}` || "/");
       const links = await page.locator("a[href^='/']:not(.st-footer-lang)").evaluateAll((anchors) =>
         anchors.map((a) => ({ href: a.getAttribute("href") ?? "", hreflang: a.getAttribute("hreflang") }))
       );
-      const publicHref = /^\/(?:(en|es)(?:\/|$))?(?:$|products|about|contact|privacy|terms|blog|sectors)/;
+      const publicHref = /^\/(?:(en|es)(?:\/|$))?(?:$|products|about|contact|privacy|terms|blog|sectors|markets)/;
       for (const { href, hreflang } of links) {
         const match = publicHref.exec(href);
         if (!match) continue; // inscription, connexion… : pas de version par langue
@@ -300,13 +300,13 @@ test("robots.txt : pages publiques ouvertes, API et espaces connectés fermés, 
   expect(text).not.toMatch(/^Host:/m);
 });
 
-test("plan du site : 145 adresses, hreflang réciproques, vidéos, aucune adresse privée", async ({ request }) => {
+test("plan du site : 173 adresses, hreflang réciproques, vidéos, aucune adresse privée", async ({ request }) => {
   const response = await request.get("/sitemap.xml");
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toContain("xml");
   const xml = await response.text();
   const urls = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
-  expect(urls).toHaveLength(145);
+  expect(urls).toHaveLength(173);
   const locs = urls.map((u) => /<loc>([^<]+)<\/loc>/.exec(u)![1]);
   expect(new Set(locs).size).toBe(locs.length);
   for (const loc of locs) {

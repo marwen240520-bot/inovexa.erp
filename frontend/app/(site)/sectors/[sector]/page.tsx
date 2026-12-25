@@ -12,14 +12,14 @@ import { ModuleIcon, type ModuleIconKey } from "@/components/site/ModuleIcon";
 import { EDITION_TEXTS } from "@/lib/editions";
 import { getSiteLang, siteT } from "@/lib/site/content";
 import { localizedPath } from "@/lib/site/paths";
-import { SECTOR_TEXTS, badgeLabels, freeIncluded, isSectorCode, sectorPage } from "@/lib/site/sectorPages";
+import { SECTOR_TEXTS, badgeLabels, editionModuleAnchor, freeIncluded, isSectorCode, sectorPage } from "@/lib/site/sectorPages";
 import { buildPageMetadata, pageGraph, pathsForPage, softwareApplicationLd } from "@/lib/site/seo";
 
 // Next.js 16 : params est une promesse.
 type Props = { params: Promise<{ sector: string }> };
 
 // Seules les 19 éditions existent. Une adresse inconnue (/sectors/xyz) reçoit son vrai statut 404 dans proxy.ts (lib/site/knownPaths.ts) :
-// notFound() ci-dessous ne suffirait pas, car le chargement progressif de la page (app/loading.tsx) a déjà envoyé « 200 » quand il survient.
+// notFound() ci-dessous ne suffirait pas quand la page est envoyée par morceaux : le « 200 » est alors déjà parti quand l'erreur survient.
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { sector } = await params;
@@ -91,6 +91,51 @@ export default async function SectorPage({ params }: Props) {
         </div>
       </section>
 
+      {page.intro.length > 0 ? (
+        <section className="st-section" id="presentation">
+          <div className="st-wrap st-prose">
+            <h2 className="st-h2">{txt.introTitle(page.name)}</h2>
+            {page.intro.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {page.scenarios.length > 0 ? (
+        <section className="st-section" id="situations">
+          <div className="st-wrap">
+            <header className="st-section-head">
+              <h2 className="st-h2">{txt.scenariosTitle}</h2>
+              <p className="st-lead">{txt.scenariosLead}</p>
+            </header>
+            <div className="st-scenarios">
+              {page.scenarios.map((scenario, index) => (
+                <article key={scenario.title} className="st-scenario">
+                  <span className="st-scenario-n" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <h3>{scenario.title}</h3>
+                  <p>{scenario.text}</p>
+                  {scenario.modules.length > 0 ? (
+                    <div className="st-scenario-mods">
+                      <span className="st-scenario-mods-label">{txt.modulesInvolved}</span>
+                      <ul className="st-chips">
+                        {scenario.modules.map((module) => (
+                          <li key={module.key}>
+                            <Link href={module.href}>{module.label}</Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       {page.modules.length > 0 ? (
         <section className="st-section" id="modules-metier">
           <div className="st-wrap">
@@ -100,7 +145,7 @@ export default async function SectorPage({ params }: Props) {
             </header>
             <ul className="st-sector-modules">
               {page.modules.map((module) => (
-                <li key={module.key} className="st-sector-module">
+                <li key={module.key} id={editionModuleAnchor(module.key)} className="st-sector-module">
                   <strong>{module.label}</strong>
                   {module.badges.length > 0 ? (
                     <span className="st-sector-module-badges">
@@ -182,6 +227,24 @@ export default async function SectorPage({ params }: Props) {
           </div>
         </div>
       </section>
+
+      {page.articles.length > 0 ? (
+        <section className="st-section" id="articles">
+          <div className="st-wrap">
+            <header className="st-section-head">
+              <h2 className="st-h2">{txt.articlesTitle}</h2>
+            </header>
+            <ul className="st-linklist">
+              {page.articles.map((article) => (
+                <li key={article.slug}>
+                  <Link href={article.href}>{article.title}</Link>
+                  <p>{article.description}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
 
       {page.related.length > 0 ? (
         <section className="st-section">

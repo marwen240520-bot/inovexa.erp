@@ -1,0 +1,144 @@
+{
+  "code": "logistics",
+  "articles": [
+    "ml-supply-chain"
+  ],
+  "fr": {
+    "intro": [
+      "Un transporteur ou un logisticien doit savoir où sont ses véhicules, ce qu'ils transportent, ce que coûte chaque kilomètre et ce qui arrive abîmé. L'édition Logistique suit la flotte, les tournées, le carburant, les litiges et les dossiers de douane.",
+      "Les expéditions et les transporteurs (qui ont leur propre espace) sont gérés par le module Livraison, avec le stock, les commandes, les achats et les factures."
+    ],
+    "scenarios": [
+      {
+        "title": "Planifier une tournée et suivre ses kilomètres",
+        "text": "Une tournée porte son véhicule, ses arrêts et ses kilomètres, et avance : planifiée, en route, terminée (ou annulée). Le véhicule est suivi avec sa marque, son modèle et son kilométrage.",
+        "modules": [
+          "rounds",
+          "fleet"
+        ]
+      },
+      {
+        "title": "Maîtriser le coût du carburant",
+        "text": "Chaque plein ou frais est enregistré avec la lecture du compteur et sa nature : vous rapprochez les dépenses des kilomètres parcourus pour chaque véhicule.",
+        "modules": [
+          "fuel",
+          "fleet"
+        ]
+      },
+      {
+        "title": "Traiter un colis endommagé et un dossier de douane",
+        "text": "Un litige porte son numéro de suivi et sa nature : ouvert, en enquête, réglé (ou refusé). Un dossier de transit suit : en préparation, déposé, dédouané (ou bloqué), avec le numéro de déclaration, le port ou la frontière, les droits et taxes.",
+        "modules": [
+          "claims",
+          "customs"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Peut-on suivre l'entretien des véhicules ?",
+        "a": "Le véhicule passe de « Disponible » à « En mission », « En maintenance » ou « Réformé », avec son kilométrage."
+      },
+      {
+        "q": "Les transporteurs ont-ils accès à l'ERP ?",
+        "a": "Oui : le module Livraison donne à chaque transporteur son propre espace, pour suivre ses expéditions et le taux de livraison."
+      },
+      {
+        "q": "L'ERP calcule-t-il les droits de douane ?",
+        "a": "Non : le dossier de douane enregistre la déclaration, le point de passage, les droits et taxes saisis et l'avancement. Le calcul reste celui de votre déclarant."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "A carrier or logistics operator must know where its vehicles are, what they carry, what each kilometre costs and what arrives damaged. The Logistics edition follows the fleet, rounds, fuel, claims and customs files.",
+      "Shipments and carriers (who have their own space) are handled by the Delivery module, together with stock, orders, purchasing and invoices."
+    ],
+    "scenarios": [
+      {
+        "title": "Plan a round and follow its kilometres",
+        "text": "A round carries its vehicle, stops and kilometres, and moves forward: planned, on the road, finished (or cancelled). The vehicle is followed with its make, model and mileage.",
+        "modules": [
+          "rounds",
+          "fleet"
+        ]
+      },
+      {
+        "title": "Keep fuel costs under control",
+        "text": "Each fill-up or expense is recorded with the odometer reading and its nature: you set spending against the kilometres driven for each vehicle.",
+        "modules": [
+          "fuel",
+          "fleet"
+        ]
+      },
+      {
+        "title": "Handle a damaged parcel and a customs file",
+        "text": "A claim carries its tracking number and nature: open, under investigation, settled (or refused). A transit file follows: in preparation, filed, cleared (or blocked), with the declaration number, the port or border, duties and taxes.",
+        "modules": [
+          "claims",
+          "customs"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Can I follow vehicle maintenance?",
+        "a": "The vehicle moves from available to on a mission, under maintenance or scrapped, with its mileage."
+      },
+      {
+        "q": "Do carriers have access to the ERP?",
+        "a": "Yes: the Delivery module gives each carrier its own space, to follow its shipments and the delivery rate."
+      },
+      {
+        "q": "Does the ERP calculate customs duties?",
+        "a": "No: the customs file records the declaration, the crossing point, the duties and taxes you enter and the progress. The calculation remains your declarant's."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "Un transportista o un operador logístico debe saber dónde están sus vehículos, qué transportan, cuánto cuesta cada kilómetro y qué llega dañado. La edición Logística sigue la flota, las rutas, el combustible, las reclamaciones y los expedientes de aduana.",
+      "Los envíos y los transportistas (que tienen su propio espacio) los gestiona el módulo Entregas, junto con el stock, los pedidos, las compras y las facturas."
+    ],
+    "scenarios": [
+      {
+        "title": "Planificar una ruta y seguir sus kilómetros",
+        "text": "Una ruta lleva su vehículo, sus paradas y sus kilómetros, y avanza: planificada, en ruta, terminada (o cancelada). El vehículo se sigue con su marca, su modelo y su kilometraje.",
+        "modules": [
+          "rounds",
+          "fleet"
+        ]
+      },
+      {
+        "title": "Controlar el coste del combustible",
+        "text": "Cada repostaje o gasto se registra con la lectura del cuentakilómetros y su naturaleza: contrasta el gasto con los kilómetros recorridos de cada vehículo.",
+        "modules": [
+          "fuel",
+          "fleet"
+        ]
+      },
+      {
+        "title": "Tratar un bulto dañado y un expediente de aduana",
+        "text": "Una reclamación lleva su número de seguimiento y su naturaleza: abierta, en investigación, resuelta (o rechazada). Un expediente de tránsito sigue: en preparación, presentado, despachado (o bloqueado), con el número de declaración, el puerto o la frontera, los derechos e impuestos.",
+        "modules": [
+          "claims",
+          "customs"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Se puede seguir el mantenimiento de los vehículos?",
+        "a": "El vehículo pasa de disponible a en misión, en mantenimiento o dado de baja, con su kilometraje."
+      },
+      {
+        "q": "¿Tienen acceso los transportistas al ERP?",
+        "a": "Sí: el módulo Entregas da a cada transportista su propio espacio, para seguir sus envíos y la tasa de entrega."
+      },
+      {
+        "q": "¿Calcula el ERP los derechos de aduana?",
+        "a": "No: el expediente de aduana registra la declaración, el punto de paso, los derechos e impuestos que usted introduce y el avance. El cálculo sigue siendo el de su declarante."
+      }
+    ]
+  }
+}

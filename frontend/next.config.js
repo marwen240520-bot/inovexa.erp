@@ -3,10 +3,11 @@
 const IS_DEV = process.env.NODE_ENV === 'development';
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-const { normaliseSiteUrl, hostRedirects } = require('./lib/site/siteHost');
+const { normaliseSiteUrl, hostRedirects, twinHost } = require('./lib/site/siteHost');
+const { legacyHtmlRedirects } = require('./lib/site/legacyUrls');
 
 // Pages publiques traduites (voir lib/site/paths.ts) : elles existent aussi sous /en/… et /es/… ; le français n'a pas de préfixe.
-const PUBLIC_PAGES = ['products', 'about', 'contact', 'privacy', 'terms', 'blog', 'sectors'];
+const PUBLIC_PAGES = ['products', 'about', 'contact', 'privacy', 'terms', 'blog', 'sectors', 'markets'];
 const PUBLIC_LANGS_WITH_PREFIX = ['en', 'es'];
 
 // Écrans privés ou sans contenu à référencer : « noindex » dans l'en-tête de réponse (en plus de la balise meta des layouts).
@@ -249,6 +250,7 @@ const nextConfig = {
       for (const page of PUBLIC_PAGES) rules.push({ source: `/${lang}/${page}`, destination: `/${page}` });
       rules.push({ source: `/${lang}/blog/:slug`, destination: '/blog/:slug' });
       rules.push({ source: `/${lang}/sectors/:slug`, destination: '/sectors/:slug' });
+      rules.push({ source: `/${lang}/markets/:slug`, destination: '/markets/:slug' });
     }
     return { beforeFiles: rules };
   },
@@ -257,6 +259,18 @@ const nextConfig = {
   // Redirections permanentes pour les liens déjà partagés, les favoris et les moteurs de recherche.
   async redirects() {
     return [
+      // Anciennes adresses « .html » de l'ancien site (/products.html, /blog-best-open-source-erp.html…), toujours dans l'index de Google :
+      // 301 vers la page qui les remplace (voir lib/site/legacyUrls.js). Placées AVANT la redirection d'hôte : sur « inovexa-erp.com » (sans www),
+      // elles mènent directement à l'adresse finale en www, en une seule étape. Seules les adresses connues sont redirigées : le fichier de
+      // vérification de la Search Console (public/google….html) n'est jamais touché.
+      ...legacyHtmlRedirects(
+        IS_PROD && String(process.env.SITE_HOST_REDIRECT || '').trim().toLowerCase() !== 'off'
+          ? (() => {
+              const origin = normaliseSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
+              return { canonicalOrigin: origin, twinHost: twinHost(new URL(origin).hostname) };
+            })()
+          : {},
+      ),
       // Une seule adresse par page : « inovexa-erp.com » → « www.inovexa-erp.com » (301, chemin et paramètres conservés). Les deux hôtes
       // répondaient 200 : Google voyait deux copies du site. Seulement en production, jamais pour localhost ni pour une adresse IP.
       // SITE_HOST_REDIRECT=off au build la désactive (voir docs/SEO.md).
@@ -264,20 +278,6 @@ const nextConfig = {
       // Le français n'a pas de préfixe d'adresse : « /fr/products » → « /products » (une seule adresse par page).
       { source: '/fr', destination: '/', permanent: true },
       { source: '/fr/:path*', destination: '/:path*', permanent: true },
-      // Ancien site statique (fichiers .html, encore en ligne fin novembre 2026) : Google et les liens partagés y mènent toujours. Sans ces
-      // règles, ils tombent en 404 et le référencement acquis est perdu. Les articles ont gardé leur nom ; le suffixe -fr / -es donne la
-      // langue, sans suffixe = anglais. Les règles -fr et -es doivent rester AVANT la règle générale. Pas de règle « /:page.html » :
-      // public/google….html (vérification Search Console) doit rester servi.
-      { source: '/blog-:slug-fr.html', destination: '/blog/:slug-fr', permanent: true },
-      { source: '/blog-:slug-es.html', destination: '/es/blog/:slug-es', permanent: true },
-      { source: '/blog-:slug.html', destination: '/en/blog/:slug', permanent: true },
-      { source: '/index.html', destination: '/', permanent: true },
-      { source: '/pricing.html', destination: '/en', permanent: true },
-      ...['products', 'about', 'contact', 'privacy', 'terms', 'blog'].map((page) => ({
-        source: `/${page}.html`,
-        destination: `/en/${page}`,
-        permanent: true,
-      })),
       { source: '/pricing', destination: '/', permanent: true },
       { source: '/subscription', destination: '/account', permanent: true },
       { source: '/dashboard/billing', destination: '/dashboard/modules', permanent: true },

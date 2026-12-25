@@ -1,0 +1,144 @@
+{
+  "code": "textile",
+  "articles": [
+    "tunisia-textile-erp"
+  ],
+  "fr": {
+    "intro": [
+      "Un atelier de confection suit un modèle de la collection à l'emballage : tissus et fournitures à commander, coupe, confection, finition, sous-traitance chez des façonniers, puis contrôle des pièces. L'édition Textile relie ces étapes à un même coût de revient.",
+      "Elle s'appuie sur la gestion complète (stock multi-dépôts, achats, fournisseurs, commandes clients, livraison, factures) et reste gratuite et 100 % en ligne."
+    ],
+    "scenarios": [
+      {
+        "title": "Chiffrer un modèle avant de le lancer",
+        "text": "La fiche d'un modèle porte la saison, le prix de vente visé et sa nomenclature (tissus et fournitures × quantités) : le coût de revient en découle. Le modèle passe de création à échantillonnage, approuvé, puis arrêté.",
+        "modules": [
+          "collections",
+          "fabrics"
+        ]
+      },
+      {
+        "title": "Lancer la production et voir ce qui manque",
+        "text": "Un ordre de production suit la coupe, la confection, la finition, l'emballage et la livraison, avec les tailles, les coloris et le nombre de pièces coupées et emballées. Les besoins en matières (nomenclature × pièces) sont comparés au stock disponible : le manque apparaît tout de suite.",
+        "modules": [
+          "production_orders",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Contrôler les pièces rendues par un façonnier",
+        "text": "Chaque envoi à un façonnier a son étape ; au retour, vous saisissez les pièces rendues, sans pouvoir dépasser les pièces envoyées. Le contrôle qualité distingue conforme, second choix et à reprendre, et ne classe jamais « conforme » un lot qui a des défauts.",
+        "modules": [
+          "subcontracting",
+          "quality"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Peut-on suivre les lots de tissu ?",
+        "a": "Oui. Chaque entrée de tissu ou de fourniture garde sa composition, sa laize, son coloris et son numéro de lot, et passe de « Commandé » à « Reçu » puis « Consommé »."
+      },
+      {
+        "q": "Comment gérer les seconds choix ?",
+        "a": "Un contrôle qualité enregistre les pièces contrôlées et les pièces défectueuses (jamais plus que les pièces contrôlées) et le défaut principal ; un lot peut être classé « Second choix » plutôt que conforme."
+      },
+      {
+        "q": "L'ERP convient-il à une usine qui exporte ?",
+        "a": "Oui pour la gestion : commandes clients, livraison, factures et stock. À savoir : une société travaille dans une seule devise, sans taux de change, et les documents d'export propres à un pays ne sont pas générés."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "A garment workshop follows a model from collection to packing: fabrics and trims to order, cutting, sewing, finishing, subcontracting to outside workshops, then checking pieces. The Textile edition ties those steps to a single cost price.",
+      "It rests on complete management (multi-warehouse stock, purchasing, suppliers, customer orders, delivery, invoices) and stays free and 100% online."
+    ],
+    "scenarios": [
+      {
+        "title": "Cost a model before launching it",
+        "text": "A model record carries the season, the target selling price and its bill of materials (fabrics and trims × quantities): the cost price follows. The model moves from design to sampling, approved, then discontinued.",
+        "modules": [
+          "collections",
+          "fabrics"
+        ]
+      },
+      {
+        "title": "Launch production and see what is missing",
+        "text": "A production order follows cutting, sewing, finishing, packing and delivery, with sizes, colours and the number of pieces cut and packed. Material needs (bill of materials × pieces) are compared with available stock: the shortfall appears at once.",
+        "modules": [
+          "production_orders",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Check pieces returned by a subcontractor",
+        "text": "Each batch sent to a subcontractor has its step; on return, you enter the pieces returned, which cannot exceed the pieces sent. Quality control separates compliant, seconds and to be redone, and never classes a batch with defects as compliant.",
+        "modules": [
+          "subcontracting",
+          "quality"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Can I follow fabric batches?",
+        "a": "Yes. Each fabric or trim receipt keeps its composition, width, colour and batch number, and moves from ordered to received and then consumed."
+      },
+      {
+        "q": "How do I manage seconds?",
+        "a": "A quality check records the pieces checked and the defective pieces (never more than those checked) and the main defect; a batch can be classed as seconds rather than compliant."
+      },
+      {
+        "q": "Is the ERP suitable for an exporting factory?",
+        "a": "Yes for management: customer orders, delivery, invoices and stock. Worth knowing: a company works in a single currency, without exchange rates, and country-specific export documents are not generated."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "Un taller de confección sigue un modelo desde la colección hasta el embalaje: tejidos y avíos por pedir, corte, confección, acabado, maquila en talleres externos y control de las piezas. La edición Textil enlaza esas etapas con un mismo coste de producción.",
+      "Se apoya en la gestión completa (stock multialmacén, compras, proveedores, pedidos de clientes, entregas, facturas) y sigue siendo gratuita y 100 % en línea."
+    ],
+    "scenarios": [
+      {
+        "title": "Calcular el coste de un modelo antes de lanzarlo",
+        "text": "La ficha de un modelo lleva la temporada, el precio de venta objetivo y su lista de materiales (tejidos y avíos × cantidades): el coste de producción se deduce de ella. El modelo pasa de creación a muestreo, aprobado y descatalogado.",
+        "modules": [
+          "collections",
+          "fabrics"
+        ]
+      },
+      {
+        "title": "Lanzar la producción y ver lo que falta",
+        "text": "Una orden de producción sigue el corte, la confección, el acabado, el embalaje y la entrega, con las tallas, los colores y el número de piezas cortadas y embaladas. Las necesidades de material (lista × piezas) se comparan con el stock disponible: la falta aparece enseguida.",
+        "modules": [
+          "production_orders",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Controlar las piezas devueltas por un taller externo",
+        "text": "Cada envío a un taller tiene su etapa; a la vuelta, usted introduce las piezas devueltas, sin poder superar las enviadas. El control de calidad distingue conforme, segunda calidad y por rehacer, y nunca clasifica como conforme un lote con defectos.",
+        "modules": [
+          "subcontracting",
+          "quality"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Se pueden seguir los lotes de tejido?",
+        "a": "Sí. Cada entrada de tejido o avío conserva su composición, su ancho, su color y su número de lote, y pasa de pedida a recibida y luego consumida."
+      },
+      {
+        "q": "¿Cómo se gestionan las segundas?",
+        "a": "Un control de calidad registra las piezas controladas y las defectuosas (nunca más que las controladas) y el defecto principal; un lote puede clasificarse como segunda en vez de conforme."
+      },
+      {
+        "q": "¿Sirve el ERP para una fábrica que exporta?",
+        "a": "Sí para la gestión: pedidos de clientes, entregas, facturas y stock. Conviene saber que una empresa trabaja en una sola moneda, sin tipos de cambio, y que no se generan los documentos de exportación propios de cada país."
+      }
+    ]
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "code": "beauty",
+  "articles": [
+    "erp-small-business"
+  ],
+  "fr": {
+    "intro": [
+      "Un salon de coiffure, un institut ou un spa vit de rendez-vous, de forfaits prépayés, de cartes cadeaux et de praticiens payés à la commission. L'édition Beauté suit ces quatre flux sans feuille de calcul : chacun a ses règles et ses soldes calculés par le serveur.",
+      "L'agenda par praticien réserve chaque créneau une seule fois ; la caisse, le stock de produits, les achats et les factures complètent la gestion, gratuitement et 100 % en ligne."
+    ],
+    "scenarios": [
+      {
+        "title": "Vendre et décompter un forfait de séances",
+        "text": "Un forfait démarre plein : séances achetées, séances restantes. Le serveur refuse un nombre de séances restantes supérieur aux séances achetées, et le forfait passe de lui-même à « Épuisé » quand il n'en reste plus.",
+        "modules": [
+          "memberships",
+          "core:appointments"
+        ]
+      },
+      {
+        "title": "Gérer une carte cadeau jusqu'au dernier euro",
+        "text": "La carte a une valeur, un solde et un acheteur. Le solde ne dépasse jamais la valeur ; une carte soldée passe à « Utilisée » et une carte qui a encore du solde ne peut pas être marquée utilisée.",
+        "modules": [
+          "gift_cards"
+        ]
+      },
+      {
+        "title": "Calculer la commission d'un praticien",
+        "text": "Saisissez le chiffre généré et le taux : la commission est calculée par le serveur (chiffre × taux). Elle passe de « À payer » à « Payé », et on ne peut pas la payer à zéro.",
+        "modules": [
+          "commissions",
+          "service_menu"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Comment tenir la carte des prestations ?",
+        "a": "Chaque prestation a sa catégorie et un statut actif ou inactif ; une prestation archivée reste dans l'historique : rien n'est supprimé."
+      },
+      {
+        "q": "Peut-on vendre des produits (shampoings, soins) au comptoir ?",
+        "a": "Oui. L'édition inclut la caisse (sessions de caisse, tickets numérotés, rapport Z) et le stock avec seuils d'alerte et lots."
+      },
+      {
+        "q": "L'agenda gère-t-il plusieurs praticiens ?",
+        "a": "Oui. Le module Rendez-vous et réservations tient un agenda par praticien ou par salle : un créneau ne se réserve qu'une fois."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "A hair salon, a beauty institute or a spa lives on appointments, prepaid packages, gift cards and practitioners paid on commission. The Beauty edition follows those four flows without a spreadsheet: each has its rules and balances worked out by the server.",
+      "The calendar per practitioner books each slot only once; the till, product stock, purchasing and invoices complete the management, free and 100% online."
+    ],
+    "scenarios": [
+      {
+        "title": "Sell and count down a package of sessions",
+        "text": "A package starts full: sessions bought, sessions remaining. The server refuses a number of remaining sessions greater than those bought, and the package switches to used up by itself when none are left.",
+        "modules": [
+          "memberships",
+          "core:appointments"
+        ]
+      },
+      {
+        "title": "Manage a gift card down to the last cent",
+        "text": "The card has a value, a balance and a buyer. The balance never exceeds the value; a card at zero switches to used, and a card that still has balance cannot be marked as used.",
+        "modules": [
+          "gift_cards"
+        ]
+      },
+      {
+        "title": "Calculate a practitioner's commission",
+        "text": "Enter the revenue generated and the rate: the server calculates the commission (revenue × rate). It moves from to pay to paid, and cannot be paid at zero.",
+        "modules": [
+          "commissions",
+          "service_menu"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "How do I keep the service menu?",
+        "a": "Each service has its category and an active or inactive status; an archived service stays in the history: nothing is deleted."
+      },
+      {
+        "q": "Can I sell products (shampoo, care) at the counter?",
+        "a": "Yes. The edition includes the till (till sessions, numbered receipts, Z report) and stock with alert thresholds and batches."
+      },
+      {
+        "q": "Does the calendar handle several practitioners?",
+        "a": "Yes. The Appointments and bookings module keeps a calendar per practitioner or room: a slot can only be booked once."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "Un salón de peluquería, un centro de estética o un spa vive de citas, bonos prepagados, tarjetas regalo y profesionales pagados a comisión. La edición Belleza sigue esos cuatro flujos sin hoja de cálculo: cada uno tiene sus reglas y sus saldos calculados por el servidor.",
+      "La agenda por profesional reserva cada hueco una sola vez; la caja, el stock de productos, las compras y las facturas completan la gestión, gratis y 100 % en línea."
+    ],
+    "scenarios": [
+      {
+        "title": "Vender y descontar un bono de sesiones",
+        "text": "Un bono empieza lleno: sesiones compradas, sesiones restantes. El servidor rechaza un número de sesiones restantes superior al de compradas, y el bono pasa solo a agotado cuando no queda ninguna.",
+        "modules": [
+          "memberships",
+          "core:appointments"
+        ]
+      },
+      {
+        "title": "Gestionar una tarjeta regalo hasta el último céntimo",
+        "text": "La tarjeta tiene un valor, un saldo y un comprador. El saldo nunca supera el valor; una tarjeta a cero pasa a usada, y una tarjeta que aún tiene saldo no puede marcarse como usada.",
+        "modules": [
+          "gift_cards"
+        ]
+      },
+      {
+        "title": "Calcular la comisión de un profesional",
+        "text": "Introduzca la facturación generada y el porcentaje: el servidor calcula la comisión (facturación × porcentaje). Pasa de por pagar a pagada, y no puede pagarse a cero.",
+        "modules": [
+          "commissions",
+          "service_menu"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo se mantiene la carta de servicios?",
+        "a": "Cada servicio tiene su categoría y un estado activo o inactivo; un servicio archivado permanece en el historial: no se borra nada."
+      },
+      {
+        "q": "¿Se pueden vender productos (champús, tratamientos) en el mostrador?",
+        "a": "Sí. La edición incluye la caja (sesiones de caja, tickets numerados, informe Z) y el stock con umbrales de alerta y lotes."
+      },
+      {
+        "q": "¿Gestiona la agenda a varios profesionales?",
+        "a": "Sí. El módulo Citas y reservas lleva una agenda por profesional o sala: un hueco solo se reserva una vez."
+      }
+    ]
+  }
+}

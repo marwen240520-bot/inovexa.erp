@@ -13,21 +13,21 @@ export interface HomeSeo {
 
 export const HOME_SEO: Record<HomeLang, HomeSeo> = {
   fr: {
-    title: "Inovexa ERP – ERP gratuit 100 % en ligne pour PME",
+    title: "Inovexa ERP Tunisie | Logiciel ERP Cloud pour Entreprises",
     description:
-      "Ventes, stock, factures, comptabilité, paie et caisse dans une seule application. ERP gratuit, 100 % en ligne, adapté à votre secteur. Sans carte bancaire.",
+      "Gérez vos ventes, stocks, achats, factures et finances avec Inovexa ERP. Une solution de gestion gratuite et en ligne pour votre entreprise en Tunisie.",
     locale: "fr_FR",
   },
   en: {
-    title: "Inovexa ERP – Free, 100% Online ERP for Growing Businesses",
+    title: "Inovexa ERP | Free Cloud ERP Software for Businesses",
     description:
-      "Sales, inventory, invoicing, accounting, payroll and point of sale in one app. Free, 100% online ERP tailored to your industry. No credit card.",
+      "Manage sales, stock, purchasing, invoices and finances with Inovexa ERP: free, 100% online business software built in Tunis for companies in any country.",
     locale: "en_US",
   },
   es: {
-    title: "Inovexa ERP – ERP gratuito 100 % en línea para empresas",
+    title: "Inovexa ERP | Software ERP en la nube para empresas",
     description:
-      "Ventas, inventario, facturas, contabilidad, nómina y caja en una sola aplicación. ERP gratuito, 100 % en línea, adaptado a tu sector. Sin tarjeta.",
+      "Gestione ventas, stock, compras, facturas y finanzas con Inovexa ERP: software de gestión gratuito y 100 % en línea, creado en Túnez para cualquier país.",
     locale: "es_ES",
   },
 };

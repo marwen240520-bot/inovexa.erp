@@ -7,11 +7,19 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import Breadcrumbs from "@/components/site/Breadcrumbs";
 import JsonLd from "@/components/site/JsonLd";
+import PostNextSteps from "@/components/site/PostNextSteps";
 import { Blocks, SiteLink } from "@/components/site/SiteBlocks";
 import { loadPost, postVariants, relatedPosts, siteT, type SiteLang } from "@/lib/site/content";
 import { getAddressLanguage } from "@/lib/requestLanguage";
 import { localizedPath, postPath } from "@/lib/site/paths";
 import { blogPostingLd, buildPageMetadata, pageGraph, type LangPaths } from "@/lib/site/seo";
+
+/** « 24 décembre 2026 » : date longue dans la langue de l'article (UTC, pour ne pas dépendre du fuseau du serveur). */
+function formatLongDate(iso: string, lang: string): string {
+  const date = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" }).format(date);
+}
 
 // Next.js 16 : params est une promesse.
 type Props = { params: Promise<{ slug: string }> };
@@ -72,7 +80,7 @@ export default async function PostPage({ params }: Props) {
         data={pageGraph({
           page: { lang: post.lang, path, title: post.title, description: post.description },
           crumbs,
-          extra: [blogPostingLd({ lang: post.lang, path, title: post.title, description: post.description, published: post.date, section: post.kicker || undefined })],
+          extra: [blogPostingLd({ lang: post.lang, path, title: post.title, description: post.description, published: post.date, modified: post.modified, section: post.kicker || undefined })],
         })}
       />
       <header className="st-hero">
@@ -83,6 +91,12 @@ export default async function PostPage({ params }: Props) {
           <p className="st-post-meta">
             {t("blogPost.author")} · <time dateTime={post.date}>{datePart}</time>
             {restParts.length > 0 ? ` · ${restParts.join(" · ")}` : ""}
+            {post.modified && post.modified !== post.date ? (
+              <>
+                {" · "}
+                {t("blogPost.updated")} <time dateTime={post.modified}>{formatLongDate(post.modified, post.lang)}</time>
+              </>
+            ) : null}
           </p>
           {others.length > 0 ? (
             <p className="st-post-langs">
@@ -146,6 +160,9 @@ export default async function PostPage({ params }: Props) {
           </div>
         </section>
       ) : null}
+
+      {/* Deux pays ou régions et deux secteurs du même thème : maillage interne vers les pages qui présentent le produit. */}
+      <PostNextSteps post={post} />
     </article>
   );
 }

@@ -1,0 +1,204 @@
+{
+  "code": "middle-east",
+  "currencies": [
+    "JOD",
+    "IQD",
+    "LBP",
+    "TRY"
+  ],
+  "sectors": [
+    "wholesale",
+    "commerce",
+    "healthcare",
+    "services",
+    "logistics",
+    "nonprofit"
+  ],
+  "articles": [
+    "erp-small-business",
+    "how-to-choose-erp"
+  ],
+  "fr": {
+    "name": "Moyen-Orient",
+    "countries": [
+      "Jordanie",
+      "Liban",
+      "Irak",
+      "Turquie"
+    ],
+    "summary": "Jordanie, Liban, Irak, Turquie : dinars à trois décimales, vos taux de TVA et votre devise. Sans arabe ni turc à l'écran, sans e-facturation locale.",
+    "seoTitle": "ERP Moyen-Orient : Jordanie, Liban, Irak, Turquie | Inovexa",
+    "seoDescription": "ERP gratuit en ligne pour la Jordanie, le Liban, l'Irak et la Turquie : votre devise, vos taux de TVA, trois décimales pour le dinar. Sans arabe ni turc.",
+    "h1": "ERP pour le Moyen-Orient : Jordanie, Liban, Irak, Turquie",
+    "lead": "Une société jordanienne, libanaise, irakienne ou turque peut ouvrir un compte Inovexa ERP, facturer dans sa devise et régler ses taux de TVA. Le dinar jordanien et le dinar irakien sont arrondis à trois décimales ; le montant en toutes lettres est géré pour la livre turque. Pas d'arabe ni de turc à l'écran pour le moment.",
+    "setup": [
+      {
+        "label": "Devise",
+        "value": "Dinar jordanien (JOD) et dinar irakien (IQD) : trois décimales ; livre libanaise (LBP) et livre turque (TRY) : deux décimales. Le montant en toutes lettres des PDF est géré pour la livre turque."
+      },
+      {
+        "label": "TVA",
+        "value": "Liste libre, jusqu'à 20 taux : vous saisissez ceux de votre pays, à valider avec votre comptable."
+      },
+      {
+        "label": "Identifiant fiscal",
+        "value": "Format libre de 3 à 40 caractères."
+      },
+      {
+        "label": "Langues",
+        "value": "Interface en français, en anglais et en espagnol ; ni arabe ni turc ; PDF en caractères latins."
+      }
+    ],
+    "can": [
+      "Gérer ventes, stock multi-dépôts, achats, facturation, caisse, comptabilité et livraison dans la devise de votre société.",
+      "Choisir une édition métier : grossiste, commerce, logistique, santé (gestion, pas dossier médical), services, associations.",
+      "Organiser les équipes (employés, congés) et suivre des projets avec leur budget, leur coût réel et leurs échéances.",
+      "Travailler dans votre navigateur, sans installation, avec des utilisateurs illimités et sans abonnement."
+    ],
+    "cannot": [
+      "Pas de facturation électronique officielle (comme l'e-Fatura turque) ni de règle fiscale locale au-delà de la liste de taux de TVA.",
+      "Pas de paie : aucun pack de paie pour ces pays ; employés et congés restent disponibles.",
+      "Pas d'arabe ni de turc ; une société travaille dans une seule devise, sans taux de change."
+    ],
+    "faq": [
+      {
+        "q": "Puis-je facturer en dinar jordanien ?",
+        "a": "Oui : le dinar jordanien s'écrit avec trois décimales, et les règlements sont arrondis de la même façon pour que le solde ne dérive pas."
+      },
+      {
+        "q": "Inovexa ERP gère-t-il l'e-Fatura turque ?",
+        "a": "Non : il ne produit pas les factures électroniques officielles d'un autre pays que la Tunisie. Il tient votre gestion ; l'envoi aux autorités reste à faire avec un outil agréé."
+      },
+      {
+        "q": "Peut-on suivre plusieurs devises, par exemple livres libanaises et dollars ?",
+        "a": "Non : une société travaille dans une seule devise et il n'y a pas de taux de change. Choisissez la devise de vos comptes."
+      },
+      {
+        "q": "L'ERP convient-il à un commerce ou à un grossiste ?",
+        "a": "Oui : l'édition Commerce ajoute notamment les promotions et remises, l'édition Gros et Distribution les tarifs revendeurs, les encours et limites de crédit et les tournées de livraison ; la caisse est un module de base."
+      }
+    ]
+  },
+  "en": {
+    "name": "Middle East",
+    "countries": [
+      "Jordan",
+      "Lebanon",
+      "Iraq",
+      "Türkiye"
+    ],
+    "summary": "Jordan, Lebanon, Iraq, Türkiye: dinars with three decimals, your VAT rates and your currency. No Arabic or Turkish on screen, no local e-invoicing.",
+    "seoTitle": "ERP for the Middle East: Jordan, Lebanon, Iraq | Inovexa",
+    "seoDescription": "Free online ERP for Jordan, Lebanon, Iraq and Türkiye: your currency, your VAT rates, three decimals for the dinar. No Arabic or Turkish on screen yet.",
+    "h1": "ERP for the Middle East: Jordan, Lebanon, Iraq, Türkiye",
+    "lead": "A Jordanian, Lebanese, Iraqi or Turkish company can open an Inovexa ERP account, invoice in its currency and set its VAT rates. The Jordanian and Iraqi dinars are rounded to three decimals; amount in words is handled for the Turkish lira. No Arabic or Turkish on screen for now.",
+    "setup": [
+      {
+        "label": "Currency",
+        "value": "Jordanian dinar (JOD) and Iraqi dinar (IQD): three decimals; Lebanese pound (LBP) and Turkish lira (TRY): two decimals. Amount in words on PDFs is handled for the Turkish lira."
+      },
+      {
+        "label": "VAT",
+        "value": "Free list, up to 20 rates: you enter those of your country, to be checked with your accountant."
+      },
+      {
+        "label": "Tax ID",
+        "value": "Free format of 3 to 40 characters."
+      },
+      {
+        "label": "Languages",
+        "value": "Interface in French, English and Spanish; neither Arabic nor Turkish; PDFs in Latin characters."
+      }
+    ],
+    "can": [
+      "Handle sales, multi-warehouse stock, purchasing, invoicing, point of sale, accounting and delivery in your company's currency.",
+      "Pick an industry edition: wholesale, retail, logistics, healthcare (management, not medical records), services, nonprofits.",
+      "Organise teams (employees, leave) and follow projects with their budget, actual cost and deadlines.",
+      "Work in your browser, with nothing to install, unlimited users and no subscription."
+    ],
+    "cannot": [
+      "No official e-invoicing (such as Türkiye's e-Fatura) and no local tax rule beyond the list of VAT rates.",
+      "No payroll: there is no payroll pack for these countries; employees and leave remain available.",
+      "No Arabic or Turkish; a company works in a single currency, without exchange rates."
+    ],
+    "faq": [
+      {
+        "q": "Can I invoice in Jordanian dinars?",
+        "a": "Yes: the Jordanian dinar is written with three decimals, and payments are rounded the same way so the balance does not drift."
+      },
+      {
+        "q": "Does Inovexa ERP handle Türkiye's e-Fatura?",
+        "a": "No: it does not produce the official e-invoices of any country other than Tunisia. It runs your management; sending to the authorities remains to be done with an approved tool."
+      },
+      {
+        "q": "Can I follow several currencies, such as Lebanese pounds and dollars?",
+        "a": "No: a company works in a single currency and there are no exchange rates. Choose the currency of your accounts."
+      },
+      {
+        "q": "Does the ERP suit a shop or a wholesaler?",
+        "a": "Yes: the Retail edition adds promotions and discounts, the Wholesale edition adds reseller price lists, credit exposure and limits, and delivery rounds; the point of sale is a base module."
+      }
+    ]
+  },
+  "es": {
+    "name": "Oriente Medio",
+    "countries": [
+      "Jordania",
+      "Líbano",
+      "Irak",
+      "Turquía"
+    ],
+    "summary": "Jordania, Líbano, Irak, Turquía: dinares con tres decimales, sus tipos de IVA y su moneda. Sin árabe ni turco en pantalla, sin e-factura local.",
+    "seoTitle": "ERP para Oriente Medio: Jordania, Líbano, Irak | Inovexa",
+    "seoDescription": "ERP gratuito en línea para Jordania, Líbano, Irak y Turquía: su moneda, sus tipos de IVA, tres decimales para el dinar. Sin árabe ni turco por ahora.",
+    "h1": "ERP para Oriente Medio: Jordania, Líbano, Irak, Turquía",
+    "lead": "Una empresa jordana, libanesa, iraquí o turca puede abrir una cuenta de Inovexa ERP, facturar en su moneda y fijar sus tipos de IVA. El dinar jordano y el iraquí se redondean a tres decimales; el importe en letras está previsto para la lira turca. Por ahora no hay árabe ni turco en pantalla.",
+    "setup": [
+      {
+        "label": "Moneda",
+        "value": "Dinar jordano (JOD) y dinar iraquí (IQD): tres decimales; libra libanesa (LBP) y lira turca (TRY): dos decimales. El importe en letras de los PDF está previsto para la lira turca."
+      },
+      {
+        "label": "IVA",
+        "value": "Lista libre, hasta 20 tipos: usted introduce los de su país, a validar con su contable."
+      },
+      {
+        "label": "Identificación fiscal",
+        "value": "Formato libre de 3 a 40 caracteres."
+      },
+      {
+        "label": "Idiomas",
+        "value": "Interfaz en francés, inglés y español; ni árabe ni turco; PDF en caracteres latinos."
+      }
+    ],
+    "can": [
+      "Gestionar ventas, stock multialmacén, compras, facturación, caja, contabilidad y entregas en la moneda de su empresa.",
+      "Elegir una edición sectorial: mayorista, comercio, logística, salud (gestión, no historia clínica), servicios, asociaciones.",
+      "Organizar los equipos (empleados, vacaciones) y seguir proyectos con su presupuesto, su coste real y sus plazos.",
+      "Trabajar en el navegador, sin instalar nada, con usuarios ilimitados y sin suscripción."
+    ],
+    "cannot": [
+      "Sin facturación electrónica oficial (como la e-Fatura turca) ni regla fiscal local más allá de la lista de tipos de IVA.",
+      "Sin nómina: no hay paquete de nómina para estos países; empleados y vacaciones siguen disponibles.",
+      "Sin árabe ni turco; una empresa trabaja en una sola moneda, sin tipos de cambio."
+    ],
+    "faq": [
+      {
+        "q": "¿Puedo facturar en dinares jordanos?",
+        "a": "Sí: el dinar jordano se escribe con tres decimales, y los cobros se redondean igual para que el saldo no se desvíe."
+      },
+      {
+        "q": "¿Gestiona Inovexa ERP la e-Fatura turca?",
+        "a": "No: no produce las facturas electrónicas oficiales de ningún país distinto de Túnez. Lleva su gestión; el envío a las autoridades se hace con una herramienta homologada."
+      },
+      {
+        "q": "¿Se pueden seguir varias monedas, por ejemplo libras libanesas y dólares?",
+        "a": "No: una empresa trabaja en una sola moneda y no hay tipos de cambio. Elija la moneda de sus cuentas."
+      },
+      {
+        "q": "¿Sirve el ERP para una tienda o un mayorista?",
+        "a": "Sí: la edición Comercio añade promociones y descuentos, la edición Mayoristas tarifas de revendedor, riesgo y límites de crédito y rutas de reparto; la caja es un módulo básico."
+      }
+    ]
+  }
+}

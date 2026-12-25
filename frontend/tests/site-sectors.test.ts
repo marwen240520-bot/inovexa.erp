@@ -64,7 +64,8 @@ describe('pages secteur (/sectors/<code>) : un contenu réel par édition', () =
         const page = sectorPage(code, lang)!;
         expect(page.faq.length).toBeGreaterThanOrEqual(3);
         for (const item of page.faq) expect(item.q.length > 10 && item.a.length > 20, `${code}/${lang}`).toBe(true);
-        expect(page.faq[0].q).toContain(page.name);
+        // les questions propres au secteur (v16) passent en premier ; la question « gratuit ? » du catalogue cite toujours le nom de l'édition
+        expect(page.faq.some((item) => item.q.includes(page.name)), `${code}/${lang}`).toBe(true);
         // la réponse sur les modules les énumère tous
         const modulesAnswer = page.faq.find((item) => item.q === SECTOR_TEXTS[lang].faq.modules.q(page.name));
         if (page.modules.length > 0) for (const entry of page.modules) expect(modulesAnswer?.a).toContain(entry.label);

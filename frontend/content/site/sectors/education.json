@@ -1,0 +1,144 @@
+{
+  "code": "education",
+  "articles": [
+    "digital-transformation-sme"
+  ],
+  "fr": {
+    "intro": [
+      "Un centre de formation, une école privée ou une académie gère des inscriptions, des mensualités à encaisser mois après mois, des sessions avec un nombre de places, des formateurs payés à l'heure et des attestations à délivrer. L'édition Éducation suit ces cinq registres.",
+      "L'agenda réserve les salles ; les factures, la finance et les ressources humaines complètent l'ensemble, gratuitement et 100 % en ligne."
+    ],
+    "scenarios": [
+      {
+        "title": "Suivre l'inscription d'un élève jusqu'au diplôme",
+        "text": "Une inscription avance : pré-inscrit, inscrit, suspendu, diplômé (ou parti). Elle porte la formation ou la classe, le groupe et le téléphone du responsable.",
+        "modules": [
+          "enrollments",
+          "certificates"
+        ]
+      },
+      {
+        "title": "Encaisser les mensualités",
+        "text": "Chaque mensualité est rattachée à un mois et à un mode de paiement : à payer, partielle, payée, ou exonérée. Une facture en brouillon peut être préparée tant qu'elle est due ou partielle.",
+        "modules": [
+          "tuition",
+          "core:invoices"
+        ]
+      },
+      {
+        "title": "Remplir une session sans la dépasser",
+        "text": "Une session a sa salle, ses horaires et ses places : le nombre d'inscrits ne dépasse jamais les places, et une session complète n'accepte plus d'inscription.",
+        "modules": [
+          "sessions",
+          "core:appointments"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Comment payer les formateurs à la vacation ?",
+        "a": "Saisissez les heures et le taux horaire : la rémunération est calculée par le serveur (heures × taux). Elle passe de « À payer » à « Payé », sans paiement à zéro."
+      },
+      {
+        "q": "Comment délivrer une attestation ou un diplôme ?",
+        "a": "La demande passe de « Demandée » à « Délivrée », avec la formation, le résultat ou la mention et un numéro d'attestation."
+      },
+      {
+        "q": "L'ERP remplace-t-il un logiciel de notes et de bulletins ?",
+        "a": "Non : il gère l'administration (inscriptions, paiements, sessions, formateurs, attestations), pas le suivi pédagogique ni les bulletins de notes."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "A training centre, a private school or an academy handles enrolments, monthly fees to collect month after month, sessions with a number of seats, trainers paid by the hour and certificates to issue. The Education edition follows those five registers.",
+      "The calendar books rooms; invoices, finance and human resources complete the whole, free and 100% online."
+    ],
+    "scenarios": [
+      {
+        "title": "Follow a student's enrolment through to the diploma",
+        "text": "An enrolment moves forward: pre-enrolled, enrolled, suspended, graduated (or left). It carries the course or class, the group and the guardian's phone number.",
+        "modules": [
+          "enrollments",
+          "certificates"
+        ]
+      },
+      {
+        "title": "Collect monthly fees",
+        "text": "Each monthly fee is tied to a month and a payment method: to pay, partial, paid, or waived. A draft invoice can be prepared as long as it is due or partial.",
+        "modules": [
+          "tuition",
+          "core:invoices"
+        ]
+      },
+      {
+        "title": "Fill a session without exceeding it",
+        "text": "A session has its room, its hours and its seats: the number enrolled never exceeds the seats, and a full session accepts no more enrolments.",
+        "modules": [
+          "sessions",
+          "core:appointments"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "How do I pay trainers by the session?",
+        "a": "Enter the hours and the hourly rate: the server calculates the fee (hours × rate). It moves from to pay to paid, with no payment at zero."
+      },
+      {
+        "q": "How do I issue a certificate or diploma?",
+        "a": "The request moves from requested to issued, with the course, the result or grade and a certificate number."
+      },
+      {
+        "q": "Does the ERP replace grading and report-card software?",
+        "a": "No: it handles administration (enrolments, payments, sessions, trainers, certificates), not teaching follow-up or report cards."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "Un centro de formación, un colegio privado o una academia gestiona matrículas, mensualidades que cobrar mes tras mes, sesiones con un número de plazas, formadores pagados por horas y certificados que emitir. La edición Educación sigue esos cinco registros.",
+      "La agenda reserva las aulas; las facturas, las finanzas y los recursos humanos completan el conjunto, gratis y 100 % en línea."
+    ],
+    "scenarios": [
+      {
+        "title": "Seguir la matrícula de un alumno hasta el diploma",
+        "text": "Una matrícula avanza: preinscrito, matriculado, suspendido, titulado (o baja). Lleva la formación o la clase, el grupo y el teléfono del responsable.",
+        "modules": [
+          "enrollments",
+          "certificates"
+        ]
+      },
+      {
+        "title": "Cobrar las mensualidades",
+        "text": "Cada mensualidad se asocia a un mes y a una forma de pago: por pagar, parcial, pagada o exonerada. Puede prepararse una factura en borrador mientras esté pendiente o parcial.",
+        "modules": [
+          "tuition",
+          "core:invoices"
+        ]
+      },
+      {
+        "title": "Llenar una sesión sin pasarse",
+        "text": "Una sesión tiene su aula, su horario y sus plazas: el número de inscritos nunca supera las plazas, y una sesión completa ya no acepta inscripciones.",
+        "modules": [
+          "sessions",
+          "core:appointments"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo se paga a los formadores por horas?",
+        "a": "Introduzca las horas y la tarifa horaria: el servidor calcula la remuneración (horas × tarifa). Pasa de por pagar a pagada, sin pago a cero."
+      },
+      {
+        "q": "¿Cómo se emite un certificado o un diploma?",
+        "a": "La solicitud pasa de solicitada a emitida, con la formación, el resultado o la mención y un número de certificado."
+      },
+      {
+        "q": "¿Sustituye el ERP a un programa de notas y boletines?",
+        "a": "No: gestiona la administración (matrículas, pagos, sesiones, formadores, certificados), no el seguimiento pedagógico ni los boletines de notas."
+      }
+    ]
+  }
+}

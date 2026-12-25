@@ -1,0 +1,141 @@
+{
+  "code": "healthcare",
+  "articles": [
+    "inventory-management-erp"
+  ],
+  "fr": {
+    "intro": [
+      "Une pharmacie, un cabinet ou un laboratoire a besoin d'une gestion irréprochable : médicaments qui périment, chaîne du froid à surveiller, organismes de remboursement à relancer, appareils à étalonner. L'édition Santé couvre ces points de gestion.",
+      "Elle ne tient pas le dossier médical des patients : c'est un outil de gestion (stock, ventes, achats, factures, agenda des praticiens), pas un logiciel de dossier médical."
+    ],
+    "scenarios": [
+      {
+        "title": "Surveiller la chaîne du froid",
+        "text": "Chaque relevé porte la température tolérée minimale et maximale. Un relevé hors plage est classé automatiquement « Hors plage » ; il ne redevient conforme qu'avec une action corrective saisie.",
+        "modules": [
+          "cold_chain"
+        ]
+      },
+      {
+        "title": "Sortir les produits périmés sans les perdre de vue",
+        "text": "Un produit à retourner passe à retourné, puis à avoir reçu ou détruit. La sortie de stock se fait une seule fois, quel que soit le dénouement. Le module Stock gère aussi les lots avec date de péremption.",
+        "modules": [
+          "expiry_watch",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Relancer les organismes de remboursement",
+        "text": "Chaque dossier de tiers-payant est rattaché à un organisme et à une période : à déposer, soumis, payé, ou refusé. Vous voyez ce qui est en attente de paiement.",
+        "modules": [
+          "insurance_claims",
+          "core:finance"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Peut-on suivre l'étalonnage des appareils ?",
+        "a": "Oui. Chaque équipement a son numéro de série, son emplacement et son état : en service, à étalonner ou hors service."
+      },
+      {
+        "q": "Comment gérer les commandes à un répartiteur ?",
+        "a": "Une commande répartiteur a son niveau d'urgence et passe de « Brouillon » à « Commandé » puis « Reçu » (ou annulé)."
+      },
+      {
+        "q": "Où sont les données de santé des patients ?",
+        "a": "Inovexa ERP ne gère pas de dossier médical. Les fiches clients servent à la gestion commerciale : ventes, factures et relances."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "A pharmacy, a practice or a laboratory needs flawless management: medicines that expire, a cold chain to monitor, reimbursement bodies to chase, devices to calibrate. The Healthcare edition covers those management points.",
+      "It does not keep patients' medical records: it is a management tool (stock, sales, purchasing, invoices, practitioners' calendar), not medical-record software."
+    ],
+    "scenarios": [
+      {
+        "title": "Monitor the cold chain",
+        "text": "Each reading carries the minimum and maximum tolerated temperature. A reading outside the range is automatically classed as out of range; it only becomes compliant again once a corrective action is entered.",
+        "modules": [
+          "cold_chain"
+        ]
+      },
+      {
+        "title": "Take expired products out without losing track",
+        "text": "A product to return goes to returned, then to credit received or destroyed. Stock goes out once, whatever the outcome. The Stock module also manages batches with an expiry date.",
+        "modules": [
+          "expiry_watch",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Chase reimbursement bodies",
+        "text": "Each third-party payer claim is tied to a body and a period: to file, submitted, paid, or refused. You see what is awaiting payment.",
+        "modules": [
+          "insurance_claims",
+          "core:finance"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Can I follow device calibration?",
+        "a": "Yes. Each piece of equipment has its serial number, its location and its state: in service, to calibrate or out of service."
+      },
+      {
+        "q": "How do I manage orders to a wholesaler?",
+        "a": "A wholesaler order has its urgency level and moves from draft to ordered and then received (or cancelled)."
+      },
+      {
+        "q": "Where is patients' health data?",
+        "a": "Inovexa ERP does not manage medical records. Customer records serve commercial management: sales, invoices and reminders."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "Una farmacia, una consulta o un laboratorio necesita una gestión impecable: medicamentos que caducan, una cadena de frío que vigilar, entidades de reembolso a las que reclamar, aparatos que calibrar. La edición Salud cubre esos puntos de gestión.",
+      "No lleva la historia clínica de los pacientes: es una herramienta de gestión (stock, ventas, compras, facturas, agenda de los profesionales), no un programa de historias clínicas."
+    ],
+    "scenarios": [
+      {
+        "title": "Vigilar la cadena de frío",
+        "text": "Cada lectura lleva la temperatura mínima y máxima tolerada. Una lectura fuera de rango se clasifica automáticamente como fuera de rango; solo vuelve a ser conforme cuando se introduce una acción correctiva.",
+        "modules": [
+          "cold_chain"
+        ]
+      },
+      {
+        "title": "Retirar los productos caducados sin perderlos de vista",
+        "text": "Un producto por devolver pasa a devuelto y luego a abono recibido o destruido. La salida de stock se hace una sola vez, sea cual sea el desenlace. El módulo Stock gestiona además los lotes con fecha de caducidad.",
+        "modules": [
+          "expiry_watch",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Reclamar a las entidades de reembolso",
+        "text": "Cada expediente de pago por terceros se asocia a una entidad y a un periodo: por presentar, presentado, pagado, o rechazado. Ve lo que está pendiente de pago.",
+        "modules": [
+          "insurance_claims",
+          "core:finance"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Se puede seguir la calibración de los aparatos?",
+        "a": "Sí. Cada equipo tiene su número de serie, su ubicación y su estado: en servicio, por calibrar o fuera de servicio."
+      },
+      {
+        "q": "¿Cómo se gestionan los pedidos a un mayorista?",
+        "a": "Un pedido a mayorista tiene su nivel de urgencia y pasa de borrador a pedido y luego recibido (o cancelado)."
+      },
+      {
+        "q": "¿Dónde están los datos de salud de los pacientes?",
+        "a": "Inovexa ERP no gestiona historias clínicas. Las fichas de clientes sirven a la gestión comercial: ventas, facturas y recordatorios."
+      }
+    ]
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "code": "manufacturing",
+  "articles": [
+    "erp-manufacturing-africa",
+    "inventory-management-erp"
+  ],
+  "fr": {
+    "intro": [
+      "Fabriquer, c'est transformer des matières en produits finis sans perdre le fil du coût ni du stock. L'édition Industrie relie la nomenclature (la recette du produit), l'ordre de fabrication, les besoins en matières et le contrôle qualité.",
+      "Quand un ordre de fabrication est terminé, les matières sortent du stock et le produit fini y entre au coût de revient, en une seule opération. La maintenance des machines et les achats de matières complètent le circuit."
+    ],
+    "scenarios": [
+      {
+        "title": "Définir la nomenclature et chiffrer le coût",
+        "text": "Listez les composants (des produits du stock) et leurs quantités : le coût estimé est recalculé automatiquement. La nomenclature passe de brouillon à active, puis obsolète.",
+        "modules": [
+          "bom",
+          "core:products"
+        ]
+      },
+      {
+        "title": "Lancer et clôturer un ordre de fabrication",
+        "text": "L'ordre est planifié, lancé, en cours, puis terminé. À la clôture, tout se fait d'un bloc ou pas du tout : sortie des matières, entrée du produit fini au coût de revient, une seule fois.",
+        "modules": [
+          "work_orders",
+          "bom",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Acheter ce qui manque, suivre la qualité",
+        "text": "Les besoins en matières liés à un ordre se commandent puis se reçoivent ; la réception alimente le stock. Les contrôles qualité classent chaque lot : conforme, non conforme ou à retravailler.",
+        "modules": [
+          "material_needs",
+          "quality",
+          "core:purchases"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Comment planifier la maintenance des machines ?",
+        "a": "Chaque intervention a un code machine, un type, la durée d'arrêt et les travaux réalisés ; elle passe de « Planifié » à « En cours », « Reportée » ou « Terminé »."
+      },
+      {
+        "q": "Le coût réel des matières est-il suivi ?",
+        "a": "Oui. L'ordre de fabrication porte la quantité produite, les rebuts et le coût réel des matières, que vous comparez au coût estimé de la nomenclature."
+      },
+      {
+        "q": "Peut-on gérer plusieurs entrepôts ?",
+        "a": "Oui. Le stock est multi-dépôts, avec des mouvements tracés, un coût moyen pondéré, des lots avec date de péremption et des seuils d'alerte."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "Manufacturing means turning materials into finished goods without losing track of cost or stock. The Manufacturing edition links the bill of materials (the product's recipe), the work order, material needs and quality control.",
+      "When a work order is finished, materials leave stock and the finished product enters it at cost price, in a single operation. Machine maintenance and material purchasing complete the loop."
+    ],
+    "scenarios": [
+      {
+        "title": "Define the bill of materials and cost it",
+        "text": "List the components (products from stock) and their quantities: the estimated cost is recalculated automatically. The bill goes from draft to active, then obsolete.",
+        "modules": [
+          "bom",
+          "core:products"
+        ]
+      },
+      {
+        "title": "Launch and close a work order",
+        "text": "The order is planned, launched, in progress, then finished. On closing, everything happens in one block or not at all: materials out, finished product in at cost price, once.",
+        "modules": [
+          "work_orders",
+          "bom",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Buy what is missing, follow quality",
+        "text": "Material needs linked to an order are ordered then received; receipt feeds stock. Quality checks classify each batch: compliant, non-compliant or to be reworked.",
+        "modules": [
+          "material_needs",
+          "quality",
+          "core:purchases"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "How do I plan machine maintenance?",
+        "a": "Each intervention has a machine code, a type, the downtime and the work done; it moves from planned to in progress, postponed or finished."
+      },
+      {
+        "q": "Is the actual cost of materials tracked?",
+        "a": "Yes. The work order carries the quantity produced, the scrap and the actual material cost, which you compare with the estimated cost of the bill of materials."
+      },
+      {
+        "q": "Can I manage several warehouses?",
+        "a": "Yes. Stock is multi-warehouse, with traced movements, a weighted average cost, batches with expiry dates and alert thresholds."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "Fabricar es transformar materias en productos acabados sin perder el hilo del coste ni del stock. La edición Industria enlaza la lista de materiales (la receta del producto), la orden de fabricación, las necesidades de material y el control de calidad.",
+      "Cuando una orden de fabricación termina, las materias salen del stock y el producto acabado entra en él al coste de producción, en una sola operación. El mantenimiento de las máquinas y las compras de material completan el circuito."
+    ],
+    "scenarios": [
+      {
+        "title": "Definir la lista de materiales y calcular el coste",
+        "text": "Enumere los componentes (productos del stock) y sus cantidades: el coste estimado se recalcula automáticamente. La lista pasa de borrador a activa y luego a obsoleta.",
+        "modules": [
+          "bom",
+          "core:products"
+        ]
+      },
+      {
+        "title": "Lanzar y cerrar una orden de fabricación",
+        "text": "La orden se planifica, se lanza, está en curso y termina. Al cerrarla, todo se hace de golpe o no se hace: salida de materias, entrada del producto acabado al coste de producción, una sola vez.",
+        "modules": [
+          "work_orders",
+          "bom",
+          "core:stock"
+        ]
+      },
+      {
+        "title": "Comprar lo que falta y seguir la calidad",
+        "text": "Las necesidades de material ligadas a una orden se piden y luego se reciben; la recepción alimenta el stock. Los controles de calidad clasifican cada lote: conforme, no conforme o por rehacer.",
+        "modules": [
+          "material_needs",
+          "quality",
+          "core:purchases"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo se planifica el mantenimiento de las máquinas?",
+        "a": "Cada intervención tiene un código de máquina, un tipo, la duración de la parada y los trabajos realizados; pasa de planificada a en curso, aplazada o terminada."
+      },
+      {
+        "q": "¿Se sigue el coste real de las materias?",
+        "a": "Sí. La orden de fabricación lleva la cantidad producida, las mermas y el coste real de las materias, que usted compara con el coste estimado de la lista de materiales."
+      },
+      {
+        "q": "¿Se pueden gestionar varios almacenes?",
+        "a": "Sí. El stock es multialmacén, con movimientos trazados, coste medio ponderado, lotes con fecha de caducidad y umbrales de alerta."
+      }
+    ]
+  }
+}

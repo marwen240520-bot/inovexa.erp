@@ -1,0 +1,141 @@
+{
+  "code": "nonprofit",
+  "articles": [
+    "digital-transformation-sme"
+  ],
+  "fr": {
+    "intro": [
+      "Une association vit de subventions, de dons et de cotisations, et doit rendre des comptes à ses bailleurs. L'édition Associations suit les projets financés, les rapports à remettre, les dons, les activités avec leurs bénéficiaires et les adhérents.",
+      "Les projets (budget, coût réel, tâches, échéances), l'agenda, la finance et les ressources humaines sont inclus, gratuitement et 100 % en ligne."
+    ],
+    "scenarios": [
+      {
+        "title": "Suivre une subvention de la demande à la clôture",
+        "text": "Chaque subvention garde la référence de l'appel, le responsable du projet et ce qui a été dépensé à ce jour. Elle avance : brouillon, soumis, accordée, en exécution, clôturé (ou refusé).",
+        "modules": [
+          "grants",
+          "core:projects"
+        ]
+      },
+      {
+        "title": "Ne plus rater un rapport à un bailleur",
+        "text": "Un rapport est rattaché à un projet, avec son type et les éléments à fournir : à rédiger, en relecture, remis. Vous voyez ce qui reste à écrire avant l'échéance.",
+        "modules": [
+          "donor_reports",
+          "grants"
+        ]
+      },
+      {
+        "title": "Compter les bénéficiaires sans les compter deux fois",
+        "text": "Chaque activité (projet, lieu, nombre de bénéficiaires) indique dont femmes et dont jeunes ; le serveur refuse un nombre de femmes ou de jeunes supérieur au total des bénéficiaires.",
+        "modules": [
+          "activities"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "Comment suivre les dons et les cotisations de soutien ?",
+        "a": "Un don a sa nature et son affectation, et passe de « Promis » à « Reçu »."
+      },
+      {
+        "q": "Comment gérer les adhérents ?",
+        "a": "Chaque adhérent a sa catégorie, son téléphone et son e-mail, et un état : actif, à renouveler ou non à jour."
+      },
+      {
+        "q": "L'ERP produit-il les rapports exigés par un bailleur précis ?",
+        "a": "Non : chaque bailleur a son modèle. L'ERP regroupe les données (projets, activités, bénéficiaires, dépenses) et les exports Excel ou PDF pour préparer votre rapport."
+      }
+    ]
+  },
+  "en": {
+    "intro": [
+      "A nonprofit lives on grants, donations and membership dues, and must report back to its donors. The Nonprofit edition follows funded projects, reports to submit, donations, activities with their beneficiaries and members.",
+      "Projects (budget, actual cost, tasks, deadlines), the calendar, finance and human resources are included, free and 100% online."
+    ],
+    "scenarios": [
+      {
+        "title": "Follow a grant from application to closure",
+        "text": "Each grant keeps the call reference, the project manager and what has been spent to date. It moves forward: draft, submitted, awarded, in delivery, closed (or refused).",
+        "modules": [
+          "grants",
+          "core:projects"
+        ]
+      },
+      {
+        "title": "Never miss a donor report again",
+        "text": "A report is tied to a project, with its type and the items to provide: to write, under review, submitted. You see what is left to write before the deadline.",
+        "modules": [
+          "donor_reports",
+          "grants"
+        ]
+      },
+      {
+        "title": "Count beneficiaries without counting twice",
+        "text": "Each activity (project, place, number of beneficiaries) states how many are women and how many are young people; the server refuses a number of women or young people greater than the total beneficiaries.",
+        "modules": [
+          "activities"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "How do I follow donations and support contributions?",
+        "a": "A donation has its nature and its allocation, and moves from pledged to received."
+      },
+      {
+        "q": "How do I manage members?",
+        "a": "Each member has a category, a phone number and an e-mail, and a state: active, to renew or not up to date."
+      },
+      {
+        "q": "Does the ERP produce the reports a specific donor requires?",
+        "a": "No: each donor has its own template. The ERP gathers the data (projects, activities, beneficiaries, spending) and the Excel or PDF exports to prepare your report."
+      }
+    ]
+  },
+  "es": {
+    "intro": [
+      "Una asociación vive de subvenciones, donaciones y cuotas, y debe rendir cuentas a sus donantes. La edición Asociaciones sigue los proyectos financiados, los informes por entregar, las donaciones, las actividades con sus beneficiarios y los socios.",
+      "Los proyectos (presupuesto, coste real, tareas, plazos), la agenda, las finanzas y los recursos humanos están incluidos, gratis y 100 % en línea."
+    ],
+    "scenarios": [
+      {
+        "title": "Seguir una subvención de la solicitud al cierre",
+        "text": "Cada subvención conserva la referencia de la convocatoria, el responsable del proyecto y lo gastado hasta la fecha. Avanza: borrador, presentada, concedida, en ejecución, cerrada (o rechazada).",
+        "modules": [
+          "grants",
+          "core:projects"
+        ]
+      },
+      {
+        "title": "No volver a perder un informe a un donante",
+        "text": "Un informe se asocia a un proyecto, con su tipo y los elementos a aportar: por redactar, en revisión, entregado. Ve lo que queda por escribir antes del plazo.",
+        "modules": [
+          "donor_reports",
+          "grants"
+        ]
+      },
+      {
+        "title": "Contar beneficiarios sin contarlos dos veces",
+        "text": "Cada actividad (proyecto, lugar, número de beneficiarios) indica cuántas son mujeres y cuántos jóvenes; el servidor rechaza un número de mujeres o de jóvenes superior al total de beneficiarios.",
+        "modules": [
+          "activities"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo se siguen las donaciones y las cuotas de apoyo?",
+        "a": "Una donación tiene su naturaleza y su destino, y pasa de prometida a recibida."
+      },
+      {
+        "q": "¿Cómo se gestionan los socios?",
+        "a": "Cada socio tiene su categoría, su teléfono y su correo, y un estado: activo, por renovar o no al corriente."
+      },
+      {
+        "q": "¿Produce el ERP los informes que exige un donante concreto?",
+        "a": "No: cada donante tiene su plantilla. El ERP reúne los datos (proyectos, actividades, beneficiarios, gastos) y las exportaciones a Excel o PDF para preparar su informe."
+      }
+    ]
+  }
+}

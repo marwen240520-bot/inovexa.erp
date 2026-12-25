@@ -1,0 +1,216 @@
+{
+  "code": "europe",
+  "currencies": [
+    "EUR",
+    "GBP",
+    "CHF"
+  ],
+  "sectors": [
+    "services",
+    "commerce",
+    "restaurant",
+    "realestate",
+    "ecommerce",
+    "manufacturing"
+  ],
+  "articles": [
+    "top-erp-france",
+    "top-erp-spain",
+    "top-erp-uk"
+  ],
+  "fr": {
+    "name": "Europe",
+    "countries": [
+      "France",
+      "Espagne",
+      "Italie",
+      "Portugal",
+      "Allemagne",
+      "Belgique",
+      "Royaume-Uni",
+      "Suisse"
+    ],
+    "summary": "Euro, livre sterling ou franc suisse, taux de TVA libres, interface en français, anglais et espagnol. Sans e-facture européenne ni TVA intracommunautaire.",
+    "seoTitle": "ERP Europe : France, Espagne, Italie, Portugal | Inovexa ERP",
+    "seoDescription": "ERP gratuit en ligne pour les entreprises européennes : euro, taux de TVA à régler, interface en français, anglais, espagnol. Sans e-facture européenne.",
+    "h1": "ERP pour l'Europe : France, Espagne, Italie, Portugal et plus",
+    "lead": "Une société européenne ouvre son compte Inovexa ERP, facture en euros (ou en livre sterling, en franc suisse) et règle ses taux de TVA, par exemple 5,5, 10 et 20 % en France. L'interface existe en français, en anglais et en espagnol. En revanche, il n'y a ni facturation électronique européenne ni TVA intracommunautaire : à vérifier avec votre comptable.",
+    "setup": [
+      {
+        "label": "Devise",
+        "value": "Euro (EUR), livre sterling (GBP), franc suisse (CHF) : deux décimales, arrondi par pièce ; le montant en toutes lettres des PDF est géré pour ces trois devises."
+      },
+      {
+        "label": "TVA",
+        "value": "Liste libre, jusqu'à 20 taux (par exemple 5,5 ; 10 ; 20 % en France), avec un taux par défaut."
+      },
+      {
+        "label": "Identifiant fiscal",
+        "value": "Format libre de 3 à 40 caractères : n° de TVA, SIREN ou tout identifiant de votre pays."
+      },
+      {
+        "label": "Langues",
+        "value": "Interface en français, en anglais et en espagnol ; pas d'allemand, d'italien ni de portugais ; PDF en caractères latins."
+      }
+    ],
+    "can": [
+      "Facturer en euros, suivre le stock multi-dépôts, les achats, la caisse (rapport Z), les règlements partiels et la balance âgée.",
+      "Tenir la comptabilité : journaux, grand livre, balance, déclaration de TVA et rapprochement bancaire, avec des codes de comptes modifiables.",
+      "Utiliser une édition métier : services, commerce, restauration, immobilier, e-commerce, industrie… avec leurs modules.",
+      "Gérer employés et congés, projets et rendez-vous, avec des utilisateurs illimités et sans abonnement."
+    ],
+    "cannot": [
+      "Pas de facturation électronique européenne (Factur-X, XRechnung, SDI, FatturaPA…) : les factures sortent en PDF.",
+      "Pas de TVA intracommunautaire (autoliquidation) ; pas de plan comptable national fourni : un comptable local adapte les codes de comptes.",
+      "Pas de paie ; les libellés des PDF sont en français ; une seule devise par société, sans taux de change."
+    ],
+    "faq": [
+      {
+        "q": "Puis-je utiliser Inovexa ERP en France ?",
+        "a": "Pour la gestion commerciale, le stock et la facturation en PDF, oui. Attention : la facture électronique (Factur-X) n'est pas gérée et la comptabilité est à adapter avec votre expert-comptable."
+      },
+      {
+        "q": "Gère-t-il la TVA intracommunautaire ?",
+        "a": "Non : vous saisissez vos taux de TVA, mais l'autoliquidation et les cas particuliers de la TVA intracommunautaire ne sont pas pris en charge."
+      },
+      {
+        "q": "Convient-il à une PME espagnole ou italienne ?",
+        "a": "L'interface existe en espagnol, pas en italien. Il n'y a pas de facturation électronique propre à l'Espagne ou à l'Italie : les factures sortent en PDF."
+      },
+      {
+        "q": "Est-ce vraiment gratuit en Europe ?",
+        "a": "Oui : aucun abonnement, aucun paiement, tous les modules, des utilisateurs illimités. Inovexa ERP est gratuit et 100 % en ligne dans tous les pays."
+      }
+    ]
+  },
+  "en": {
+    "name": "Europe",
+    "countries": [
+      "France",
+      "Spain",
+      "Italy",
+      "Portugal",
+      "Germany",
+      "Belgium",
+      "United Kingdom",
+      "Switzerland"
+    ],
+    "summary": "Euro, pound sterling or Swiss franc, free VAT rates, interface in French, English and Spanish. No European e-invoicing or intra-EU VAT handling.",
+    "seoTitle": "ERP for Europe: France, Spain, Italy, Portugal | Inovexa ERP",
+    "seoDescription": "Free online ERP for European businesses: euro, VAT rates you set yourself, interface in French, English and Spanish. No European e-invoicing: check first.",
+    "h1": "ERP for Europe: France, Spain, Italy, Portugal and more",
+    "lead": "A European company opens its Inovexa ERP account, invoices in euros (or pounds sterling, Swiss francs) and sets its VAT rates, for example 5.5, 10 and 20% in France. The interface exists in French, English and Spanish. On the other hand, there is no European e-invoicing and no intra-EU VAT handling: check with your accountant.",
+    "setup": [
+      {
+        "label": "Currency",
+        "value": "Euro (EUR), pound sterling (GBP), Swiss franc (CHF): two decimals, rounded per document; amount in words on PDFs is handled for these three currencies."
+      },
+      {
+        "label": "VAT",
+        "value": "Free list, up to 20 rates (for example 5.5, 10 and 20% in France), with a default rate."
+      },
+      {
+        "label": "Tax ID",
+        "value": "Free format of 3 to 40 characters: VAT number, SIREN or any identifier from your country."
+      },
+      {
+        "label": "Languages",
+        "value": "Interface in French, English and Spanish; no German, Italian or Portuguese; PDFs in Latin characters."
+      }
+    ],
+    "can": [
+      "Invoice in euros, follow multi-warehouse stock, purchasing, point of sale (Z report), partial payments and the aged balance.",
+      "Keep the books: journals, general ledger, trial balance, VAT return and bank reconciliation, with editable account codes.",
+      "Use an industry edition: services, retail, restaurants, real estate, e-commerce, manufacturing… with their modules.",
+      "Manage employees and leave, projects and appointments, with unlimited users and no subscription."
+    ],
+    "cannot": [
+      "No European e-invoicing (Factur-X, XRechnung, SDI, FatturaPA…): invoices come out as PDF.",
+      "No intra-EU VAT handling (reverse charge); no national chart of accounts supplied: a local accountant adapts the account codes.",
+      "No payroll; PDF labels are in French; a single currency per company, without exchange rates."
+    ],
+    "faq": [
+      {
+        "q": "Can I use Inovexa ERP in France?",
+        "a": "For commercial management, stock and PDF invoicing, yes. Note that electronic invoicing (Factur-X) is not handled and the accounting must be adapted with your accountant."
+      },
+      {
+        "q": "Does it handle intra-EU VAT?",
+        "a": "No: you enter your VAT rates, but reverse charge and the special cases of intra-EU VAT are not handled."
+      },
+      {
+        "q": "Does it suit a Spanish or Italian SME?",
+        "a": "The interface exists in Spanish, not in Italian. There is no e-invoicing specific to Spain or Italy: invoices come out as PDF."
+      },
+      {
+        "q": "Is it really free in Europe?",
+        "a": "Yes: no subscription, no payment, every module, unlimited users. Inovexa ERP is free and 100% online in every country."
+      }
+    ]
+  },
+  "es": {
+    "name": "Europa",
+    "countries": [
+      "Francia",
+      "España",
+      "Italia",
+      "Portugal",
+      "Alemania",
+      "Bélgica",
+      "Reino Unido",
+      "Suiza"
+    ],
+    "summary": "Euro, libra esterlina o franco suizo, tipos de IVA libres, interfaz en español, francés e inglés. Sin e-factura europea ni IVA intracomunitario.",
+    "seoTitle": "ERP para Europa: Francia, España, Italia, Portugal | Inovexa",
+    "seoDescription": "ERP gratuito en línea para empresas europeas: euro, tipos de IVA a su cargo, interfaz en español, francés e inglés. Sin facturación electrónica europea.",
+    "h1": "ERP para Europa: Francia, España, Italia, Portugal y más",
+    "lead": "Una empresa europea abre su cuenta de Inovexa ERP, factura en euros (o en libras, en francos suizos) y fija sus tipos de IVA, por ejemplo 5,5, 10 y 20 % en Francia. La interfaz existe en español, francés e inglés. En cambio, no hay facturación electrónica europea ni IVA intracomunitario: compruébelo con su contable.",
+    "setup": [
+      {
+        "label": "Moneda",
+        "value": "Euro (EUR), libra esterlina (GBP), franco suizo (CHF): dos decimales, redondeo por documento; el importe en letras de los PDF está previsto para estas tres monedas."
+      },
+      {
+        "label": "IVA",
+        "value": "Lista libre, hasta 20 tipos (por ejemplo 5,5; 10; 20 % en Francia), con un tipo por defecto."
+      },
+      {
+        "label": "Identificación fiscal",
+        "value": "Formato libre de 3 a 40 caracteres: NIF-IVA, SIREN o cualquier identificador de su país."
+      },
+      {
+        "label": "Idiomas",
+        "value": "Interfaz en español, francés e inglés; sin alemán, italiano ni portugués; PDF en caracteres latinos."
+      }
+    ],
+    "can": [
+      "Facturar en euros, seguir el stock multialmacén, las compras, la caja (informe Z), los cobros parciales y la antigüedad de saldos.",
+      "Llevar la contabilidad: diarios, libro mayor, balance, declaración de IVA y conciliación bancaria, con códigos de cuenta modificables.",
+      "Usar una edición sectorial: servicios, comercio, restauración, inmobiliaria, comercio electrónico, industria… con sus módulos.",
+      "Gestionar empleados y vacaciones, proyectos y citas, con usuarios ilimitados y sin suscripción."
+    ],
+    "cannot": [
+      "Sin facturación electrónica europea (Factur-X, XRechnung, SDI, FatturaPA…): las facturas salen en PDF.",
+      "Sin IVA intracomunitario (inversión del sujeto pasivo); sin plan contable nacional: un contable local adapta los códigos de cuenta.",
+      "Sin nómina; las etiquetas de los PDF están en francés; una sola moneda por empresa, sin tipos de cambio."
+    ],
+    "faq": [
+      {
+        "q": "¿Puedo usar Inovexa ERP en España?",
+        "a": "Para la gestión comercial, el stock y la facturación en PDF, sí. Atención: no hay facturación electrónica propia de España y la contabilidad debe adaptarse con su contable."
+      },
+      {
+        "q": "¿Gestiona el IVA intracomunitario?",
+        "a": "No: usted introduce sus tipos de IVA, pero la inversión del sujeto pasivo y los casos especiales del IVA intracomunitario no están cubiertos."
+      },
+      {
+        "q": "¿Sirve para una pyme francesa o italiana?",
+        "a": "La interfaz existe en francés, no en italiano. No hay facturación electrónica propia de Francia o Italia: las facturas salen en PDF."
+      },
+      {
+        "q": "¿Es realmente gratis en Europa?",
+        "a": "Sí: sin suscripción, sin pagos, todos los módulos, usuarios ilimitados. Inovexa ERP es gratuito y 100 % en línea en todos los países."
+      }
+    ]
+  }
+}
