@@ -17,7 +17,7 @@ La note est **mon jugement chiffré sur des preuves**, pas une mesure de Google.
 | 7. Autorité (liens entrants, marque) | 15 | 0 | 0 | Domain Rating Ahrefs : 0 (concurrents : 59 à 96) |
 | **Total** | **100** | **67** | **71** | |
 
-Sur les cinq piliers qui dépendent du code (1 à 5, soit 70 points) : **64/70 avant, 68/70 après** (91 % → 97 %). La note de 83/100 donnée à la v15 mesurait seulement le site ; elle n'est pas comparable à ces 67 et 71, qui ajoutent la visibilité mesurée et l'autorité, où le code ne peut rien. **Les 29 points manquants sont presque tous hors du code** : autorité (15), visibilité mesurée (7) et le reste des piliers 1 à 3 (7).
+Sur les cinq piliers qui dépendent du code (1 à 5, soit 75 points) : **64/75 avant, 68/75 après** (85 % → 91 %). La note de 83/100 donnée à la v15 mesurait seulement le site ; elle n'est pas comparable à ces 67 et 71, qui ajoutent la visibilité mesurée et l'autorité, où le code ne peut rien. **Les 29 points manquants sont presque tous hors du code** : autorité (15), visibilité mesurée (7) et le reste des piliers 1 à 5 (7).
 
 ## 2. Résultat de l'audit automatique
 
