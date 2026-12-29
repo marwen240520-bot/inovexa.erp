@@ -40,7 +40,7 @@
     "setup": [
       {
         "label": "Devise",
-        "value": "Peso argentin, chilien, colombien ou uruguayen, sol péruvien, dollar américain en Équateur : deux décimales, sauf le peso chilien (CLP) et le guaraní (PYG), sans décimale. Le montant en toutes lettres est géré pour le dollar américain, pas pour les autres devises de la région (la phrase est omise des PDF)."
+        "value": "Peso argentin, chilien, colombien ou uruguayen, sol péruvien, dollar américain en Équateur : deux décimales, sauf le peso chilien (CLP) et le guaraní (PYG), sans décimale. Le montant en toutes lettres est géré pour le dollar américain, pas pour les autres devises de la région (la phrase est omise des PDF ; elle n'existe de toute façon qu'en français)."
       },
       {
         "label": "TVA (IVA)",
@@ -52,24 +52,20 @@
       },
       {
         "label": "Langues",
-        "value": "Interface en espagnol (et en français ou en anglais) ; pas de portugais ; PDF en caractères latins, avec des libellés en français."
+        "value": "Interface en espagnol (et en français ou en anglais) ; pas de portugais ; PDF en espagnol, en français ou en anglais, en caractères latins."
       }
     ],
     "can": [
       "Gérer ventes, stock multi-dépôts, achats, facturation, caisse, comptabilité et livraison dans la devise de votre société, en espagnol.",
       "Choisir une édition métier : commerce, agroalimentaire, restauration, services, e-commerce, éducation… avec leurs modules.",
       "Suivre les règlements partiels, la balance âgée et les relances de factures impayées en trois niveaux.",
-      "Travailler dans votre navigateur, sans installation, avec des utilisateurs illimités et sans abonnement."
-    ],
-    "cannot": [
-      "Pas de facturation électronique officielle d'un pays (DTE au Chili, DIAN en Colombie, SUNAT au Pérou, ARCA en Argentine, NF-e au Brésil).",
-      "Pas de portugais, donc pas de version pour le Brésil ; les libellés des PDF sont en français.",
-      "Pas de paie ni de plan comptable national ; une seule devise par société, sans taux de change."
+      "Travailler dans votre navigateur, sans installation, avec des utilisateurs illimités et sans abonnement.",
+      "Éditez factures, devis et bons en PDF en espagnol, en français ou en anglais : la langue des documents se règle par société et se change à chaque téléchargement."
     ],
     "faq": [
       {
         "q": "L'ERP existe-t-il en espagnol ?",
-        "a": "Oui : l'interface complète est en espagnol, ainsi que le site. Les PDF ont des libellés en français pour le moment."
+        "a": "Oui : l'interface complète est en espagnol, ainsi que le site. Les PDF peuvent être édités en espagnol, en français ou en anglais, au choix de la société."
       },
       {
         "q": "Gère-t-il la facturation électronique du Chili ou de la Colombie ?",
@@ -82,6 +78,10 @@
       {
         "q": "Le peso chilien a-t-il des décimales ?",
         "a": "Non : le peso chilien (CLP) et le guaraní paraguayen (PYG) sont gérés sans décimale, les autres devises de la région avec deux."
+      },
+      {
+        "q": "Peut-on suivre des ventes en dollars et en pesos dans la même société ?",
+        "a": "Non : une société tient ses comptes dans une seule devise (peso, sol, dollar…) choisie à l'inscription, sans taux de change ni facture en devise étrangère."
       }
     ]
   },
@@ -105,7 +105,7 @@
     "setup": [
       {
         "label": "Currency",
-        "value": "Argentine, Chilean, Colombian or Uruguayan peso, Peruvian sol, US dollar in Ecuador: two decimals, except the Chilean peso (CLP) and the Paraguayan guaraní (PYG), with none. Amount in words is handled for the US dollar, not for the other currencies of the region (the phrase is left out of PDFs)."
+        "value": "Argentine, Chilean, Colombian or Uruguayan peso, Peruvian sol, US dollar in Ecuador: two decimals, except the Chilean peso (CLP) and the Paraguayan guaraní (PYG), with none. Amount in words is handled for the US dollar, not for the other currencies of the region (the phrase is left out of PDFs; it only exists in French anyway)."
       },
       {
         "label": "VAT (IVA)",
@@ -117,24 +117,20 @@
       },
       {
         "label": "Languages",
-        "value": "Interface in Spanish (and in French or English); no Portuguese; PDFs in Latin characters, with French labels."
+        "value": "Interface in Spanish (and in French or English); no Portuguese; PDFs in Spanish, French or English, in Latin characters."
       }
     ],
     "can": [
       "Handle sales, multi-warehouse stock, purchasing, invoicing, point of sale, accounting and delivery in your company's currency, in Spanish.",
       "Pick an industry edition: retail, agri-food, restaurants, services, e-commerce, education… with their modules.",
       "Follow partial payments, the aged balance and overdue-invoice reminders in three levels.",
-      "Work in your browser, with nothing to install, unlimited users and no subscription."
-    ],
-    "cannot": [
-      "No official e-invoicing of any country (DTE in Chile, DIAN in Colombia, SUNAT in Peru, ARCA in Argentina, NF-e in Brazil).",
-      "No Portuguese, so no version for Brazil; PDF labels are in French.",
-      "No payroll or national chart of accounts; a single currency per company, without exchange rates."
+      "Work in your browser, with nothing to install, unlimited users and no subscription.",
+      "Issue invoices, quotes and delivery notes as PDF in Spanish, French or English: the document language is set per company and can be changed at each download."
     ],
     "faq": [
       {
         "q": "Does the ERP exist in Spanish?",
-        "a": "Yes: the full interface is in Spanish, and so is the website. PDFs have French labels for now."
+        "a": "Yes: the full interface is in Spanish, and so is the website. PDFs can be issued in Spanish, French or English, as the company chooses."
       },
       {
         "q": "Does it handle Chile's or Colombia's electronic invoicing?",
@@ -147,6 +143,10 @@
       {
         "q": "Does the Chilean peso have decimals?",
         "a": "No: the Chilean peso (CLP) and the Paraguayan guaraní (PYG) are handled without decimals, the other currencies of the region with two."
+      },
+      {
+        "q": "Can I track sales in dollars and pesos in the same company?",
+        "a": "No: a company keeps its books in a single currency (peso, sol, dollar…) chosen at sign-up, with no exchange rates and no foreign-currency invoices."
       }
     ]
   },
@@ -170,7 +170,7 @@
     "setup": [
       {
         "label": "Moneda",
-        "value": "Peso argentino, chileno, colombiano o uruguayo, sol peruano, dólar estadounidense en Ecuador: dos decimales, salvo el peso chileno (CLP) y el guaraní (PYG), sin decimales. El importe en letras está previsto para el dólar estadounidense, no para las demás monedas de la región (la frase se omite en los PDF)."
+        "value": "Peso argentino, chileno, colombiano o uruguayo, sol peruano, dólar estadounidense en Ecuador: dos decimales, salvo el peso chileno (CLP) y el guaraní (PYG), sin decimales. El importe en letras está previsto para el dólar estadounidense, no para las demás monedas de la región (la frase se omite en los PDF; de todos modos solo existe en francés)."
       },
       {
         "label": "IVA",
@@ -182,24 +182,20 @@
       },
       {
         "label": "Idiomas",
-        "value": "Interfaz en español (y en francés o inglés); sin portugués; PDF en caracteres latinos, con etiquetas en francés."
+        "value": "Interfaz en español (y en francés o inglés); sin portugués; PDF en español, francés o inglés, en caracteres latinos."
       }
     ],
     "can": [
       "Gestionar ventas, stock multialmacén, compras, facturación, caja, contabilidad y entregas en la moneda de su empresa, en español.",
       "Elegir una edición sectorial: comercio, agroalimentario, restauración, servicios, comercio electrónico, educación… con sus módulos.",
       "Seguir los cobros parciales, la antigüedad de saldos y los recordatorios de facturas impagadas en tres niveles.",
-      "Trabajar en el navegador, sin instalar nada, con usuarios ilimitados y sin suscripción."
-    ],
-    "cannot": [
-      "Sin facturación electrónica oficial de ningún país (DTE en Chile, DIAN en Colombia, SUNAT en Perú, ARCA en Argentina, NF-e en Brasil).",
-      "Sin portugués, por lo que no hay versión para Brasil; las etiquetas de los PDF están en francés.",
-      "Sin nómina ni plan contable nacional; una sola moneda por empresa, sin tipos de cambio."
+      "Trabajar en el navegador, sin instalar nada, con usuarios ilimitados y sin suscripción.",
+      "Emita facturas, presupuestos y albaranes en PDF en español, francés o inglés: el idioma de los documentos se fija por empresa y se puede cambiar en cada descarga."
     ],
     "faq": [
       {
         "q": "¿Existe el ERP en español?",
-        "a": "Sí: la interfaz completa está en español, igual que el sitio web. Los PDF tienen por ahora etiquetas en francés."
+        "a": "Sí: la interfaz completa está en español, igual que el sitio web. Los PDF pueden emitirse en español, francés o inglés, a elección de la empresa."
       },
       {
         "q": "¿Gestiona la facturación electrónica de Chile o Colombia?",
@@ -212,6 +208,10 @@
       {
         "q": "¿Tiene decimales el peso chileno?",
         "a": "No: el peso chileno (CLP) y el guaraní paraguayo (PYG) se gestionan sin decimales, las demás monedas de la región con dos."
+      },
+      {
+        "q": "¿Se pueden registrar ventas en dólares y en pesos en la misma empresa?",
+        "a": "No: una empresa lleva su contabilidad en una sola moneda (peso, sol, dólar…) elegida al registrarse, sin tipos de cambio ni facturas en divisa extranjera."
       }
     ]
   }

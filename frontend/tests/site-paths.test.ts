@@ -84,9 +84,9 @@ describe('adresses des pages publiques (une par langue)', () => {
     expect(postPath('mon-article')).toBe('/en/blog/mon-article');
   });
 
-  it("la règle « suffixe = langue » est vraie pour tous les articles du catalogue (70)", () => {
+  it("la règle « suffixe = langue » est vraie pour tous les articles du catalogue (88)", () => {
     const posts = postsIndex as Array<{ slug: string; lang: string; base: string }>;
-    expect(posts.length).toBeGreaterThanOrEqual(70);
+    expect(posts.length).toBeGreaterThanOrEqual(88);
     const wrong = posts.filter((post) => postLangFromSlug(post.slug) !== post.lang).map((post) => `${post.slug} (${post.lang})`);
     expect(wrong).toEqual([]);
     // une seule adresse par article et par langue

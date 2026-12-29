@@ -2,6 +2,9 @@
 
 Audit réel du site public (code du dépôt, build local, Search Console) et plan de référencement par marché et par langue. Le périmètre est le site public `www.inovexa-erp.com` : accueil, produits, 19 éditions par métier, 6 pages de marché, blog, pages d'information. L'application connectée (tableau de bord, API) n'est pas concernée et reste fermée aux moteurs.
 
+
+> **Note (v18, 29 décembre 2026).** Ces rapports décrivent le site de la v17 : **173 adresses, 70 articles**. Depuis la v18 le plan du site compte **191 adresses et 88 articles** (neuf articles traduits en français et en espagnol), les 20 paires de pages de métier trop proches ne le sont plus, et l'accueil adapte son texte au pays du visiteur. Les chiffres mesurés ci-dessous restent ceux du 25 décembre ; l'audit refait sur la v18 est dans le CHANGELOG (191 pages, 0 critique, 0 important, 0 mineur). Ces rapports ne sont pas réécrits : ils gardent la date de leurs mesures.
+
 **Règle de ces rapports : aucune donnée inventée.** Chaque chiffre vient d'une mesure faite le 25 décembre 2026 et son origine est écrite à côté. Ce qui n'a pas pu être mesuré est écrit « n.d. » avec la raison.
 
 ## Les 14 rapports

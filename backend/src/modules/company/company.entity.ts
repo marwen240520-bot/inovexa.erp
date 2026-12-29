@@ -76,6 +76,10 @@ export class Company {
   @Column({ type: 'varchar', length: 3, default: 'TND' })
   currency: string;
 
+  /** Langue des libellés des documents PDF : fr (défaut), en ou es. Chaque téléchargement peut en choisir une autre (?lang=). */
+  @Column({ type: 'varchar', length: 2, default: 'fr' })
+  documentLanguage: string;
+
   @Column({ type: 'numeric', precision: 5, scale: 2, default: 19, transformer: numericTransformer })
   defaultVatRate: number;
 

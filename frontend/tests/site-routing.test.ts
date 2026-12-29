@@ -109,12 +109,12 @@ describe('adresses sans page (vrai statut 404 posé par le proxy)', () => {
     expect(isMissingSitePage('/blog/caf%C3%A9')).toBe(true);
   });
 
-  it('les 19 éditions et les 70 articles existent, dans toutes les langues', () => {
+  it('les 19 éditions et les 88 articles existent, dans toutes les langues', () => {
     const codes = SECTORS.map((sector) => sector.code);
     expect(codes).toHaveLength(19);
     for (const code of codes) for (const prefix of ['', '/en', '/es']) expect(isMissingSitePage(`${prefix}/sectors/${code}`), `${prefix}/sectors/${code}`).toBe(false);
     const slugs = (postsIndex as unknown as { slug: string }[]).map((post) => post.slug);
-    expect(slugs).toHaveLength(70);
+    expect(slugs).toHaveLength(88);
     // un article reste « existant » à l'adresse d'une autre langue : la page le redirige (308) vers l'adresse de sa langue
     for (const slug of slugs) for (const prefix of ['', '/en', '/es']) expect(isMissingSitePage(`${prefix}/blog/${slug}`), `${prefix}/blog/${slug}`).toBe(false);
   });
@@ -147,7 +147,7 @@ describe('articles : une seule adresse, celle de leur langue (308 posé par le p
     expect(canonicalPostLocation('/blog/erp-news-autonomous-enterprise-2026-fr')).toBeNull();
   });
 
-  it("article demandé dans la mauvaise langue : renvoyé à l'adresse de sa langue, pour les 70 articles et les trois préfixes", () => {
+  it("article demandé dans la mauvaise langue : renvoyé à l'adresse de sa langue, pour les 88 articles et les trois préfixes", () => {
     for (const slug of slugs) {
       const canonical = postPath(slug);
       for (const wrong of ['/blog', '/en/blog', '/es/blog']) {

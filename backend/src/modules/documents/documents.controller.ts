@@ -186,9 +186,9 @@ export class DocumentsController {
   }
 
   @Get(':id/pdf')
-  @ApiOperation({ summary: 'Télécharge le PDF (mentions légales, TVA par taux, timbre, retenue, montant en lettres)' })
-  async pdf(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Query('download') download: string, @Res() res: Response) {
-    const { buffer, filename } = await this.docs.renderPdf(req.user.userId, id);
+  @ApiOperation({ summary: 'Télécharge le PDF (mentions légales, TVA par taux, timbre, retenue, montant en lettres en français) ; ?lang=fr|en|es choisit la langue des libellés, sinon celle de la société' })
+  async pdf(@Request() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Query('download') download: string, @Query('lang') lang: string, @Res() res: Response) {
+    const { buffer, filename } = await this.docs.renderPdf(req.user.userId, id, lang);
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Length': String(buffer.length),

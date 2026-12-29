@@ -9,9 +9,9 @@
 - [GUIDE-DEMARRAGE.md](GUIDE-DEMARRAGE.md) — guide « Bien démarrer avec Inovexa ERP » 100 % dynamique (v13) : six tâches choisies parmi les modules ouverts, complétées par les modules du métier ; règles, `GET/PATCH /onboarding?v=2`, tests, décisions à valider.
 - [ACCUEIL-BUREAU.md](ACCUEIL-BUREAU.md) — barre latérale repliée (la grille « Vos modules » de la v8 et la rubrique « Votre métier » du menu sont retirées depuis la v11).
 - [MOBILE.md](MOBILE.md) — version téléphone de toutes les pages : audit, couche commune `mobile.css`, tableaux en cartes, tiroir « Plus », vérifications.
-- [SEO.md](SEO.md) — référencement du site public (v15 et v16) : hôte unique `www`, une adresse par langue (`/`, `/en`, `/es`), vrais 404 et 308, anciennes adresses `.html` en 301, titres et descriptions, données structurées, pages de secteur au contenu propre, pages de marché, blog en thèmes, page Produits allégée, plan du site (173 adresses), vérifications, actions de votre côté et décisions à valider.
-- [SEO-MARCHES.md](SEO-MARCHES.md) — pages « pays et régions » (Tunisie, Afrique du Nord, Golfe, Moyen-Orient, Europe, Amérique du Sud) : ce qui est couvert et ce qui ne l'est pas, preuve dans le code de chaque phrase, mots-clés visés, comment ajouter une région.
-- [seo-rapports/README.md](seo-rapports/README.md) — référencement mondial (v17) : audit réel de 173 adresses, 14 rapports (audit, mots-clés, indexation, contenu, concurrents, langues et pays, hreflang, liens, Core Web Vitals, réponses IA), 17 fichiers de données, outil `npm run seo:audit`.
+- [SEO.md](SEO.md) — référencement du site public (v15 à v18) : hôte unique `www`, une adresse par langue (`/`, `/en`, `/es`), vrais 404 et 308, anciennes adresses `.html` en 301, titres et descriptions, données structurées, pages de secteur au contenu propre, pages de marché, blog en thèmes, page Produits allégée, plan du site (191 adresses depuis la v18, 173 avant), vérifications, actions de votre côté et décisions à valider.
+- [SEO-MARCHES.md](SEO-MARCHES.md) — pages « pays et régions » (Tunisie, Afrique du Nord, Golfe, Moyen-Orient, Europe, Amérique du Sud) : ce qui est couvert et ce qui ne l'est pas, preuve dans le code de chaque phrase, mots-clés visés, accueil adapté au pays du visiteur, articles traduits, comment ajouter une région.
+- [seo-rapports/README.md](seo-rapports/README.md) — référencement mondial (v17, mesuré sur 173 adresses ; le plan du site en compte 191 depuis la v18) : audit réel de 173 adresses, 14 rapports (audit, mots-clés, indexation, contenu, concurrents, langues et pays, hreflang, liens, Core Web Vitals, réponses IA), 17 fichiers de données, outil `npm run seo:audit`.
 - [SEO-AFFIRMATIONS-A-VALIDER.md](SEO-AFFIRMATIONS-A-VALIDER.md) — ce que le site public peut affirmer (faits vérifiés dans le code), ce qui a été retiré (avant / après), le test qui l'interdit, et les points que vous devez valider.
 
 ## Sécurité
@@ -27,7 +27,8 @@
 ## Métier et conformité
 - [ERP-PRO.md](ERP-PRO.md) — fonctionnalités « ERP professionnel » et règles métier.
 - [EL-FATOORA.md](EL-FATOORA.md) — facture électronique tunisienne (TEIF, TTN).
-- [INTERNATIONAL.md](INTERNATIONAL.md) — sociétés hors de Tunisie : devises, TVA, identifiants fiscaux.
+- [INTERNATIONAL.md](INTERNATIONAL.md) — sociétés hors de Tunisie : devises, TVA, identifiants fiscaux, langue des documents PDF (français, anglais, espagnol).
+- [ANALYTICS.md](ANALYTICS.md) — mesure d'audience Google Analytics 4 du site public (éteinte tant que l'identifiant n'est pas fourni) : accord préalable, ce qui est chargé, comment l'allumer et la vérifier.
 - [VALIDATION-PAIE-COMPTA.md](VALIDATION-PAIE-COMPTA.md) — dossier de validation de la paie et de la comptabilité.
 - [CONFORMITE.md](CONFORMITE.md) — ce qui reste à faire par des tiers.
 - [user-guide.md](user-guide.md) — guide d'utilisation.

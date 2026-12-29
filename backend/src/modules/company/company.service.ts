@@ -5,6 +5,7 @@ import { Company } from './company.entity';
 import { User } from '../users/entities/user.entity';
 import { parseVatRates, validateTaxId, vatRatesFor } from '../../common/fiscal';
 import { countryName, currencyDecimals, isCountryCode, isCurrencyCode, localFeatures, taxIdLabel } from '../../common/countries';
+import { isDocLang, resolveDocLang } from '../documents/pdf-labels';
 
 export const DEFAULT_NUMBERING: Record<string, string> = {
   quote: 'DV',
@@ -23,7 +24,7 @@ export const DEFAULT_NUMBERING: Record<string, string> = {
 
 const EDITABLE: Array<keyof Company> = [
   'legalName', 'tradeName', 'legalForm', 'taxId', 'tradeRegister', 'cnssNumber', 'shareCapital', 'address', 'city',
-  'postalCode', 'country', 'countryCode', 'phone', 'email', 'website', 'logoDataUrl', 'bankName', 'bankAccount', 'currency',
+  'postalCode', 'country', 'countryCode', 'phone', 'email', 'website', 'logoDataUrl', 'bankName', 'bankAccount', 'currency', 'documentLanguage',
   'defaultVatRate', 'vatRates', 'stampDutyEnabled', 'stampDutyAmount', 'stampScale', 'withholdingThreshold',
   'defaultPaymentTermsDays', 'quoteValidityDays', 'numbering', 'accountMap', 'payrollSettings', 'invoiceFooter', 'defaultNotes',
 ];
@@ -117,6 +118,11 @@ export class CompanyService {
       const recheck = validateTaxId(company.taxId, { country: countryCode });
       if (!recheck.valid) throw new BadRequestException(`Corrigez l’identifiant fiscal en même temps que le pays. ${recheck.message}`);
     }
+    if (patch.documentLanguage !== undefined) {
+      const language = String(patch.documentLanguage || '').trim().toLowerCase();
+      if (!isDocLang(language)) throw new BadRequestException('Langue des documents invalide : choisissez fr, en ou es.');
+      patch.documentLanguage = language;
+    }
     if (patch.stampScale !== undefined && !['flat', 'large_store'].includes(patch.stampScale)) throw new BadRequestException('Barème de timbre invalide.');
     for (const k of ['defaultVatRate', 'stampDutyAmount', 'withholdingThreshold']) {
       if (patch[k] !== undefined && (!Number.isFinite(Number(patch[k])) || Number(patch[k]) < 0 || (k === 'defaultVatRate' && Number(patch[k]) > 100))) throw new BadRequestException(`Valeur invalide : ${k}`);
@@ -144,6 +150,7 @@ export class CompanyService {
       countryName: countryName(countryCode, 'fr'),
       currency,
       currencyDecimals: currencyDecimals(currency),
+      documentLanguage: resolveDocLang(null, company.documentLanguage),
       defaultVatRate: Number(company.defaultVatRate),
       vatRates: vatRatesFor(company),
       taxIdLabel: taxIdLabel(countryCode),

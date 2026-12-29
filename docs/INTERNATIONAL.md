@@ -13,6 +13,7 @@ Une société de n'importe quel pays peut ouvrir un compte et facturer dans **sa
 | Taux de TVA | `vatRates` (liste) et `defaultVatRate` | Tunisie, tant que rien n'est réglé : 0, 7, 13 et 19 %. Ailleurs : 0 % ; la société ajoute ses taux (par exemple 5,5 ; 10 ; 20). Le taux par défaut fait toujours partie de la liste. 20 taux au plus, 0 à 100 %, deux décimales. |
 | Identifiant fiscal | `taxId` | Tunisie : matricule fiscal contrôlé (ou CIN à 8 chiffres). Ailleurs : format libre de 3 à 40 caractères (lettres, chiffres, espace, point, tiret, barre oblique) : n° de TVA, SIREN, ICE, NIF, EIN… |
 | Téléphone | `phone` | Tunisie : 8 chiffres acceptés. Ailleurs : **avec l'indicatif du pays** (`+33 6 12 34 56 78`). |
+| Langue des documents PDF | `documentLanguage` | `fr` (défaut), `en` ou `es`. Règle les libellés imprimés des devis, bons, factures et avoirs (titres, colonnes, totaux, TVA, échéances, mentions) ; s'applique aussi au PDF joint aux e-mails. Le client de l'API peut en demander une autre à chaque téléchargement : `GET /documents/:id/pdf?lang=fr|en|es` (autre valeur : 400 « Langue du PDF inconnue : choisissez fr, en ou es. »). À l'inscription par l'assistant de configuration, une société hors Tunisie reçoit la langue d'interface choisie ; une société tunisienne reste en français. |
 
 Changer le pays d'une société existante : l'identifiant fiscal déjà enregistré doit rester valable dans le nouveau pays (sinon le serveur demande de le corriger en même temps). Passer à la Tunisie impose le dinar.
 
@@ -40,17 +41,20 @@ Les règlements sont arrondis de la même façon : un solde ne dérive jamais d'
 ## 4. API
 
 - `GET /company/profile` → `{ countryCode, countryName, currency, currencyDecimals, defaultVatRate, vatRates, taxIdLabel, features: { stampDuty, withholding, teif, payroll } }`. L'interface le charge à la connexion et s'y adapte (`frontend/lib/company-profile.ts`).
-- `GET /company` et `PUT /company` renvoient aussi `profile`. `PUT /company` accepte `countryCode`, `currency`, `vatRates`, `defaultVatRate`.
+- `GET /company` et `PUT /company` renvoient aussi `profile`. `PUT /company` accepte `countryCode`, `currency`, `vatRates`, `defaultVatRate` et `documentLanguage` (`fr`, `en`, `es` ; autre valeur : 400 « Langue des documents invalide : choisissez fr, en ou es. »). `profile` contient `documentLanguage`.
+- `GET /documents/:id/pdf?lang=fr|en|es` : PDF dans la langue demandée ; sans `lang`, la langue des documents de la société.
 - `GET /documents/meta` → `vatRates` de la société, `withholdingPresets` (vide hors Tunisie) et `features`.
 - `POST /auth/register`, `/auth/google` : `countryCode?`, `currency?`.
 
 Migration : `1795720187386-CompanyCountry` (colonnes `companies.countryCode` — défaut `TN` — et `companies.vatRates`). Elle s'applique toute seule au démarrage de l'API.
 
+Migration : `1797700000000-DocumentLanguage` (colonne `companies.documentLanguage varchar(2) NOT NULL DEFAULT 'fr'` et contrainte `CHK_companies_documentLanguage` : `fr`, `en` ou `es`). Les sociétés existantes restent en français ; `down` retire la contrainte puis la colonne. Libellés : `backend/src/modules/documents/pdf-labels.ts` (`PDF_LABELS`, `resolveDocLang`) ; dessin : `document-pdf.service.ts`. Tests : `backend/test/unit/pdf-labels.spec.ts`, `backend/test/e2e/pdf-language.e2e.js`, `account-setup.e2e.js` (§ 4c), `frontend/tests/company-profile.test.ts`.
+
 ## 5. Limites connues (à lire avant de vendre à l'étranger)
 
 - **Le plan comptable reste tunisien** : les codes de comptes par défaut sont indicatifs et modifiables (`company.accountMap`), mais aucun plan national n'est fourni pour un autre pays. Un comptable local doit les adapter.
 - **Pas de multi-devises** : une société = une devise, sans taux de change ; les factures en devise étrangère d'une société ne sont pas prévues.
-- **PDF** : libellés en français, caractères latins uniquement (pas de PDF en arabe, chinois, cyrillique…).
+- **PDF** : libellés en français (défaut), en anglais ou en espagnol, au choix de chaque société (voir § 1) et à chaque téléchargement ; caractères latins uniquement (pas de PDF en arabe, chinois, cyrillique…). Le montant en toutes lettres n'est imprimé que dans les PDF en français ; les textes saisis par la société (désignations, notes, pied de page) ne sont jamais traduits.
 - **Aucune règle fiscale locale** au-delà de la TVA en liste libre : pas de TVA intracommunautaire (autoliquidation), pas de taxe de vente par État, pas de facturation électronique étrangère (Factur-X, XRechnung, SDI, FatturaPA…).
 - **Inovexa ERP est gratuit et 100 % en ligne**, dans tous les pays : aucun abonnement, aucun paiement, aucune devise ni TVA d'abonnement à gérer.
 - **Suggestions de produits par secteur** : leurs prix de départ sont en dinars ; une société étrangère les corrige à la main.

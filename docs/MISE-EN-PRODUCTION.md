@@ -44,6 +44,7 @@ retirez-les de Render.
 | `NEXT_PUBLIC_API_URL` | Adresse publique de l'API de CET environnement. |
 | `NEXT_PUBLIC_SITE_URL` | `https://www.inovexa-erp.com` (liens canoniques, hreflang, sitemap, données structurées, redirection de l'hôte jumeau). C'est aussi la valeur par défaut du code ; variable lue **au build** : la modifier demande un nouveau déploiement. |
 | `SITE_HOST_REDIRECT` | Facultatif, lu **au build**. `off` désactive la redirection `inovexa-erp.com` → `www.inovexa-erp.com` faite par l'application (à utiliser si l'hébergeur la fait déjà ou la fait dans l'autre sens). |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Facultatif, lu **au build** : identifiant de mesure Google Analytics 4 (`G-…`). Absent = mesure d'audience désactivée (aucun bandeau, aucun script). Présent = bandeau de consentement sur les pages publiques ; rien ne part vers Google avant « Accepter ». Détail : `docs/ANALYTICS.md`. |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AI_RATE_LIMIT` | Assistant IA (clé **secrète**, côté serveur Vercel uniquement). |
 | `NEXT_PUBLIC_DEMO_VIDEO_BASE` | Facultatif : adresse d'hébergement des vidéos de démonstration. Il suffit d'y mettre les trois fichiers `inovexa-demo-fr.mp4`, `inovexa-demo-en.mp4` et `inovexa-demo-es.mp4` (ni sous-titres, ni affiche). |
 

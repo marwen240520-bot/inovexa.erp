@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
 import { api, Btn, Card, ErrorBox, Field, inputStyle, Loading, Notice, Page, Row, useLoad, useNotice, useRequireAuth } from "@/components/erp/kit";
-import { applyCompanyProfile, currencyLabel } from "@/lib/company-profile";
+import { applyCompanyProfile, currencyLabel, DOCUMENT_LANGUAGES, DOCUMENT_LANGUAGE_NAMES, isDocumentLanguage } from "@/lib/company-profile";
 import { countryOptions, currencyOptions, defaultCurrencyFor } from "@/lib/countries";
 
 const NUMBERING_LABEL: Record<string, string> = {
@@ -106,6 +106,7 @@ export default function CompanyPage() {
       const diff = (k: string) => String(form[k] ?? "") !== String(orig[k] ?? "");
       if (diff("countryCode")) body.countryCode = form.countryCode;
       if (diff("currency")) body.currency = form.currency;
+      if (diff("documentLanguage") && isDocumentLanguage(form.documentLanguage)) body.documentLanguage = form.documentLanguage;
       textFields(true).forEach(([k]) => { if (diff(k)) body[k] = form[k] ?? ""; });
       ["shareCapital", "defaultVatRate", "stampDutyAmount", "withholdingThreshold", "defaultPaymentTermsDays", "quoteValidityDays"].forEach((k) => { if (diff(k) && form[k] !== null && form[k] !== "") body[k] = Number(form[k]); });
       if (vatTouched) body.vatRates = rates;
@@ -244,9 +245,18 @@ export default function CompanyPage() {
 
       <Card title="Conditions commerciales par défaut">
         <Row>
+          <Field label="Langue des documents PDF">
+            <select style={inputStyle} value={isDocumentLanguage(form.documentLanguage) ? form.documentLanguage : "fr"} onChange={(e) => set("documentLanguage", e.target.value)}>
+              {DOCUMENT_LANGUAGES.map((l) => <option key={l} value={l}>{DOCUMENT_LANGUAGE_NAMES[l]}</option>)}
+            </select>
+          </Field>
           <Field label="Délai de paiement (jours)"><input inputMode="numeric" style={inputStyle} value={form.defaultPaymentTermsDays ?? ""} onChange={numeric("defaultPaymentTermsDays")} /></Field>
           <Field label="Validité d’un devis (jours)"><input inputMode="numeric" style={inputStyle} value={form.quoteValidityDays ?? ""} onChange={numeric("quoteValidityDays")} /></Field>
         </Row>
+        <p className="mt-2.5 text-xs leading-normal text-[var(--theme-text-secondary)]">
+          La langue des documents règle les libellés imprimés (facture, devis, bons, totaux, TVA, échéances). Elle s’applique aussi aux PDF joints à vos e-mails ; vous pouvez en choisir une autre à chaque téléchargement.
+          Le montant en lettres n’est imprimé qu’en français, et vos propres textes (désignations, notes, pied de page) restent tels que vous les avez saisis.
+        </p>
         <div style={{ height: 12 }} />
         <Row>
           <Field label="Pied de page des documents" grow><textarea style={{ ...inputStyle, minHeight: 60 }} value={form.invoiceFooter ?? ""} onChange={(e) => set("invoiceFooter", e.target.value)} /></Field>

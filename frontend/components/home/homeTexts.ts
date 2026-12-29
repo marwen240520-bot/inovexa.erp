@@ -8,7 +8,7 @@ import { NERO_NAME } from "@/lib/nero";
 export type HomeLang = "fr" | "en" | "es";
 
 export interface HomeText {
-  badge: string;
+  /** H1, sous-titre et garanties du premier écran : texte GÉNÉRAL ; un visiteur d'un des six marchés reçoit celui de son marché (homeMarkets.ts › homeHero). */
   title: string;
   subtitle: string;
   startCta: string;
@@ -21,11 +21,13 @@ export interface HomeText {
   why: { eyebrow: string; title: string; lead: string; ai: { title: string; badge: string; desc: string }; features: { title: string; desc: string }[] };
   modules: { eyebrow: string; title: string; lead: string; cta: string };
   sectors: { eyebrow: string; title: string; lead: string; count: string; cta: string };
+  /** Section « Votre marché » : une carte par marché (les cartes elles-mêmes sont dans homeMarkets.ts › HOME_MARKET_CARDS). */
+  markets: { eyebrow: string; title: string; lead: string; open: string; all: string };
   steps: { eyebrow: string; title: string; items: { title: string; desc: string }[] };
   /** Section « ERP gratuit · 100 % en ligne » (la liste de ce qui est inclus vient de lib/catalog.ts › FREE_INCLUDED). */
   free: { eyebrow: string; title: string; lead: string; cta: string };
   final: { title: string; lead: string; primary: string; secondary: string };
-  footer: { tagline: string; product: string; company: string; account: string; contact: string; signup: string; rights: string; partOf: string; privacy: string; terms: string };
+  footer: { tagline: string; product: string; company: string; account: string; contact: string; signup: string; rights: string; partOf: string; privacy: string; terms: string; cookies: string };
   orbitLabel: string;
   /**
    * Message d'invitation affiché au centre de l'écran, page floutée derrière, aux visiteurs sans session (components/home/HomeWelcome.tsx) :
@@ -38,9 +40,8 @@ export interface HomeText {
 
 export const HOME_TEXTS: Record<HomeLang, HomeText> = {
   fr: {
-    badge: "ERP gratuit · 100 % en ligne · IA intégrée",
-    title: "L'avenir de la gestion d'entreprise commence ici.",
-    subtitle: "Ventes, stock, factures, comptabilité, paie et caisse dans une seule application, gratuite et 100 % en ligne. Inovexa ERP s'adapte à votre secteur dès l'inscription.",
+    title: "ERP gratuit en ligne : gérez toute votre entreprise",
+    subtitle: "Ventes, stock, achats, factures, comptabilité et caisse dans une seule application, gratuite et sans carte bancaire. Elle s'adapte à votre secteur, à votre devise et à vos taux de TVA.",
     startCta: "Créer mon compte gratuit",
     loginCta: "Se connecter",
     dashboardCta: "Accéder à mon espace",
@@ -66,9 +67,9 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       lead: "Fini les tableurs et les logiciels séparés : chaque vente met à jour le stock, la facture, la comptabilité et vos indicateurs.",
       ai: { title: "Système intelligent", badge: "IA intégrée", desc: `${NERO_NAME}, l'assistant IA qui répond à vos questions à partir de vos propres données : ventes, stock, clients, impayés.` },
       features: [
-        { title: "Gestion centralisée", desc: "Tous vos processus métier réunis sur une seule plateforme." },
-        { title: "Pilotage en temps réel", desc: "Tableaux de bord, rapports et alertes pour décider avec des chiffres à jour." },
-        { title: "Sécurité et travail en équipe", desc: "Droits par rôle, double authentification et journal d'activité." },
+        { title: "Gestion centralisée", desc: "Ventes, achats, stock, factures et comptabilité sur une seule plateforme : une saisie, et tout est à jour." },
+        { title: "Pilotage en temps réel", desc: "Tableaux de bord, rapports et alertes pour décider avec des chiffres à jour, depuis un ordinateur, une tablette ou un téléphone." },
+        { title: "Sécurité et travail en équipe", desc: "Droits par rôle, double authentification et journal d'activité : toute l'équipe travaille ensemble, sans limite d'utilisateurs." },
         { title: "Adapté à votre pays", desc: "Devise, taux de TVA et identifiant fiscal propres à votre société. En Tunisie : timbre fiscal, retenue à la source, paie CNSS et IRPP, fichier TEIF." },
       ],
     },
@@ -84,6 +85,13 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       lead: "Choisissez votre secteur : les bons modules sont activés et un catalogue d'exemples vous aide à démarrer.",
       count: "{n} modules métier",
       cta: "Voir les modules de chaque secteur",
+    },
+    markets: {
+      eyebrow: "Votre marché",
+      title: "Un ERP pensé pour votre pays",
+      lead: "Devise et décimales, taux de TVA, identifiant fiscal, langue des documents : choisissez votre région pour voir ce que l'ERP gère chez vous.",
+      open: "Voir les détails",
+      all: "Voir tous les marchés",
     },
     steps: {
       eyebrow: "Démarrage",
@@ -109,7 +117,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
     footer: {
       tagline: "ERP gratuit et 100 % en ligne, conçu à Tunis pour les entreprises qui grandissent.",
       product: "Produit", company: "Société", account: "Compte", contact: "Contact", signup: "Créer un compte gratuit",
-      rights: "Tous droits réservés.", partOf: "Fait partie de", privacy: "Confidentialité", terms: "Conditions",
+      rights: "Tous droits réservés.", partOf: "Fait partie de", privacy: "Confidentialité", terms: "Conditions", cookies: "Gérer les cookies",
     },
     orbitLabel: "Secteurs d'activité d'Inovexa ERP",
     welcome: {
@@ -123,9 +131,8 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
     },
   },
   en: {
-    badge: "Free ERP · 100% online · built-in AI",
-    title: "The future of business management starts here.",
-    subtitle: "Sales, stock, invoices, accounting, payroll and checkout in one application, free and 100% online. Inovexa ERP adapts to your sector from sign-up.",
+    title: "Free online ERP to run your whole business",
+    subtitle: "Sales, stock, purchasing, invoices, accounting and point of sale in one application, free and with no bank card. It adapts to your sector, your currency and your VAT rates.",
     startCta: "Create my free account",
     loginCta: "Sign in",
     dashboardCta: "Open my workspace",
@@ -151,9 +158,9 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       lead: "No more spreadsheets and separate software: every sale updates stock, the invoice, the accounts and your indicators.",
       ai: { title: "Intelligent system", badge: "Built-in AI", desc: `${NERO_NAME}, the AI assistant that answers your questions from your own data: sales, stock, customers, unpaid invoices.` },
       features: [
-        { title: "Centralized management", desc: "All your business processes on a single platform." },
-        { title: "Real-time steering", desc: "Dashboards, reports and alerts to decide with up-to-date figures." },
-        { title: "Security and teamwork", desc: "Role-based rights, two-factor authentication and activity log." },
+        { title: "Centralized management", desc: "Sales, purchasing, stock, invoices and accounting on one platform: enter it once and everything is up to date." },
+        { title: "Real-time steering", desc: "Dashboards, reports and alerts to decide with up-to-date figures, from a computer, tablet or phone." },
+        { title: "Security and teamwork", desc: "Role-based rights, two-factor authentication and an activity log: the whole team works together, with no user limit." },
         { title: "Adapted to your country", desc: "Currency, VAT rates and tax ID set for your own company. In Tunisia: stamp duty, withholding tax, CNSS and IRPP payroll, TEIF file." },
       ],
     },
@@ -169,6 +176,13 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       lead: "Pick your sector: the right modules are switched on and a sample catalogue helps you get started.",
       count: "{n} trade modules",
       cta: "See each sector's modules",
+    },
+    markets: {
+      eyebrow: "Your market",
+      title: "An ERP built around your country",
+      lead: "Currency and decimals, VAT rates, tax ID, document language: pick your region to see what the ERP handles where you are.",
+      open: "See the details",
+      all: "See all markets",
     },
     steps: {
       eyebrow: "Getting started",
@@ -194,7 +208,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
     footer: {
       tagline: "Free, 100% online ERP built in Tunis for growing businesses.",
       product: "Product", company: "Company", account: "Account", contact: "Contact", signup: "Create a free account",
-      rights: "All rights reserved.", partOf: "Part of", privacy: "Privacy", terms: "Terms",
+      rights: "All rights reserved.", partOf: "Part of", privacy: "Privacy", terms: "Terms", cookies: "Cookie settings",
     },
     orbitLabel: "Inovexa ERP business sectors",
     welcome: {
@@ -208,9 +222,8 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
     },
   },
   es: {
-    badge: "ERP gratuito · 100 % en línea · IA integrada",
-    title: "El futuro de la gestión empresarial comienza aquí.",
-    subtitle: "Ventas, stock, facturas, contabilidad, nóminas y caja en una sola aplicación, gratuita y 100 % en línea. Inovexa ERP se adapta a su sector desde el registro.",
+    title: "ERP gratuito en línea para gestionar toda su empresa",
+    subtitle: "Ventas, stock, compras, facturas, contabilidad y caja en una sola aplicación, gratuita y sin tarjeta bancaria. Se adapta a su sector, a su moneda y a sus tipos de IVA.",
     startCta: "Crear mi cuenta gratuita",
     loginCta: "Iniciar sesión",
     dashboardCta: "Abrir mi espacio",
@@ -236,9 +249,9 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       lead: "Se acabaron las hojas de cálculo y los programas separados: cada venta actualiza el stock, la factura, la contabilidad y sus indicadores.",
       ai: { title: "Sistema inteligente", badge: "IA integrada", desc: `${NERO_NAME}, el asistente de IA que responde a sus preguntas a partir de sus propios datos: ventas, stock, clientes, impagos.` },
       features: [
-        { title: "Gestión centralizada", desc: "Todos sus procesos de negocio en una sola plataforma." },
-        { title: "Dirección en tiempo real", desc: "Paneles, informes y alertas para decidir con cifras al día." },
-        { title: "Seguridad y trabajo en equipo", desc: "Permisos por rol, autenticación en dos pasos y registro de actividad." },
+        { title: "Gestión centralizada", desc: "Ventas, compras, stock, facturas y contabilidad en una sola plataforma: se introduce una vez y todo queda al día." },
+        { title: "Dirección en tiempo real", desc: "Paneles, informes y alertas para decidir con cifras al día, desde un ordenador, una tableta o un teléfono." },
+        { title: "Seguridad y trabajo en equipo", desc: "Permisos por rol, autenticación en dos pasos y registro de actividad: todo el equipo trabaja junto, sin límite de usuarios." },
         { title: "Adaptado a su país", desc: "Moneda, tipos de IVA e identificación fiscal propios de su empresa. En Túnez: timbre fiscal, retención en la fuente, nóminas CNSS e IRPP, archivo TEIF." },
       ],
     },
@@ -254,6 +267,13 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
       lead: "Elija su sector: se activan los módulos adecuados y un catálogo de ejemplos le ayuda a empezar.",
       count: "{n} módulos del sector",
       cta: "Ver los módulos de cada sector",
+    },
+    markets: {
+      eyebrow: "Su mercado",
+      title: "Un ERP pensado para su país",
+      lead: "Moneda y decimales, tipos de IVA, identificación fiscal, idioma de los documentos: elija su región y vea lo que el ERP gestiona en su país.",
+      open: "Ver los detalles",
+      all: "Ver todos los mercados",
     },
     steps: {
       eyebrow: "Puesta en marcha",
@@ -279,7 +299,7 @@ export const HOME_TEXTS: Record<HomeLang, HomeText> = {
     footer: {
       tagline: "ERP gratuito y 100 % en línea, creado en Túnez para las empresas que crecen.",
       product: "Producto", company: "Empresa", account: "Cuenta", contact: "Contacto", signup: "Crear una cuenta gratuita",
-      rights: "Todos los derechos reservados.", partOf: "Forma parte de", privacy: "Privacidad", terms: "Condiciones",
+      rights: "Todos los derechos reservados.", partOf: "Forma parte de", privacy: "Privacidad", terms: "Condiciones", cookies: "Gestionar cookies",
     },
     orbitLabel: "Sectores de actividad de Inovexa ERP",
     welcome: {

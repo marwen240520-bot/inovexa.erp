@@ -4,6 +4,7 @@
 import type React from "react";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
+import SiteAnalytics from "@/components/site/SiteAnalytics";
 import { getSiteLang, siteT } from "@/lib/site/content";
 import { localizedPath } from "@/lib/site/paths";
 import "./site.css";
@@ -36,6 +37,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       />
       <main id="st-main">{children}</main>
       <SiteFooter lang={lang} />
+      <SiteAnalytics lang={lang} />
     </div>
   );
 }

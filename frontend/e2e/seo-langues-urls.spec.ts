@@ -308,13 +308,13 @@ test("robots.txt : pages publiques ouvertes, API et espaces connectés fermés, 
   expect(text).not.toMatch(/^Host:/m);
 });
 
-test("plan du site : 173 adresses, hreflang réciproques, vidéos, aucune adresse privée", async ({ request }) => {
+test("plan du site : 191 adresses, hreflang réciproques, vidéos, aucune adresse privée", async ({ request }) => {
   const response = await request.get("/sitemap.xml");
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toContain("xml");
   const xml = await response.text();
   const urls = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
-  expect(urls).toHaveLength(173);
+  expect(urls).toHaveLength(191);
   const locs = urls.map((u) => /<loc>([^<]+)<\/loc>/.exec(u)![1]);
   expect(new Set(locs).size).toBe(locs.length);
   for (const loc of locs) {
@@ -480,6 +480,77 @@ test("page d'accueil : liens vers les secteurs, le blog et les pages, dans la la
     expect((await page.locator(`a[href^="${PREFIX[lang]}/sectors/"]`).count()), lang).toBeGreaterThan(5);
   }
   expect(errors).toEqual([]);
+});
+
+/** Décode les entités que React met dans le HTML servi (apostrophes, esperluettes…). */
+function decodeHtml(text: string): string {
+  return text.replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+}
+
+/** Titre, description, titres h1, adresse canonique, hreflang et langue du document, lus dans le HTML réellement servi. */
+function readServedHead(html: string) {
+  return {
+    lang: /<html lang="([^"]+)"/.exec(html)?.[1] ?? null,
+    title: decodeHtml(/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? ""),
+    description: decodeHtml(/<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? ""),
+    h1: [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => decodeHtml(m[1].replace(/<[^>]+>/g, "").trim())),
+    canonical: /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1] ?? null,
+    alternates: Object.fromEntries([...html.matchAll(/<link rel="alternate" hrefLang="([^"]+)" href="([^"]+)"/g)].map((m) => [m[1], m[2]])),
+  };
+}
+
+/** Pays de l'internaute → texte de l'accueil. L'en-tête « x-vercel-ip-country » est posé par Vercel à partir de l'adresse IP ; sans lui (ou pour un
+ *  pays inconnu), le texte général s'affiche. Seuls le titre, la description et le h1 changent : adresse, langue, canonical et hreflang restent ceux de la langue. */
+const HOME_BY_COUNTRY: Array<{ lang: Lang; country: string | null; title: RegExp; h1: RegExp }> = [
+  { lang: "fr", country: "TN", title: /Tunisie.*Fatoora/, h1: /^ERP gratuit pour la Tunisie : El Fatoora, TVA et paie CNSS$/ },
+  { lang: "fr", country: "AE", title: /Golfe/, h1: /^ERP gratuit pour le Golfe : SAR, AED, QAR, KWD, BHD et OMR$/ },
+  { lang: "fr", country: "ES", title: /Europe/, h1: /^ERP gratuit pour l'Europe/ },
+  { lang: "fr", country: null, title: /^ERP gratuit en ligne \| Inovexa ERP/, h1: /^ERP gratuit en ligne : gérez toute votre entreprise$/ },
+  { lang: "fr", country: "ZZ", title: /^ERP gratuit en ligne \| Inovexa ERP/, h1: /^ERP gratuit en ligne : gérez toute votre entreprise$/ },
+  { lang: "en", country: "TN", title: /Tunisia.*Fatoora/, h1: /^Free ERP for Tunisia: El Fatoora, VAT and CNSS payroll$/ },
+  { lang: "en", country: "SA", title: /Gulf/, h1: /^Free ERP for the Gulf: SAR, AED, QAR, KWD, BHD and OMR$/ },
+  { lang: "en", country: null, title: /^Free Online ERP Software \| Inovexa ERP/, h1: /^Free online ERP to run your whole business$/ },
+  { lang: "es", country: "TN", title: /Túnez.*Fatoora/, h1: /^ERP gratuito para Túnez: El Fatoora, IVA y nómina CNSS$/ },
+  { lang: "es", country: "CO", title: /Sudamérica/, h1: /Argentina, Chile, Colombia y Perú/ },
+  { lang: "es", country: null, title: /^ERP gratuito en línea \| Inovexa ERP/, h1: /^ERP gratuito en línea para gestionar toda su empresa$/ },
+];
+
+test("accueil : titre, description et h1 suivent le pays de l'internaute ; adresse, langue, canonical et hreflang ne changent pas ; pas de point vert", async ({ request }) => {
+  const get = async (lang: Lang, country: string | null) => {
+    const response = await request.get(PREFIX[lang] || "/", {
+      maxRedirects: 0,
+      headers: { "user-agent": CHROME, "accept-language": { fr: "fr-FR,fr;q=0.9", en: "en-US,en;q=0.9", es: "es-ES,es;q=0.9" }[lang], ...(country ? { "x-vercel-ip-country": country } : {}) },
+    });
+    expect(response.status(), `${lang} ${country}`).toBe(200);
+    const html = await response.text();
+    return { head: readServedHead(html), html, cache: response.headers()["cache-control"] ?? "" };
+  };
+  for (const row of HOME_BY_COUNTRY) {
+    const label = `${row.lang} · ${row.country ?? "sans en-tête"}`;
+    const page = await get(row.lang, row.country);
+    const general = await get(row.lang, null);
+    expect(page.head.title, label).toMatch(row.title);
+    expect(page.head.title.length, label).toBeLessThanOrEqual(60);
+    expect(page.head.description.length, label).toBeGreaterThanOrEqual(110);
+    expect(page.head.description.length, label).toBeLessThanOrEqual(160);
+    expect(page.head.h1, label).toHaveLength(1);
+    expect(page.head.h1[0], label).toMatch(row.h1);
+    // ce qui ne dépend pas du pays : langue du document, adresse canonique, hreflang
+    expect(page.head.lang, label).toBe(row.lang);
+    expect(page.head.canonical, label).toBe(general.head.canonical);
+    expect(page.head.alternates, label).toEqual(general.head.alternates);
+    expect(Object.keys(page.head.alternates).sort(), label).toEqual(["en", "es", "fr", "x-default"]);
+    // la page change selon le visiteur : aucun cache partagé ne doit la réutiliser pour un autre pays
+    expect(page.cache, label).toMatch(/private|no-store/);
+    // le point vert et son texte (ancien badge) ont disparu ; la section « marché » mène aux six pages de région
+    expect(page.html, label).not.toMatch(/hp-live-dot|hp-badge|hpPing/);
+    const marketLinks = new Set([...page.html.matchAll(/href="(?:\/en|\/es)?\/markets\/([a-z-]+)"/g)].map((m) => m[1]));
+    expect([...marketLinks].sort(), label).toEqual(["europe", "gulf", "middle-east", "north-africa", "south-america", "tunisia"]);
+  }
+  // le français reste à la racine : /fr répond 308 vers /
+  const fr = await head(request, "/fr");
+  expect(fr.status).toBe(308);
+  expect(where(fr)).toBe("/");
 });
 
 /** Contrôle de non-régression : les adresses internes que Next réécrit gardent leur adresse dans le navigateur. */

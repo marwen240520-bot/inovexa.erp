@@ -235,6 +235,10 @@
 .st-mod-ico { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--st-soft); color: var(--st-accent); }
 .st-mod h4 { margin: 0 0 2px; font-size: 16px; font-weight: 700; line-height: 1.3; }
 .st-mod p { margin: 0; color: var(--st-muted); font-size: 14.5px; line-height: 1.55; }
+.st-modlinks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.st-modlinks a { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 999px; border: 1px solid var(--st-glass-border); background: var(--st-surface); color: var(--st-text); font-size: 13.5px; font-weight: 600; line-height: 1.3; text-decoration: none; }
+.st-modlinks a:hover { color: var(--st-accent); border-color: var(--st-accent); }
+.st-mod-ico-sm { width: 24px; height: 24px; border-radius: 8px; }
 
 .st-sectors { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; margin: 0 0 22px; }
 .st-sector { display: flex; flex-direction: column; padding: 22px; border-radius: var(--st-radius); background: var(--st-surface); border: 1px solid var(--st-glass-border); box-shadow: var(--st-shadow); }
@@ -356,8 +360,6 @@
 .st-market-col { padding: 22px 24px; border-radius: var(--st-radius); background: var(--st-surface); border: 1px solid var(--st-glass-border); box-shadow: var(--st-shadow); }
 .st-market-col h2 { margin: 0 0 6px; }
 .st-market-col .st-lead { margin: 0 0 8px; }
-.st-limits li span { color: #b45309; }
-.st-market-col-limits { border-color: #f2c88a; background: #fffaf2; }
 .st-market-links { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
 .st-market-links a { display: inline-block; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--st-glass-border); background: var(--st-surface); color: var(--st-text); font-size: 14.5px; font-weight: 600; text-decoration: none; }
 .st-market-links a:hover { color: var(--st-accent); border-color: var(--st-accent); }

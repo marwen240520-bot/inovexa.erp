@@ -7,6 +7,13 @@
 import { useSyncExternalStore } from "react";
 import { getToken } from "@/lib/token";
 
+/** Langues dans lesquelles les documents PDF (factures, devis, bons…) peuvent être imprimés. */
+export type DocumentLanguage = "fr" | "en" | "es";
+export const DOCUMENT_LANGUAGES: readonly DocumentLanguage[] = ["fr", "en", "es"];
+/** Chaque langue s'écrit dans sa propre langue : le même libellé convient à toutes les interfaces. */
+export const DOCUMENT_LANGUAGE_NAMES: Record<DocumentLanguage, string> = { fr: "Français", en: "English", es: "Español" };
+export const isDocumentLanguage = (v: unknown): v is DocumentLanguage => v === "fr" || v === "en" || v === "es";
+
 /** Fonctions qui n'existent qu'en Tunisie. */
 export interface LocalFeatures {
   stampDuty: boolean;
@@ -28,6 +35,8 @@ export interface CompanyProfile {
   vatRates: number[];
   /** Nom de l'identifiant fiscal dans son pays (« Matricule fiscal » en Tunisie, « Identifiant fiscal » ailleurs). */
   taxIdLabel: string;
+  /** Langue des libellés imprimés sur les PDF de la société (français tant qu'elle n'en a pas choisi une autre). */
+  documentLanguage: DocumentLanguage;
   features: LocalFeatures;
 }
 
@@ -40,6 +49,7 @@ export const DEFAULT_PROFILE: CompanyProfile = {
   defaultVatRate: 19,
   vatRates: [0, 7, 13, 19],
   taxIdLabel: "Matricule fiscal",
+  documentLanguage: "fr",
   features: { stampDuty: true, withholding: true, teif: true, payroll: true },
 };
 
@@ -68,6 +78,7 @@ function parse(raw: unknown): CompanyProfile | null {
     defaultVatRate: Number.isFinite(Number(p.defaultVatRate)) ? Number(p.defaultVatRate) : 0,
     vatRates: rates.length ? rates : [0],
     taxIdLabel: String(p.taxIdLabel || "Identifiant fiscal"),
+    documentLanguage: isDocumentLanguage(p.documentLanguage) ? p.documentLanguage : "fr",
     features: { stampDuty: f.stampDuty === true, withholding: f.withholding === true, teif: f.teif === true, payroll: f.payroll === true },
   };
 }

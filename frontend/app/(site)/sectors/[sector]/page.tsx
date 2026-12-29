@@ -171,26 +171,30 @@ export default async function SectorPage({ params }: Props) {
             <h2 className="st-h2">{txt.coreTitle}</h2>
             <p className="st-lead">{edition.core}</p>
           </header>
+          {/* Les modules de gestion sont les mêmes d'une édition à l'autre : ici, leurs noms seulement, chacun renvoyant à sa description sur la page
+              Produits (écrite une fois). Les recopier sur les 19 pages de secteur les rendait presque identiques (tests/site-sectors.test.ts). */}
           <div className="st-modgroups">
             {page.coreGroups.map((group) => (
               <section key={group.id} className="st-modgroup" aria-label={group.label}>
                 <h3 className="st-modgroup-title">{group.label}</h3>
-                <ul className="st-mods">
+                <ul className="st-modlinks">
                   {group.modules.map((module) => (
-                    <li key={module.code} className="st-mod">
-                      <span className="st-mod-ico" aria-hidden="true">
-                        <ModuleIcon name={module.code as ModuleIconKey} size={20} />
-                      </span>
-                      <div>
-                        <h4>{module.label}</h4>
-                        <p>{module.desc}</p>
-                      </div>
+                    <li key={module.code}>
+                      <Link href={`${localizedPath("/products", lang)}#module-${module.code}`}>
+                        <span className="st-mod-ico st-mod-ico-sm" aria-hidden="true">
+                          <ModuleIcon name={module.code as ModuleIconKey} size={16} />
+                        </span>
+                        {module.label}
+                      </Link>
                     </li>
                   ))}
                 </ul>
               </section>
             ))}
           </div>
+          <p className="st-sector-links">
+            <Link href={localizedPath("/products", lang)}>{txt.coreMore(page.coreCount)}</Link>
+          </p>
         </div>
       </section>
 

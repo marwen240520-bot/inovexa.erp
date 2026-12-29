@@ -1,7 +1,9 @@
 // components/site/SiteFooter.tsx
 // Pied de page des pages publiques. Composant serveur.
 import Link from "next/link";
+import CookieSettingsButton from "@/components/site/CookieSettingsButton";
 import LanguageLinks from "@/components/site/LanguageLinks";
+import { GA_MEASUREMENT_ID } from "@/lib/site/analytics";
 import { siteT, type SiteLang } from "@/lib/site/content";
 import { MARKET_CODES, MARKET_NAMES } from "@/lib/site/marketCodes";
 import { localizedPath } from "@/lib/site/paths";
@@ -124,6 +126,7 @@ export default function SiteFooter({ lang }: { lang: SiteLang }) {
           <Link href={to("/privacy")}>{t("footer.privacyPolicy")}</Link>
           <Link href={to("/terms")}>{t("footer.termsOfService")}</Link>
           <Link href={to("/privacy") + "#cookies"}>{t("footer.cookiePolicy")}</Link>
+          {GA_MEASUREMENT_ID ? <CookieSettingsButton label={t("analytics.manage")} /> : null}
         </p>
       </div>
       <div className="st-wrap">

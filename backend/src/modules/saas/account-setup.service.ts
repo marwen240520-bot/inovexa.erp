@@ -7,6 +7,7 @@ import { defaultCurrencyFor, isCountryCode, isCurrencyCode } from '../../common/
 import { validateTaxId } from '../../common/fiscal';
 import { normalizePhone } from '../../common/phone';
 import { CompanyService } from '../company/company.service';
+import { isDocLang } from '../documents/pdf-labels';
 import { AccountService } from './account.service';
 import { cleanSetupLang, needsSetup, isProvisionalName } from './account-setup';
 import { CORE_MODULES, MODULE_KEYS, effectiveModules, modulesFromList } from './account-access';
@@ -151,7 +152,11 @@ export class AccountSetupService {
       if (input.address) patch.address = input.address;
       if (input.city) patch.city = input.city;
       // Société étrangère : ni timbre ni TVA tunisienne par défaut ; elle règle ses taux dans Paramètres › Société.
-      if (input.countryCode !== 'TN') Object.assign(patch, { countryCode: input.countryCode, currency: input.currency, stampDutyEnabled: false, defaultVatRate: 0 });
+      // Les documents PDF sortent dans la langue choisie à l'inscription (français, anglais ou espagnol) ; modifiable dans Paramètres › Société.
+      if (input.countryCode !== 'TN') {
+        Object.assign(patch, { countryCode: input.countryCode, currency: input.currency, stampDutyEnabled: false, defaultVatRate: 0 });
+        if (isDocLang(input.language)) patch.documentLanguage = input.language;
+      }
       await this.company.update(owner.id, patch, em);
     });
 

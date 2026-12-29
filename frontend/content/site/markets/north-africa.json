@@ -34,7 +34,7 @@
     "setup": [
       {
         "label": "Devise",
-        "value": "Dirham marocain (MAD), dinar algérien (DZD), livre égyptienne (EGP) : deux décimales ; dinar libyen (LYD) : trois décimales. Le montant en toutes lettres des PDF est géré pour ces quatre devises."
+        "value": "Dirham marocain (MAD), dinar algérien (DZD), livre égyptienne (EGP) : deux décimales ; dinar libyen (LYD) : trois décimales. Le montant en toutes lettres des PDF en français est géré pour ces quatre devises."
       },
       {
         "label": "TVA",
@@ -46,19 +46,15 @@
       },
       {
         "label": "Langues",
-        "value": "Interface en français, en anglais et en espagnol ; pas d'arabe à l'écran ni dans les PDF."
+        "value": "Interface en français, en anglais et en espagnol ; PDF dans ces trois langues ; pas d'arabe à l'écran ni dans les PDF."
       }
     ],
     "can": [
       "Facturer en dirhams, dinars ou livres, avec les bonnes décimales : un solde ne dérive jamais d'un centime.",
       "Suivre le stock multi-dépôts, les achats, les fournisseurs, la caisse et les livraisons avec leurs transporteurs.",
       "Tenir les employés et les congés, et modifier les codes de comptes par défaut pour les adapter à votre plan comptable.",
-      "Choisir une édition métier : grossiste, agroalimentaire, BTP, textile, logistique, commerce… avec leurs modules."
-    ],
-    "cannot": [
-      "Pas de paie : aucun pack de paie n'existe pour ces pays ; les employés et les congés restent disponibles.",
-      "Pas de plan comptable national fourni ni de facturation électronique officielle : un comptable local adapte les comptes.",
-      "Pas d'arabe ; une société travaille dans une seule devise, sans taux de change."
+      "Choisir une édition métier : grossiste, agroalimentaire, BTP, textile, logistique, commerce… avec leurs modules.",
+      "Éditez factures, devis et bons de livraison en PDF en français, en anglais ou en espagnol, selon votre client : réglage par société, changement possible à chaque téléchargement."
     ],
     "faq": [
       {
@@ -76,6 +72,10 @@
       {
         "q": "L'interface existe-t-elle en arabe ?",
         "a": "Pas pour le moment : français, anglais et espagnol. Les PDF sont en caractères latins."
+      },
+      {
+        "q": "Gère-t-il la facturation électronique officielle de mon pays ?",
+        "a": "Non : seul le format TEIF de la Tunisie est produit. Ailleurs, vous facturez en PDF et l'éventuel envoi à l'administration fiscale se fait avec un outil agréé dans votre pays."
       }
     ]
   },
@@ -95,7 +95,7 @@
     "setup": [
       {
         "label": "Currency",
-        "value": "Moroccan dirham (MAD), Algerian dinar (DZD), Egyptian pound (EGP): two decimals; Libyan dinar (LYD): three decimals. Amount in words on PDFs is handled for these four currencies."
+        "value": "Moroccan dirham (MAD), Algerian dinar (DZD), Egyptian pound (EGP): two decimals; Libyan dinar (LYD): three decimals. Amount in words on French-language PDFs is handled for these four currencies."
       },
       {
         "label": "VAT",
@@ -107,19 +107,15 @@
       },
       {
         "label": "Languages",
-        "value": "Interface in French, English and Spanish; no Arabic on screen or in PDFs."
+        "value": "Interface in French, English and Spanish; PDFs in those three languages; no Arabic on screen or in PDFs."
       }
     ],
     "can": [
       "Invoice in dirhams, dinars or pounds, with the right decimals: a balance never drifts by a cent.",
       "Follow multi-warehouse stock, purchasing, suppliers, point of sale and deliveries with their carriers.",
       "Keep employees and leave, and edit the default account codes to fit your chart of accounts.",
-      "Pick an industry edition: wholesale, agri-food, construction, textile, logistics, retail… with their modules."
-    ],
-    "cannot": [
-      "No payroll: there is no payroll pack for these countries; employees and leave remain available.",
-      "No national chart of accounts supplied and no official e-invoicing: a local accountant adapts the accounts.",
-      "No Arabic; a company works in a single currency, without exchange rates."
+      "Pick an industry edition: wholesale, agri-food, construction, textile, logistics, retail… with their modules.",
+      "Issue invoices, quotes and delivery notes as PDF in French, English or Spanish, depending on your customer: set per company, changeable at each download."
     ],
     "faq": [
       {
@@ -137,6 +133,10 @@
       {
         "q": "Is there an Arabic interface?",
         "a": "Not at the moment: French, English and Spanish. PDFs use Latin characters."
+      },
+      {
+        "q": "Does it handle my country's official e-invoicing?",
+        "a": "No: only Tunisia's TEIF format is produced. Elsewhere you invoice as PDF, and any transmission to the tax authority is done with a tool approved in your country."
       }
     ]
   },
@@ -156,7 +156,7 @@
     "setup": [
       {
         "label": "Moneda",
-        "value": "Dírham marroquí (MAD), dinar argelino (DZD), libra egipcia (EGP): dos decimales; dinar libio (LYD): tres decimales. El importe en letras de los PDF está previsto para estas cuatro monedas."
+        "value": "Dírham marroquí (MAD), dinar argelino (DZD), libra egipcia (EGP): dos decimales; dinar libio (LYD): tres decimales. El importe en letras de los PDF en francés está previsto para estas cuatro monedas."
       },
       {
         "label": "IVA",
@@ -168,19 +168,15 @@
       },
       {
         "label": "Idiomas",
-        "value": "Interfaz en francés, inglés y español; sin árabe en pantalla ni en los PDF."
+        "value": "Interfaz en francés, inglés y español; PDF en esos tres idiomas; sin árabe en pantalla ni en los PDF."
       }
     ],
     "can": [
       "Facturar en dírhams, dinares o libras, con los decimales correctos: un saldo nunca se desvía ni un céntimo.",
       "Seguir el stock multialmacén, las compras, los proveedores, la caja y las entregas con sus transportistas.",
       "Llevar empleados y vacaciones, y modificar los códigos de cuenta por defecto para adaptarlos a su plan contable.",
-      "Elegir una edición sectorial: mayorista, agroalimentario, construcción, textil, logística, comercio… con sus módulos."
-    ],
-    "cannot": [
-      "Sin nómina: no existe paquete de nómina para estos países; los empleados y las vacaciones siguen disponibles.",
-      "Sin plan contable nacional ni facturación electrónica oficial: un contable local adapta las cuentas.",
-      "Sin árabe; una empresa trabaja en una sola moneda, sin tipos de cambio."
+      "Elegir una edición sectorial: mayorista, agroalimentario, construcción, textil, logística, comercio… con sus módulos.",
+      "Emita facturas, presupuestos y albaranes en PDF en francés, inglés o español, según su cliente: ajuste por empresa, modificable en cada descarga."
     ],
     "faq": [
       {
@@ -198,6 +194,10 @@
       {
         "q": "¿Existe interfaz en árabe?",
         "a": "Por ahora no: francés, inglés y español. Los PDF usan caracteres latinos."
+      },
+      {
+        "q": "¿Gestiona la facturación electrónica oficial de mi país?",
+        "a": "No: solo se produce el formato TEIF de Túnez. En los demás países se factura en PDF y el envío a la administración tributaria, si procede, se hace con una herramienta homologada en su país."
       }
     ]
   }

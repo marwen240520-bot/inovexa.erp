@@ -38,7 +38,7 @@
     "setup": [
       {
         "label": "Devise",
-        "value": "Riyal saoudien (SAR), dirham des Émirats (AED), riyal qatari (QAR) : deux décimales ; dinar koweïtien (KWD), dinar bahreïni (BHD), rial omanais (OMR) : trois décimales. Le montant en toutes lettres des PDF est géré pour SAR, AED, QAR et KWD."
+        "value": "Riyal saoudien (SAR), dirham des Émirats (AED), riyal qatari (QAR) : deux décimales ; dinar koweïtien (KWD), dinar bahreïni (BHD), rial omanais (OMR) : trois décimales. Le montant en toutes lettres des PDF en français est géré pour SAR, AED, QAR et KWD."
       },
       {
         "label": "TVA",
@@ -50,19 +50,15 @@
       },
       {
         "label": "Langues",
-        "value": "Interface en anglais, en français et en espagnol ; PDF en caractères latins ; pas d'arabe ni d'écriture de droite à gauche."
+        "value": "Interface en anglais, en français et en espagnol ; PDF dans ces trois langues, en caractères latins ; pas d'arabe ni d'écriture de droite à gauche."
       }
     ],
     "can": [
       "Facturer, suivre le stock, les achats, la caisse (avec rapport Z) et la comptabilité dans la devise de votre société.",
       "Utiliser les éditions métier utiles dans la région : BTP, hôtellerie, restauration, immobilier, logistique, commerce, santé.",
       "Régler jusqu'à 20 taux de TVA et l'identifiant fiscal de votre pays ; les montants sont arrondis par pièce, sans dérive de solde.",
-      "Travailler à plusieurs, sans limite d'utilisateurs, depuis un navigateur sur ordinateur, tablette ou téléphone."
-    ],
-    "cannot": [
-      "Pas de facturation électronique officielle : ni ZATCA (Fatoora) en Arabie saoudite, ni les systèmes annoncés aux Émirats ou à Oman. Les factures sortent en PDF, sans QR code réglementaire.",
-      "Pas d'interface ni de document en arabe ; les libellés des PDF sont en français.",
-      "Pas de paie (aucun pack pour ces pays) ni de plan comptable national ; une seule devise par société, sans taux de change."
+      "Travailler à plusieurs, sans limite d'utilisateurs, depuis un navigateur sur ordinateur, tablette ou téléphone.",
+      "Éditez vos factures et devis en PDF en anglais, en français ou en espagnol pour vos clients et partenaires étrangers : la langue se choisit par société ou à chaque téléchargement."
     ],
     "faq": [
       {
@@ -80,6 +76,10 @@
       {
         "q": "Une société de Dubaï ou de Riyad peut-elle ouvrir un compte ?",
         "a": "Oui : une société de n'importe quel pays peut ouvrir un compte et choisir sa devise, ses taux de TVA et son identifiant fiscal. Inovexa ERP est gratuit et 100 % en ligne dans tous les pays."
+      },
+      {
+        "q": "Peut-on facturer en riyals et en dollars dans la même société ?",
+        "a": "Non : une société travaille dans une seule devise (riyal, dirham, dinar…), choisie à l'inscription, sans taux de change ni facture en devise étrangère."
       }
     ]
   },
@@ -101,7 +101,7 @@
     "setup": [
       {
         "label": "Currency",
-        "value": "Saudi riyal (SAR), UAE dirham (AED), Qatari riyal (QAR): two decimals; Kuwaiti dinar (KWD), Bahraini dinar (BHD), Omani rial (OMR): three decimals. Amount in words on PDFs is handled for SAR, AED, QAR and KWD."
+        "value": "Saudi riyal (SAR), UAE dirham (AED), Qatari riyal (QAR): two decimals; Kuwaiti dinar (KWD), Bahraini dinar (BHD), Omani rial (OMR): three decimals. Amount in words on French-language PDFs is handled for SAR, AED, QAR and KWD."
       },
       {
         "label": "VAT",
@@ -113,19 +113,15 @@
       },
       {
         "label": "Languages",
-        "value": "Interface in English, French and Spanish; PDFs in Latin characters; no Arabic and no right-to-left writing."
+        "value": "Interface in English, French and Spanish; PDFs in those three languages, in Latin characters; no Arabic and no right-to-left writing."
       }
     ],
     "can": [
       "Invoice, follow stock, purchasing, point of sale (with Z report) and accounting in your company's currency.",
       "Use the industry editions that matter in the region: construction, hospitality, restaurants, real estate, logistics, retail, healthcare.",
       "Set up to 20 VAT rates and your country's tax ID; amounts are rounded per document, with no balance drift.",
-      "Work as a team, with no user limit, from a browser on a computer, tablet or phone."
-    ],
-    "cannot": [
-      "No official e-invoicing: neither ZATCA (Fatoora) in Saudi Arabia nor the systems announced in the UAE or Oman. Invoices come out as PDF, without a regulatory QR code.",
-      "No Arabic interface or documents; PDF labels are in French.",
-      "No payroll (no pack for these countries) and no national chart of accounts; a single currency per company, without exchange rates."
+      "Work as a team, with no user limit, from a browser on a computer, tablet or phone.",
+      "Issue your invoices and quotes as PDF in English, French or Spanish for your international customers and partners: choose the language per company or at each download."
     ],
     "faq": [
       {
@@ -143,6 +139,10 @@
       {
         "q": "Can a company in Dubai or Riyadh open an account?",
         "a": "Yes: a company from any country can open an account and choose its currency, VAT rates and tax ID. Inovexa ERP is free and 100% online in every country."
+      },
+      {
+        "q": "Can I invoice in riyals and dollars in the same company?",
+        "a": "No: a company works in a single currency (riyal, dirham, dinar…), chosen at sign-up, with no exchange rates and no foreign-currency invoices."
       }
     ]
   },
@@ -164,7 +164,7 @@
     "setup": [
       {
         "label": "Moneda",
-        "value": "Riyal saudí (SAR), dírham de los Emiratos (AED), riyal catarí (QAR): dos decimales; dinar kuwaití (KWD), dinar bahreiní (BHD), rial omaní (OMR): tres decimales. El importe en letras de los PDF está previsto para SAR, AED, QAR y KWD."
+        "value": "Riyal saudí (SAR), dírham de los Emiratos (AED), riyal catarí (QAR): dos decimales; dinar kuwaití (KWD), dinar bahreiní (BHD), rial omaní (OMR): tres decimales. El importe en letras de los PDF en francés está previsto para SAR, AED, QAR y KWD."
       },
       {
         "label": "IVA",
@@ -176,19 +176,15 @@
       },
       {
         "label": "Idiomas",
-        "value": "Interfaz en inglés, francés y español; PDF en caracteres latinos; sin árabe ni escritura de derecha a izquierda."
+        "value": "Interfaz en inglés, francés y español; PDF en esos tres idiomas, en caracteres latinos; sin árabe ni escritura de derecha a izquierda."
       }
     ],
     "can": [
       "Facturar, seguir el stock, las compras, la caja (con informe Z) y la contabilidad en la moneda de su empresa.",
       "Usar las ediciones sectoriales útiles en la región: construcción, hotelería, restauración, inmobiliaria, logística, comercio, salud.",
       "Fijar hasta 20 tipos de IVA y la identificación fiscal de su país; los importes se redondean por documento, sin desviación de saldos.",
-      "Trabajar en equipo, sin límite de usuarios, desde un navegador en ordenador, tableta o móvil."
-    ],
-    "cannot": [
-      "Sin facturación electrónica oficial: ni ZATCA (Fatoora) en Arabia Saudí, ni los sistemas anunciados en Emiratos u Omán. Las facturas salen en PDF, sin código QR reglamentario.",
-      "Sin interfaz ni documentos en árabe; las etiquetas de los PDF están en francés.",
-      "Sin nómina (no hay paquete para estos países) ni plan contable nacional; una sola moneda por empresa, sin tipos de cambio."
+      "Trabajar en equipo, sin límite de usuarios, desde un navegador en ordenador, tableta o móvil.",
+      "Emita sus facturas y presupuestos en PDF en inglés, francés o español para sus clientes y socios internacionales: el idioma se elige por empresa o en cada descarga."
     ],
     "faq": [
       {
@@ -206,6 +202,10 @@
       {
         "q": "¿Puede abrir una cuenta una empresa de Dubái o Riad?",
         "a": "Sí: una empresa de cualquier país puede abrir una cuenta y elegir su moneda, sus tipos de IVA y su identificación fiscal. Inovexa ERP es gratuito y 100 % en línea en todos los países."
+      },
+      {
+        "q": "¿Se puede facturar en riyales y en dólares en la misma empresa?",
+        "a": "No: una empresa trabaja en una sola moneda (riyal, dírham, dinar…), elegida al registrarse, sin tipos de cambio ni facturas en divisa extranjera."
       }
     ]
   }

@@ -40,19 +40,15 @@
       },
       {
         "label": "Langues",
-        "value": "Interface en français, en anglais et en espagnol ; pas d'interface en arabe."
+        "value": "Interface en français, en anglais et en espagnol ; PDF en français (par défaut), en anglais ou en espagnol ; pas d'interface en arabe."
       }
     ],
     "can": [
       "Devis, bons de livraison, factures et avoirs ; droit de timbre sur les factures et retenue à la source (taux client, seuil) appliqués.",
       "Fichier TEIF 1.8.8 attendu par El Fatoora : la signature et l'envoi se font sur la plateforme de Tunisie TradeNet, avec votre certificat.",
       "Paie avec CNSS, barème IRPP et CSS, bulletins en PDF : les taux sont à faire valider par votre comptable.",
-      "Montant en toutes lettres en dinars sur les PDF, caisse avec rapport Z, stock multi-dépôts et déclaration de TVA."
-    ],
-    "cannot": [
-      "Pas d'interface en arabe : l'écran existe en français, en anglais et en espagnol, et les PDF sont en caractères latins avec des libellés en français.",
-      "Pas de signature électronique ni d'envoi automatique à TTN : ils restent à faire sur la plateforme d'El Fatoora.",
-      "Une société travaille dans une seule devise : pas de factures en devise étrangère ni de taux de change."
+      "Montant en toutes lettres en dinars sur les PDF, caisse avec rapport Z, stock multi-dépôts et déclaration de TVA.",
+      "Éditez devis, factures et bons en PDF en français (par défaut), en anglais ou en espagnol : la langue se règle par société ; le montant en toutes lettres n'est imprimé que sur les PDF en français."
     ],
     "faq": [
       {
@@ -70,6 +66,14 @@
       {
         "q": "En quoi diffère-t-il d'un ERP open source installé sur un serveur ?",
         "a": "Inovexa ERP est un service en ligne : rien à installer, à héberger ni à mettre à jour. Ce n'est pas un logiciel open source à déployer soi-même."
+      },
+      {
+        "q": "Puis-je facturer en euros ou en dollars ?",
+        "a": "Non : une société tunisienne tient ses comptes en dinars tunisiens, avec trois décimales ; il n'y a ni facture en devise étrangère ni taux de change."
+      },
+      {
+        "q": "L'ERP existe-t-il en arabe ?",
+        "a": "Pas pour le moment : l'interface existe en français, en anglais et en espagnol, et les PDF s'impriment en français par défaut, ou en anglais ou en espagnol au choix."
       }
     ]
   },
@@ -98,19 +102,15 @@
       },
       {
         "label": "Languages",
-        "value": "Interface in French, English and Spanish; no Arabic interface."
+        "value": "Interface in French, English and Spanish; PDFs in French (the default), English or Spanish; no Arabic interface."
       }
     ],
     "can": [
       "Quotes, delivery notes, invoices and credit notes; stamp duty on invoices and withholding tax (customer rate, threshold) applied.",
       "The TEIF 1.8.8 file expected by El Fatoora: signing and sending are done on the Tunisie TradeNet platform, with your certificate.",
       "Payroll with CNSS, the IRPP scale and CSS, payslips as PDF: the rates should be validated by your accountant.",
-      "Amount in words in dinars on PDFs, point of sale with Z report, multi-warehouse stock and VAT return."
-    ],
-    "cannot": [
-      "No Arabic interface: the screen exists in French, English and Spanish, and PDFs use Latin characters with French labels.",
-      "No electronic signature or automatic sending to TTN: these remain to be done on the El Fatoora platform.",
-      "A company works in a single currency: no foreign-currency invoices and no exchange rates."
+      "Amount in words in dinars on PDFs, point of sale with Z report, multi-warehouse stock and VAT return.",
+      "Issue quotes, invoices and delivery notes as PDF in French (the default), English or Spanish: the language is set per company; the amount in words is printed on French-language PDFs only."
     ],
     "faq": [
       {
@@ -128,6 +128,14 @@
       {
         "q": "How does it differ from an open-source ERP installed on a server?",
         "a": "Inovexa ERP is an online service: nothing to install, host or update. It is not open-source software that you deploy yourself."
+      },
+      {
+        "q": "Can I invoice in euros or dollars?",
+        "a": "No: a Tunisian company keeps its books in Tunisian dinars, with three decimals; there are no foreign-currency invoices and no exchange rates."
+      },
+      {
+        "q": "Is there an Arabic version?",
+        "a": "Not at the moment: the interface exists in French, English and Spanish, and PDFs are printed in French by default, or in English or Spanish if you prefer."
       }
     ]
   },
@@ -156,19 +164,15 @@
       },
       {
         "label": "Idiomas",
-        "value": "Interfaz en francés, inglés y español; sin interfaz en árabe."
+        "value": "Interfaz en francés, inglés y español; PDF en francés (por defecto), inglés o español; sin interfaz en árabe."
       }
     ],
     "can": [
       "Presupuestos, albaranes, facturas y abonos; timbre fiscal en las facturas y retención en origen (tipo del cliente, umbral) aplicados.",
       "Archivo TEIF 1.8.8 que espera El Fatoora: la firma y el envío se hacen en la plataforma de Tunisie TradeNet, con su certificado.",
       "Nómina con CNSS, escala del IRPP y CSS, recibos en PDF: su contable debe validar los tipos.",
-      "Importe en letras en dinares en los PDF, caja con informe Z, stock multialmacén y declaración de IVA."
-    ],
-    "cannot": [
-      "Sin interfaz en árabe: la pantalla existe en francés, inglés y español, y los PDF usan caracteres latinos con etiquetas en francés.",
-      "Sin firma electrónica ni envío automático a TTN: se hacen en la plataforma de El Fatoora.",
-      "Una empresa trabaja en una sola moneda: sin facturas en divisa extranjera ni tipos de cambio."
+      "Importe en letras en dinares en los PDF, caja con informe Z, stock multialmacén y declaración de IVA.",
+      "Emita presupuestos, facturas y albaranes en PDF en francés (por defecto), inglés o español: el idioma se fija por empresa; el importe en letras solo se imprime en los PDF en francés."
     ],
     "faq": [
       {
@@ -186,6 +190,14 @@
       {
         "q": "¿En qué se diferencia de un ERP de código abierto instalado en un servidor?",
         "a": "Inovexa ERP es un servicio en línea: nada que instalar, alojar ni actualizar. No es un software de código abierto que usted despliegue."
+      },
+      {
+        "q": "¿Puedo facturar en euros o en dólares?",
+        "a": "No: una empresa tunecina lleva su contabilidad en dinares tunecinos, con tres decimales; no hay facturas en divisa extranjera ni tipos de cambio."
+      },
+      {
+        "q": "¿Existe una versión en árabe?",
+        "a": "Por el momento no: la interfaz existe en francés, inglés y español, y los PDF se imprimen en francés por defecto, o en inglés o español si lo prefiere."
       }
     ]
   }

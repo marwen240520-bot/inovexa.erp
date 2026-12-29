@@ -104,10 +104,10 @@ describe('longueur des titres et descriptions : raccourcis sans rien inventer', 
     expect((meta.twitter as { description: string }).description).toBe(meta.description);
   });
 
-  it('les 70 articles : titre de 60 caractères au plus et description de 160 au plus, dans leur langue, une fois raccourcis', () => {
+  it('les 88 articles : titre de 60 caractères au plus et description de 160 au plus, dans leur langue, une fois raccourcis', () => {
     const dir = path.resolve(__dirname, '..', 'content', 'site', 'posts');
     const files = fs.readdirSync(dir).filter((name) => name.endsWith('.json') && name !== 'index.json');
-    expect(files).toHaveLength(70);
+    expect(files).toHaveLength(88);
     const titles = new Set<string>();
     for (const name of files) {
       const post = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')) as { seoTitle?: string; title: string; description: string };
@@ -118,7 +118,7 @@ describe('longueur des titres et descriptions : raccourcis sans rien inventer', 
       titles.add(title);
     }
     // aucun doublon de titre entre articles : le raccourcissement ne rend jamais deux titres identiques
-    expect(titles.size).toBe(70);
+    expect(titles.size).toBe(88);
   });
 });
 
@@ -289,8 +289,8 @@ describe('plan du site (sitemap.xml) et robots.txt', () => {
   const entries = sitemap();
   const byUrl = new Map(entries.map((entry) => [entry.url, entry]));
 
-  it('173 adresses : 9 pages × 3 langues, l\'inscription, 19 secteurs × 3 langues, 6 régions × 3 langues, 70 articles ; toutes uniques et en https absolu', () => {
-    expect(entries).toHaveLength(9 * 3 + 1 + 19 * 3 + 6 * 3 + 70);
+  it('191 adresses : 9 pages × 3 langues, l\'inscription, 19 secteurs × 3 langues, 6 régions × 3 langues, 88 articles ; toutes uniques et en https absolu', () => {
+    expect(entries).toHaveLength(9 * 3 + 1 + 19 * 3 + 6 * 3 + 88);
     expect(byUrl.size).toBe(entries.length);
     expect(entries.every((entry) => entry.url.startsWith(`${SITE_URL}/`))).toBe(true);
     expect(entries.filter((entry) => entry.url === `${SITE_URL}/auth/register`)).toHaveLength(1);
@@ -334,22 +334,22 @@ describe('plan du site (sitemap.xml) et robots.txt', () => {
 
   it('les articles sont à leur adresse de langue ; ceux qui existent en trois langues se renvoient l\'un à l\'autre', () => {
     const posts = entries.filter((entry) => /\/blog\/[^/]+$/.test(entry.url));
-    expect(posts).toHaveLength(70);
+    expect(posts).toHaveLength(88);
     const french = posts.filter((entry) => /-fr$/.test(entry.url));
     const spanish = posts.filter((entry) => /-es$/.test(entry.url));
     const english = posts.filter((entry) => !/-(fr|es)$/.test(entry.url));
-    expect([french.length, spanish.length, english.length]).toEqual([19, 12, 39]);
+    expect([french.length, spanish.length, english.length]).toEqual([28, 21, 39]);
     expect(spanish.every((entry) => entry.url.includes('/es/blog/'))).toBe(true);
     expect(english.every((entry) => entry.url.includes('/en/blog/'))).toBe(true);
     expect(french.every((entry) => !/\/(en|es)\/blog\//.test(entry.url))).toBe(true);
-    // 12 articles français sont des traductions (renvoi croisé en, es, fr) ; 7 n'existent qu'en français (leur adresse et x-default, qui est alors le français)
+    // 21 articles français sont des traductions (renvoi croisé en, es, fr) ; 7 n'existent qu'en français (leur adresse et x-default, qui est alors le français)
     const frenchOnly = french.filter((entry) => Object.keys(entry.alternates?.languages ?? {}).length === 2);
     expect(frenchOnly).toHaveLength(7);
     expect(frenchOnly.every((entry) => Object.keys(entry.alternates?.languages ?? {}).sort().join() === 'fr,x-default' && entry.alternates?.languages?.['x-default'] === entry.url)).toBe(true);
     expect(french.filter((entry) => !frenchOnly.includes(entry)).every((entry) => Object.keys(entry.alternates?.languages ?? {}).sort().join() === 'en,es,fr,x-default')).toBe(true);
     // article disponible dans une seule langue : sa propre adresse et x-default
     const single = english.filter((entry) => Object.keys(entry.alternates?.languages ?? {}).length === 2);
-    expect(single).toHaveLength(27);
+    expect(single).toHaveLength(18);
   });
 
   it("« lastmod » seulement quand il est vrai : pages listées dans PAGE_UPDATED et articles (date de publication)", () => {

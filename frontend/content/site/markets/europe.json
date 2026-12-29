@@ -38,7 +38,7 @@
     "setup": [
       {
         "label": "Devise",
-        "value": "Euro (EUR), livre sterling (GBP), franc suisse (CHF) : deux décimales, arrondi par pièce ; le montant en toutes lettres des PDF est géré pour ces trois devises."
+        "value": "Euro (EUR), livre sterling (GBP), franc suisse (CHF) : deux décimales, arrondi par pièce ; le montant en toutes lettres des PDF en français est géré pour ces trois devises."
       },
       {
         "label": "TVA",
@@ -50,19 +50,15 @@
       },
       {
         "label": "Langues",
-        "value": "Interface en français, en anglais et en espagnol ; pas d'allemand, d'italien ni de portugais ; PDF en caractères latins."
+        "value": "Interface en français, en anglais et en espagnol ; pas d'allemand, d'italien ni de portugais ; PDF en français, en anglais ou en espagnol (caractères latins)."
       }
     ],
     "can": [
       "Facturer en euros, suivre le stock multi-dépôts, les achats, la caisse (rapport Z), les règlements partiels et la balance âgée.",
       "Tenir la comptabilité : journaux, grand livre, balance, déclaration de TVA et rapprochement bancaire, avec des codes de comptes modifiables.",
       "Utiliser une édition métier : services, commerce, restauration, immobilier, e-commerce, industrie… avec leurs modules.",
-      "Gérer employés et congés, projets et rendez-vous, avec des utilisateurs illimités et sans abonnement."
-    ],
-    "cannot": [
-      "Pas de facturation électronique européenne (Factur-X, XRechnung, SDI, FatturaPA…) : les factures sortent en PDF.",
-      "Pas de TVA intracommunautaire (autoliquidation) ; pas de plan comptable national fourni : un comptable local adapte les codes de comptes.",
-      "Pas de paie ; les libellés des PDF sont en français ; une seule devise par société, sans taux de change."
+      "Gérer employés et congés, projets et rendez-vous, avec des utilisateurs illimités et sans abonnement.",
+      "Éditez devis, factures, avoirs et bons de commande en PDF en français, en anglais ou en espagnol : la langue se règle par société et se change à chaque téléchargement."
     ],
     "faq": [
       {
@@ -80,6 +76,10 @@
       {
         "q": "Est-ce vraiment gratuit en Europe ?",
         "a": "Oui : aucun abonnement, aucun paiement, tous les modules, des utilisateurs illimités. Inovexa ERP est gratuit et 100 % en ligne dans tous les pays."
+      },
+      {
+        "q": "Peut-on facturer en plusieurs devises, par exemple en euros et en livres ?",
+        "a": "Non : une société tient ses comptes dans une seule devise (euro, livre sterling ou franc suisse), choisie à l'inscription. Il n'y a ni facture en devise étrangère ni taux de change."
       }
     ]
   },
@@ -103,7 +103,7 @@
     "setup": [
       {
         "label": "Currency",
-        "value": "Euro (EUR), pound sterling (GBP), Swiss franc (CHF): two decimals, rounded per document; amount in words on PDFs is handled for these three currencies."
+        "value": "Euro (EUR), pound sterling (GBP), Swiss franc (CHF): two decimals, rounded per document; amount in words on French-language PDFs is handled for these three currencies."
       },
       {
         "label": "VAT",
@@ -115,19 +115,15 @@
       },
       {
         "label": "Languages",
-        "value": "Interface in French, English and Spanish; no German, Italian or Portuguese; PDFs in Latin characters."
+        "value": "Interface in French, English and Spanish; no German, Italian or Portuguese; PDFs in French, English or Spanish (Latin characters)."
       }
     ],
     "can": [
       "Invoice in euros, follow multi-warehouse stock, purchasing, point of sale (Z report), partial payments and the aged balance.",
       "Keep the books: journals, general ledger, trial balance, VAT return and bank reconciliation, with editable account codes.",
       "Use an industry edition: services, retail, restaurants, real estate, e-commerce, manufacturing… with their modules.",
-      "Manage employees and leave, projects and appointments, with unlimited users and no subscription."
-    ],
-    "cannot": [
-      "No European e-invoicing (Factur-X, XRechnung, SDI, FatturaPA…): invoices come out as PDF.",
-      "No intra-EU VAT handling (reverse charge); no national chart of accounts supplied: a local accountant adapts the account codes.",
-      "No payroll; PDF labels are in French; a single currency per company, without exchange rates."
+      "Manage employees and leave, projects and appointments, with unlimited users and no subscription.",
+      "Issue quotes, invoices, credit notes and purchase orders as PDF in French, English or Spanish: the language is set per company and can be changed at each download."
     ],
     "faq": [
       {
@@ -145,6 +141,10 @@
       {
         "q": "Is it really free in Europe?",
         "a": "Yes: no subscription, no payment, every module, unlimited users. Inovexa ERP is free and 100% online in every country."
+      },
+      {
+        "q": "Can I invoice in several currencies, for example euros and pounds?",
+        "a": "No: a company keeps its books in a single currency (euro, pound sterling or Swiss franc), chosen at sign-up. There are no foreign-currency invoices and no exchange rates."
       }
     ]
   },
@@ -168,7 +168,7 @@
     "setup": [
       {
         "label": "Moneda",
-        "value": "Euro (EUR), libra esterlina (GBP), franco suizo (CHF): dos decimales, redondeo por documento; el importe en letras de los PDF está previsto para estas tres monedas."
+        "value": "Euro (EUR), libra esterlina (GBP), franco suizo (CHF): dos decimales, redondeo por documento; el importe en letras de los PDF en francés está previsto para estas tres monedas."
       },
       {
         "label": "IVA",
@@ -180,19 +180,15 @@
       },
       {
         "label": "Idiomas",
-        "value": "Interfaz en español, francés e inglés; sin alemán, italiano ni portugués; PDF en caracteres latinos."
+        "value": "Interfaz en español, francés e inglés; sin alemán, italiano ni portugués; PDF en francés, inglés o español (caracteres latinos)."
       }
     ],
     "can": [
       "Facturar en euros, seguir el stock multialmacén, las compras, la caja (informe Z), los cobros parciales y la antigüedad de saldos.",
       "Llevar la contabilidad: diarios, libro mayor, balance, declaración de IVA y conciliación bancaria, con códigos de cuenta modificables.",
       "Usar una edición sectorial: servicios, comercio, restauración, inmobiliaria, comercio electrónico, industria… con sus módulos.",
-      "Gestionar empleados y vacaciones, proyectos y citas, con usuarios ilimitados y sin suscripción."
-    ],
-    "cannot": [
-      "Sin facturación electrónica europea (Factur-X, XRechnung, SDI, FatturaPA…): las facturas salen en PDF.",
-      "Sin IVA intracomunitario (inversión del sujeto pasivo); sin plan contable nacional: un contable local adapta los códigos de cuenta.",
-      "Sin nómina; las etiquetas de los PDF están en francés; una sola moneda por empresa, sin tipos de cambio."
+      "Gestionar empleados y vacaciones, proyectos y citas, con usuarios ilimitados y sin suscripción.",
+      "Emita presupuestos, facturas, notas de crédito y órdenes de compra en PDF en francés, inglés o español: el idioma se fija por empresa y se puede cambiar en cada descarga."
     ],
     "faq": [
       {
@@ -210,6 +206,10 @@
       {
         "q": "¿Es realmente gratis en Europa?",
         "a": "Sí: sin suscripción, sin pagos, todos los módulos, usuarios ilimitados. Inovexa ERP es gratuito y 100 % en línea en todos los países."
+      },
+      {
+        "q": "¿Se puede facturar en varias monedas, por ejemplo en euros y en libras?",
+        "a": "No: una empresa lleva su contabilidad en una sola moneda (euro, libra esterlina o franco suizo), elegida al registrarse. No hay facturas en divisa extranjera ni tipos de cambio."
       }
     ]
   }

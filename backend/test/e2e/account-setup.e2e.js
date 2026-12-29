@@ -335,6 +335,27 @@ const recommendedModules = (view) => view.modules.filter((m) => m.recommended).m
   check('… le propriétaire n’a pas été touché', stillPending.companyName === null && stillPending.setupCompletedAt === null, stillPending);
 
   // Isolation : la configuration d'une société ne touche jamais celle d'une autre.
+  // ───────────────────────────────────────── 4c. Langue des documents PDF ─────────────────────────────────────────
+  console.log('\n— Langue des documents PDF : celle de l’interface choisie à la configuration (société étrangère seulement) —');
+  r = await call('GET', '/company', { token: tokenA });
+  check('société tunisienne (interface en espagnol) : documents en français, comme avant', r.status === 200 && r.body.documentLanguage === 'fr', r.body.documentLanguage);
+  const foreign = { countryCode: 'FR', currency: 'EUR', taxId: 'FR12345678901', phone: '+33 6 12 34 56 78', city: 'Lyon', address: '8 rue de la République' };
+  const docEn = await setupWith('doc.langue.en@test.fr', { ...foreign, language: 'en' });
+  check('configuration d’une société française en anglais : acceptée', docEn.res.status === 200 && docEn.res.body.success === true, docEn.res);
+  r = await call('GET', '/company', { token: docEn.reg.body.access_token });
+  check('société étrangère configurée en anglais : documents en anglais', r.status === 200 && r.body.documentLanguage === 'en' && r.body.countryCode === 'FR', [r.body.documentLanguage, r.body.countryCode]);
+  r = await call('GET', '/company/profile', { token: docEn.reg.body.access_token });
+  check('le profil de la société annonce la langue des documents', r.status === 200 && r.body.documentLanguage === 'en', r.body);
+  const docEs = await setupWith('doc.langue.es@test.fr', { ...foreign, language: 'es' });
+  r = await call('GET', '/company', { token: docEs.reg.body.access_token });
+  check('… et en espagnol pour une interface en espagnol', r.body.documentLanguage === 'es', r.body.documentLanguage);
+  const docFr = await setupWith('doc.langue.fr@test.fr', { ...foreign, language: 'fr' });
+  r = await call('GET', '/company', { token: docFr.reg.body.access_token });
+  check('… et en français pour une interface en français', r.body.documentLanguage === 'fr', r.body.documentLanguage);
+  const eRow = await one(`SELECT "documentLanguage" FROM companies WHERE "userId" = $1`, [docEn.reg.body.user.id]);
+  const sRow = await one(`SELECT "documentLanguage" FROM companies WHERE "userId" = $1`, [docEs.reg.body.user.id]);
+  check('la langue de chaque société reste la sienne (aucune fuite entre sociétés)', eRow.documentLanguage === 'en' && sRow.documentLanguage === 'es', [eRow, sRow]);
+
   const G = await registerMinimal('autre.societe@test.tn');
   const gCompany = await one(`SELECT "legalName", "taxId", address FROM companies WHERE "userId" = $1`, [G.body.user.id]);
   check('une société voisine n’a pas été modifiée par les configurations ci-dessus', gCompany.taxId === null && gCompany.address === null && gCompany.legalName !== 'Boutique Amel SARL', gCompany);

@@ -3,9 +3,9 @@
 // app/page.tsx l'enveloppe côté serveur (titre, description, URL canonique, données structurées) ; ce composant client
 // affiche la page.
 //
-// Une page qui défile : premier écran (image, titre, « ERP gratuit · 100 % en ligne »), la bande de témoignages, la
-// vidéo, puis pourquoi Inovexa ERP, les modules, les secteurs, le démarrage en trois étapes, « ERP gratuit » et un
-// dernier appel à créer son compte. Inovexa ERP est GRATUIT : aucune formule, aucun prix, aucun essai limité.
+// Une page qui défile : premier écran (image, titre, sous-titre et garanties du MARCHÉ de la personne : app/page.tsx lit son pays et
+// passe `market`, homeMarkets.ts a les textes), la bande de témoignages, la vidéo, puis pourquoi Inovexa ERP, les modules, les secteurs,
+// « Votre marché » (une carte par page marché), le démarrage en trois étapes, « ERP gratuit » et un dernier appel à créer son compte. Inovexa ERP est GRATUIT : aucune formule, aucun prix, aucun essai limité.
 // L'en-tête est celui des pages publiques (components/site/SiteHeader) : il garde sa place en haut de l'écran et
 // ne recouvre pas le contenu. Textes en français, anglais et espagnol (components/home/homeTexts.ts) ;
 // modules, secteurs et contenu de l'offre gratuite viennent du catalogue commun (lib/catalog.ts).
@@ -24,6 +24,10 @@ import { editionModules, editionName, editionTagline, sortEditions } from "@/lib
 import DemoVideoSection from "@/components/home/DemoVideoSection";
 import HomeWelcome from "@/components/home/HomeWelcome";
 import { HOME_TEXTS, fillText, type HomeLang } from "@/components/home/homeTexts";
+import { HOME_MARKET_CARDS, homeHero } from "@/components/home/homeMarkets";
+import { MARKET_CODES, MARKET_NAMES, type MarketCode } from "@/lib/site/marketCodes";
+import CookieSettingsButton from "@/components/site/CookieSettingsButton";
+import { GA_MEASUREMENT_ID } from "@/lib/site/analytics";
 import { ALL_MODULES, FREE_INCLUDED, MODULE_GROUPS, MODULE_INFO, SECTORS, pick, type Localized } from "@/lib/catalog";
 import { getStoredUser, getToken, homeFor } from "@/lib/session";
 import { Nero, NeroBadge } from "@/components/ui/Nero";
@@ -243,11 +247,14 @@ function HomeLoader({ imgRef, onGone }: { imgRef: React.RefObject<HTMLImageEleme
 }
 
 // ─── Page ──────────────────────────────────────────────────────────────────────
-export default function HomePage(): React.ReactElement {
+/** `market` : marché du visiteur d'après son pays (app/page.tsx ; null = texte général). Il ne change que le premier écran. */
+export default function HomePage({ market = null }: { market?: MarketCode | null }): React.ReactElement {
   const { language } = useLanguage();
   const to = useLocalizedHref();
   const lang: HomeLang = HOME_LANGS.includes(language as HomeLang) ? (language as HomeLang) : "en";
   const text = HOME_TEXTS[lang];
+  // Premier écran du marché de la personne ; texte général quand son pays n'est pas connu (robots, poste de développement…).
+  const hero = homeHero(lang, market);
 
   // La session n'est connue que dans le navigateur : le premier rendu est celui d'un visiteur.
   // undefined = session pas encore vérifiée ; null = visiteur sans session ; sinon l'adresse de son espace de travail.
@@ -303,13 +310,10 @@ export default function HomePage(): React.ReactElement {
           <SectorOrbit lang={lang} label={text.orbitLabel} />
 
           <div className="hp-hero-content">
-            <p className="hp-rise hp-d1 hp-badge">
-              <span className="hp-live-dot" aria-hidden="true" />
-              {text.badge}
-            </p>
-            {/* Titre (élément le plus grand de l'écran) : glissement seul, sans opacité 0, pour être peint tout de suite */}
-            <h1 id="hp-title" className="hp-slide hp-title">{text.title}</h1>
-            <p className="hp-rise hp-d2 hp-subtitle">{text.subtitle}</p>
+            {/* Titre (élément le plus grand de l'écran) : glissement seul, sans opacité 0, pour être peint tout de suite.
+                Le texte est celui du marché de la personne : il est déjà dans le HTML envoyé par le serveur (aucun clignotement). */}
+            <h1 id="hp-title" className="hp-slide hp-title">{hero.title}</h1>
+            <p className="hp-rise hp-d2 hp-subtitle">{hero.subtitle}</p>
 
             <div className="hp-rise hp-d3 hp-actions">
               {workspace ? (
@@ -332,7 +336,7 @@ export default function HomePage(): React.ReactElement {
             </div>
 
             <ul className="hp-rise hp-d4 hp-trust">
-              {text.trust.map((item) => (
+              {hero.trust.map((item) => (
                 <li key={item}>
                   <span className="hp-trust-check"><IconCheck /></span>
                   {item}
@@ -452,6 +456,33 @@ export default function HomePage(): React.ReactElement {
           </div>
         </section>
 
+        {/* ── Votre marché : une carte par marché, chacune mène à sa page (/markets/<code>) ── */}
+        <section className="hp-section hp-markets" aria-labelledby="hp-markets-title">
+          <div className="hp-wrap">
+            <header className="hp-head">
+              <p className="hp-eyebrow">{text.markets.eyebrow}</p>
+              <h2 id="hp-markets-title" className="hp-h2">{text.markets.title}</h2>
+              <p className="hp-lead">{text.markets.lead}</p>
+            </header>
+            <ul className="hp-market-grid">
+              {MARKET_CODES.map((code) => {
+                const card = HOME_MARKET_CARDS[lang][code];
+                return (
+                  <li key={code}>
+                    <Link href={to(`/markets/${code}`)} className="hp-market">
+                      <span className="hp-market-name">{MARKET_NAMES[code][lang]}</span>
+                      <span className="hp-market-countries">{card.countries}</span>
+                      <span className="hp-market-pitch">{card.pitch}</span>
+                      <span className="hp-market-open">{text.markets.open} <IconArrow /></span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="hp-more"><Link href={to("/markets")} className="hp-link">{text.markets.all} <IconArrow /></Link></p>
+          </div>
+        </section>
+
         {/* ── Démarrage ── */}
         <section className="hp-section hp-tint" aria-labelledby="hp-steps-title">
           <div className="hp-wrap">
@@ -557,6 +588,7 @@ export default function HomePage(): React.ReactElement {
           <p>
             <Link href={to("/privacy")}>{text.footer.privacy}</Link>
             <Link href={to("/terms")}>{text.footer.terms}</Link>
+            {GA_MEASUREMENT_ID ? <CookieSettingsButton label={text.footer.cookies} /> : null}
           </p>
         </div>
       </footer>
@@ -615,10 +647,7 @@ const STYLES = `
      gauche de l'image est claire ; les petits écrans sont réglés plus bas (voir « Tablette et téléphone »). */
 
   .hp-hero-content { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; width: 100%; max-width: min(720px, 52vw); }
-  .hp-badge { display: inline-flex; align-items: center; gap: 9px; padding: 7px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.86); border: 1px solid rgba(109, 40, 217, 0.18); box-shadow: 0 6px 18px rgba(76, 29, 149, 0.08); color: var(--hp-text); font-size: clamp(14px, 1.05vw, 16px); font-weight: 600; line-height: 1.35; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  .hp-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex-shrink: 0; animation: hpPing 2.4s ease-out infinite; }
-  @keyframes hpPing { 0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); } 80%, 100% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); } }
-  .hp-title { margin-top: clamp(16px, 2.8vh, 28px) !important; font-size: clamp(32px, min(4.6vw, 7.4vh), 68px); font-weight: 700; line-height: 1.07; letter-spacing: -0.03em; text-wrap: balance; color: var(--hp-text); }
+  .hp-title { margin: 0 !important; font-size: clamp(32px, min(4.6vw, 7.4vh), 68px); font-weight: 700; line-height: 1.07; letter-spacing: -0.03em; text-wrap: balance; color: var(--hp-text); }
   .hp-subtitle { margin-top: clamp(14px, 2.2vh, 22px) !important; max-width: 600px; color: var(--hp-muted); font-size: clamp(16px, min(1.35vw, 2.6vh), 20px); line-height: 1.55; }
 
   /* Boutons */
@@ -757,6 +786,16 @@ const STYLES = `
   .hp-sector-tag { color: var(--hp-muted); font-size: 14px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
   .hp-sector-count { margin-top: auto; color: var(--hp-accent); font-size: 14px; font-weight: 700; }
 
+  /* Votre marché : la section prolonge celle des secteurs (même fond blanc, pas de second grand espace au-dessus) */
+  .hp-markets { padding-top: 0; }
+  .hp-market-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .hp-market { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; height: 100%; padding: 22px; border-radius: 18px; background: #fff; border: 1px solid var(--hp-line); box-shadow: 0 10px 30px rgba(62, 84, 190, 0.08); color: var(--hp-text); text-decoration: none; transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s; }
+  .hp-market:hover { transform: translateY(-3px); border-color: rgba(91, 63, 224, 0.5); box-shadow: 0 14px 30px rgba(62, 84, 190, 0.14); }
+  .hp-market-name { font-size: 19px; font-weight: 700; line-height: 1.3; }
+  .hp-market-countries { color: var(--hp-accent); font-size: 14.5px; font-weight: 600; line-height: 1.4; }
+  .hp-market-pitch { color: var(--hp-muted); font-size: 16px; line-height: 1.55; }
+  .hp-market-open { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 6px; color: var(--hp-accent); font-size: 15px; font-weight: 700; }
+
   /* Étapes */
   .hp-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; counter-reset: none; }
   .hp-step { padding: 26px 24px; border-radius: 20px; background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(255, 255, 255, 0.95); box-shadow: 0 12px 32px rgba(62, 84, 190, 0.1); }
@@ -804,6 +843,7 @@ const STYLES = `
   @media (max-width: 1100px) {
     .hp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .hp-sectors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .hp-market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 860px) {
     /* Une seule colonne : même largeur pour les quatre cartes, hauteur propre à chacune (pas de grand vide sous les courtes) */
@@ -812,7 +852,8 @@ const STYLES = `
     .hp-footer-grid { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 560px) {
-    .hp-cards { grid-template-columns: 1fr; }
+    .hp-cards, .hp-market-grid { grid-template-columns: 1fr; }
+    .hp-market { padding: 18px; }
     .hp-card.hp-card-ai, .hp-free { flex-direction: column; align-items: flex-start; }
     .hp-sectors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .hp-sector { padding: 14px; }
@@ -823,15 +864,15 @@ const STYLES = `
   /* ══ Apparition du premier écran (sans JavaScript) ══ */
   .hp-rise { animation: hpRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
   .hp-slide { animation: hpSlide 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
-  .hp-d1 { animation-delay: 60ms; } .hp-d2 { animation-delay: 140ms; } .hp-d3 { animation-delay: 220ms; } .hp-d4 { animation-delay: 300ms; }
+  .hp-d2 { animation-delay: 140ms; } .hp-d3 { animation-delay: 220ms; } .hp-d4 { animation-delay: 300ms; }
   @keyframes hpRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   @keyframes hpSlide { from { transform: translateY(14px); } to { transform: none; } }
   @media (prefers-reduced-motion: reduce) {
-    .hp-rise, .hp-slide, .hp-live-dot, .hp-orbit-item, .hp-testi-track { animation: none !important; }
+    .hp-rise, .hp-slide, .hp-orbit-item, .hp-testi-track { animation: none !important; }
     /* Sans animation : la bande se parcourt au doigt ou au clavier, une seule fois */
     .hp-testi-viewport { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
     .hp-testi-list[aria-hidden="true"] { display: none; }
-    .hp-cta, .hp-cta-arrow, .hp-ghost, .hp-card, .hp-sector, .hp-orbit-tile, .hp-orbit-tip { transition: none !important; }
-    .hp-cta:hover, .hp-card:hover, .hp-sector:hover, .hp-orbit-item:hover .hp-orbit-tile { transform: none; }
+    .hp-cta, .hp-cta-arrow, .hp-ghost, .hp-card, .hp-sector, .hp-market, .hp-orbit-tile, .hp-orbit-tip { transition: none !important; }
+    .hp-cta:hover, .hp-card:hover, .hp-sector:hover, .hp-market:hover, .hp-orbit-item:hover .hp-orbit-tile { transform: none; }
   }
 `;

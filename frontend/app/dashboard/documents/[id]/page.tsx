@@ -6,7 +6,7 @@ import {
   api, Badge, Btn, Card, ErrorBox, fetchFile, Field, fmtDate, inputStyle, Loading, Modal, money, moneyDT, num, Page, qty, Row, StatusBadge, TableWrap, td, th,
   todayISO, useLoad, useNotice, useRequireAuth, Notice,
 } from "@/components/erp/kit";
-import { useCompanyProfile } from "@/lib/company-profile";
+import { DOCUMENT_LANGUAGES, DOCUMENT_LANGUAGE_NAMES, isDocumentLanguage, useCompanyProfile } from "@/lib/company-profile";
 import { documentListPath } from "@/lib/moduleNav";
 import { typeName, useDocText, type DocType } from "@/lib/documentsText";
 
@@ -14,6 +14,9 @@ import { typeName, useDocText, type DocType } from "@/lib/documentsText";
 const METHOD_KEYS = ["cash", "card", "transfer", "check", "draft", "mobile", "other"] as const;
 
 type ModalKind = null | "pay" | "send" | "cancel" | "credit" | "remind" | "void";
+
+/** Liste de la langue du PDF, à côté du bouton « PDF » : plus étroite qu'un champ de formulaire. */
+const pdfLanguageSelectStyle: React.CSSProperties = { ...inputStyle, width: "auto", minWidth: 0, padding: "6px 8px" };
 
 export default function DocumentDetail() {
   useRequireAuth();
@@ -29,6 +32,9 @@ export default function DocumentDetail() {
   // Pays de la société : libellé de l'identifiant fiscal, facture électronique TEIF (Tunisie uniquement).
   const profile = useCompanyProfile();
   const teif = profile.features.teif;
+  // Langue du PDF : celle des documents de la société, sauf choix contraire pour ce téléchargement.
+  const [pdfLangChoice, setPdfLangChoice] = useState("");
+  const pdfLang = isDocumentLanguage(pdfLangChoice) ? pdfLangChoice : profile.documentLanguage;
 
   // Formulaires des fenêtres
   const [pay, setPay] = useState({ amount: "", method: "transfer", date: todayISO(), reference: "" });
@@ -101,7 +107,13 @@ export default function DocumentDetail() {
           {a.pay && <Btn variant="success" onClick={openPay}>{d.partyType === "client" ? T.collect : T.pay}</Btn>}
           {a.pay && d.type === "invoice" && d.overdue && <Btn onClick={() => setModal("remind")}>{T.remind}</Btn>}
           {a.send && <Btn onClick={openSend}>{T.send}</Btn>}
-          {d.lockedAt && <Btn onClick={() => fetchFile(`/documents/${d.id}/pdf`, { open: true }).catch((e) => notify(e.message, "err"))}>{T.pdf}</Btn>}
+          {d.lockedAt && (
+            <select aria-label={T.pdfLanguage} title={T.pdfLanguage} value={pdfLang} onChange={(e) => setPdfLangChoice(e.target.value)}
+              style={pdfLanguageSelectStyle}>
+              {DOCUMENT_LANGUAGES.map((l) => <option key={l} value={l}>{DOCUMENT_LANGUAGE_NAMES[l]}</option>)}
+            </select>
+          )}
+          {d.lockedAt && <Btn onClick={() => fetchFile(`/documents/${d.id}/pdf`, { open: true, query: { lang: pdfLang } }).catch((e) => notify(e.message, "err"))}>{T.pdf}</Btn>}
 
           <Btn busy={busy === "dup"} onClick={() => run("dup", () => api(`/documents/${d.id}/duplicate`, { method: "POST" }), T.duplicated, (r) => router.push(`/dashboard/documents/${r.id}`))}>{T.duplicate}</Btn>
           {a.cancel && <Btn variant="danger" onClick={() => { setReason(""); setModal("cancel"); }}>{T.cancel}</Btn>}

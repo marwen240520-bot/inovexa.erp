@@ -68,7 +68,7 @@ const FR = {
   detail: {
     document: "Document", backToList: "← Liste", edit: "Modifier", validate: "Valider", validated: "Document validé : numéro attribué, pièce figée.",
     acceptQuote: "Devis accepté", accepted: "Devis accepté.", reject: "Refusé", rejected: "Devis refusé.", createCredit: "Créer un avoir",
-    collect: "Encaisser", pay: "Payer", remind: "Relancer", send: "Envoyer", pdf: "PDF", duplicate: "Dupliquer", duplicated: "Copie créée en brouillon.",
+    collect: "Encaisser", pay: "Payer", remind: "Relancer", send: "Envoyer", pdf: "PDF", pdfLanguage: "Langue du PDF", duplicate: "Dupliquer", duplicated: "Copie créée en brouillon.",
     cancel: "Annuler", delete: "Supprimer", confirmDelete: "Supprimer ce brouillon ?", deleted: "Brouillon supprimé.",
     taxIdTn: "MF", taxId: "ID fiscal", overdue: "En retard", locked: "Figé — non modifiable",
     ttnCertified: (ref: string, date: string) => `Certifiée El Fatoora — réf. TTN ${ref}${date ? ` (${date})` : ""}`, ttnNotCertified: "Non certifiée El Fatoora",
@@ -166,7 +166,7 @@ const EN: DocDict = {
   detail: {
     document: "Document", backToList: "← List", edit: "Edit", validate: "Validate", validated: "Document validated: number assigned, document locked.",
     acceptQuote: "Quote accepted", accepted: "Quote accepted.", reject: "Rejected", rejected: "Quote rejected.", createCredit: "Create a credit note",
-    collect: "Record payment", pay: "Pay", remind: "Send reminder", send: "Send", pdf: "PDF", duplicate: "Duplicate", duplicated: "Copy created as a draft.",
+    collect: "Record payment", pay: "Pay", remind: "Send reminder", send: "Send", pdf: "PDF", pdfLanguage: "PDF language", duplicate: "Duplicate", duplicated: "Copy created as a draft.",
     cancel: "Cancel", delete: "Delete", confirmDelete: "Delete this draft?", deleted: "Draft deleted.",
     taxIdTn: "Tax ID (MF)", taxId: "Tax ID", overdue: "Overdue", locked: "Locked — cannot be changed",
     ttnCertified: (ref: string, date: string) => `El Fatoora certified — TTN ref. ${ref}${date ? ` (${date})` : ""}`, ttnNotCertified: "Not El Fatoora certified",
@@ -262,7 +262,7 @@ const ES: DocDict = {
   detail: {
     document: "Documento", backToList: "← Lista", edit: "Modificar", validate: "Validar", validated: "Documento validado: número asignado, documento bloqueado.",
     acceptQuote: "Presupuesto aceptado", accepted: "Presupuesto aceptado.", reject: "Rechazado", rejected: "Presupuesto rechazado.", createCredit: "Crear una nota de crédito",
-    collect: "Cobrar", pay: "Pagar", remind: "Reclamar", send: "Enviar", pdf: "PDF", duplicate: "Duplicar", duplicated: "Copia creada como borrador.",
+    collect: "Cobrar", pay: "Pagar", remind: "Reclamar", send: "Enviar", pdf: "PDF", pdfLanguage: "Idioma del PDF", duplicate: "Duplicar", duplicated: "Copia creada como borrador.",
     cancel: "Anular", delete: "Eliminar", confirmDelete: "¿Eliminar este borrador?", deleted: "Borrador eliminado.",
     taxIdTn: "MF", taxId: "NIF", overdue: "Vencido", locked: "Bloqueado — no modificable",
     ttnCertified: (ref: string, date: string) => `Certificada El Fatoora — ref. TTN ${ref}${date ? ` (${date})` : ""}`, ttnNotCertified: "No certificada El Fatoora",

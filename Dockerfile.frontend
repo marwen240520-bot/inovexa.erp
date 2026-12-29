@@ -18,6 +18,9 @@ ARG NEXT_PUBLIC_SITE_URL=
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 ARG SITE_HOST_REDIRECT=
 ENV SITE_HOST_REDIRECT=$SITE_HOST_REDIRECT
+# Mesure d'audience Google Analytics 4 du site public (identifiant « G-… ») : vide = désactivée, rien n'est chargé (voir docs/ANALYTICS.md).
+ARG NEXT_PUBLIC_GA_MEASUREMENT_ID=
+ENV NEXT_PUBLIC_GA_MEASUREMENT_ID=$NEXT_PUBLIC_GA_MEASUREMENT_ID
 RUN npm run build
 
 FROM node:24-alpine

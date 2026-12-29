@@ -17,6 +17,7 @@ import { AccountingService } from '../accounting/accounting.service';
 import { LegacyMirrorService } from './legacy-mirror.service';
 import { LegacyImportService } from './legacy-import.service';
 import { DocumentPdfService } from './document-pdf.service';
+import { isDocLang } from './pdf-labels';
 import { TeifService, partyIdentifier } from './teif.service';
 import { MailService } from '../../common/mail/mail.service';
 import { PermissionsService } from '../auth/permissions.service';
@@ -653,10 +654,16 @@ export class DocumentsService {
 
   // ═════════════════════════════ Envoi / PDF / e-facture ═════════════════════════════
 
-  async renderPdf(userId: number, id: number) {
+  /**
+   * PDF du document. `lang` (fr, en ou es) vient du téléchargement (`?lang=`) ; sans lui, la langue des documents de la société
+   * s'applique (Paramètres › Société), sinon le français. Une langue inconnue est refusée au lieu d'être ignorée en silence.
+   */
+  async renderPdf(userId: number, id: number, lang?: string | null) {
+    const wanted = typeof lang === 'string' ? lang.trim().toLowerCase() : '';
+    if (wanted && !isDocLang(wanted)) throw new BadRequestException('Langue du PDF inconnue : choisissez fr, en ou es.');
     const full = await this.get(userId, id);
     const company = await this.company.getOrCreate(userId);
-    const buffer = await this.pdf.render(company, full as any);
+    const buffer = await this.pdf.render(company, full as any, wanted || null);
     const safe = (full.number || `brouillon-${full.id}`).replace(/[^A-Za-z0-9_.-]/g, '_');
     return { buffer, filename: `${safe}.pdf`, number: full.number };
   }

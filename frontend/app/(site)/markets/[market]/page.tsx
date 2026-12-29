@@ -1,8 +1,9 @@
 // app/(site)/markets/[market]/page.tsx — la page d'une région (ex. « ERP pour le Golfe »).
 //   /markets/gulf (français) · /en/markets/gulf · /es/markets/gulf
 // Contenu : lib/site/markets.ts (content/site/markets/<région>.json) : réglages du pays (devise, décimales, TVA, identifiant fiscal, langues),
-// ce qui est géré, ce que l'ERP ne fait PAS encore, éditions métier utiles, questions fréquentes. Les limites sont écrites noir sur blanc :
-// une page de marché qui promettrait ce qui n'existe pas (arabe, e-facturation étrangère, paie hors Tunisie) ferait perdre la confiance du visiteur.
+// ce qui est géré, éditions métier utiles, questions fréquentes. Une page de marché ne promet jamais ce qui n'existe pas (arabe, e-facturation
+// étrangère, paie hors Tunisie, plusieurs devises) : « ce que vous pouvez faire » ne cite que des fonctions réelles, et les limites utiles restent dites
+// dans les questions fréquentes (voir lib/site/markets.ts).
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -107,18 +108,6 @@ export default async function MarketPage({ params }: Props) {
               {page.can.map((item) => (
                 <li key={item}>
                   <span aria-hidden="true">✓</span>
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="st-market-col st-market-col-limits" id="limites">
-            <h2 className="st-h2">{txt.cannotTitle}</h2>
-            <p className="st-lead">{txt.cannotLead}</p>
-            <ul className="st-checks st-limits">
-              {page.cannot.map((item) => (
-                <li key={item}>
-                  <span aria-hidden="true">✕</span>
                   {item}
                 </li>
               ))}

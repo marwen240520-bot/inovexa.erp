@@ -1,4 +1,5 @@
-// Pages « marché » (/markets, /markets/<région>) : six régions × trois langues, contenu honnête (limites écrites), titres et descriptions dans les limites.
+// Pages « marché » (/markets, /markets/<région>) : six régions × trois langues, contenu honnête (aucune promesse inventée ; le bloc « ce que l'ERP ne fait pas
+// encore » n'existe plus, les limites utiles restent dites dans les questions fréquentes), titres et descriptions dans les limites.
 // Les faits (décimales, devises, taux) sont vérifiés contre docs/INTERNATIONAL.md ; les éditions et les articles cités existent vraiment.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +12,14 @@ import { MARKET_CODES, MARKET_NAMES, MARKET_TEXTS, isMarketCode, marketFile, mar
 import { isPublicPath, localizeHref, postLangFromSlug, postPath, switchLanguagePath } from '@/lib/site/paths';
 
 const SEARCH: Record<Lang, RegExp> = { fr: /paie/i, en: /payroll/i, es: /nómina/i };
-const ONE_CURRENCY: Record<Lang, RegExp> = { fr: /une seule devise/i, en: /single currency/i, es: /una sola moneda/i };
+/** Une devise par société : dit dans les questions fréquentes de chaque région (« pas de taux de change »). */
+const NO_EXCHANGE: Record<Lang, RegExp> = { fr: /taux de change/i, en: /exchange rates/i, es: /tipos de cambio/i };
+/** L'e-facturation officielle n'existe que pour la Tunisie : chaque autre région le dit dans ses questions fréquentes. */
+const E_INVOICING: Record<Lang, RegExp> = { fr: /factur\S* électronique|e-factur|e-Fatura|ZATCA/i, en: /e-?invoic|electronic invoic|e-Fatura|ZATCA/i, es: /factur\S* electrónica|e-factur|ZATCA/i };
+/** « PDF en français, en anglais ou en espagnol » : la fonction existe (réglage par société), chaque région la dit dans « ce que vous pouvez faire ». */
+const PDF_LANGUAGES: Record<Lang, RegExp> = { fr: /PDF en (?:français|anglais|espagnol)/, en: /PDF in (?:French|English|Spanish)/, es: /PDF en (?:francés|inglés|español)/ };
+/** Le bloc retiré (et les anciens libellés français des PDF) ne doivent revenir dans aucune page. */
+const REMOVED = [/ne fait pas encore|does not do yet|todavía no hace/i, /libellés[^.]{0,40}en français|french labels|labels are in french|etiquetas[^.]{0,40}en francés/i];
 const THREE_DECIMALS = ['TND', 'KWD', 'BHD', 'OMR', 'JOD', 'IQD', 'LYD'];
 const THREE_WORD: Record<Lang, RegExp> = { fr: /trois d[ée]cimales/i, en: /three decimals/i, es: /tres decimales/i };
 /** Promesses qu'aucune page ne doit faire : chiffre inventé, certification, e-facturation étrangère « gérée »… */
@@ -21,7 +29,7 @@ const BANNED = [/\b340\b/, /11 (?:modules|módulos)/i, /ISO ?27001/i, /SOC ?2/i,
 function allText(lang: Lang): string {
   return MARKET_CODES.map((code) => {
     const text = marketText(code, lang);
-    return [text.name, text.summary, text.seoTitle, text.seoDescription, text.h1, text.lead, ...text.setup.flatMap((row) => [row.label, row.value]), ...text.can, ...text.cannot, ...text.faq.map((item) => item.a)].join('\n');
+    return [text.name, text.summary, text.seoTitle, text.seoDescription, text.h1, text.lead, ...text.setup.flatMap((row) => [row.label, row.value]), ...text.can, ...text.faq.map((item) => item.a)].join('\n');
   }).join('\n');
 }
 
@@ -68,11 +76,10 @@ describe('pages marché : les six régions', () => {
         expect(text.setup).toHaveLength(4);
         expect(new Set(text.setup.map((row) => row.label)).size).toBe(4);
         for (const row of text.setup) expect(row.label.length > 2 && row.value.length > 10, where).toBe(true);
-        expect(text.can.length, where).toBeGreaterThanOrEqual(4);
-        expect(text.cannot.length, where).toBeGreaterThanOrEqual(3);
-        expect(text.faq.length, where).toBeGreaterThanOrEqual(4);
+        expect(text.can.length, where).toBeGreaterThanOrEqual(5);
+        expect(text.faq.length, where).toBeGreaterThanOrEqual(5);
         for (const item of text.faq) expect(item.q.length > 10 && item.a.length > 30, where).toBe(true);
-        for (const item of [...text.can, ...text.cannot]) expect(item.length, where).toBeGreaterThan(30);
+        for (const item of text.can) expect(item.length, where).toBeGreaterThan(30);
       }
     }
   });
@@ -91,20 +98,59 @@ describe('pages marché : les six régions', () => {
     }
   });
 
-  it('limites dites sans détour : une seule devise par société, pas de paie hors Tunisie, pas d\'e-facturation étrangère promise', () => {
+  it('le bloc « ce que l\'ERP ne fait pas encore » est retiré pour de bon : ni champ de contenu, ni titre, ni composant, ni style', () => {
+    for (const code of MARKET_CODES) {
+      const raw = fs.readFileSync(path.join(__dirname, '..', 'content', 'site', 'markets', `${code}.json`), 'utf8');
+      expect(raw, code).not.toMatch(/"cannot"/);
+      for (const lang of SUPPORTED_LANGUAGES) expect(Object.keys(marketText(code, lang)), `${code}/${lang}`).not.toContain('cannot');
+    }
+    for (const lang of SUPPORTED_LANGUAGES) {
+      const keys = Object.keys(MARKET_TEXTS[lang]);
+      expect(keys).not.toContain('cannotTitle');
+      expect(keys).not.toContain('cannotLead');
+      const hub = MARKET_TEXTS[lang];
+      for (const text of [hub.hubLead, hub.hubSeoDescription, ...hub.hubHonest]) expect(text, lang).not.toMatch(/pas encore|not yet|todavía no/i);
+    }
+    const component = fs.readFileSync(path.join(__dirname, '..', 'app', '(site)', 'markets', '[market]', 'page.tsx'), 'utf8');
+    expect(component).not.toMatch(/\bcannot\b|st-limits|id="limites"|cannotTitle|cannotLead/);
+    const css = fs.readFileSync(path.join(__dirname, '..', 'app', '(site)', 'site.css'), 'utf8');
+    expect(css).not.toMatch(/st-limits|st-market-col-limits/);
+  });
+
+  it('aucun texte du site ne retombe sur les anciennes formules (« ne fait pas encore », libellés des PDF en français)', () => {
+    for (const lang of SUPPORTED_LANGUAGES) {
+      const everything = `${allText(lang)}\n${JSON.stringify(MARKET_TEXTS[lang])}`;
+      for (const removed of REMOVED) expect(everything, `${lang} ${removed}`).not.toMatch(removed);
+    }
+  });
+
+  it('les limites utiles restent dites dans les questions fréquentes : une devise par société, pas d\'e-facturation hors Tunisie, ZATCA cité comme NON géré', () => {
     for (const lang of SUPPORTED_LANGUAGES) {
       for (const code of MARKET_CODES) {
-        const text = marketText(code, lang);
-        const limits = text.cannot.join('\n');
-        expect(limits, `${code}/${lang}`).toMatch(ONE_CURRENCY[lang]);
-        if (code !== 'tunisia') expect(limits, `${code}/${lang} paie`).toMatch(SEARCH[lang]);
+        const faq = marketText(code, lang).faq;
+        expect(faq.map((item) => item.a).join('\n'), `${code}/${lang} devise`).toMatch(NO_EXCHANGE[lang]);
+        if (code !== 'tunisia') expect(faq.map((item) => `${item.q}\n${item.a}`).join('\n'), `${code}/${lang} e-facturation`).toMatch(E_INVOICING[lang]);
+        // aucune région hors Tunisie ne promet la paie (ni la sienne propre) dans « ce que vous pouvez faire »
+        if (code !== 'tunisia') expect(marketText(code, lang).can.join('\n'), `${code}/${lang} paie`).not.toMatch(SEARCH[lang]);
       }
       // Golfe : ZATCA est cité comme NON géré (jamais comme géré)
       const gulf = marketText('gulf', lang);
-      expect(gulf.cannot.join('\n')).toMatch(/ZATCA/);
+      expect(gulf.faq[0].q).toMatch(/ZATCA/);
       expect(gulf.faq[0].a).toMatch(/^(Non|No)\b/);
       // Tunisie : la signature et l'envoi à TTN restent à faire sur la plateforme d'El Fatoora
-      expect(marketText('tunisia', lang).cannot.join('\n')).toMatch(/TTN|El Fatoora/);
+      expect(marketText('tunisia', lang).faq.map((item) => item.a).join('\n')).toMatch(/TTN|El Fatoora/);
+      // Tunisie : pas d'interface en arabe, dit en toutes lettres
+      expect(marketText('tunisia', lang).faq.map((item) => item.q).join('\n')).toMatch(/arabe|Arabic|árabe/i);
+    }
+  });
+
+  it('PDF en français, en anglais ou en espagnol : chaque région le dit dans « ce que vous pouvez faire » et dans la ligne des langues', () => {
+    for (const lang of SUPPORTED_LANGUAGES) {
+      for (const code of MARKET_CODES) {
+        const text = marketText(code, lang);
+        expect(text.can.some((item) => PDF_LANGUAGES[lang].test(item)), `${code}/${lang} can`).toBe(true);
+        expect(text.setup[3].value, `${code}/${lang} langues`).toMatch(/PDF/);
+      }
     }
   });
 
@@ -208,6 +254,7 @@ describe('pages marché : adresses, liens, articles', () => {
       expect(txt.hubSeoDescription.length).toBeLessThanOrEqual(160);
       expect(txt.hubHonest).toHaveLength(4);
       expect(txt.hubHonest.join(' ')).toMatch(/une société = une devise|one company = one currency|una empresa = una moneda/i);
+      expect(txt.hubHonest[2]).toMatch(/PDF/);
     }
     expect(new Set(SUPPORTED_LANGUAGES.map((lang) => MARKET_TEXTS[lang].hubSeoTitle)).size).toBe(3);
   });

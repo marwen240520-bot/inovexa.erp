@@ -29,6 +29,8 @@ interface SectorTexts {
   modulesTitle: string;
   modulesLead: string;
   coreTitle: string;
+  /** Lien sous la liste des modules de gestion : leur description complète est sur la page Produits (une seule fois, pas sur 19 pages). */
+  coreMore: (count: number) => string;
   freeTitle: string;
   faqTitle: string;
   relatedTitle: string;
@@ -66,6 +68,7 @@ export const SECTOR_TEXTS: Record<Lang, SectorTexts> = {
     modulesTitle: "Les modules propres à votre métier",
     modulesLead: "Activés d'office à l'inscription ; vous pourrez les ajuster plus tard.",
     coreTitle: "Et toute la gestion de l'entreprise",
+    coreMore: (count) => `Voir le détail des ${count} modules de gestion`,
     freeTitle: "Gratuit, 100 % en ligne",
     faqTitle: "Questions fréquentes",
     relatedTitle: "Autres éditions métier",
@@ -103,6 +106,7 @@ export const SECTOR_TEXTS: Record<Lang, SectorTexts> = {
     modulesTitle: "Modules built for your trade",
     modulesLead: "Switched on from day one; you can adjust them later.",
     coreTitle: "Plus everything to run the business",
+    coreMore: (count) => `See the detail of the ${count} management modules`,
     freeTitle: "Free, 100% online",
     faqTitle: "Frequently asked questions",
     relatedTitle: "Other industry editions",
@@ -140,6 +144,7 @@ export const SECTOR_TEXTS: Record<Lang, SectorTexts> = {
     modulesTitle: "Los módulos propios de su oficio",
     modulesLead: "Se activan de entrada; podrá ajustarlos más tarde.",
     coreTitle: "Y toda la gestión de la empresa",
+    coreMore: (count) => `Ver el detalle de los ${count} módulos de gestión`,
     freeTitle: "Gratuito, 100 % en línea",
     faqTitle: "Preguntas frecuentes",
     relatedTitle: "Otras ediciones sectoriales",
@@ -207,6 +212,8 @@ export interface SectorPage {
   modules: EditionModuleView[];
   facts: { invoice: number; stock: number; workflow: number };
   coreGroups: CoreGroup[];
+  /** Nombre de modules de gestion inclus dans l'édition (tous groupes confondus). */
+  coreCount: number;
   faq: { q: string; a: string }[];
   seoTitle: string;
   seoDescription: string;
@@ -315,6 +322,7 @@ export function sectorPage(code: string, lang: Lang): SectorPage | null {
     modules,
     facts: editionHighlights(code),
     coreGroups,
+    coreCount: coreGroups.reduce((total, group) => total + group.modules.length, 0),
     faq,
     seoTitle: fitTitle(name, [txt.titleSuffix, txt.titleSuffixShort]),
     seoDescription: fitDescription([`${name} : ${tagline}`, txt.descriptionTail, pick(sector.desc, lang)]),

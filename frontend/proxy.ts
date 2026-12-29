@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { LANG_COOKIE } from '@/lib/i18n';
 import { MISSING_PAGE_PATH, canonicalPostLocation, isMissingSitePage } from '@/lib/site/knownPaths';
 import { LANG_REQUEST_HEADER, decideSiteLanguage } from '@/lib/site/langRouting';
+import { GA_MEASUREMENT_ID, analyticsCspSources } from '@/lib/site/analytics';
+import { isPublicPath, splitLangPrefix } from '@/lib/site/paths';
 
 const IS_DEV = process.env.NODE_ENV === 'development';
 
@@ -100,6 +102,11 @@ export function proxy(request: NextRequest) {
   const GOOGLE_GSI = 'https://accounts.google.com/gsi/';
   scriptSrc.push(GOOGLE_GSI + 'client');
 
+  // Mesure d'audience Google Analytics 4 : seulement si un identifiant de mesure existe ET seulement pour les pages publiques (jamais pour les
+  // écrans connectés). Sans identifiant, la politique ci-dessous est exactement celle d'avant (voir lib/site/analytics.ts et docs/ANALYTICS.md).
+  const analytics = analyticsCspSources(Boolean(GA_MEASUREMENT_ID) && isPublicPath(splitLangPrefix(request.nextUrl.pathname).path));
+  scriptSrc.push(...analytics.script);
+
   // Inovexa ERP est gratuit : aucun script ni aucune fenêtre de prestataire de paiement n'est autorisé.
 
   const directives: Record<string, string[]> = {
@@ -121,6 +128,7 @@ export function proxy(request: NextRequest) {
       // Photos des produits de démonstration (liens Unsplash, voir backend/src/modules/admin/demo-product-images.ts)
       'https://images.unsplash.com',
       API_ORIGIN,
+      ...analytics.img,
     ],
 
     'font-src': [
@@ -135,6 +143,7 @@ export function proxy(request: NextRequest) {
       API_ORIGIN,
       API_WS,
       GOOGLE_GSI,
+      ...analytics.connect,
     ],
 
     'media-src': ["'self'"],

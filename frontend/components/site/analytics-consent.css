@@ -1,0 +1,30 @@
+/* Bannière d'accord pour la mesure d'audience et lien « Gérer les cookies » du pied de page (voir components/site/AnalyticsConsent.tsx).
+   z-index 1000 : au-dessus de l'en-tête (50) et de son menu de langue (201), sous le message d'accueil de Nero (1500). */
+.ac-banner {
+  position: fixed; z-index: 1000; left: 16px; bottom: 16px; box-sizing: border-box; width: min(520px, calc(100vw - 32px));
+  padding: 16px 18px 14px; border-radius: 16px; border: 1px solid rgba(79, 70, 229, 0.22);
+  background: #fff; color: #1c1a4f; box-shadow: 0 18px 48px rgba(28, 26, 79, 0.22); font-family: inherit;
+}
+.ac-banner:focus { outline: none; }
+.ac-banner:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
+.ac-title { margin: 0 0 6px; font-size: 15px; font-weight: 700; line-height: 1.3; }
+.ac-text { margin: 0; font-size: 14px; line-height: 1.5; color: #3b3a63; }
+.ac-text a { color: #4f46e5; font-weight: 600; text-decoration: underline; }
+.ac-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+/* Accepter et Refuser : même taille, même poids, même forme (le refus ne doit pas être plus difficile que l'accord). */
+.ac-btn {
+  flex: 1 1 140px; min-height: 44px; padding: 10px 16px; border-radius: 999px; border: 2px solid #4f46e5;
+  font: inherit; font-size: 14.5px; font-weight: 700; line-height: 1.2; cursor: pointer;
+}
+.ac-btn-accept { background: #4f46e5; color: #fff; }
+.ac-btn-accept:hover { background: #4338ca; border-color: #4338ca; }
+.ac-btn-refuse { background: #fff; color: #4f46e5; }
+.ac-btn-refuse:hover { background: #eef0ff; }
+.ac-btn:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
+/* Lien « Gérer les cookies » : un bouton qui a l'allure des autres liens du pied de page (fond sombre). */
+.ac-settings-link { margin: 0; padding: 0; border: 0; background: none; color: #dfe2ff; font: inherit; cursor: pointer; }
+.ac-settings-link:hover { color: #fff; text-decoration: underline; }
+.ac-settings-link:focus-visible { outline: 3px solid #b2aefc; outline-offset: 2px; border-radius: 4px; }
+@media (max-width: 560px) {
+  .ac-banner { left: 8px; right: 8px; bottom: 8px; width: auto; }
+}

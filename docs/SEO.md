@@ -61,7 +61,7 @@ nouveau déploiement ; valeur par défaut dans le code = la même). Le code de r
 4. **Les robots ne sont jamais redirigés** (moteurs de recherche, aperçus de liens des réseaux sociaux et messageries, outils d'audit : liste dans
    `langRouting.ts`) : ils voient toujours le français à l'adresse sans préfixe, et chaque langue à son adresse. Seules les requêtes GET et HEAD sont redirigées.
 5. **Articles** : un article n'existe que dans sa langue ; sa langue se lit dans son adresse (suffixe `-fr` → français, `-es` → espagnol, sinon anglais). Sur le
-   catalogue actuel (v16) : 70 articles = 27 publiés en anglais seulement + 12 sujets publiés dans les trois langues (12 × 3 = 36) + 7 publiés en français seulement (§18). Un article demandé à une adresse qui ne
+   catalogue actuel (v18) : 88 articles = 18 publiés en anglais seulement + 21 sujets publiés dans les trois langues (21 × 3 = 63) + 7 publiés en français seulement (§18) ; la v18 a traduit en français et en espagnol les neuf articles cités par les pages de marché (18 fichiers). Un article demandé à une adresse qui ne
    porte pas sa langue (ancienne adresse `/blog/<article-anglais>`, par exemple) reçoit une **redirection 308** vers sa vraie adresse (`/en/blog/<article-anglais>`).
 6. **Adresse inconnue** : `/sectors/<inconnu>`, `/blog/<inconnu>` (avec ou sans `/en`, `/es`) renvoient un **vrai statut 404**, page 404 dans la langue de l'adresse. Une
    adresse inconnue qui n'est pas une page du site (aucune langue dans l'adresse) s'affiche dans la langue mémorisée du visiteur (cookie), sinon en français, comme
@@ -80,7 +80,7 @@ filet de sécurité. **Depuis la v16, `app/loading.tsx` n'existe plus à la raci
 
 **Articles publiés en anglais seulement.** Les listes du blog, la page Produits et les fiches secteur en français ou en espagnol peuvent renvoyer vers un article
 anglais (`/en/blog/<article>`) : le lien porte `hreflang="en"`. C'est la seule exception voulue à « une page ne renvoie qu'à sa propre langue » ; la supprimer
-demande de traduire les 27 articles (décision éditoriale, §12).
+demande de traduire les 18 articles encore publiés en anglais seulement (27 avant la v18 ; décision éditoriale, §12).
 
 ## 4. Titres, descriptions, Open Graph
 
@@ -151,9 +151,9 @@ d'origine, sans effet sur un prix de 0 (décision 5, §12).
 
 ## 9. Plan du site (`/sitemap.xml`)
 
-**173 adresses** (145 en v15), toutes sur l'hôte officiel, sans doublon : 9 pages × 3 langues (27 : les 8 pages d'origine + « Pays et régions ») + 19 secteurs × 3 langues (57) + 6 régions × 3 langues (18)
-+ 70 articles (une adresse par article, dans sa langue) + l'inscription (1).
-Chaque entrée porte ses versions dans les autres langues (`hreflang`, réciproques : une version qui en cite une autre est citée en retour) ; les 27 articles anglais seulement et les 7 articles français seulement
+**191 adresses** (173 en v16 et v17, 145 en v15), toutes sur l'hôte officiel, sans doublon : 9 pages × 3 langues (27 : les 8 pages d'origine + « Pays et régions ») + 19 secteurs × 3 langues (57) + 6 régions × 3 langues (18)
++ 88 articles (une adresse par article, dans sa langue) + l'inscription (1).
+Chaque entrée porte ses versions dans les autres langues (`hreflang`, réciproques : une version qui en cite une autre est citée en retour) ; les 18 articles anglais seulement et les 7 articles français seulement
 n'ont pas d'alternative (leur propre langue et `x-default`). Trois entrées de vidéo (accueil dans chaque langue).
 
 `lastmod` n'est donné que lorsqu'il est **vrai** : date de publication d'un article (ou sa date de mise à jour, champ `modified`, §19), ou date de la dernière modification réelle du contenu d'une page, lue dans
@@ -196,7 +196,7 @@ curl.exe -s https://www.inovexa-erp.com/sitemap.xml
 ```
 
 Attendu : le premier répond `301` vers l'adresse en `www` ; le deuxième `200` ; le troisième `307` vers `/en` (c'est un navigateur anglophone : un robot, lui, reçoit `200` en français) ; le quatrième `200` ;
-le cinquième `404` ; `robots.txt` cite `https://www.inovexa-erp.com/sitemap.xml` ; le plan du site compte 173 `<loc>`. **v16** : `curl.exe -sI https://www.inovexa-erp.com/products.html` → `301` vers `/en/products` ; `curl.exe -sI https://inovexa-erp.com/blog-top-erp-tunisia-fr.html` → `301` **directement** vers
+le cinquième `404` ; `robots.txt` cite `https://www.inovexa-erp.com/sitemap.xml` ; le plan du site compte 191 `<loc>` (173 avant la v18). **v16** : `curl.exe -sI https://www.inovexa-erp.com/products.html` → `301` vers `/en/products` ; `curl.exe -sI https://inovexa-erp.com/blog-top-erp-tunisia-fr.html` → `301` **directement** vers
 `https://www.inovexa-erp.com/blog/top-erp-tunisia-fr` (une seule étape) ; `curl.exe -s https://www.inovexa-erp.com/googleac117bf8beba79a1.html` → `200` et `google-site-verification: googleac117bf8beba79a1.html` ;
 `curl.exe -s -o NUL -w "%{http_code}" https://www.inovexa-erp.com/markets/xyz` → `404`.
 Puis : [test des résultats enrichis](https://search.google.com/test/rich-results) sur l'accueil, une fiche secteur et un article ; [validateur schema.org](https://validator.schema.org).
@@ -216,7 +216,7 @@ et le rapport « Expérience » (Core Web Vitals) après quelques semaines.
    navigateur) ; **non modifiée**, car c'est une fonction du produit : à vous de dire si elle doit être plus discrète (bandeau en bas, apparition après un défilement…).
 3. **Une adresse par langue, 307 pour la langue du navigateur.** Un visiteur anglophone qui ouvre `/` arrive sur `/en` (307, jamais pour un robot). C'est le comportement conseillé, mais il
    change l'adresse affichée ; pour le supprimer il suffit de ne pas rediriger (`decideSiteLanguage`, `lib/site/langRouting.ts`) : chaque langue garde alors son adresse et son hreflang.
-4. **Articles publiés en anglais seulement (27 sur 70).** Ils restent à leur adresse anglaise, liés avec `hreflang="en"` depuis les pages françaises et espagnoles. Les traduire est un travail éditorial.
+4. **Articles publiés en anglais seulement (18 sur 88 depuis la v18 ; 27 sur 70 avant).** Ils restent à leur adresse anglaise, liés avec `hreflang="en"` depuis les pages françaises et espagnoles. Les traduire est un travail éditorial.
 5. **Devise de l'offre : `USD`.** Valeur du balisage d'origine, sans effet pour un prix de 0. À changer seulement si vous voulez une devise précise (par exemple `TND`).
 6. **Ce que le code ne peut pas inventer** : un **auteur réel** (nom, fonction, photo) pour les articles, des **études de cas et témoignages de clients réels**, des **chiffres vérifiables**, de nouveaux
    articles réguliers, des liens entrants de sites réels. Ils pèsent sur la confiance perçue par les moteurs (E-E-A-T) mais ne s'écrivent pas à votre place ; le site n'affiche aucune fausse preuve.
@@ -236,11 +236,11 @@ et le rapport « Expérience » (Core Web Vitals) après quelques semaines.
 
 | Fichier | Contenu |
 |---|---|
-| `frontend/tests/site-paths.test.ts` | adresses par langue, préfixes, langue des 70 articles (règle du suffixe vérifiée sur tout le catalogue), changement de langue d'une page |
+| `frontend/tests/site-paths.test.ts` | adresses par langue, préfixes, langue des 88 articles (règle du suffixe vérifiée sur tout le catalogue), changement de langue d'une page |
 | `frontend/tests/site-routing.test.ts` | décision de langue (adresse, cookie, navigateur, robots, méthodes), adresses inconnues (404), redirection des anciennes adresses d'articles (63 articles) |
-| `frontend/tests/site-seo.test.ts` | longueurs des titres et descriptions (toutes pages, 63 articles), métadonnées et hreflang, JSON-LD, hôte, plan du site, `robots.txt`, fichiers publics (dimensions des images) |
+| `frontend/tests/site-seo.test.ts` | longueurs des titres et descriptions (toutes pages, 88 articles), métadonnées et hreflang, JSON-LD, hôte, plan du site, `robots.txt`, fichiers publics (dimensions des images) |
 | `frontend/tests/site-sectors.test.ts` | pages de secteur : catalogue réel, titres ≤ 60, descriptions ≤ 160, FAQ, trois langues |
-| `frontend/e2e/seo-langues-urls.spec.ts` | 20 parcours navigateur sur le site réel : balises et hreflang de chaque page dans chaque langue, aucun lien vers une autre langue (sauf articles anglais), redirections 307 / 308, vrais 404, sélecteurs de langue, `noindex`, `robots.txt`, plan du site (173 adresses, réciprocité), JSON-LD, image de fond AVIF/WebP, en-têtes de cache, manifeste |
+| `frontend/e2e/seo-langues-urls.spec.ts` | 22 parcours navigateur sur le site réel : balises et hreflang de chaque page dans chaque langue, aucun lien vers une autre langue (sauf articles anglais), redirections 307 / 308, vrais 404, sélecteurs de langue, `noindex`, `robots.txt`, plan du site (191 adresses, réciprocité), JSON-LD, image de fond AVIF/WebP, en-têtes de cache, manifeste |
 | `frontend/tests/site-markets.test.ts` · `site-sector-stories.test.ts` · `site-legacy-urls.test.ts` · `site-claims.test.ts` · `site-clusters.test.ts` (v16) | pages « pays et régions » (14 tests) ; contenu propre de chacune des 19 éditions ; anciennes adresses « .html » (301, fichier de vérification intact) ; aucune affirmation inventée sur Inovexa, dates de mise à jour cohérentes ; thèmes du blog, « Pour aller plus loin », listes du blog par langue |
 | `frontend/e2e/seo-marches-redirections.spec.ts` (v16) | 12 parcours navigateur : 6 régions × 3 langues (`<html lang>`, canonical, hreflang), 404 d'une région inconnue, 301 des anciennes adresses « .html » et fichier de vérification servi tel quel, articles français (hreflang `fr` + `x-default`, « Pour aller plus loin », 308 d'une autre langue, absents des listes anglaise et espagnole), plan du site |
 | `frontend/e2e/inscription-edition.spec.ts`, `frontend/e2e/modules/mobile-pages.spec.ts` | mis à jour : les tuiles de l'accueil mènent aux pages de secteur ; l'audit téléphone couvre `/sectors`, une fiche secteur et la page 404 |
@@ -264,10 +264,10 @@ et le rapport « Expérience » (Core Web Vitals) après quelques semaines.
 | **2.** 19 pages de secteur au contenu propre | 19 fiches × 3 langues : **2 paragraphes d'introduction, 3 scénarios (ce qu'on fait avec les modules du métier), 3 questions fréquentes, 1 à 2 articles liés** (la fiche « Hôtellerie » n'a pas d'article lié), tous propres au secteur (environ 5 600 mots en français, 4 900 en anglais, 5 400 en espagnol) ; aucun chiffre, aucun client ; vérifiés contre le catalogue | `content/site/sectors/<code>.json`, `lib/site/sectorStories.ts`, `app/(site)/sectors/[sector]/page.tsx`, `tests/site-sector-stories.test.ts` |
 | **3.** Mots-clés par intention | six pages « pays et régions » (Tunisie, Afrique du Nord, Golfe, Moyen-Orient, Europe, Amérique du Sud) + sept articles en français (prix, choix, El Fatoora, stock, rupture, achats, cloud) ; tableau « intention → page » | `docs/SEO-MARCHES.md` §5, §18 |
 | **4.** Titres et descriptions | règle centrale de la v15 conservée ; textes réécrits pour l'accueil, Produits, secteurs, régions ; 4 titres et 3 descriptions d'articles corrigés | `tests/site-seo.test.ts` |
-| **5.** Blog : thèmes, appels à l'action, liens internes | 9 thèmes ; bloc « Pour aller plus loin » (deux régions et deux secteurs) à la fin des 70 articles ; 19 appels à l'action corrigés (32 restent à valider, §20) | §18 |
+| **5.** Blog : thèmes, appels à l'action, liens internes | 9 thèmes ; bloc « Pour aller plus loin » (deux régions et deux secteurs) à la fin des 88 articles ; 19 appels à l'action corrigés (32 restent à valider, §20) | §18 |
 | **6.** Vitesse et mobile | écran de chargement racine retiré ; Lighthouse mobile : Produits **94 à 98**, le plus grand élément s'affiche à **1,2 s** | §17 |
 | **7.** Confiance et liens entrants | **rien d'inventé** : ni avis, ni auteur, ni chiffre de clients, ni partenaire ; les affirmations que le code ne prouve pas sont retirées ou listées pour validation ; le travail d'autorité reste à faire de votre côté | §20, `SEO-AFFIRMATIONS-A-VALIDER.md` |
-| **8.** Indexation : `www` / apex, anciennes adresses, canonical, plan du site, `noindex` | `www` et `noindex` : v15 (§2, §8) ; **anciennes adresses « .html » : 301** ; `x-default` en anglais ; plan du site à 173 adresses ; fichier de vérification Search Console préservé | §16, §9 |
+| **8.** Indexation : `www` / apex, anciennes adresses, canonical, plan du site, `noindex` | `www` et `noindex` : v15 (§2, §8) ; **anciennes adresses « .html » : 301** ; `x-default` en anglais ; plan du site à 191 adresses (173 avant la v18) ; fichier de vérification Search Console préservé | §16, §9 |
 
 ## 16. Anciennes adresses « .html » et `x-default`
 
@@ -326,7 +326,7 @@ Le site de l'ERP (connexion, tableau de bord…) n'est pas concerné.
 
 - **Neuf thèmes** (`lib/site/clusters.ts`) : Tunisie, Europe, choisir un ERP, stock et achats, fabrication, IA, cloud, croissance, finance et RH. Chacun des 46 sujets du blog en a un (`POST_CLUSTER` ; un sujet nouveau
   sans thème tombe sur « choisir un ERP », et le test `site-clusters.test.ts` échoue tant qu'on ne l'a pas classé). Un thème désigne au plus **deux régions** et **deux secteurs**.
-- **« Pour aller plus loin »** (`components/site/PostNextSteps.tsx`) : à la fin de chacun des 70 articles, après les articles liés, quatre cartes (deux pays ou régions, deux secteurs) dans la **langue de l'article**, et un bouton vers « Produits ».
+- **« Pour aller plus loin »** (`components/site/PostNextSteps.tsx`) : à la fin de chacun des 88 articles, après les articles liés, quatre cartes (deux pays ou régions, deux secteurs) dans la **langue de l'article**, et un bouton vers « Produits ».
 - **Sept articles en français**, écrits à partir de ce que le code prouve (achats, stock, El Fatoora, cloud) et de conseils généraux ; chacun a des **limites dites sans détour** et des liens vers la page région ou les fiches secteur ; l'exemple chiffré de
   l'article sur les ruptures est présenté comme un exemple inventé :
 
@@ -355,7 +355,7 @@ ils portent cette date. Les sept articles français ont été écrits ce jour-l�
 **Après le déploiement :**
 
 1. Les contrôles du §11 (`curl.exe -sI …`, notamment `inovexa-erp.com` → `www` en 301 et quelques anciennes adresses « .html »).
-2. **Search Console et Bing Webmaster Tools** : renvoyer `sitemap.xml` (173 adresses), inspecter et **demander l'indexation** de `/products`, de `/markets`, de `/markets/tunisia`, des sept articles en français et de quelques fiches secteur ;
+2. **Search Console et Bing Webmaster Tools** : renvoyer `sitemap.xml` (191 adresses depuis la v18), inspecter et **demander l'indexation** de `/products`, de `/markets`, de `/markets/tunisia`, des sept articles en français et de quelques fiches secteur ;
    suivre le rapport « Pages » (les anciennes adresses « .html » doivent passer en « Page avec redirection » puis disparaître) et « Expérience » (Core Web Vitals) après quelques semaines.
 3. [PageSpeed Insights](https://pagespeed.web.dev) en mode mobile sur `/` et `/products` : comparer au tableau du §17 (mesures d'un poste de test).
 4. **Autorité** (ce que le code ne peut pas faire) : page LinkedIn de l'entreprise, fiche Google Business, présence sur des annuaires de logiciels (G2, Capterra, Product Hunt), **études de cas réelles avec l'accord du client**, **auteurs réels** (nom, fonction, photo)
@@ -366,7 +366,7 @@ ils portent cette date. Les sept articles français ont été écrits ce jour-l�
 **Décisions :**
 
 - **L'arabe et le portugais** : les recherches du Golfe, du Moyen-Orient et de l'Afrique du Nord se font souvent en arabe, celles du Brésil en portugais. Le produit n'a ni l'un ni l'autre (pas d'écriture de droite à gauche, pas de PDF en arabe) : c'est une **phase de produit** à décider, pas du texte à ajouter (`SEO-MARCHES.md` §5).
-- **Traduire** les sept articles français (et les 27 articles anglais) : travail éditorial ; sans traduction, ils n'ont pas d'alternative `hreflang`.
+- **Traduire** les sept articles français et les 18 articles anglais restants (9 ont été traduits en v18) : travail éditorial ; sans traduction, ils n'ont pas d'alternative `hreflang`.
 - **Indicateur de navigation** sur les pages publiques (§17, compromis) : à décider si le retour visuel manque.
 - **Appels à l'action « Réserver un appel »** : 32 articles ; à confirmer ou à réécrire (`SEO-AFFIRMATIONS-A-VALIDER.md` §5, point 1).
 - **`x-default` en anglais** (§16) : si votre public principal est francophone, on peut revenir au français en une ligne (`hreflangMap`).

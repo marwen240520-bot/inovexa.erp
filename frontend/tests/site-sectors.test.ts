@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { SECTORS, pick } from '@/lib/catalog';
 import { editionModules, editionName } from '@/lib/editions';
 import { SUPPORTED_LANGUAGES } from '@/lib/i18n';
-import { SECTOR_CODES, SECTOR_TEXTS, fitDescription, fitTitle, freeIncluded, isSectorCode, sectorPage } from '@/lib/site/sectorPages';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { EDITION_TEXTS } from '@/lib/editions';
+import { SECTOR_CODES, SECTOR_TEXTS, badgeLabels, fitDescription, fitTitle, freeIncluded, isSectorCode, sectorPage } from '@/lib/site/sectorPages';
+import * as audit from '../scripts/seo-audit-core.mjs';
 
 describe('pages secteur (/sectors/<code>) : un contenu réel par édition', () => {
   it('les 19 éditions du catalogue ont chacune une page, dans l\'ordre du catalogue', () => {
@@ -111,5 +115,69 @@ describe('pages secteur (/sectors/<code>) : un contenu réel par édition', () =
     const cut = fitTitle('mot '.repeat(30).trim(), ['suffixe']);
     expect(cut.length).toBeLessThanOrEqual(60);
     expect(cut.endsWith('…')).toBe(true);
+  });
+});
+
+// ───────── Ressemblance entre pages de secteur ─────────
+// L'audit SEO (`npm run seo:audit`, règle « contenu-tres-semblable ») signale deux pages d'un même type et d'une même langue qui partagent 35 % ou plus de leurs
+// séquences de 5 mots. Avant la v18, 20 paires (9 en français, 4 en anglais, 7 en espagnol, jusqu'à 38 %) dépassaient ce seuil : chaque page recopiait la description
+// des modules de gestion, identique d'une édition à l'autre (255 mots sur environ 850). Elle n'en donne plus que les noms, liés à la page Produits.
+
+/** Texte visible d'une page secteur reconstruit à partir de ses données, dans l'ordre de app/(site)/sectors/[sector]/page.tsx. */
+function visibleSectorText(code: string, lang: 'fr' | 'en' | 'es'): string {
+  const page = sectorPage(code, lang)!;
+  const txt = SECTOR_TEXTS[lang];
+  const edition = EDITION_TEXTS[lang];
+  const badges = badgeLabels(lang);
+  const parts: string[] = [txt.eyebrow, page.name, page.tagline, page.desc, txt.introTitle(page.name), ...page.intro];
+  parts.push(txt.scenariosTitle, txt.scenariosLead);
+  for (const scenario of page.scenarios) parts.push(scenario.title, scenario.text, txt.modulesInvolved, ...scenario.modules.map((entry) => entry.label));
+  if (page.modules.length > 0) {
+    parts.push(txt.modulesTitle, txt.modulesLead);
+    for (const entry of page.modules) parts.push(entry.label, ...entry.badges.map((badge) => badges[badge]).filter(Boolean));
+  }
+  parts.push(txt.coreTitle, edition.core);
+  for (const group of page.coreGroups) parts.push(group.label, ...group.modules.map((entry) => entry.label));
+  parts.push(txt.coreMore(page.coreCount), txt.freeTitle, ...freeIncluded(lang), txt.faqTitle);
+  for (const item of page.faq) parts.push(item.q, item.a);
+  if (page.articles.length > 0) parts.push(txt.articlesTitle, ...page.articles.flatMap((article) => [article.title, article.description]));
+  parts.push(txt.relatedTitle, ...page.related.flatMap((other) => [other.name, other.tagline]));
+  parts.push(txt.ctaTitle(page.name), txt.ctaText, txt.ctaButton);
+  return parts.join(' ');
+}
+
+describe('pages secteur : deux éditions ne se ressemblent pas trop (règle « contenu-tres-semblable » de l\'audit : 35 %)', () => {
+  it('aucune paire de secteurs ne partage 33 % ou plus de ses séquences de 5 mots, dans aucune langue', () => {
+    const tooClose: string[] = [];
+    const worst: Record<string, string> = {};
+    for (const lang of SUPPORTED_LANGUAGES) {
+      const sets = SECTOR_CODES.map((code) => ({ code, set: audit.shingles(visibleSectorText(code, lang)) as Set<string> }));
+      let max = { a: '', b: '', score: 0 };
+      for (let i = 0; i < sets.length; i += 1) {
+        for (let j = i + 1; j < sets.length; j += 1) {
+          const score = audit.jaccard(sets[i].set, sets[j].set) as number;
+          if (score > max.score) max = { a: sets[i].code, b: sets[j].code, score };
+          if (score >= 0.33) tooClose.push(`${lang} ${sets[i].code}/${sets[j].code} ${(score * 100).toFixed(1)} %`);
+        }
+      }
+      worst[lang] = `${max.a}/${max.b} ${(max.score * 100).toFixed(1)} %`;
+    }
+    expect(tooClose, `paires trop proches (les plus proches par langue : ${JSON.stringify(worst)})`).toEqual([]);
+  });
+
+  it('le nombre de modules de gestion affiché est celui du catalogue, et chaque nom renvoie à la page Produits', () => {
+    for (const code of SECTOR_CODES) {
+      const sector = SECTORS.find((item) => item.code === code)!;
+      for (const lang of SUPPORTED_LANGUAGES) {
+        const page = sectorPage(code, lang)!;
+        expect(page.coreCount, `${code}/${lang}`).toBe(sector.modules.length);
+        expect(page.coreCount).toBeGreaterThan(0);
+        expect(SECTOR_TEXTS[lang].coreMore(page.coreCount)).toContain(String(page.coreCount));
+      }
+    }
+    const source = readFileSync(join(__dirname, '..', 'app', '(site)', 'sectors', '[sector]', 'page.tsx'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+    // pas de description recopiée : le bloc « gestion » n'écrit que le nom du module, dans un lien vers #module-<code> de la page Produits
+    expect(source).not.toMatch(/module\.desc/);
+    expect(source).toMatch(/#module-\$\{module\.code\}/);
   });
 });

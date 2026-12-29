@@ -1,7 +1,8 @@
 // lib/site/markets.ts
 // Pages « marché » (/markets et /markets/<code>) : Inovexa ERP pour une région (Tunisie, Afrique du Nord, Golfe, Moyen-Orient, Europe, Amérique du Sud).
-// Chaque page dit sans détour ce que l'ERP gère dans la région (devise et décimales, taux de TVA libres, identifiant fiscal libre, langues de l'interface)
-// ET ce qu'il ne gère pas encore (interface en arabe, e-facturation étrangère, paie hors Tunisie, plusieurs devises dans une société).
+// Chaque page dit sans détour ce que l'ERP gère dans la région (devise et décimales, taux de TVA libres, identifiant fiscal libre, langues de l'interface
+// et des PDF). Il n'y a plus de bloc « ce que l'ERP ne fait pas encore » : ce qui n'existe pas n'est jamais promis (« ce que vous pouvez faire » ne cite que
+// des fonctions réelles) et les limites utiles (une devise par société, pas d'e-facturation hors Tunisie, pas d'arabe) restent dites dans les questions fréquentes.
 // Les faits viennent de docs/INTERNATIONAL.md, de lib/catalog.ts et de lib/editions.ts ; les taux de TVA cités sont des exemples « à valider avec votre
 // comptable ». Aucun chiffre, client ni témoignage inventé. Contenu : content/site/markets/<code>.json (fr / en / es).
 // Pur (sans serveur) : testé par tests/site-markets.test.ts.
@@ -40,7 +41,6 @@ export interface MarketText {
   lead: string;
   setup: MarketRow[];
   can: string[];
-  cannot: string[];
   faq: MarketFaq[];
 }
 
@@ -79,8 +79,6 @@ interface MarketTexts {
   setupTitle: string;
   setupLead: string;
   canTitle: string;
-  cannotTitle: string;
-  cannotLead: string;
   sectorsTitle: string;
   sectorsLead: string;
   articlesTitle: string;
@@ -104,17 +102,15 @@ export const MARKET_TEXTS: Record<Lang, MarketTexts> = {
     eyebrow: "Marché",
     hubTitle: "Un ERP gratuit pour les entreprises de votre région",
     hubLead:
-      "Inovexa ERP est conçu à Tunis et ouvert aux sociétés de tous les pays : chacune choisit sa devise, ses taux de TVA et son identifiant fiscal. Voici, région par région, ce qui est géré et ce qui ne l'est pas encore.",
+      "Inovexa ERP est conçu à Tunis et ouvert aux sociétés de tous les pays : chacune choisit sa devise, ses taux de TVA et son identifiant fiscal. Voici, région par région, ce qui est géré : réglages du pays, éditions métier utiles et questions fréquentes.",
     hubSeoTitle: "ERP par pays et région : Tunisie, Golfe, Europe | Inovexa",
     hubSeoDescription:
-      "Inovexa ERP, gratuit et 100 % en ligne : Tunisie, Afrique du Nord, Golfe, Moyen-Orient, Europe, Amérique du Sud. Voyez ce qui est géré, et ce qui ne l'est pas.",
+      "ERP gratuit et 100 % en ligne : Tunisie, Afrique du Nord, Golfe, Moyen-Orient, Europe, Amérique du Sud. Devise, TVA et éditions métier de votre région.",
     countriesLabel: "Pays concernés",
     currenciesLabel: "Devises",
     setupTitle: "À régler pour votre pays",
     setupLead: "À l'inscription, ou plus tard dans les paramètres de la société.",
     canTitle: "Ce que vous pouvez faire",
-    cannotTitle: "Ce que l'ERP ne fait pas encore",
-    cannotLead: "Mieux vaut le savoir avant de vous inscrire : voici les limites actuelles pour cette région.",
     sectorsTitle: "Éditions métier utiles dans cette région",
     sectorsLead: "Chaque édition ajoute ses propres modules aux modules de gestion communs. Toutes sont gratuites.",
     articlesTitle: "À lire aussi",
@@ -128,7 +124,7 @@ export const MARKET_TEXTS: Record<Lang, MarketTexts> = {
     hubHonest: [
       "Gratuit, 100 % en ligne, sans carte bancaire, avec des utilisateurs illimités et tous les modules.",
       "Une société = une devise : pas de factures en devise étrangère ni de taux de change.",
-      "Interface en français, en anglais et en espagnol ; PDF en caractères latins, avec des libellés en français.",
+      "Interface en français, en anglais et en espagnol ; documents PDF dans ces trois langues, au choix de chaque société.",
       "Les règles propres à la Tunisie (timbre, retenue à la source, fichier TEIF d'El Fatoora, paie CNSS et IRPP) ne s'appliquent qu'aux sociétés tunisiennes.",
     ],
     ctaTitle: "Ouvrez votre compte gratuit",
@@ -141,17 +137,15 @@ export const MARKET_TEXTS: Record<Lang, MarketTexts> = {
     eyebrow: "Market",
     hubTitle: "A free ERP for businesses in your region",
     hubLead:
-      "Inovexa ERP is designed in Tunis and open to companies in every country: each one picks its currency, its VAT rates and its tax ID. Here is, region by region, what is covered and what is not yet.",
+      "Inovexa ERP is designed in Tunis and open to companies in every country: each one picks its currency, its VAT rates and its tax ID. Here is, region by region, what is covered: country settings, useful industry editions and frequently asked questions.",
     hubSeoTitle: "ERP by Country and Region: Tunisia, Gulf, Europe | Inovexa",
     hubSeoDescription:
-      "Inovexa ERP, free and 100% online: Tunisia, North Africa, the Gulf, the Middle East, Europe and South America. See what is covered, and what is not.",
+      "Free, 100% online ERP: Tunisia, North Africa, the Gulf, the Middle East, Europe, South America. Currency, VAT and industry editions for your region.",
     countriesLabel: "Countries",
     currenciesLabel: "Currencies",
     setupTitle: "What to set for your country",
     setupLead: "At sign-up, or later in the company settings.",
     canTitle: "What you can do",
-    cannotTitle: "What the ERP does not do yet",
-    cannotLead: "Better to know before you sign up: here are the current limits for this region.",
     sectorsTitle: "Industry editions that matter in this region",
     sectorsLead: "Each edition adds its own modules to the shared management modules. All are free.",
     articlesTitle: "Further reading",
@@ -165,7 +159,7 @@ export const MARKET_TEXTS: Record<Lang, MarketTexts> = {
     hubHonest: [
       "Free, 100% online, no bank card, unlimited users and every module.",
       "One company = one currency: no foreign-currency invoices and no exchange rates.",
-      "Interface in French, English and Spanish; PDFs in Latin characters, with French labels.",
+      "Interface in French, English and Spanish; PDF documents in those three languages, as each company chooses.",
       "The rules specific to Tunisia (stamp duty, withholding tax, the El Fatoora TEIF file, CNSS and IRPP payroll) only apply to Tunisian companies.",
     ],
     ctaTitle: "Open your free account",
@@ -178,17 +172,15 @@ export const MARKET_TEXTS: Record<Lang, MarketTexts> = {
     eyebrow: "Mercado",
     hubTitle: "Un ERP gratuito para las empresas de su región",
     hubLead:
-      "Inovexa ERP está diseñado en Túnez y abierto a empresas de todos los países: cada una elige su moneda, sus tipos de IVA y su identificación fiscal. Aquí tiene, región por región, lo que está cubierto y lo que todavía no.",
+      "Inovexa ERP está diseñado en Túnez y abierto a empresas de todos los países: cada una elige su moneda, sus tipos de IVA y su identificación fiscal. Aquí tiene, región por región, lo que está cubierto: ajustes del país, ediciones sectoriales útiles y preguntas frecuentes.",
     hubSeoTitle: "ERP por país y región: Túnez, Golfo, Europa | Inovexa",
     hubSeoDescription:
-      "Inovexa ERP, gratuito y 100 % en línea: Túnez, norte de África, Golfo, Oriente Medio, Europa y Sudamérica. Vea qué está cubierto, y qué no.",
+      "ERP gratuito y 100 % en línea: Túnez, norte de África, Golfo, Oriente Medio, Europa, Sudamérica. Moneda, IVA y ediciones sectoriales de su región.",
     countriesLabel: "Países",
     currenciesLabel: "Monedas",
     setupTitle: "Qué ajustar para su país",
     setupLead: "Al registrarse, o más tarde en los parámetros de la empresa.",
     canTitle: "Lo que puede hacer",
-    cannotTitle: "Lo que el ERP todavía no hace",
-    cannotLead: "Mejor saberlo antes de registrarse: estos son los límites actuales para esta región.",
     sectorsTitle: "Ediciones sectoriales útiles en esta región",
     sectorsLead: "Cada edición añade sus propios módulos a los módulos de gestión comunes. Todas son gratuitas.",
     articlesTitle: "Para leer también",
@@ -202,7 +194,7 @@ export const MARKET_TEXTS: Record<Lang, MarketTexts> = {
     hubHonest: [
       "Gratis, 100 % en línea, sin tarjeta, con usuarios ilimitados y todos los módulos.",
       "Una empresa = una moneda: sin facturas en divisa extranjera ni tipos de cambio.",
-      "Interfaz en español, francés e inglés; PDF en caracteres latinos, con etiquetas en francés.",
+      "Interfaz en español, francés e inglés; documentos PDF en esos tres idiomas, a elección de cada empresa.",
       "Las reglas propias de Túnez (timbre, retención en origen, archivo TEIF de El Fatoora, nómina CNSS e IRPP) solo se aplican a las empresas tunecinas.",
     ],
     ctaTitle: "Abra su cuenta gratuita",

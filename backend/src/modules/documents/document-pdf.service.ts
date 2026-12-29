@@ -7,6 +7,7 @@ import { Company } from '../company/company.entity';
 import { currencyDecimals, taxIdShortLabel } from '../../common/countries';
 import { DOC_META } from './documents.types';
 import { DocumentType } from './entities/document.entity';
+import { DocLang, PDF_LABELS, PdfLabels, docTypeLabel, resolveDocLang } from './pdf-labels';
 
 const PAGE = { w: 595.28, h: 841.89, margin: 40 };
 const CONTENT_W = PAGE.w - PAGE.margin * 2;
@@ -84,24 +85,29 @@ function fittedLogoHeight(pdf: PDFKit.PDFDocument, logo: Buffer): number {
 
 @Injectable()
 export class DocumentPdfService {
-  /** Génère le PDF d'un document commercial (le « document » est le résultat de DocumentsService.get). */
-  async render(company: Company, doc: any): Promise<Buffer> {
+  /**
+   * Génère le PDF d'un document commercial (le « document » est le résultat de DocumentsService.get).
+   * `lang` : langue demandée pour ce PDF ; sinon la langue des documents de la société (Paramètres › Société), sinon le français.
+   */
+  async render(company: Company, doc: any, lang?: DocLang | string | null): Promise<Buffer> {
+    const language = resolveDocLang(lang, company.documentLanguage);
+    const typeLabel = docTypeLabel(doc.type as DocumentType, language);
     // Le QR code est préparé avant le dessin (la génération est asynchrone) ; en cas d'échec, le PDF sort sans QR.
     let qr: Buffer | null = null;
     try {
-      qr = await QRCode.toBuffer(this.qrPayload(company, doc), { type: 'png', errorCorrectionLevel: 'M', margin: 0, width: 240 });
+      qr = await QRCode.toBuffer(this.qrPayload(company, doc, language), { type: 'png', errorCorrectionLevel: 'M', margin: 0, width: 240 });
     } catch {
       qr = null;
     }
     return new Promise((resolve, reject) => {
       // Auteur fixe : le nom de l'utilisateur / de la société n'apparaît plus, même dans les propriétés du fichier.
-      const pdf = new PDFDocument({ size: 'A4', margins: { top: PAGE.margin, left: PAGE.margin, right: PAGE.margin, bottom: 92 }, bufferPages: true, info: { Title: `${doc.typeLabel} ${doc.number || ''}`.trim(), Author: 'Inovexa ERP' } });
+      const pdf = new PDFDocument({ size: 'A4', margins: { top: PAGE.margin, left: PAGE.margin, right: PAGE.margin, bottom: 92 }, bufferPages: true, info: { Title: `${typeLabel} ${doc.number || ''}`.trim(), Author: 'Inovexa ERP' } });
       const chunks: Buffer[] = [];
       pdf.on('data', (c: Buffer) => chunks.push(c));
       pdf.on('end', () => resolve(Buffer.concat(chunks)));
       pdf.on('error', reject);
       try {
-        this.draw(pdf, company, doc, qr);
+        this.draw(pdf, company, doc, qr, language);
         pdf.end();
       } catch (e) {
         reject(e);
@@ -113,29 +119,33 @@ export class DocumentPdfService {
    * Contenu du QR code : identification du document (émetteur, numéro, date, tiers, montants, réf. TTN).
    * Lisible par n'importe quel lecteur de QR (texte UTF-8), sans dépendre d'un service en ligne.
    */
-  qrPayload(company: Company, doc: any): string {
+  qrPayload(company: Company, doc: any, lang?: DocLang | string | null): string {
+    const language = resolveDocLang(lang, company.documentLanguage);
+    const Q = PDF_LABELS[language].qr;
     const meta = DOC_META[doc.type as DocumentType];
     const fa = (n: number | null | undefined) => formatAmount(n, currencyDecimals(doc.currency));
     const idLabel = taxIdShortLabel(company.countryCode);
+    const supplier = meta?.party === 'supplier';
     const lines = [
       companyName(company),
       company.taxId ? `${idLabel}: ${company.taxId}` : '',
-      `${doc.typeLabel || meta?.label || 'Document'}: ${doc.number || 'BROUILLON'}`,
-      `Date: ${formatDate(doc.issueDate)}`,
-      `${meta?.party === 'supplier' ? 'Fournisseur' : 'Client'}: ${doc.partyName || ''}`,
-      doc.partyTaxId ? `${idLabel} ${meta?.party === 'supplier' ? 'fournisseur' : 'client'}: ${doc.partyTaxId}` : '',
-      `Total HT: ${fa(doc.totalHT)} ${doc.currency || 'TND'}`,
-      `TVA: ${fa(doc.totalVat)} ${doc.currency || 'TND'}`,
-      `Total TTC: ${fa(doc.totalTTC)} ${doc.currency || 'TND'}`,
-      meta?.settles ? `Net a payer: ${fa(doc.netToPay)} ${doc.currency || 'TND'}` : '',
-      doc.ttnReference ? `Ref. TTN: ${doc.ttnReference}` : '',
+      `${doc.type ? docTypeLabel(doc.type as DocumentType, language) : meta?.label || 'Document'}: ${doc.number || Q.draft}`,
+      `${Q.date}: ${formatDate(doc.issueDate)}`,
+      `${supplier ? Q.supplier : Q.client}: ${doc.partyName || ''}`,
+      doc.partyTaxId ? `${idLabel} ${supplier ? Q.supplierLower : Q.clientLower}: ${doc.partyTaxId}` : '',
+      `${Q.totalExclVat}: ${fa(doc.totalHT)} ${doc.currency || 'TND'}`,
+      `${Q.vat}: ${fa(doc.totalVat)} ${doc.currency || 'TND'}`,
+      `${Q.totalInclVat}: ${fa(doc.totalTTC)} ${doc.currency || 'TND'}`,
+      meta?.settles ? `${Q.netToPay}: ${fa(doc.netToPay)} ${doc.currency || 'TND'}` : '',
+      doc.ttnReference ? `${Q.ttnReference}: ${doc.ttnReference}` : '',
     ];
     return lines.filter(Boolean).join('\n');
   }
 
-  private draw(pdf: PDFKit.PDFDocument, company: Company, doc: any, qr: Buffer | null = null) {
+  private draw(pdf: PDFKit.PDFDocument, company: Company, doc: any, qr: Buffer | null = null, language: DocLang = 'fr') {
     const type = doc.type as DocumentType;
     const meta = DOC_META[type];
+    const L: PdfLabels = PDF_LABELS[language];
     const isDraft = !doc.lockedAt;
     // Les montants s'impriment avec les décimales de la devise de la pièce (dinar : 3, euro et dollar : 2, yen : 0).
     const fa = (n: number | null | undefined) => formatAmount(n, currencyDecimals(doc.currency));
@@ -169,15 +179,17 @@ export class DocumentPdfService {
     }
 
     // Document (droite) — titre en 16 pt, 13 pt pour les libellés longs (« FACTURE FOURNISSEUR »)
-    const title = clean(doc.typeLabel).toUpperCase();
+    // Ponctuation : « Date : » en français (espace avant les deux-points), « Date: » en anglais et en espagnol.
+    const colon = language === 'fr' ? ' : ' : ': ';
+    const title = clean(docTypeLabel(type, language)).toUpperCase();
     pdf.fillColor(ACCENT).font('Helvetica-Bold').fontSize(title.length > 12 ? 13 : 16).text(title, rightX, y, { width: titleW, align: 'right' });
-    pdf.fillColor(INK).fontSize(10).text(clean(doc.number || 'BROUILLON'), rightX, pdf.y, { width: titleW, align: 'right' });
+    pdf.fillColor(INK).fontSize(10).text(clean(doc.number || L.draftNumber), rightX, pdf.y, { width: titleW, align: 'right' });
     pdf.font('Helvetica').fontSize(8.5).fillColor(MUTED);
-    pdf.text(`Date : ${formatDate(doc.issueDate)}`, rightX, pdf.y + 2, { width: titleW, align: 'right' });
-    if (doc.type === 'quote' && doc.validUntil) pdf.text(`Valable jusqu'au : ${formatDate(doc.validUntil)}`, rightX, pdf.y, { width: titleW, align: 'right' });
-    if (meta.settles && !meta.isCredit && doc.dueDate) pdf.text(`Échéance : ${formatDate(doc.dueDate)}`, rightX, pdf.y, { width: titleW, align: 'right' });
-    if (doc.externalRef) pdf.text(`Réf. : ${clean(doc.externalRef)}`, rightX, pdf.y, { width: titleW, align: 'right' });
-    if (doc.sources?.length) pdf.text(clean(`${meta.isCredit ? 'Facture' : 'Réf. documents'} : ${doc.sources.map((s: any) => s.number).filter(Boolean).join(', ')}`), rightX, pdf.y, { width: titleW, align: 'right' });
+    pdf.text(`${L.date}${colon}${formatDate(doc.issueDate)}`, rightX, pdf.y + 2, { width: titleW, align: 'right' });
+    if (doc.type === 'quote' && doc.validUntil) pdf.text(`${L.validUntil}${colon}${formatDate(doc.validUntil)}`, rightX, pdf.y, { width: titleW, align: 'right' });
+    if (meta.settles && !meta.isCredit && doc.dueDate) pdf.text(`${L.dueDate}${colon}${formatDate(doc.dueDate)}`, rightX, pdf.y, { width: titleW, align: 'right' });
+    if (doc.externalRef) pdf.text(`${L.reference}${colon}${clean(doc.externalRef)}`, rightX, pdf.y, { width: titleW, align: 'right' });
+    if (doc.sources?.length) pdf.text(clean(`${meta.isCredit ? L.creditedInvoice : L.sourceDocuments}${colon}${doc.sources.map((s: any) => s.number).filter(Boolean).join(', ')}`), rightX, pdf.y, { width: titleW, align: 'right' });
     let rightBottom = pdf.y;
 
     // QR code au centre, entre le logo et le bloc du document
@@ -185,7 +197,7 @@ export class DocumentPdfService {
       const qrX = PAGE.margin + LOGO_MAX.w + (rightX - PAGE.margin - LOGO_MAX.w - QR_SIZE) / 2;
       try {
         pdf.image(qr, qrX, y, { width: QR_SIZE, height: QR_SIZE });
-        pdf.font('Helvetica').fontSize(6).fillColor(MUTED).text('Scannez pour vérifier', qrX - 15, y + QR_SIZE + 2, { width: QR_SIZE + 30, align: 'center', lineBreak: false });
+        pdf.font('Helvetica').fontSize(6).fillColor(MUTED).text(L.scanToVerify, qrX - 15, y + QR_SIZE + 2, { width: QR_SIZE + 30, align: 'center', lineBreak: false });
         rightBottom = Math.max(rightBottom, y + QR_SIZE + 10);
       } catch {
         /* QR illisible : on continue sans */
@@ -197,16 +209,16 @@ export class DocumentPdfService {
     // ── Cadres : société (gauche, sous le logo) et client / fournisseur (droite) — même présentation ──
     const companyLines = [
       companyName(company),
-      company.taxId ? `${idLabel} : ${company.taxId}` : '',
+      company.taxId ? `${idLabel}${colon}${company.taxId}` : '',
       companyAddress(company),
-      company.phone ? `Tél : ${company.phone}` : '',
+      company.phone ? `${L.phone}${colon}${company.phone}` : '',
       company.email || '',
     ].filter(Boolean);
     const partyLines = [
       doc.partyName,
-      doc.partyTaxId ? `${idLabel} : ${doc.partyTaxId}` : '',
+      doc.partyTaxId ? `${idLabel}${colon}${doc.partyTaxId}` : '',
       doc.partyAddress || '',
-      doc.partyPhone ? `Tél : ${doc.partyPhone}` : '',
+      doc.partyPhone ? `${L.phone}${colon}${doc.partyPhone}` : '',
       doc.partyEmail || '',
     ].filter(Boolean);
     const innerW = boxW - 20;
@@ -229,18 +241,18 @@ export class DocumentPdfService {
         ly = pdf.y;
       }
     };
-    drawBox(PAGE.margin, meta.party === 'client' ? 'ÉMETTEUR' : 'SOCIÉTÉ', companyLines);
-    drawBox(PAGE.margin + boxW + gap, meta.party === 'client' ? 'CLIENT' : 'FOURNISSEUR', partyLines);
+    drawBox(PAGE.margin, meta.party === 'client' ? L.issuer : L.company, companyLines);
+    drawBox(PAGE.margin + boxW + gap, meta.party === 'client' ? L.client : L.supplier, partyLines);
     y += boxH + 16;
 
     // ── Tableau des lignes ──
     const cols = [
-      { key: 'description', label: 'Désignation', w: 245, align: 'left' as const },
-      { key: 'quantity', label: 'Qté', w: 48, align: 'right' as const },
-      { key: 'unitPriceHT', label: 'P.U. HT', w: 64, align: 'right' as const },
-      { key: 'discountPct', label: 'Rem. %', w: 42, align: 'right' as const },
-      { key: 'vatRate', label: 'TVA %', w: 40, align: 'right' as const },
-      { key: 'netHT', label: 'Total HT', w: 76, align: 'right' as const },
+      { key: 'description', label: L.colDescription, w: 245, align: 'left' as const },
+      { key: 'quantity', label: L.colQuantity, w: 48, align: 'right' as const },
+      { key: 'unitPriceHT', label: L.colUnitPrice, w: 64, align: 'right' as const },
+      { key: 'discountPct', label: L.colDiscount, w: 42, align: 'right' as const },
+      { key: 'vatRate', label: L.colVat, w: 40, align: 'right' as const },
+      { key: 'netHT', label: L.colNetTotal, w: 76, align: 'right' as const },
     ];
     const drawHeader = (top: number) => {
       pdf.rect(PAGE.margin, top, CONTENT_W, 18).fill('#f3f4f6');
@@ -256,7 +268,7 @@ export class DocumentPdfService {
     pdf.font('Helvetica').fontSize(8.5);
     const bottomLimit = PAGE.h - 120;
     for (const l of doc.lines as any[]) {
-      const descr = clean(l.sku ? `${l.description}\nRéf. ${l.sku}` : l.description);
+      const descr = clean(l.sku ? `${l.description}\n${L.skuReference} ${l.sku}` : l.description);
       const rowH = Math.max(16, pdf.heightOfString(descr, { width: cols[0].w - 8 }) + 8);
       if (y + rowH > bottomLimit) {
         pdf.addPage();
@@ -277,15 +289,15 @@ export class DocumentPdfService {
     // ── Totaux (bloc à droite) + TVA par taux (à gauche) ──
     const totalsRows: Array<[string, string, boolean?]> = [];
     if (doc.discountTotal > 0) {
-      totalsRows.push(['Total brut HT', fa(doc.subtotalHT)]);
-      totalsRows.push(['Remises', `-${fa(doc.discountTotal)}`]);
+      totalsRows.push([L.grossTotal, fa(doc.subtotalHT)]);
+      totalsRows.push([L.discounts, `-${fa(doc.discountTotal)}`]);
     }
-    totalsRows.push(['Total HT', fa(doc.totalHT)]);
-    totalsRows.push(['Total TVA', fa(doc.totalVat)]);
-    totalsRows.push(['Total TTC', fa(doc.totalTTC), true]);
-    if (doc.stampDuty > 0) totalsRows.push(['Droit de timbre', fa(doc.stampDuty)]);
-    if (doc.withholdingAmount > 0) totalsRows.push([`Retenue à la source (${formatQty(doc.withholdingRate)} %)`, `-${fa(doc.withholdingAmount)}`]);
-    const netLabel = meta.settles ? (meta.isCredit ? 'Net à rembourser / imputer' : 'Net à payer') : 'Total TTC';
+    totalsRows.push([L.totalExclVat, fa(doc.totalHT)]);
+    totalsRows.push([L.totalVat, fa(doc.totalVat)]);
+    totalsRows.push([L.totalInclVat, fa(doc.totalTTC), true]);
+    if (doc.stampDuty > 0) totalsRows.push([L.stampDuty, fa(doc.stampDuty)]);
+    if (doc.withholdingAmount > 0) totalsRows.push([L.withholding(formatQty(doc.withholdingRate)), `-${fa(doc.withholdingAmount)}`]);
+    const netLabel = meta.settles ? (meta.isCredit ? L.netToRefund : L.netToPay) : L.totalInclVat;
     const showNet = meta.settles;
     const blockH = totalsRows.length * 15 + (showNet ? 30 : 4) + 10;
     if (y + blockH + 120 > PAGE.h - 60) {
@@ -312,12 +324,12 @@ export class DocumentPdfService {
     // Détail de la TVA par taux (à gauche des totaux)
     let vy = y;
     if (doc.vatBreakdown?.length) {
-      pdf.font('Helvetica-Bold').fontSize(8).fillColor(MUTED).text('DÉTAIL TVA', PAGE.margin, vy);
+      pdf.font('Helvetica-Bold').fontSize(8).fillColor(MUTED).text(L.vatDetail, PAGE.margin, vy);
       vy += 12;
       pdf.font('Helvetica-Bold').fontSize(8).fillColor(INK);
-      pdf.text('Taux', PAGE.margin, vy, { width: 50 });
-      pdf.text('Base HT', PAGE.margin + 50, vy, { width: 70, align: 'right' });
-      pdf.text('TVA', PAGE.margin + 120, vy, { width: 70, align: 'right' });
+      pdf.text(L.vatRate, PAGE.margin, vy, { width: 50 });
+      pdf.text(L.vatBase, PAGE.margin + 50, vy, { width: 70, align: 'right' });
+      pdf.text(L.vat, PAGE.margin + 120, vy, { width: 70, align: 'right' });
       vy += 12;
       pdf.font('Helvetica').fontSize(8.5);
       for (const g of doc.vatBreakdown) {
@@ -329,9 +341,9 @@ export class DocumentPdfService {
     }
 
     y = Math.max(ty, vy) + 8;
-    // Montant en lettres (absent si le nom de la devise n'est pas connu)
+    // Montant en lettres : usage tunisien et français, imprimé en français seulement (absent si le nom de la devise n'est pas connu).
     pdf.font('Helvetica').fontSize(8.5).fillColor(INK);
-    if (doc.amountInWords) {
+    if (language === 'fr' && doc.amountInWords) {
       const noun = meta.label.toLowerCase();
       const inWords = `${noun.startsWith('facture') ? 'Arrêtée la présente' : 'Arrêté le présent'} ${noun} à la somme de : ${doc.amountInWords}`;
       pdf.text(clean(inWords), PAGE.margin, y, { width: CONTENT_W });
@@ -342,9 +354,9 @@ export class DocumentPdfService {
     // (Les conditions de règlement ne sont plus imprimées : l'échéance figure dans l'en-tête.)
     const conditions: string[] = [];
     if (meta.settles && !meta.isCredit && doc.installments?.length) {
-      conditions.push('Échéancier : ' + doc.installments.map((i: any) => `${formatDate(i.dueDate)} : ${fa(i.amount)}`).join('  |  '));
+      conditions.push(L.installments + colon + doc.installments.map((i: any) => `${formatDate(i.dueDate)}${colon}${fa(i.amount)}`).join('  |  '));
     }
-    if (meta.settles && !meta.isCredit && company.bankAccount) conditions.push(`Coordonnées bancaires${company.bankName ? ' (' + company.bankName + ')' : ''} : ${company.bankAccount}`);
+    if (meta.settles && !meta.isCredit && company.bankAccount) conditions.push(`${L.bankDetails}${company.bankName ? ' (' + company.bankName + ')' : ''}${colon}${company.bankAccount}`);
     if (doc.notes) conditions.push(String(doc.notes));
     if (conditions.length) {
       pdf.fillColor(MUTED).fontSize(8.5);
@@ -361,18 +373,18 @@ export class DocumentPdfService {
       pdf.page.margins.bottom = 0; // évite un saut de page automatique en écrivant dans la marge basse
       if (isDraft) {
         pdf.rotate(-35, { origin: [PAGE.w / 2, PAGE.h / 2] });
-        pdf.fillColor('#e5e7eb').opacity(0.55).font('Helvetica-Bold').fontSize(90).text('BROUILLON', 0, PAGE.h / 2 - 45, { width: PAGE.w, align: 'center', lineBreak: false });
+        pdf.fillColor('#e5e7eb').opacity(0.55).font('Helvetica-Bold').fontSize(90).text(L.draftWatermark, 0, PAGE.h / 2 - 45, { width: PAGE.w, align: 'center', lineBreak: false });
         pdf.opacity(1);
       }
       pdf.restore();
       pdf.page.margins.bottom = 0;
       pdf.fillColor(MUTED).font('Helvetica').fontSize(7);
       if (doc.ttnReference) {
-        pdf.fillColor(INK).text(`Facture électronique validée par Tunisie TradeNet (El Fatoora) - Réf. TTN : ${clean(doc.ttnReference)}`, PAGE.margin, PAGE.h - 62, { width: CONTENT_W, align: 'center', lineBreak: false, height: 12, ellipsis: true });
+        pdf.fillColor(INK).text(L.ttnFooter(clean(doc.ttnReference)), PAGE.margin, PAGE.h - 62, { width: CONTENT_W, align: 'center', lineBreak: false, height: 12, ellipsis: true });
         pdf.fillColor(MUTED);
       }
       if (doc.footer) pdf.text(clean(doc.footer), PAGE.margin, PAGE.h - 48, { width: CONTENT_W, align: 'center', lineBreak: false, height: 12, ellipsis: true });
-      pdf.text(`Page ${i + 1} / ${range.count}`, PAGE.margin, PAGE.h - 34, { width: CONTENT_W, align: 'center', lineBreak: false });
+      pdf.text(L.page(i + 1, range.count), PAGE.margin, PAGE.h - 34, { width: CONTENT_W, align: 'center', lineBreak: false });
     }
   }
 }

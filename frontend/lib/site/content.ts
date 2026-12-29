@@ -4,6 +4,8 @@
 // Module serveur uniquement (pas de "use client").
 import { lookup } from "@/lib/i18n";
 import { getRequestLanguage } from "@/lib/requestLanguage";
+import { GA_MEASUREMENT_ID } from "@/lib/site/analytics";
+import { dropInactiveBlocks } from "@/lib/site/conditionalBlocks";
 import en from "@/content/site/i18n/en.json";
 import fr from "@/content/site/i18n/fr.json";
 import es from "@/content/site/i18n/es.json";
@@ -67,7 +69,9 @@ export function siteT(lang: SiteLang) {
 
 export async function loadPage(name: PageName, lang: SiteLang): Promise<SitePageData> {
   const mod = await import(`@/content/site/pages/${name}.${lang}.json`);
-  return mod.default as SitePageData;
+  const page = mod.default as SitePageData;
+  // Les paragraphes réservés à une fonction (« only » : mesure d'audience) n'existent que si cette fonction est active.
+  return { ...page, blocks: dropInactiveBlocks(page.blocks, { analytics: Boolean(GA_MEASUREMENT_ID) }) };
 }
 
 export function plainText(nodes: Inline[] | undefined): string {
