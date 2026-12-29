@@ -3,14 +3,19 @@
 //
 //   /en/…  /es/…        → cette langue, toujours (l'adresse décide, jamais le cookie ni le navigateur) ; le cookie « lang » la mémorise ;
 //   /fr/…               → redirection définitive vers l'adresse sans préfixe (une seule adresse pour le français) ;
-//   /products, /blog…   → français, SAUF pour une personne qui a choisi une autre langue (cookie) ou dont le navigateur la demande
-//                         (Accept-Language) : redirection temporaire vers /en/… ou /es/…. Les robots ne sont JAMAIS redirigés :
-//                         un moteur de recherche ou un aperçu de lien voit toujours le français à cette adresse ;
-//   /blog/<article>     → jamais redirigé d'après la personne : la langue d'un article est celle de son adresse (la page redirige
-//                         elle-même un article anglais ou espagnol vers son adresse préfixée) ;
+//   /                   → SEULE adresse redirigée d'après la personne : français, SAUF pour une personne qui a choisi une autre langue
+//                         (cookie) ou dont le navigateur la demande (Accept-Language) : redirection temporaire vers /en ou /es.
+//                         Les robots ne sont JAMAIS redirigés : un moteur de recherche ou un aperçu de lien voit toujours le français ;
+//   /products, /blog…   → l'adresse décide (v17) : une page profonde sans préfixe reste en français, quels que soient le cookie et le
+//                         navigateur. Une personne qui arrive depuis un résultat de recherche a déjà choisi sa langue (c'est Google qui,
+//                         grâce à hreflang, lui a proposé l'adresse de sa langue) : la renvoyer vers une autre langue d'après le
+//                         navigateur est une surprise, surtout au Maghreb où beaucoup de navigateurs sont en anglais alors que la
+//                         recherche se fait en français. Ces pages ne varient donc plus selon Accept-Language, cookie ni User-Agent ;
+//   /blog/<article>     → idem : la langue d'un article est celle de son adresse (la page redirige elle-même un article anglais ou
+//                         espagnol vers son adresse préfixée) ;
 //   toute autre page    → pas de langue imposée par l'adresse (connexion, tableau de bord… : cookie puis navigateur, comme avant).
 import { isSupportedLanguage, type Lang } from "@/lib/i18n";
-import { DEFAULT_SITE_LANG, isPostPath, isPublicPath, localizedPath, splitLangPrefix } from "@/lib/site/paths";
+import { DEFAULT_SITE_LANG, isPublicPath, localizedPath, splitLangPrefix } from "@/lib/site/paths";
 
 /** En-tête de requête posé par proxy.ts : langue de la page publique demandée (lu par le layout racine et par getSiteLang). */
 export const LANG_REQUEST_HEADER = "x-lang";
@@ -64,8 +69,11 @@ export function decideSiteLanguage(req: LangRequest): LangDecision {
 
   if (!isPublicPath(path)) return { kind: "pass", lang: null, varies: false };
 
+  // Pages profondes (produits, secteurs, marchés, blog, mentions légales…) : l'adresse décide, rien ne varie selon la personne.
+  if (path !== "/") return { kind: "pass", lang: DEFAULT_SITE_LANG, varies: false };
+
   const method = (req.method || "GET").toUpperCase();
-  const canRedirect = (method === "GET" || method === "HEAD") && !isBotUserAgent(req.userAgent) && !isPostPath(path);
+  const canRedirect = (method === "GET" || method === "HEAD") && !isBotUserAgent(req.userAgent);
   if (canRedirect) {
     const wanted = cookieLang ?? preferredLanguage(req.acceptLanguage);
     if (wanted && wanted !== DEFAULT_SITE_LANG) {

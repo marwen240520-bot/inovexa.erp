@@ -142,20 +142,21 @@ test("aucune page publique ne renvoie vers une autre langue (hors sélecteur de 
 
 // ───────────────────────── Redirections par cookie et par langue du navigateur ─────────────────────────
 
-test("adresse sans préfixe : cookie « lang » puis langue du navigateur décident (307), un robot n'est jamais redirigé", async ({ request }) => {
+test("racine sans préfixe : cookie « lang » puis langue du navigateur décident (307) ; pages profondes : l'adresse décide ; un robot n'est jamais redirigé", async ({ request }) => {
   // langue du navigateur
   let r = await head(request, "/", { "accept-language": "en-GB,en;q=0.8" });
   expect([r.status, where(r)]).toEqual([307, "/en"]);
-  r = await head(request, "/products", { "accept-language": "es-ES,es;q=0.9" });
-  expect([r.status, where(r)]).toEqual([307, "/es/products"]);
+  // pages profondes (v17) : l'adresse décide, le navigateur ne redirige pas (le résultat de recherche cliqué a déjà choisi la langue)
+  expect((await head(request, "/products", { "accept-language": "es-ES,es;q=0.9" })).status).toBe(200);
   // français ou langue non gérée : aucune redirection
   expect((await head(request, "/", { "accept-language": "fr-FR,fr;q=0.9" })).status).toBe(200);
   expect((await head(request, "/", { "accept-language": "ja,zh;q=0.8" })).status).toBe(200);
   expect((await head(request, "/")).status).toBe(200);
   // le cookie l'emporte sur la langue du navigateur
   expect((await head(request, "/", { cookie: "lang=fr", "accept-language": "en" })).status).toBe(200);
-  r = await head(request, "/about", { cookie: "lang=en", "accept-language": "es" });
-  expect([r.status, where(r)]).toEqual([307, "/en/about"]);
+  r = await head(request, "/", { cookie: "lang=en", "accept-language": "es" });
+  expect([r.status, where(r)]).toEqual([307, "/en"]);
+  expect((await head(request, "/about", { cookie: "lang=en", "accept-language": "es" })).status).toBe(200);
   // un robot voit toujours la page française, quelle que soit sa langue
   r = await head(request, "/", { "user-agent": GOOGLEBOT, "accept-language": "en" });
   expect(r.status).toBe(200);
@@ -183,14 +184,21 @@ test("sélecteur de langue du pied de page : vrais liens, navigation complète, 
   await page.waitForURL(`${SITE}/es/products`);
   expect((await readHead(page)).lang).toBe("es");
   expect((await context.cookies()).find((cookie) => cookie.name === "lang")?.value).toBe("es");
-  // le cookie espagnol suit le visiteur sur une adresse sans préfixe : il atterrit sur la page espagnole
+  // v17 : le cookie espagnol ne redirige que l'accueil sans préfixe (la personne qui revient sur « / » retrouve sa langue)…
+  await page.goto("/");
+  await page.waitForURL(`${SITE}/es`);
+  // … tandis qu'une page profonde sans préfixe reste en français : l'adresse décide, le cookie ne la déplace plus
   await page.goto("/about");
-  await page.waitForURL(`${SITE}/es/about`);
-  // retour au français : adresse sans préfixe, et plus aucune redirection
+  await expect(page).toHaveURL(`${SITE}/about`);
+  expect((await readHead(page)).lang).toBe("fr");
+  // retour au français depuis la page espagnole : adresse sans préfixe, cookie « fr », et plus aucune redirection à l'accueil
+  await page.goto("/es/about");
   await page.locator('.st-footer-langs a[hreflang="fr"]').click();
   await page.waitForURL(`${SITE}/about`);
   expect((await readHead(page)).lang).toBe("fr");
   expect((await context.cookies()).find((cookie) => cookie.name === "lang")?.value).toBe("fr");
+  await page.goto("/");
+  await expect(page).toHaveURL(`${SITE}/`);
   await page.goto("/products");
   await expect(page).toHaveURL(`${SITE}/products`);
 });
@@ -383,6 +391,23 @@ test("article : BlogPosting signé par l'organisation (jamais une personne inven
   await expect(page.locator("nav[aria-label] ol li").first()).toBeVisible(); // fil d'Ariane visible
 });
 
+test("fin d'article : l'inscription gratuite est proposée, même quand l'article se termine sur « Réserver un appel »", async ({ page }) => {
+  // Ces trois articles (un par langue) n'avaient que « Réserver un appel » (/contact) comme appel à l'action.
+  const cases: Array<[string, RegExp]> = [
+    ["/en/blog/best-erp-software", /Get started free/],
+    ["/blog/erp-hidden-costs-fr", /Commencer gratuitement/],
+    ["/es/blog/erp-hidden-costs-es", /Empezar gratis/],
+  ];
+  for (const [path, label] of cases) {
+    await page.goto(path);
+    const band = page.locator(".st-cta-band");
+    await expect(band.locator('a[href="/contact"], a[href$="/contact"]').first(), path).toBeVisible(); // l'appel d'origine est conservé
+    const register = band.locator('a[href="/auth/register"]');
+    await expect(register, path).toHaveCount(1);
+    await expect(register, path).toHaveText(label);
+  }
+});
+
 // ───────────────────────── Fichiers servis : images, vidéos, manifeste ─────────────────────────
 
 test("image de fond de l'accueil légère (AVIF puis WebP), à largeur choisie par l'écran, avec dimensions réservées", async ({ page, context }) => {
@@ -430,6 +455,11 @@ test("en-têtes de cache : image de fond à empreinte (un an), vidéos (une sema
   expect(data).toMatchObject({ name: "Inovexa ERP", start_url: "/", display: "standalone" });
   for (const icon of data.icons) expect((await request.get(icon.src)).status(), icon.src).toBe(200);
   expect((await request.get("/images/icons/apple-touch-icon.png")).status()).toBe(200);
+  // /favicon.ico : demandé par défaut par les navigateurs et plusieurs robots (404 avant la v17)
+  const favicon = await head(request, "/favicon.ico");
+  expect(favicon.status).toBe(200);
+  expect(favicon.headers["content-type"]).toContain("image/");
+  expect((await request.get("/images/icons/favicon-96.png")).status()).toBe(200);
   for (const lang of LANGS) {
     expect((await request.get(`/images/og/inovexa-erp-${lang}.png`)).status()).toBe(200);
     expect((await request.get(`/images/video/inovexa-demo-${lang}.jpg`)).status()).toBe(200);

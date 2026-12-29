@@ -1,0 +1,41 @@
+gravite,code,adresse,detail
+mineur,contenu-tres-semblable,/en/sectors/beauty,/en/sectors/hospitality : 35 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/en/sectors/healthcare,/en/sectors/restaurant : 36 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/en/sectors/restaurant,/en/sectors/hospitality : 36 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/en/sectors/services,/en/sectors/realestate : 37 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/es/sectors/beauty,/es/sectors/restaurant : 37 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/es/sectors/beauty,/es/sectors/hospitality : 37 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/es/sectors/education,/es/sectors/services : 36 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/es/sectors/energy,/es/sectors/construction : 36 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/es/sectors/healthcare,/es/sectors/beauty : 36 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/es/sectors/restaurant,/es/sectors/hospitality : 37 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/es/sectors/services,/es/sectors/realestate : 37 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/sectors/beauty,/sectors/restaurant : 37 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/sectors/beauty,/sectors/hospitality : 38 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/sectors/construction,/sectors/energy : 36 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/sectors/education,/sectors/services : 36 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/sectors/healthcare,/sectors/beauty : 36 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/sectors/logistics,/sectors/other : 35 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/sectors/restaurant,/sectors/hospitality : 38 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/sectors/services,/sectors/realestate : 37 % de séquences de 5 mots communes
+mineur,contenu-tres-semblable,/sectors/textile,/sectors/agrifood : 35 % de séquences de 5 mots communes
+mineur,sans-lien-contextuel,/about,liée seulement depuis le menu ou le pied de page
+mineur,sans-lien-contextuel,/en/about,liée seulement depuis le menu ou le pied de page
+mineur,sans-lien-contextuel,/en/terms,liée seulement depuis le menu ou le pied de page
+mineur,sans-lien-contextuel,/es/about,liée seulement depuis le menu ou le pied de page
+mineur,sans-lien-contextuel,/es/terms,liée seulement depuis le menu ou le pied de page
+mineur,sans-lien-contextuel,/terms,liée seulement depuis le menu ou le pied de page
+info,jsonld-absent,/auth/register,
+info,sitemap-sans-lastmod,/about,
+info,sitemap-sans-lastmod,/auth/register,
+info,sitemap-sans-lastmod,/contact,
+info,sitemap-sans-lastmod,/en/about,
+info,sitemap-sans-lastmod,/en/contact,
+info,sitemap-sans-lastmod,/en/privacy,
+info,sitemap-sans-lastmod,/en/terms,
+info,sitemap-sans-lastmod,/es/about,
+info,sitemap-sans-lastmod,/es/contact,
+info,sitemap-sans-lastmod,/es/privacy,
+info,sitemap-sans-lastmod,/es/terms,
+info,sitemap-sans-lastmod,/privacy,
+info,sitemap-sans-lastmod,/terms,

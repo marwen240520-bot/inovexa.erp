@@ -26,24 +26,33 @@ describe('langue des pages publiques d\'après leur adresse', () => {
     expect(get('/fr/blog/un-article-fr')).toEqual({ kind: 'redirect', location: '/blog/un-article-fr', status: 308, varies: false });
   });
 
-  it('sans préférence : français, sans redirection ; la réponse varie selon langue, cookie et robot', () => {
+  it('sans préférence : français, sans redirection ; seule la racine varie selon langue, cookie et robot', () => {
     expect(get('/')).toEqual({ kind: 'pass', lang: 'fr', varies: true });
-    expect(get('/products')).toEqual({ kind: 'pass', lang: 'fr', varies: true });
-    expect(get('/sectors/commerce', { acceptLanguage: 'fr-FR,fr;q=0.9' })).toEqual({ kind: 'pass', lang: 'fr', varies: true });
+    expect(get('/products')).toEqual({ kind: 'pass', lang: 'fr', varies: false });
+    expect(get('/sectors/commerce', { acceptLanguage: 'fr-FR,fr;q=0.9' })).toEqual({ kind: 'pass', lang: 'fr', varies: false });
   });
 
-  it("le navigateur ou le cookie demandent une autre langue : redirection temporaire vers /en/… ou /es/…", () => {
-    expect(get('/products', { acceptLanguage: 'en-US,en;q=0.9' })).toEqual({ kind: 'redirect', location: '/en/products', status: 307, varies: true });
+  it("racine : le navigateur ou le cookie demandent une autre langue → redirection temporaire vers /en ou /es", () => {
+    expect(get('/', { acceptLanguage: 'en-US,en;q=0.9' })).toEqual({ kind: 'redirect', location: '/en', status: 307, varies: true });
     expect(get('/', { acceptLanguage: 'es-ES,es;q=0.9' })).toEqual({ kind: 'redirect', location: '/es', status: 307, varies: true });
-    expect(get('/blog', { cookieLang: 'es' })).toEqual({ kind: 'redirect', location: '/es/blog', status: 307, varies: true });
+    expect(get('/', { cookieLang: 'es' })).toEqual({ kind: 'redirect', location: '/es', status: 307, varies: true });
     // le cookie l'emporte sur le navigateur, dans les deux sens
-    expect(get('/about', { cookieLang: 'fr', acceptLanguage: 'en' })).toEqual({ kind: 'pass', lang: 'fr', varies: true });
-    expect(get('/about', { cookieLang: 'en', acceptLanguage: 'fr' })).toEqual({ kind: 'redirect', location: '/en/about', status: 307, varies: true });
+    expect(get('/', { cookieLang: 'fr', acceptLanguage: 'en' })).toEqual({ kind: 'pass', lang: 'fr', varies: true });
+    expect(get('/', { cookieLang: 'en', acceptLanguage: 'fr' })).toEqual({ kind: 'redirect', location: '/en', status: 307, varies: true });
     // première langue gérée de la liste (l'allemand n'est pas géré)
-    expect(get('/terms', { acceptLanguage: 'de-DE,de;q=0.9,es;q=0.8' })).toEqual({ kind: 'redirect', location: '/es/terms', status: 307, varies: true });
-    expect(get('/terms', { acceptLanguage: 'de-DE,de;q=0.9' })).toEqual({ kind: 'pass', lang: 'fr', varies: true });
+    expect(get('/', { acceptLanguage: 'de-DE,de;q=0.9,es;q=0.8' })).toEqual({ kind: 'redirect', location: '/es', status: 307, varies: true });
+    expect(get('/', { acceptLanguage: 'de-DE,de;q=0.9' })).toEqual({ kind: 'pass', lang: 'fr', varies: true });
     // cookie invalide : ignoré
-    expect(get('/contact', { cookieLang: 'xx', acceptLanguage: 'fr' })).toEqual({ kind: 'pass', lang: 'fr', varies: true });
+    expect(get('/', { cookieLang: 'xx', acceptLanguage: 'fr' })).toEqual({ kind: 'pass', lang: 'fr', varies: true });
+  });
+
+  it("pages profondes (v17) : l'adresse décide, jamais le navigateur ni le cookie — pas de redirection, pas de Vary", () => {
+    const deep = ['/products', '/about', '/contact', '/privacy', '/terms', '/blog', '/sectors', '/sectors/commerce', '/markets', '/markets/tunisia', '/blog/un-article-fr'];
+    for (const path of deep) {
+      for (const extra of [{ acceptLanguage: 'en-US,en;q=0.9' }, { acceptLanguage: 'es-ES,es;q=0.9' }, { cookieLang: 'en' }, { cookieLang: 'es', acceptLanguage: 'en' }]) {
+        expect(get(path, extra), `${path} ${JSON.stringify(extra)}`).toEqual({ kind: 'pass', lang: 'fr', varies: false });
+      }
+    }
   });
 
   it('les robots et les aperçus de liens reçoivent le français, jamais une redirection', () => {
@@ -57,7 +66,8 @@ describe('langue des pages publiques d\'après leur adresse', () => {
     ];
     for (const userAgent of bots) {
       expect(isBotUserAgent(userAgent)).toBe(true);
-      expect(get('/products', { userAgent, acceptLanguage: 'en', cookieLang: 'es' })).toEqual({ kind: 'pass', lang: 'fr', varies: true });
+      expect(get('/', { userAgent, acceptLanguage: 'en', cookieLang: 'es' })).toEqual({ kind: 'pass', lang: 'fr', varies: true });
+      expect(get('/products', { userAgent, acceptLanguage: 'en', cookieLang: 'es' })).toEqual({ kind: 'pass', lang: 'fr', varies: false });
     }
     expect(isBotUserAgent(CHROME)).toBe(false);
     expect(isBotUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit/605.1.15 Mobile/15E148 Instagram 300.0 Safari')).toBe(false);
@@ -65,13 +75,13 @@ describe('langue des pages publiques d\'après leur adresse', () => {
   });
 
   it('seules les lectures sont redirigées', () => {
-    expect(decideSiteLanguage({ pathname: '/products', method: 'POST', acceptLanguage: 'en', userAgent: CHROME })).toEqual({ kind: 'pass', lang: 'fr', varies: true });
-    expect(decideSiteLanguage({ pathname: '/products', method: 'HEAD', acceptLanguage: 'en', userAgent: CHROME })).toMatchObject({ kind: 'redirect', status: 307 });
+    expect(decideSiteLanguage({ pathname: '/', method: 'POST', acceptLanguage: 'en', userAgent: CHROME })).toEqual({ kind: 'pass', lang: 'fr', varies: true });
+    expect(decideSiteLanguage({ pathname: '/', method: 'HEAD', acceptLanguage: 'en', userAgent: CHROME })).toMatchObject({ kind: 'redirect', status: 307 });
   });
 
   it("un article n'est jamais redirigé d'après la personne : sa langue est celle de son adresse (la page le redirige elle-même)", () => {
-    expect(get('/blog/un-article', { cookieLang: 'es', acceptLanguage: 'es' })).toEqual({ kind: 'pass', lang: 'fr', varies: true });
-    expect(get('/blog/un-article-fr', { acceptLanguage: 'en' })).toEqual({ kind: 'pass', lang: 'fr', varies: true });
+    expect(get('/blog/un-article', { cookieLang: 'es', acceptLanguage: 'es' })).toEqual({ kind: 'pass', lang: 'fr', varies: false });
+    expect(get('/blog/un-article-fr', { acceptLanguage: 'en' })).toEqual({ kind: 'pass', lang: 'fr', varies: false });
   });
 
   it("les autres pages (connexion, tableau de bord, inscription…) n'ont pas de langue imposée par l'adresse", () => {

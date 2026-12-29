@@ -1,0 +1,237 @@
+{
+  "source": "Google Trends via le connecteur Supermetrics (source GT, sans authentification)",
+  "fenetre": "2025-12-25 → 2026-12-24 (12 mois), recherche web",
+  "date_extraction": "2026-12-25",
+  "avertissements": [
+    "L'indice va de 0 à 100 et n'est relatif qu'aux termes comparés dans la même requête et dans le même pays : ce n'est PAS un volume de recherche et deux pays ne se comparent pas entre eux.",
+    "« sage » est aussi un mot courant du français (« sage ») : l'indice mélange le logiciel Sage et le mot ; « sap » peut aussi désigner autre chose.",
+    "Limite quotidienne de 25 requêtes atteinte sur la source : Émirats arabes unis, Qatar, Koweït, Bahreïn, Oman, Jordanie, Irak, Liban, Brésil, Argentine, Chili, Colombie, Pérou et Mexique n'ont pas pu être interrogés (à relancer le lendemain)."
+  ],
+  "termes": [
+    "erp",
+    "odoo",
+    "sage",
+    "sap",
+    "zoho"
+  ],
+  "marques_par_pays": {
+    "TN": {
+      "sap": 100,
+      "sage": 90.48,
+      "odoo": 73.39,
+      "erp": 58.31,
+      "zoho": 32.42
+    },
+    "MA": {
+      "sap": 100,
+      "sage": 74.09,
+      "erp": 51.31,
+      "odoo": 49.52,
+      "zoho": 27.41
+    },
+    "DZ": {
+      "sage": 100,
+      "sap": 92.75,
+      "erp": 63.84,
+      "odoo": 61.1,
+      "zoho": 24.24
+    },
+    "LY": {
+      "sap": 100,
+      "odoo": 97.86,
+      "sage": 81.93,
+      "erp": 78.53,
+      "zoho": 17.65
+    },
+    "EG": {
+      "odoo": 100,
+      "sap": 97.21,
+      "zoho": 78.14,
+      "erp": 44.7,
+      "sage": 39.92
+    },
+    "FR": {
+      "sage": 100,
+      "sap": 46.34,
+      "erp": 30.77,
+      "odoo": 13.32,
+      "zoho": 5.92
+    },
+    "BE": {
+      "sap": 100,
+      "odoo": 97.7,
+      "sage": 62.56,
+      "erp": 24.11,
+      "zoho": 8.77
+    },
+    "CH": {
+      "sap": 100,
+      "sage": 66.79,
+      "erp": 17.86,
+      "odoo": 15.22,
+      "zoho": 6.5
+    },
+    "DE": {
+      "sap": 100,
+      "sage": 37.9,
+      "erp": 9.94,
+      "odoo": 4.13,
+      "zoho": 3.5
+    },
+    "IT": {
+      "sap": 100,
+      "sage": 29.48,
+      "erp": 25.42,
+      "odoo": 12.0,
+      "zoho": 10.39
+    },
+    "ES": {
+      "sap": 100,
+      "sage": 49.89,
+      "erp": 28.87,
+      "odoo": 27.39,
+      "zoho": 17.12
+    },
+    "PT": {
+      "sap": 100,
+      "sage": 52.28,
+      "erp": 19.08,
+      "zoho": 16.74,
+      "odoo": 10.3
+    },
+    "GB": {
+      "sage": 100,
+      "sap": 26.47,
+      "erp": 10.09,
+      "zoho": 8.31,
+      "odoo": 2.51
+    },
+    "NL": {
+      "sap": 100,
+      "sage": 73.22,
+      "erp": 44.0,
+      "odoo": 13.12,
+      "zoho": 11.84
+    },
+    "SA": {
+      "erp": 100,
+      "sap": 75.72,
+      "zoho": 54.16,
+      "odoo": 36.78,
+      "sage": 23.2
+    }
+  },
+  "requetes_associees_top": {
+    "TN / erp": {
+      "erp tunisie": 100,
+      "sap": 66,
+      "sap erp": 66,
+      "odoo": 58,
+      "odoo erp": 58,
+      "erp system": 47,
+      "crm": 43,
+      "erp logiciel": 37,
+      "erp meaning": 34,
+      "erp systems": 26,
+      "erp next": 18,
+      "erp définition": 12,
+      "systeme erp": 11,
+      "dolibarr erp": 8,
+      "swifto erp": 0
+    },
+    "TN / logiciel de gestion": {
+      "logiciel gestion de stock": 100,
+      "logiciel de gestion de stock": 99
+    },
+    "MA / erp": {
+      "erp system": 87,
+      "what is erp": 80,
+      "erp sap": 75,
+      "sap": 74,
+      "crm": 40,
+      "erp odoo": 38,
+      "odoo": 38,
+      "erp logiciel": 34,
+      "oracle erp": 28,
+      "erp sage": 24,
+      "sage": 24,
+      "open erp": 19,
+      "erp definition": 13,
+      "application erp": 12,
+      "système erp": 12,
+      "erp next": 11,
+      "logiciel erp crm": 6
+    },
+    "DZ / erp": {
+      "sap": 100,
+      "sap erp": 98,
+      "erp system": 92,
+      "erp logiciel": 86,
+      "odoo erp": 74,
+      "crm": 73,
+      "odoo": 68,
+      "les erp": 58,
+      "erp meaning": 29,
+      "erp login": 14,
+      "erpnext": 14,
+      "erp définition": 12,
+      "système erp": 11
+    },
+    "EG / erp": {
+      "erp system": 100,
+      "erp odoo": 33,
+      "odoo": 33,
+      "what is erp": 31,
+      "erp sap": 24,
+      "sap": 24,
+      "erp meaning": 22,
+      "erp software": 21,
+      "erp systems": 18,
+      "next erp": 17,
+      "oracle erp": 15,
+      "crm": 14,
+      "open source erp": 5
+    },
+    "AE / erp": {
+      "erp system": 100,
+      "erp software": 92,
+      "what is erp": 67,
+      "erp dubai": 61,
+      "erp meaning": 47,
+      "sap": 41,
+      "tally erp": 35,
+      "oracle erp": 30,
+      "erp systems": 28,
+      "odoo": 27,
+      "cloud erp": 23,
+      "crm": 22,
+      "erp next": 18,
+      "erp software dubai": 16,
+      "erp software uae": 16,
+      "erp integration": 15,
+      "erp solutions": 15
+    },
+    "SA / erp": {
+      "moh erp": 100,
+      "erp login": 46,
+      "erp mawared": 23,
+      "erp system": 9,
+      "erp software": 4,
+      "sap": 4,
+      "odoo": 3
+    }
+  },
+  "requetes_associees_montantes": {
+    "TN / erp": {
+      "swifto erp": 100,
+      "erp systems": 14.12,
+      "erp next": 5.88
+    }
+  },
+  "remarques": [
+    "Tunisie : « erp tunisie » est la requête associée n° 1 (100) : la page /markets/tunisia vise exactement ce besoin ; « logiciel de gestion » s'accompagne de « logiciel gestion de stock » (100) : le stock est l'angle fonctionnel n° 1.",
+    "Arabie saoudite : « erp » renvoie surtout au système interne du ministère de la Santé (« moh erp », « mawared ») : le terme générique y est pollué, cibler des requêtes de logiciel d'entreprise explicites.",
+    "Émirats : « erp dubai », « erp software dubai/uae », « tally erp » (concurrent local très recherché) : requêtes anglaises explicites avec le nom de la ville ou du pays.",
+    "Concurrent local « swifto erp » en forte hausse en Tunisie (requête montante)."
+  ]
+}

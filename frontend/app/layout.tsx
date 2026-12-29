@@ -92,7 +92,16 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: "Inovexa ERP",
     title: "Inovexa ERP",
     description: HOME_SEO[lang].description,
-    icons: { icon: "/images/favicon.png", apple: [{ url: "/images/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
+    // Icône du site : /favicon.ico (adresse que les navigateurs et les outils demandent d'eux-mêmes), un PNG 96×96 (multiple de 48, taille
+    // conseillée par Google pour l'icône affichée dans les résultats) et le PNG d'origine. Les trois sont générés à partir du même logo.
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "48x48" },
+        { url: "/images/icons/favicon-96.png", sizes: "96x96", type: "image/png" },
+        { url: "/images/favicon.png", sizes: "256x256", type: "image/png" },
+      ],
+      apple: [{ url: "/images/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    },
     openGraph: { siteName: "Inovexa ERP", type: "website" },
   };
 }

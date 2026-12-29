@@ -11,6 +11,7 @@
 - [MOBILE.md](MOBILE.md) — version téléphone de toutes les pages : audit, couche commune `mobile.css`, tableaux en cartes, tiroir « Plus », vérifications.
 - [SEO.md](SEO.md) — référencement du site public (v15 et v16) : hôte unique `www`, une adresse par langue (`/`, `/en`, `/es`), vrais 404 et 308, anciennes adresses `.html` en 301, titres et descriptions, données structurées, pages de secteur au contenu propre, pages de marché, blog en thèmes, page Produits allégée, plan du site (173 adresses), vérifications, actions de votre côté et décisions à valider.
 - [SEO-MARCHES.md](SEO-MARCHES.md) — pages « pays et régions » (Tunisie, Afrique du Nord, Golfe, Moyen-Orient, Europe, Amérique du Sud) : ce qui est couvert et ce qui ne l'est pas, preuve dans le code de chaque phrase, mots-clés visés, comment ajouter une région.
+- [seo-rapports/README.md](seo-rapports/README.md) — référencement mondial (v17) : audit réel de 173 adresses, 14 rapports (audit, mots-clés, indexation, contenu, concurrents, langues et pays, hreflang, liens, Core Web Vitals, réponses IA), 17 fichiers de données, outil `npm run seo:audit`.
 - [SEO-AFFIRMATIONS-A-VALIDER.md](SEO-AFFIRMATIONS-A-VALIDER.md) — ce que le site public peut affirmer (faits vérifiés dans le code), ce qui a été retiré (avant / après), le test qui l'interdit, et les points que vous devez valider.
 
 ## Sécurité

@@ -12,6 +12,7 @@ import { Blocks, SiteLink } from "@/components/site/SiteBlocks";
 import { loadPost, postVariants, relatedPosts, siteT, type SiteLang } from "@/lib/site/content";
 import { getAddressLanguage } from "@/lib/requestLanguage";
 import { localizedPath, postPath } from "@/lib/site/paths";
+import { withRegisterAction } from "@/lib/site/postCta";
 import { blogPostingLd, buildPageMetadata, pageGraph, type LangPaths } from "@/lib/site/seo";
 
 /** « 24 décembre 2026 » : date longue dans la langue de l'article (UTC, pour ne pas dépendre du fuseau du serveur). */
@@ -128,7 +129,8 @@ export default async function PostPage({ params }: Props) {
               {post.cta.text ? <p className="st-lead">{post.cta.text}</p> : null}
             </header>
             <p className="st-actions">
-              {post.cta.actions.map((action, i) => (
+              {/* Toujours une porte vers l'inscription gratuite, même quand l'article se termine sur « Réserver un appel » (lib/site/postCta.ts). */}
+              {withRegisterAction(post.cta.actions, t("cta.startFree")).map((action, i) => (
                 <SiteLink key={i} href={action.href} lang={post.lang} className={i === 0 ? "st-btn" : "st-btn st-btn-ghost"}>
                   {action.label}
                 </SiteLink>

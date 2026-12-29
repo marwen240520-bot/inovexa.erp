@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
     "e2e": "playwright test",
-    "quality": "node scripts/quality-ratchet.mjs"
+    "quality": "node scripts/quality-ratchet.mjs",
+    "seo:audit": "node scripts/seo-audit.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

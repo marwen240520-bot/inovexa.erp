@@ -53,8 +53,11 @@ nouveau déploiement ; valeur par défaut dans le code = la même). Le code de r
 1. **L'adresse décide de la langue** de la page (`<html lang>`, textes, titre, canonical, Open Graph, données structurées). Le cookie « lang » et la langue du
    navigateur n'y changent rien sur une adresse `/en/…` ou `/es/…`.
 2. `/fr/…` redirige définitivement (308) vers l'adresse sans préfixe : une seule adresse pour le français.
-3. Une adresse **sans préfixe** (`/`, `/products`…) est en français, **sauf** pour une personne qui a déjà choisi une autre langue (cookie « lang ») ou dont le
-   navigateur la demande (`Accept-Language`) : redirection **temporaire** (307) vers `/en/…` ou `/es/…`. Un français ou une langue non gérée n'est pas redirigé.
+3. Une adresse **sans préfixe** est en français. **Depuis la v17, seule la racine `/`** est redirigée d'après la personne : si elle a déjà choisi une autre langue
+   (cookie « lang ») ou si son navigateur la demande (`Accept-Language`), redirection **temporaire** (307) vers `/en` ou `/es`. Un français ou une langue non gérée n'est
+   pas redirigé. Les **pages profondes** (`/products`, `/sectors/…`, `/markets/…`, `/blog/…`, `/about`…) ne sont **plus** redirigées d'après le navigateur ou le cookie :
+   une personne qui arrive depuis un résultat de recherche a déjà choisi sa langue (Google lui propose l'adresse de sa langue grâce à hreflang), et beaucoup de navigateurs
+   du Maghreb sont en anglais alors que la recherche se fait en français. Ces pages ne portent plus d'en-tête `Vary` (ni Accept-Language, ni Cookie, ni User-Agent).
 4. **Les robots ne sont jamais redirigés** (moteurs de recherche, aperçus de liens des réseaux sociaux et messageries, outils d'audit : liste dans
    `langRouting.ts`) : ils voient toujours le français à l'adresse sans préfixe, et chaque langue à son adresse. Seules les requêtes GET et HEAD sont redirigées.
 5. **Articles** : un article n'existe que dans sa langue ; sa langue se lit dans son adresse (suffixe `-fr` → français, `-es` → espagnol, sinon anglais). Sur le
@@ -184,6 +187,8 @@ npm run build
 curl.exe -sI https://inovexa-erp.com/products
 curl.exe -sI https://www.inovexa-erp.com/products
 curl.exe -sI -H "Accept-Language: en" https://www.inovexa-erp.com/
+curl.exe -sI -H "Accept-Language: en" https://www.inovexa-erp.com/products
+curl.exe -sI https://www.inovexa-erp.com/favicon.ico
 curl.exe -sI https://www.inovexa-erp.com/en/products
 curl.exe -s -o NUL -w "%{http_code}" https://www.inovexa-erp.com/sectors/inconnu
 curl.exe -s https://www.inovexa-erp.com/robots.txt
@@ -366,3 +371,16 @@ ils portent cette date. Les sept articles français ont été écrits ce jour-l�
 - **Appels à l'action « Réserver un appel »** : 32 articles ; à confirmer ou à réécrire (`SEO-AFFIRMATIONS-A-VALIDER.md` §5, point 1).
 - **`x-default` en anglais** (§16) : si votre public principal est francophone, on peut revenir au français en une ligne (`hreflangMap`).
 
+## 21. Rapports SEO mondiaux et outil d'audit (v17)
+
+Les 14 rapports de la v17 (audit, mots-clés, indexation, contenu, concurrents, langues, pays, hreflang, liens, Core Web Vitals, réponses IA) et leurs données sont dans [`seo-rapports/`](seo-rapports/README.md). L'audit est reproductible :
+
+```powershell
+cd frontend
+npm run build
+npm run start
+# dans un autre terminal :
+npm run seo:audit -- --base http://localhost:3000 --out ../docs/seo-rapports/data --label ma-mesure --render true
+```
+
+À rejouer après chaque changement important du site public : il signale les titres, descriptions, canonical, hreflang, liens, données structurées, contenus trop proches et pages dans la mauvaise langue (gravités critique, important, mineur, information) et ne modifie rien. Ses fonctions d'analyse sont couvertes par `frontend/tests/seo-audit-core.test.ts`.

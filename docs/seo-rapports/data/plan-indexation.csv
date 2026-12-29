@@ -1,0 +1,188 @@
+adresse,type,langue,classement,raison,portee
+/,home,fr,À indexer (MUST INDEX),"page d'entrée de la marque et de l'offre ; requêtes de marque (« inovexa » : position 3,2)",plan du site
+/about,about,fr,À indexer (MUST INDEX),présentation de l'organisation (signal de confiance) ; page courte mais utile,plan du site
+/auth/register,register,fr,À améliorer puis indexer (IMPROVE THEN INDEX),"inscription gratuite : indexable (décision v15), mais 23 mots seulement : ajouter une courte présentation (gratuit, en ligne, sans carte bancaire, 19 éditions) avant de la promouvoir",plan du site
+/blog,blog-index,fr,À indexer (MUST INDEX),hub des articles par thème,plan du site
+/blog/comment-choisir-un-erp-pme-tunisie-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/el-fatoora-facture-electronique-erp-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/erp-cloud-ou-sur-site-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/erp-hidden-costs-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/erp-implementation-failures-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/erp-news-agentic-reality-check-2026-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/erp-news-ai-finance-agents-2026-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/erp-news-ai-governance-2026-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/erp-news-autonomous-enterprise-2026-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/erp-news-composable-api-2026-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/erp-news-mediterranean-cloud-2026-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/eviter-rupture-surstock-pme-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/gestion-achats-fournisseurs-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/logiciel-gestion-de-stock-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/prix-erp-tunisie-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/top-erp-france-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/top-erp-spain-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/top-erp-tunisia-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/blog/top-erp-uk-fr,post,fr,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/contact,contact,fr,À indexer (MUST INDEX),"coordonnées vérifiées (e-mail, téléphone, WhatsApp)",plan du site
+/en,home,en,À indexer (MUST INDEX),"page d'entrée de la marque et de l'offre ; requêtes de marque (« inovexa » : position 3,2)",plan du site
+/en/about,about,en,À indexer (MUST INDEX),présentation de l'organisation (signal de confiance) ; page courte mais utile,plan du site
+/en/blog,blog-index,en,À indexer (MUST INDEX),hub des articles par thème,plan du site
+/en/blog/agentic-erp-2026,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/ai-erp-2026,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/ai-finance-erp,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/ai-hr-erp,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/best-erp-software,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/best-open-source-erp,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/cloud-erp-africa,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/cloud-erp-security,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/composable-erp-modular,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/digital-transformation-sme,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-for-saas-companies,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-for-startups,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-hidden-costs,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-implementation-failures,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-implementation-guide,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-integrations-apps,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-manufacturing-africa,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-news-agentic-reality-check-2026,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-news-ai-finance-agents-2026,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-news-ai-governance-2026,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-news-autonomous-enterprise-2026,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-news-composable-api-2026,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-news-mediterranean-cloud-2026,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-roi-benefits,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-small-business,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-trends-2026,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/erp-vs-spreadsheets,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/how-to-choose-erp,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/inventory-management-erp,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/mediterranean-sme-erp,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/ml-supply-chain,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/multi-currency-erp,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/netsuite-alternatives,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/top-erp-france,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/top-erp-spain,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/top-erp-tunisia,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/top-erp-uk,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/tunisia-textile-erp,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/blog/what-is-erp,post,en,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/en/contact,contact,en,À indexer (MUST INDEX),"coordonnées vérifiées (e-mail, téléphone, WhatsApp)",plan du site
+/en/markets,markets-index,en,À indexer (MUST INDEX),hub des six régions,plan du site
+/en/markets/europe,market,en,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/en/markets/gulf,market,en,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/en/markets/middle-east,market,en,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/en/markets/north-africa,market,en,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/en/markets/south-america,market,en,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/en/markets/tunisia,market,en,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/en/privacy,privacy,en,À indexer (MUST INDEX),"page légale : indexable, jamais prioritaire (aucun lien contextuel, par nature)",plan du site
+/en/products,products,en,À indexer (MUST INDEX),les 20 modules et les 19 éditions : page de référence du produit,plan du site
+/en/sectors,sectors-index,en,À indexer (MUST INDEX),hub des 19 éditions par métier,plan du site
+/en/sectors/agrifood,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/automotive,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/beauty,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/commerce,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/construction,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/ecommerce,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/education,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/energy,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/healthcare,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/hospitality,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/logistics,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/manufacturing,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/nonprofit,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/other,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/realestate,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/restaurant,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/services,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/textile,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/sectors/wholesale,sector,en,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/en/terms,terms,en,À indexer (MUST INDEX),"page légale : indexable, jamais prioritaire (aucun lien contextuel, par nature)",plan du site
+/es,home,es,À indexer (MUST INDEX),"page d'entrée de la marque et de l'offre ; requêtes de marque (« inovexa » : position 3,2)",plan du site
+/es/about,about,es,À indexer (MUST INDEX),présentation de l'organisation (signal de confiance) ; page courte mais utile,plan du site
+/es/blog,blog-index,es,À indexer (MUST INDEX),hub des articles par thème,plan du site
+/es/blog/erp-hidden-costs-es,post,es,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/es/blog/erp-implementation-failures-es,post,es,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/es/blog/erp-news-agentic-reality-check-2026-es,post,es,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/es/blog/erp-news-ai-finance-agents-2026-es,post,es,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/es/blog/erp-news-ai-governance-2026-es,post,es,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/es/blog/erp-news-autonomous-enterprise-2026-es,post,es,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/es/blog/erp-news-composable-api-2026-es,post,es,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/es/blog/erp-news-mediterranean-cloud-2026-es,post,es,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/es/blog/top-erp-france-es,post,es,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/es/blog/top-erp-spain-es,post,es,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/es/blog/top-erp-tunisia-es,post,es,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/es/blog/top-erp-uk-es,post,es,À indexer (MUST INDEX),"article de fond (894 à 3 431 mots), signé par l'organisation, maillé vers produits, marchés et secteurs",plan du site
+/es/contact,contact,es,À indexer (MUST INDEX),"coordonnées vérifiées (e-mail, téléphone, WhatsApp)",plan du site
+/es/markets,markets-index,es,À indexer (MUST INDEX),hub des six régions,plan du site
+/es/markets/europe,market,es,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/es/markets/gulf,market,es,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/es/markets/middle-east,market,es,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/es/markets/north-africa,market,es,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/es/markets/south-america,market,es,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/es/markets/tunisia,market,es,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/es/privacy,privacy,es,À indexer (MUST INDEX),"page légale : indexable, jamais prioritaire (aucun lien contextuel, par nature)",plan du site
+/es/products,products,es,À indexer (MUST INDEX),les 20 modules et les 19 éditions : page de référence du produit,plan du site
+/es/sectors,sectors-index,es,À indexer (MUST INDEX),hub des 19 éditions par métier,plan du site
+/es/sectors/agrifood,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/automotive,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/beauty,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/commerce,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/construction,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/ecommerce,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/education,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/energy,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/healthcare,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/hospitality,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/logistics,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/manufacturing,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/nonprofit,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/other,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/realestate,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/restaurant,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/services,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/textile,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/sectors/wholesale,sector,es,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/es/terms,terms,es,À indexer (MUST INDEX),"page légale : indexable, jamais prioritaire (aucun lien contextuel, par nature)",plan du site
+/markets,markets-index,fr,À indexer (MUST INDEX),hub des six régions,plan du site
+/markets/europe,market,fr,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/markets/gulf,market,fr,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/markets/middle-east,market,fr,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/markets/north-africa,market,fr,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/markets/south-america,market,fr,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/markets/tunisia,market,fr,À indexer (MUST INDEX),"contenu propre à chaque région (578 à 708 mots), FAQ réelle",plan du site
+/privacy,privacy,fr,À indexer (MUST INDEX),"page légale : indexable, jamais prioritaire (aucun lien contextuel, par nature)",plan du site
+/products,products,fr,À indexer (MUST INDEX),les 20 modules et les 19 éditions : page de référence du produit,plan du site
+/sectors,sectors-index,fr,À indexer (MUST INDEX),hub des 19 éditions par métier,plan du site
+/sectors/agrifood,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/automotive,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/beauty,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/commerce,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/construction,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/ecommerce,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/education,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/energy,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/healthcare,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/hospitality,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/logistics,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/manufacturing,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/nonprofit,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/other,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/realestate,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/restaurant,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/services,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/textile,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/sectors/wholesale,sector,fr,À indexer (MUST INDEX),"contenu propre à chaque métier (764 à 910 mots), FAQ réelle, appel à l'inscription",plan du site
+/terms,terms,fr,À indexer (MUST INDEX),"page légale : indexable, jamais prioritaire (aucun lien contextuel, par nature)",plan du site
+/auth/login,privé,—,Ne pas indexer (SHOULD NOT INDEX),"écran de connexion : « noindex, nofollow » en en-tête",hors plan du site
+/auth/forgot-password,privé,—,Ne pas indexer (SHOULD NOT INDEX),"écran privé : « noindex, nofollow »",hors plan du site
+/reset-password,privé,—,Ne pas indexer (SHOULD NOT INDEX),"écran privé : « noindex, nofollow »",hors plan du site
+/setup,privé,—,Ne pas indexer (SHOULD NOT INDEX),"assistant de configuration d'un compte : « noindex, nofollow »",hors plan du site
+/dashboard,privé,—,Ne pas indexer (SHOULD NOT INDEX),"application connectée : « noindex, nofollow » et Disallow dans robots.txt",hors plan du site
+/admin,privé,—,Ne pas indexer (SHOULD NOT INDEX),"espace administrateur : « noindex, nofollow » et Disallow",hors plan du site
+/transporteur,privé,—,Ne pas indexer (SHOULD NOT INDEX),"espace transporteur : « noindex, nofollow » et Disallow",hors plan du site
+/account,privé,—,Ne pas indexer (SHOULD NOT INDEX),"espace compte : « noindex, nofollow »",hors plan du site
+/api/*,API,—,Ne pas indexer (SHOULD NOT INDEX),Disallow dans robots.txt,hors plan du site
+"/index.html, /products.html, /about.html, /contact.html, /blog.html, /privacy.html, /terms.html, /pricing.html",ancienne adresse,—,Ne pas indexer (SHOULD NOT INDEX),"redirection 301 vers la page actuelle : ces adresses doivent se consolider, pas être indexées (56 d'entre elles portent 91 % des impressions Search Console des 30 derniers jours)",hors plan du site
+/blog-<article>.html (63 articles de l'ancien site),ancienne adresse,—,Ne pas indexer (SHOULD NOT INDEX),redirection 301 vers l'article actuel dans sa langue,hors plan du site
+"?utm_*, ?foo=…, /?lang=fr|es",paramètre,—,Ne pas indexer (SHOULD NOT INDEX),adresse canonique = adresse propre (testé : /products?utm_source=… → https://www.inovexa-erp.com/products ; /?lang=es → https://www.inovexa-erp.com),hors plan du site
+/auth/register?sector=<édition>,paramètre,—,Ne pas indexer (SHOULD NOT INDEX),canonical = /auth/register,hors plan du site
+adresse inconnue (404),erreur,—,Ne pas indexer (SHOULD NOT INDEX),vrai statut 404 + « noindex » (jamais de soft 404),hors plan du site

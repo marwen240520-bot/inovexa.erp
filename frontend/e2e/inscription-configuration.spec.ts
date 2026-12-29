@@ -293,6 +293,10 @@ test("la connexion d'un compte neuf mène à l'assistant, puis à l'ERP une fois
   await page.waitForURL((url) => url.pathname.startsWith("/dashboard"), { timeout: 30_000 });
 
   // Déconnexion puis nouvelle connexion : cette fois, directement l'ERP.
+  // On quitte d'abord l'ERP (document sans code applicatif, même origine) avant d'effacer la session : un ERP resté ouvert dont la session
+  // disparaît reçoit 401 à son appel suivant et se renvoie lui-même vers la connexion (mesuré : environ 0,4 s après l'effacement), ce qui
+  // interrompait parfois le « goto » du test (net::ERR_ABORTED).
+  await page.goto("/robots.txt");
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.context().clearCookies();
   await page.goto("/auth/login");

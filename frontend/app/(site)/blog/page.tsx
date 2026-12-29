@@ -16,8 +16,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata({ lang, title: seo.title, description: seo.description, paths: pathsForPage("/blog") });
 }
 
-function PostCard({ post, lang, badge }: { post: PostHead; lang: SiteLang; badge?: string }) {
+/** `featured` : l'article mis en avant se trouve juste sous le titre principal (h1), avant le titre de section « Derniers articles » :
+ *  il porte donc un titre de niveau 2 ; les autres cartes (sous un h2) un titre de niveau 3, sans saut de niveau. */
+function PostCard({ post, lang, badge, featured = false }: { post: PostHead; lang: SiteLang; badge?: string; featured?: boolean }) {
   const href = postPath(post.slug);
+  const Heading = featured ? "h2" : "h3";
   return (
     <article className="st-card" lang={post.lang}>
       <span className="st-badge">
@@ -25,7 +28,7 @@ function PostCard({ post, lang, badge }: { post: PostHead; lang: SiteLang; badge
         {/* Article non traduit dans la langue affichée : on indique sa langue */}
         {post.lang !== lang ? ` · ${post.lang.toUpperCase()}` : ""}
       </span>
-      <h3 className="st-card-title">
+      <Heading className="st-card-title">
         {/* Article d'une autre langue : lien ordinaire (le navigateur recharge la page : en-tête et pied de page dans la bonne langue) */}
         {post.lang !== lang ? (
           <a href={href} hrefLang={post.lang}>
@@ -34,7 +37,7 @@ function PostCard({ post, lang, badge }: { post: PostHead; lang: SiteLang; badge
         ) : (
           <Link href={href}>{post.title}</Link>
         )}
-      </h3>
+      </Heading>
       <p>{post.description}</p>
       <p className="st-muted">{post.dateLine}</p>
     </article>
@@ -76,7 +79,7 @@ export default async function BlogPage() {
         <div className="st-wrap">
           {featured ? (
             <div className="st-featured">
-              <PostCard post={featured} lang={lang} badge={t("blog.featured")} />
+              <PostCard post={featured} lang={lang} badge={t("blog.featured")} featured />
             </div>
           ) : null}
           <header className="st-section-head">

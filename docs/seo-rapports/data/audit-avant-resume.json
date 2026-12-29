@@ -1,0 +1,598 @@
+{
+  "label": "avant",
+  "base": "http://localhost:3010",
+  "site": "https://www.inovexa-erp.com",
+  "date": "2026-12-25T16:18:08.247Z",
+  "secondes": 9,
+  "robots": {
+    "status": 200,
+    "sitemaps": [
+      "https://www.inovexa-erp.com/sitemap.xml"
+    ],
+    "groupes": [
+      {
+        "agents": [
+          "*"
+        ],
+        "regles": [
+          "allow: /",
+          "disallow: /api/",
+          "disallow: /dashboard/",
+          "disallow: /admin/",
+          "disallow: /transporteur/"
+        ]
+      }
+    ]
+  },
+  "sitemap": {
+    "status": 200,
+    "type": "urlset",
+    "adresses": 173,
+    "parLangue": {
+      "fr": 54,
+      "en": 73,
+      "es": 46
+    },
+    "parType": {
+      "home": 3,
+      "about": 3,
+      "register": 1,
+      "blog-index": 3,
+      "post": 70,
+      "contact": 3,
+      "markets-index": 3,
+      "market": 18,
+      "privacy": 3,
+      "products": 3,
+      "sectors-index": 3,
+      "sector": 57,
+      "terms": 3
+    },
+    "avecLastmod": 160,
+    "avecVideo": 3,
+    "avecHreflang": 172
+  },
+  "pages": {
+    "total": 173,
+    "ok200": 173,
+    "canonicalOk": 173,
+    "sansH1Unique": 0,
+    "titre": {
+      "min": 27,
+      "max": 60
+    },
+    "description": {
+      "min": 110,
+      "max": 160
+    }
+  },
+  "mots": {
+    "accueil": {
+      "n": 3,
+      "min": 1155,
+      "median": 1235,
+      "max": 1247
+    },
+    "produits": {
+      "n": 3,
+      "min": 2427,
+      "median": 2585,
+      "max": 2599
+    },
+    "secteurs": {
+      "n": 57,
+      "min": 764,
+      "median": 842,
+      "max": 910
+    },
+    "marches": {
+      "n": 18,
+      "min": 578,
+      "median": 627,
+      "max": 708
+    },
+    "articles": {
+      "n": 70,
+      "min": 894,
+      "median": 1691,
+      "max": 3428
+    }
+  },
+  "profondeur": {
+    "0": 1,
+    "1": 27,
+    "2": 105,
+    "3": 40
+  },
+  "ttfbLocal": {
+    "min": 19,
+    "mediane": 60,
+    "max": 240
+  },
+  "problemes": {
+    "parGravite": {
+      "critique": 0,
+      "important": 1,
+      "mineur": 30,
+      "info": 14
+    },
+    "parCode": {
+      "sitemap-sans-lastmod": 13,
+      "hierarchie-titres": 4,
+      "jsonld-absent": 1,
+      "contenu-tres-semblable": 20,
+      "sans-lien-contextuel": 6,
+      "sonde-favicon": 1
+    }
+  },
+  "ressemblance": [
+    {
+      "group": "fr|sector",
+      "pages": 19,
+      "maxSimilarity": 0.379,
+      "pair": [
+        "/sectors/restaurant",
+        "/sectors/hospitality"
+      ],
+      "pairsOver35": 9
+    },
+    {
+      "group": "en|sector",
+      "pages": 19,
+      "maxSimilarity": 0.374,
+      "pair": [
+        "/en/sectors/services",
+        "/en/sectors/realestate"
+      ],
+      "pairsOver35": 4
+    },
+    {
+      "group": "es|sector",
+      "pages": 19,
+      "maxSimilarity": 0.374,
+      "pair": [
+        "/es/sectors/services",
+        "/es/sectors/realestate"
+      ],
+      "pairsOver35": 7
+    },
+    {
+      "group": "fr|market",
+      "pages": 6,
+      "maxSimilarity": 0.177,
+      "pair": [
+        "/markets/middle-east",
+        "/markets/south-america"
+      ],
+      "pairsOver35": 0
+    },
+    {
+      "group": "en|market",
+      "pages": 6,
+      "maxSimilarity": 0.16,
+      "pair": [
+        "/en/markets/north-africa",
+        "/en/markets/middle-east"
+      ],
+      "pairsOver35": 0
+    },
+    {
+      "group": "es|market",
+      "pages": 6,
+      "maxSimilarity": 0.184,
+      "pair": [
+        "/es/markets/middle-east",
+        "/es/markets/south-america"
+      ],
+      "pairsOver35": 0
+    },
+    {
+      "group": "en|post",
+      "pages": 39,
+      "maxSimilarity": 0.1,
+      "pair": [
+        "/en/blog/erp-news-autonomous-enterprise-2026",
+        "/en/blog/erp-news-agentic-reality-check-2026"
+      ],
+      "pairsOver35": 0
+    },
+    {
+      "group": "es|post",
+      "pages": 12,
+      "maxSimilarity": 0.104,
+      "pair": [
+        "/es/blog/erp-news-autonomous-enterprise-2026-es",
+        "/es/blog/erp-news-agentic-reality-check-2026-es"
+      ],
+      "pairsOver35": 0
+    },
+    {
+      "group": "fr|post",
+      "pages": 19,
+      "maxSimilarity": 0.104,
+      "pair": [
+        "/blog/logiciel-gestion-de-stock-fr",
+        "/blog/eviter-rupture-surstock-pme-fr"
+      ],
+      "pairsOver35": 0
+    }
+  ],
+  "liensHorsPlan": {
+    "sondes": 1,
+    "ok200": 1,
+    "adresses200": [
+      {
+        "path": "/auth/login",
+        "noindex": true
+      }
+    ]
+  },
+  "sondes": [
+    {
+      "name": "404-page-inconnue",
+      "url": "/zz-inconnu-123",
+      "status": 404,
+      "location": null,
+      "ok": true,
+      "detail": "attendu 404",
+      "robots": ""
+    },
+    {
+      "name": "404-secteur-inconnu",
+      "url": "/en/sectors/zz-inconnu",
+      "status": 404,
+      "location": null,
+      "ok": true,
+      "detail": "attendu 404",
+      "robots": ""
+    },
+    {
+      "name": "404-marche-inconnu",
+      "url": "/markets/zz-inconnu",
+      "status": 404,
+      "location": null,
+      "ok": true,
+      "detail": "attendu 404",
+      "robots": ""
+    },
+    {
+      "name": "404-article-inconnu",
+      "url": "/blog/zz-inconnu",
+      "status": 404,
+      "location": null,
+      "ok": true,
+      "detail": "attendu 404",
+      "robots": ""
+    },
+    {
+      "name": "404-es-inconnu",
+      "url": "/es/zz-inconnu",
+      "status": 404,
+      "location": null,
+      "ok": true,
+      "detail": "attendu 404",
+      "robots": ""
+    },
+    {
+      "name": "barre-finale",
+      "url": "/products/",
+      "status": 308,
+      "location": "/products",
+      "ok": true,
+      "detail": "attendu 308 vers /products",
+      "robots": ""
+    },
+    {
+      "name": "ancienne-adresse-index-html",
+      "url": "/index.html",
+      "status": 301,
+      "location": "/",
+      "ok": true,
+      "detail": "attendu 301 → /",
+      "robots": ""
+    },
+    {
+      "name": "ancienne-adresse-products-html",
+      "url": "/products.html",
+      "status": 301,
+      "location": "/en/products",
+      "ok": true,
+      "detail": "attendu 301 → /en/products",
+      "robots": ""
+    },
+    {
+      "name": "verification-search-console",
+      "url": "/googleac117bf8beba79a1.html",
+      "status": 200,
+      "location": null,
+      "ok": true,
+      "detail": "attendu 200",
+      "robots": ""
+    },
+    {
+      "name": "image-partage-fr",
+      "url": "/images/og/inovexa-erp-fr.png",
+      "status": 200,
+      "location": null,
+      "ok": true,
+      "detail": "attendu 200",
+      "robots": ""
+    },
+    {
+      "name": "logo",
+      "url": "/images/logo.png",
+      "status": 200,
+      "location": null,
+      "ok": true,
+      "detail": "attendu 200",
+      "robots": ""
+    },
+    {
+      "name": "manifest",
+      "url": "/manifest.webmanifest",
+      "status": 200,
+      "location": null,
+      "ok": true,
+      "detail": "attendu 200",
+      "robots": ""
+    },
+    {
+      "name": "favicon",
+      "url": "/favicon.ico",
+      "status": 404,
+      "location": null,
+      "ok": false,
+      "detail": "attendu 200",
+      "robots": ""
+    },
+    {
+      "name": "parametre-utm",
+      "url": "/products?utm_source=audit",
+      "status": 200,
+      "ok": true,
+      "detail": "canonical https://www.inovexa-erp.com/products"
+    },
+    {
+      "name": "page-privee",
+      "url": "/auth/login",
+      "status": 200,
+      "location": null,
+      "ok": true,
+      "detail": "noindex=true robots.txt=autorisée",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "name": "page-privee",
+      "url": "/auth/forgot-password",
+      "status": 200,
+      "location": null,
+      "ok": true,
+      "detail": "noindex=true robots.txt=autorisée",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "name": "page-privee",
+      "url": "/reset-password",
+      "status": 200,
+      "location": null,
+      "ok": true,
+      "detail": "noindex=true robots.txt=autorisée",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "name": "page-privee",
+      "url": "/setup",
+      "status": 200,
+      "location": null,
+      "ok": true,
+      "detail": "noindex=true robots.txt=autorisée",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "name": "page-privee",
+      "url": "/dashboard",
+      "status": 200,
+      "location": null,
+      "ok": true,
+      "detail": "noindex=true robots.txt=autorisée",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "name": "page-privee",
+      "url": "/admin",
+      "status": 200,
+      "location": null,
+      "ok": true,
+      "detail": "noindex=true robots.txt=autorisée",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "name": "page-privee",
+      "url": "/transporteur",
+      "status": 404,
+      "location": null,
+      "ok": true,
+      "detail": "noindex=true robots.txt=autorisée",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "name": "page-privee",
+      "url": "/account",
+      "status": 200,
+      "location": null,
+      "ok": true,
+      "detail": "noindex=true robots.txt=autorisée",
+      "robots": "noindex, nofollow"
+    }
+  ],
+  "redirectionLangue": [
+    {
+      "name": "accueil-navigateur-anglais",
+      "url": "/",
+      "status": 307,
+      "location": "/en",
+      "vary": "Accept-Language, Cookie, User-Agent"
+    },
+    {
+      "name": "accueil-navigateur-espagnol",
+      "url": "/",
+      "status": 307,
+      "location": "/es",
+      "vary": "Accept-Language, Cookie, User-Agent"
+    },
+    {
+      "name": "accueil-navigateur-francais",
+      "url": "/",
+      "status": 200,
+      "location": "",
+      "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding"
+    },
+    {
+      "name": "accueil-googlebot",
+      "url": "/",
+      "status": 200,
+      "location": "",
+      "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding"
+    },
+    {
+      "name": "accueil-cookie-fr",
+      "url": "/",
+      "status": 200,
+      "location": "",
+      "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding"
+    },
+    {
+      "name": "produits-navigateur-anglais",
+      "url": "/products",
+      "status": 307,
+      "location": "/en/products",
+      "vary": "Accept-Language, Cookie, User-Agent"
+    },
+    {
+      "name": "produits-navigateur-espagnol",
+      "url": "/products",
+      "status": 307,
+      "location": "/es/products",
+      "vary": "Accept-Language, Cookie, User-Agent"
+    },
+    {
+      "name": "produits-cookie-en",
+      "url": "/products",
+      "status": 307,
+      "location": "/en/products",
+      "vary": "Accept-Language, Cookie, User-Agent"
+    },
+    {
+      "name": "marche-tunisie-navigateur-anglais",
+      "url": "/markets/tunisia",
+      "status": 307,
+      "location": "/en/markets/tunisia",
+      "vary": "Accept-Language, Cookie, User-Agent"
+    },
+    {
+      "name": "article-fr-navigateur-anglais",
+      "url": "/blog/top-erp-tunisia-fr",
+      "status": 200,
+      "location": "",
+      "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding"
+    }
+  ],
+  "rendu": [
+    {
+      "path": "/",
+      "rawTitle": "Inovexa ERP Tunisie | Logiciel ERP Cloud pour Entreprises",
+      "domTitle": "Inovexa ERP | Free Cloud ERP Software for Businesses",
+      "sameTitle": false,
+      "rawH1": "L'avenir de la gestion d'entreprise commence ici.",
+      "domH1": "The future of business management starts here.",
+      "sameH1": false,
+      "rawCanonical": "https://www.inovexa-erp.com",
+      "domCanonical": "https://www.inovexa-erp.com/en",
+      "sameCanonical": false,
+      "rawWords": 1235,
+      "domWords": 1155,
+      "rawLinks": 68,
+      "domLinks": 70
+    },
+    {
+      "path": "/en",
+      "rawTitle": "Inovexa ERP | Free Cloud ERP Software for Businesses",
+      "domTitle": "Inovexa ERP | Free Cloud ERP Software for Businesses",
+      "sameTitle": true,
+      "rawH1": "The future of business management starts here.",
+      "domH1": "The future of business management starts here.",
+      "sameH1": true,
+      "rawCanonical": "https://www.inovexa-erp.com/en",
+      "domCanonical": "https://www.inovexa-erp.com/en",
+      "sameCanonical": true,
+      "rawWords": 1155,
+      "domWords": 1155,
+      "rawLinks": 68,
+      "domLinks": 70
+    },
+    {
+      "path": "/products",
+      "rawTitle": "Modules ERP | Stock, Ventes, Achats, Comptabilité – Inovexa",
+      "domTitle": "ERP Modules | Stock, Sales, Purchasing, Accounting – Inovexa",
+      "sameTitle": false,
+      "rawH1": "Modules ERP : ventes, stock, achats, facturation et comptabilité",
+      "domH1": "ERP modules: sales, stock, purchasing, invoicing and accounting",
+      "sameH1": false,
+      "rawCanonical": "https://www.inovexa-erp.com/products",
+      "domCanonical": "https://www.inovexa-erp.com/en/products",
+      "sameCanonical": false,
+      "rawWords": 2599,
+      "domWords": 2427,
+      "rawLinks": 124,
+      "domLinks": 124
+    },
+    {
+      "path": "/en/sectors/commerce",
+      "rawTitle": "Inovexa ERP Retail | Free, 100% online ERP",
+      "domTitle": "Inovexa ERP Retail | Free, 100% online ERP",
+      "sameTitle": true,
+      "rawH1": "Inovexa ERP Retail",
+      "domH1": "Inovexa ERP Retail",
+      "sameH1": true,
+      "rawCanonical": "https://www.inovexa-erp.com/en/sectors/commerce",
+      "domCanonical": "https://www.inovexa-erp.com/en/sectors/commerce",
+      "sameCanonical": true,
+      "rawWords": 892,
+      "domWords": 892,
+      "rawLinks": 63,
+      "domLinks": 63
+    },
+    {
+      "path": "/markets/tunisia",
+      "rawTitle": "ERP Tunisie : logiciel de gestion cloud gratuit | Inovexa",
+      "domTitle": "ERP Software for Tunisia: Free Cloud ERP | Inovexa ERP",
+      "sameTitle": false,
+      "rawH1": "Logiciel ERP en Tunisie : gestion cloud gratuite pour votre entreprise",
+      "domH1": "ERP software in Tunisia: free cloud management for your business",
+      "sameH1": false,
+      "rawCanonical": "https://www.inovexa-erp.com/markets/tunisia",
+      "domCanonical": "https://www.inovexa-erp.com/en/markets/tunisia",
+      "sameCanonical": false,
+      "rawWords": 617,
+      "domWords": 612,
+      "rawLinks": 70,
+      "domLinks": 71
+    },
+    {
+      "path": "/en/blog/best-open-source-erp",
+      "rawTitle": "12 Best Open-Source ERP Systems in 2026 (Free, Self-Hosted)",
+      "domTitle": "12 Best Open-Source ERP Systems in 2026 (Free, Self-Hosted)",
+      "sameTitle": true,
+      "rawH1": "12 Best Open-Source ERP Systems in 2026 (Free and Self-Hosted)",
+      "domH1": "12 Best Open-Source ERP Systems in 2026 (Free and Self-Hosted)",
+      "sameH1": true,
+      "rawCanonical": "https://www.inovexa-erp.com/en/blog/best-open-source-erp",
+      "domCanonical": "https://www.inovexa-erp.com/en/blog/best-open-source-erp",
+      "sameCanonical": true,
+      "rawWords": 3171,
+      "domWords": 3171,
+      "rawLinks": 70,
+      "domLinks": 70
+    }
+  ]
+}
