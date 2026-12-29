@@ -17,12 +17,14 @@ import AuthShell, {
 import { EditionChip, EditionPicker } from "@/components/auth/EditionPicker";
 import ModulePicker from "@/components/modules/ModulePicker";
 import AvatarPicker from "@/components/setup/AvatarPicker";
+import FlagSelect, { type FlagOption } from "@/components/setup/FlagSelect";
 import { SETUP_STYLES } from "@/components/setup/setupStyles";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useSectorOptions } from "@/hooks/useSectorOptions";
 import { ApiError, api } from "@/lib/api";
 import { refreshCompanyProfile, resetCompanyProfile } from "@/lib/company-profile";
 import { countryOptions, currencyOptions } from "@/lib/countries";
+import { flagCodeForLanguage } from "@/lib/flags";
 import { resumeSession } from "@/lib/authFlow";
 import { moduleBlurb, moduleName, orderedSelection, pickerLayout, recommendedSelection, selectableModules } from "@/lib/modulePicker";
 import { modulePickerTextsFor } from "@/lib/modulePickerTexts";
@@ -43,6 +45,9 @@ interface SetupResult {
 
 /** Noms des langues, écrits dans leur propre langue (on reconnaît la sienne quelle que soit la langue affichée). */
 const LANGUAGE_NAMES: Record<string, string> = { fr: "Français", en: "English", es: "Español" };
+
+/** Choix du champ « Langue » : drapeau + nom de la langue écrit dans cette langue (français → France, anglais → Royaume-Uni, espagnol → Espagne). */
+const LANGUAGE_CHOICES: FlagOption[] = SETUP_LANGS.map((code) => ({ value: code, label: LANGUAGE_NAMES[code], flag: flagCodeForLanguage(code), lang: code }));
 
 type Phase = "loading" | "ready" | "failed" | "done";
 
@@ -165,6 +170,7 @@ export default function SetupWizard() {
   }, [phase, view, step, form]);
 
   const countries = useMemo(() => countryOptions(language), [language]);
+  const countryChoices = useMemo<FlagOption[]>(() => countries.map((c) => ({ value: c.code, label: c.name, flag: c.code })), [countries]);
   const currencies = useMemo(() => currencyOptions(language), [language]);
   const abroad = isAbroad(form.countryCode);
   const chosen = sectors.find((s) => s.code === form.sector) || null;
@@ -312,12 +318,8 @@ export default function SetupWizard() {
               <AuthField id={fieldId("phone")} label={tx.phone} icon={<IconPhone />} type="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} autoComplete="tel" inputMode="tel" maxLength={30} hint={phoneHint} error={errorText("phone")} required />
             </div>
             <div className="lg-cols">
-              <SelectField id={fieldId("language")} label={st.languageLabel} icon={<IconFile />} value={form.language} onChange={onLanguage} hint={st.languageHint} disabled={saving}>
-                {SETUP_LANGS.map((code) => <option key={code} value={code} lang={code}>{LANGUAGE_NAMES[code]}</option>)}
-              </SelectField>
-              <SelectField id={fieldId("countryCode")} label={st.countryLabel} icon={<IconPin />} value={form.countryCode} onChange={(code) => { setForm((prev) => withCountry(prev, code)); setErrors((prev) => ({ ...prev, currency: undefined, phone: undefined, taxId: undefined })); }} hint={st.countryHint} disabled={saving} autoComplete="country">
-                {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-              </SelectField>
+              <FlagSelect id={fieldId("language")} label={st.languageLabel} icon={<IconFile />} value={form.language} options={LANGUAGE_CHOICES} onChange={onLanguage} hint={st.languageHint} disabled={saving} />
+              <FlagSelect id={fieldId("countryCode")} label={st.countryLabel} icon={<IconPin />} value={form.countryCode} options={countryChoices} onChange={(code) => { setForm((prev) => withCountry(prev, code)); setErrors((prev) => ({ ...prev, currency: undefined, phone: undefined, taxId: undefined })); }} hint={st.countryHint} disabled={saving} />
             </div>
             {abroad ? (
               <SelectField id={fieldId("currency")} label={tx.currency} icon={<IconHash />} value={form.currency} onChange={(code) => set("currency", code)} hint={tx.currencyHint} error={errorText("currency")} disabled={saving} required empty={form.currency === ""}>

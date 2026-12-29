@@ -51,6 +51,19 @@ export async function submitRegistration(page: Page, email: string, path = "/aut
 /** Bouton principal de l'assistant : « Continuer » aux trois premières étapes, « Terminer la configuration » à la dernière (étape « Modules »). */
 export const setupNext = (page: Page) => page.locator("form.su-root button[type=submit]");
 
+/**
+ * Choisit une valeur dans une liste à drapeaux de l'assistant (champs « Langue » et « Pays ») comme le fait une personne : ouvrir la liste, puis
+ * cliquer l'option — repérée par sa valeur (« en », « FR »), donc sans dépendre de la langue d'affichage. `field` est l'identifiant du champ
+ * (« #su-language », « #su-countryCode »).
+ */
+export async function chooseFlagOption(page: Page, field: string, value: string): Promise<void> {
+  const control = page.locator(field);
+  await control.click();
+  await expect(control).toHaveAttribute("aria-expanded", "true");
+  await page.locator(`${field}-list [role="option"][data-value="${value}"]`).click();
+  await expect(control).toHaveAttribute("aria-expanded", "false");
+}
+
 export interface SetupInput {
   name?: string; phone?: string; company: string; edition?: string;
   /** Modules à ouvrir (clés du catalogue). Sans cette liste : ceux que l'édition conseille, tels que l'assistant les propose. */

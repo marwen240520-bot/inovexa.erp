@@ -220,6 +220,17 @@ const nextConfig = {
           },
         ],
       },
+      // Drapeaux des pays (public/flags, 250 petits SVG de moins de 6 Ko, un par code ISO) : une semaine en cache navigateur, puis revalidation
+      // en arrière-plan. Les noms ne portent pas d'empreinte : un an « immutable » garderait un fichier corrigé invisible trop longtemps.
+      {
+        source: '/flags/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=604800, stale-while-revalidate=2592000',
+          },
+        ],
+      },
       {
         source: '/logo.png',
         headers: [

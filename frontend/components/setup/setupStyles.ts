@@ -1,6 +1,9 @@
 // components/setup/setupStyles.ts
 // Styles propres à l'assistant de configuration (classes « su- »). Ils s'appuient sur les variables --lg-* du cadre des écrans d'accès
 // (components/auth/AuthShell.tsx) : même thème clair/sombre, mêmes champs (« lg-field », « lg-input »…) et mêmes boutons que l'inscription.
+// Les listes à drapeaux (langue, pays) ont leurs propres styles (flagSelectStyles.ts), ajoutés ici à la fin.
+import { FLAG_SELECT_STYLES } from "./flagSelectStyles";
+
 export const SETUP_STYLES = `
 .su-root { display: flex; flex-direction: column; gap: 4px; }
 .su-progress { margin: 4px 0 18px; }
@@ -47,4 +50,4 @@ export const SETUP_STYLES = `
   .su-steps > li { font-size: 11.5px; }
 }
 @media (prefers-reduced-motion: reduce) { .su-pill { transition: none !important; } }
-`;
+${FLAG_SELECT_STYLES}`;

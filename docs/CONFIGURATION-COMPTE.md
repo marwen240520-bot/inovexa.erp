@@ -15,7 +15,8 @@ icônes de secteurs de la page d'accueil. Il complète `docs/SAAS-API.md` (route
 
 1. **Profil** — photo de profil (facultative : JPEG, PNG, WebP ou GIF, 5 Mo), nom et prénom, téléphone, langue de l'application (français, anglais,
    espagnol : elle s'applique tout de suite), pays de la société et devise des comptes (dinar tunisien imposé pour la Tunisie ; ailleurs, la devise
-   du pays est proposée et modifiable, et le numéro de téléphone s'écrit avec son indicatif).
+   du pays est proposée et modifiable, et le numéro de téléphone s'écrit avec son indicatif). **La langue et le pays se choisissent dans une liste
+   à drapeaux** (voir le § 5 bis).
 2. **Société** — nom (seul champ obligatoire), forme juridique, identifiant fiscal (contrôlé selon le pays), adresse, ville.
 3. **Secteur** — les 19 éditions d'Inovexa ERP (logo, nom, slogan, modules métier ; recherche par métier ou par module). Le bouton « Continuer »
    n'apparaît qu'une fois une édition choisie. (La case « Activer d'office les modules conseillés » de l'ancienne version est remplacée par l'étape 4.)
@@ -119,6 +120,29 @@ Produits : `frontend/components/site/SectorIcon.tsx`) à la place des icônes de
 page Produits, qui reste en place), nomme le secteur au survol et au clavier, et reste accessible (`aria-label`). La section « Modules » plus bas sur la page
 garde les pictogrammes des **modules** : seule l'orbite a changé. Comme avant, l'orbite est masquée sous 1200 px de large (tablette et téléphone).
 
+## 5 bis. Drapeaux dans les listes « Langue » et « Pays » de l'assistant (v18.2)
+
+À l'étape « Profil », les deux champs de choix montrent **le drapeau** dans le champ fermé et devant chaque option : trois drapeaux pour la langue
+(français → France, anglais → Royaume-Uni, espagnol → Espagne : les mêmes pays que dans le menu de langue en haut de page, qui garde ses drapeaux dessinés), **250** pour le pays (un par
+code de `COUNTRY_CODES`, Kosovo compris). Rien d'autre ne change : mêmes valeurs, même règle devise / téléphone / identifiant fiscal, même envoi au serveur.
+
+- **Pourquoi une liste faite sur mesure** : une balise `<select>` native ne peut pas contenir d'images, et les drapeaux en émojis ne s'affichent pas
+  sous Windows (Chrome et Edge montrent deux lettres à la place). Le composant (`frontend/components/setup/FlagSelect.tsx`) suit le motif ARIA
+  « select-only combobox » : le champ est un `combobox`, la liste un `listbox`, chaque ligne un `option` (`aria-selected`, `aria-activedescendant`).
+  Le drapeau est décoratif (`alt=""`) : un lecteur d'écran lit le **nom** du pays ou de la langue, pas une image.
+- **Drapeaux hébergés par le site** : 250 fichiers SVG (≈ 165 Ko en tout, 5,3 Ko au plus) dans `frontend/public/flags/<code>.svg`, tirés du paquet npm
+  `country-flag-icons` 1.6.22 (licence MIT, reproduite dans `frontend/public/flags/LICENSE.txt`). Aucune requête vers un site tiers, la politique de
+  sécurité du contenu (`img-src 'self'`) est inchangée. Les drapeaux des lignes ne se chargent que lorsqu'elles approchent de l'écran
+  (`loading="lazy"`) ; celui du champ se charge tout de suite. Cache : `public, max-age=604800, stale-while-revalidate=2592000` sur `/flags/*`
+  (`frontend/next.config.js`).
+- **Clavier** : ↓ ↑ Entrée ou Espace ouvrent la liste ; une fois ouverte, ↓ ↑ Début Fin PgPréc PgSuiv déplacent, Entrée ou Espace valident, Échap ferme,
+  Alt+↑ valide, Tab valide puis passe au champ suivant. **Taper le début d'un nom** va à la ligne correspondante, sans tenir compte des accents ni de la casse
+  (« etats » trouve « États-Unis », « mar » mène à « Maroc ») ; la même lettre répétée passe au nom suivant.
+- **Écran et téléphone** : la liste s'ouvre vers le haut quand il manque de place en dessous ; sa hauteur suit la place disponible (trois tailles,
+  sans style en ligne) ; sur téléphone les lignes font 48 px de haut. Thèmes clair et sombre : même fond opaque que les champs de l'assistant.
+- **Ce qui est perdu (décision à valider)** : le champ « Pays » n'est plus un `<select>` natif, donc l'**autoremplissage du navigateur**
+  (`autoComplete="country"`) ne le remplit plus ; le pays reste modifiable d'un clic. La page Paramètres, elle, garde ses propres listes.
+
 ## 6. Décisions prises par défaut, à valider
 
 1. **L'assistant ne concerne que les nouveaux comptes.** Les comptes existants ne sont jamais renvoyés vers l'assistant.
@@ -142,6 +166,8 @@ garde les pictogrammes des **modules** : seule l'orbite a changé. Comme avant, 
 | Interface, unitaires | `frontend/tests/setup.test.ts`, `frontend/tests/orbit.test.ts` | logique de l'assistant (étapes, validation, pays/devise, photo, brouillon, textes fr/en/es), orbite (19 secteurs, géométrie) : 33 + 7 tests |
 | Navigateur | `frontend/e2e/inscription-configuration.spec.ts` | inscription allégée ; parcours complet (photo, langue, pays/devise, société, secteur, reprise après rechargement, Entrée dans la recherche) ; retour forcé et reconnexion ; édition choisie sur le site ; téléphone (390 × 844, sans défilement horizontal) ; configuration terminée dans un autre onglet : 8 parcours |
 | Navigateur | `frontend/e2e/inscription-edition.spec.ts` | page Produits, accueil (tuiles et orbite des 19 secteurs), section « Modules » : 4 parcours |
+| Interface, unitaires | `frontend/tests/flags.test.ts`, `frontend/tests/flag-select.test.ts` | drapeaux : un fichier par pays de `COUNTRY_CODES`, aucun fichier en trop, SVG sans script ni adresse externe, langue → drapeau (9 tests) ; logique de la liste : recherche en tapant, touches, placement (18 tests) |
+| Navigateur | `frontend/e2e/setup-drapeaux.spec.ts` | listes à drapeaux de l'étape « Profil » : langue (trois drapeaux, souris et clavier, la langue de l'écran change), pays (250 lignes, recherche en tapant, devise qui suit, retour en Tunisie, fichiers servis en `image/svg+xml` avec cache), accessibilité, téléphone : 4 parcours |
 
 `frontend/e2e/helpers.ts` et `fixtures.ts` (utilisés par toutes les séries navigateur) passent par l'inscription minimale puis la configuration, et ne dépendent
 pas de la langue du navigateur.

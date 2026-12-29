@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { API, PASSWORD, TINY_PNG, completeSetup, modulePicker, pickSetupModules, registerMinimalByApi, revealModule, submitRegistration } from "./helpers";
+import { API, PASSWORD, TINY_PNG, chooseFlagOption, completeSetup, modulePicker, pickSetupModules, registerMinimalByApi, revealModule, submitRegistration } from "./helpers";
 
 /**
  * Inscription allégée puis assistant « Configurez votre compte », dans un vrai navigateur :
@@ -97,21 +97,21 @@ test("inscription → profil → société → édition → ERP : tout est enreg
   await expect(page.getByRole("heading", { name: "Votre profil" })).toBeVisible();
 
   // Langue : le changement s'applique tout de suite.
-  await page.locator("#su-language").selectOption("en");
+  await chooseFlagOption(page, "#su-language", "en");
   await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
   await expect(page.getByText("Step 1 of 4")).toBeVisible();
-  await page.locator("#su-language").selectOption("fr");
+  await chooseFlagOption(page, "#su-language", "fr");
   await expect(page.getByRole("heading", { name: "Votre profil" })).toBeVisible();
 
   // Pays étranger : devise à choisir (celle du pays proposée), numéro avec indicatif.
-  await page.locator("#su-countryCode").selectOption("FR");
+  await chooseFlagOption(page, "#su-countryCode", "FR");
   await expect(page.locator("#su-currency")).toHaveValue("EUR");
   await expect(page.getByTestId("setup-currency-fixed")).toHaveCount(0);
   await page.fill("#su-name", "Amel Ben Youssef");
   await page.fill("#su-phone", "06 12 34 56 78");
   await page.getByRole("button", { name: "Continuer" }).click();
   await expect(page.locator("#su-phone-err")).toContainText("indicatif du pays");
-  await page.locator("#su-countryCode").selectOption("TN");
+  await chooseFlagOption(page, "#su-countryCode", "TN");
   await expect(page.getByTestId("setup-currency-fixed")).toBeVisible();
 
   // Photo de profil : envoyée tout de suite, visible, puis retirée.
