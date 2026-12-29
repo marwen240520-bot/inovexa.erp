@@ -207,7 +207,7 @@
                 {
                   "t": "p",
                   "c": [
-                    "Maroc, Algérie, Libye, Égypte : votre devise, vos taux de TVA et votre identifiant fiscal. Gestion complète, sans paie ni e-facturation locale."
+                    "Maroc, Algérie, Libye, Égypte : votre devise, vos taux de TVA et votre identifiant fiscal. Ventes, stock, achats, facturation, caisse et comptabilité."
                   ]
                 }
               ],
@@ -227,7 +227,7 @@
                 {
                   "t": "p",
                   "c": [
-                    "SAR, AED, QAR, KWD, BHD et OMR avec les bonnes décimales, et vos taux de TVA. Sans interface en arabe ni ZATCA : à vérifier avant de vous inscrire."
+                    "SAR, AED, QAR, KWD, BHD et OMR avec les bonnes décimales, et vos taux de TVA. Interface en anglais, français et espagnol."
                   ]
                 }
               ],
@@ -247,7 +247,7 @@
                 {
                   "t": "p",
                   "c": [
-                    "Jordanie, Liban, Irak, Turquie : dinars à trois décimales, vos taux de TVA et votre devise. Sans arabe ni turc à l'écran, sans e-facturation locale."
+                    "Jordanie, Liban, Irak, Turquie : dinars à trois décimales, vos taux de TVA et votre devise. Interface en français, anglais et espagnol."
                   ]
                 }
               ],
@@ -267,7 +267,7 @@
                 {
                   "t": "p",
                   "c": [
-                    "Euro, livre sterling ou franc suisse, taux de TVA libres, interface en français, anglais et espagnol. Sans e-facture européenne ni TVA intracommunautaire."
+                    "Euro, livre sterling ou franc suisse, taux de TVA libres, interface en français, anglais et espagnol. Stock, achats, caisse et comptabilité."
                   ]
                 }
               ],
@@ -287,7 +287,7 @@
                 {
                   "t": "p",
                   "c": [
-                    "Interface en espagnol, votre devise, votre IVA et votre identifiant fiscal. Sans portugais pour le Brésil et sans facturation électronique locale."
+                    "Interface en espagnol, votre devise, votre IVA et votre identifiant fiscal. Gratuit, 100 % en ligne."
                   ]
                 }
               ],

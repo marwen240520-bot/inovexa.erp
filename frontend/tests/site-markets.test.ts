@@ -1,5 +1,6 @@
 // Pages « marché » (/markets, /markets/<région>) : six régions × trois langues, contenu honnête (aucune promesse inventée ; le bloc « ce que l'ERP ne fait pas
-// encore » n'existe plus, les limites utiles restent dites dans les questions fréquentes), titres et descriptions dans les limites.
+// encore » n'existe plus, les limites utiles restent dites dans l'introduction et les questions fréquentes, jamais dans le résumé ni la description Google),
+// titres et descriptions dans les limites.
 // Les faits (décimales, devises, taux) sont vérifiés contre docs/INTERNATIONAL.md ; les éditions et les articles cités existent vraiment.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,6 +21,37 @@ const E_INVOICING: Record<Lang, RegExp> = { fr: /factur\S* électronique|e-factu
 const PDF_LANGUAGES: Record<Lang, RegExp> = { fr: /PDF en (?:français|anglais|espagnol)/, en: /PDF in (?:French|English|Spanish)/, es: /PDF en (?:francés|inglés|español)/ };
 /** Le bloc retiré (et les anciens libellés français des PDF) ne doivent revenir dans aucune page. */
 const REMOVED = [/ne fait pas encore|does not do yet|todavía no hace/i, /libellés[^.]{0,40}en français|french labels|labels are in french|etiquetas[^.]{0,40}en francés/i];
+/** Formules de limite (« sans arabe », « No ZATCA », « à vérifier »…) : retirées du résumé (cartes de /markets et de la page Produits) et de la description Google
+ *  à la demande du propriétaire du produit (29/12/2026). Elles restent dites dans l'introduction (lead) et dans les questions fréquentes. */
+const LIMIT_WORDING: Record<Lang, RegExp> = {
+  fr: /\bsans (?:interface|arabe|turc|portugais|paie|e-?factur\S*|facturation|ZATCA)|ni ZATCA|à vérifier|pour le moment/i,
+  en: /\bno (?:arabic|portuguese|turkish|european|local|zatca|payroll)|\bwithout (?:payroll|arabic|local)|check (?:first|before)|\bnot yet\b|\bfor now\b|on screen yet/i,
+  es: /\bsin (?:interfaz|árabe|turco|portugués|nómina|e-?factura|facturación|ZATCA)|ni ZATCA|compruébelo|por ahora|todavía no/i,
+};
+/** La limite principale que l'introduction de chaque région continue de dire (la région « north-africa » n'en a pas : elle dit seulement ce qui ne s'applique pas). */
+const LEAD_LIMIT: Record<string, RegExp> = { gulf: /ZATCA/, 'middle-east': /arabic|arabe|árabe/i, europe: /e-?invoic|électronique|electrónica/i, 'south-america': /portug/i };
+
+/** Texte brut d'un bloc de page (chaînes, blocs `{ c }` ou `{ items }` imbriqués). */
+function plain(node: unknown): string {
+  if (typeof node === 'string') return node;
+  if (Array.isArray(node)) return node.map(plain).join('');
+  if (node && typeof node === 'object') {
+    const record = node as { c?: unknown; items?: unknown };
+    return plain(record.c ?? record.items ?? '');
+  }
+  return '';
+}
+
+/** Les cartes « marché » d'une page de contenu : tout objet qui a une adresse /markets/<code> et un corps. */
+function marketCards(node: unknown, found: Array<{ href: string; body: unknown[] }> = []): Array<{ href: string; body: unknown[] }> {
+  if (Array.isArray(node)) node.forEach((child) => marketCards(child, found));
+  else if (node && typeof node === 'object') {
+    const record = node as { href?: unknown; body?: unknown };
+    if (typeof record.href === 'string' && /^\/markets\/[a-z-]+$/.test(record.href) && Array.isArray(record.body)) found.push({ href: record.href, body: record.body });
+    Object.values(node).forEach((child) => marketCards(child, found));
+  }
+  return found;
+}
 const THREE_DECIMALS = ['TND', 'KWD', 'BHD', 'OMR', 'JOD', 'IQD', 'LYD'];
 const THREE_WORD: Record<Lang, RegExp> = { fr: /trois d[ée]cimales/i, en: /three decimals/i, es: /tres decimales/i };
 /** Promesses qu'aucune page ne doit faire : chiffre inventé, certification, e-facturation étrangère « gérée »… */
@@ -141,6 +173,38 @@ describe('pages marché : les six régions', () => {
       expect(marketText('tunisia', lang).faq.map((item) => item.a).join('\n')).toMatch(/TTN|El Fatoora/);
       // Tunisie : pas d'interface en arabe, dit en toutes lettres
       expect(marketText('tunisia', lang).faq.map((item) => item.q).join('\n')).toMatch(/arabe|Arabic|árabe/i);
+    }
+  });
+
+  it('résumé (cartes) et description Google restent positifs : aucune formule de limite, dans aucune région ni aucune langue', () => {
+    for (const lang of SUPPORTED_LANGUAGES) {
+      for (const code of MARKET_CODES) {
+        const text = marketText(code, lang);
+        expect(text.summary, `${code}/${lang} résumé`).not.toMatch(LIMIT_WORDING[lang]);
+        expect(text.seoDescription, `${code}/${lang} description`).not.toMatch(LIMIT_WORDING[lang]);
+      }
+    }
+  });
+
+  it('l\'introduction de chaque région garde sa limite principale (ZATCA, arabe, e-facturation européenne, portugais) : rien n\'est caché', () => {
+    for (const lang of SUPPORTED_LANGUAGES) {
+      for (const [code, limit] of Object.entries(LEAD_LIMIT)) {
+        expect(marketText(code as (typeof MARKET_CODES)[number], lang).lead, `${code}/${lang} introduction`).toMatch(limit);
+      }
+    }
+  });
+
+  it('la page Produits recopie les pays et le résumé de chaque région à l\'identique : les deux fichiers se tiennent à jour ensemble', () => {
+    for (const lang of SUPPORTED_LANGUAGES) {
+      const page = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'content', 'site', 'pages', `products.${lang}.json`), 'utf8'));
+      const cards = marketCards(page);
+      expect(cards.map((card) => card.href).sort(), `${lang} cartes`).toEqual(MARKET_CODES.map((code) => `/markets/${code}`).sort());
+      for (const code of MARKET_CODES) {
+        const card = cards.find((item) => item.href === `/markets/${code}`);
+        const text = marketText(code, lang);
+        expect(plain(card?.body[0]), `${lang} ${code} pays`).toBe(text.countries.join(', '));
+        expect(plain(card?.body[1]), `${lang} ${code} résumé`).toBe(text.summary);
+      }
     }
   });
 

@@ -207,7 +207,7 @@
                 {
                   "t": "p",
                   "c": [
-                    "Morocco, Algeria, Libya, Egypt: your currency, your VAT rates and your tax ID. Complete management, without payroll or local e-invoicing."
+                    "Morocco, Algeria, Libya, Egypt: your currency, your VAT rates and your tax ID. Sales, stock, purchasing, invoicing, point of sale and accounting."
                   ]
                 }
               ],
@@ -227,7 +227,7 @@
                 {
                   "t": "p",
                   "c": [
-                    "SAR, AED, QAR, KWD, BHD and OMR with the right decimals, and your VAT rates. No Arabic interface and no ZATCA: check before you sign up."
+                    "SAR, AED, QAR, KWD, BHD and OMR with the right decimals, and your VAT rates. Interface in English, French and Spanish."
                   ]
                 }
               ],
@@ -247,7 +247,7 @@
                 {
                   "t": "p",
                   "c": [
-                    "Jordan, Lebanon, Iraq, Türkiye: dinars with three decimals, your VAT rates and your currency. No Arabic or Turkish on screen, no local e-invoicing."
+                    "Jordan, Lebanon, Iraq, Türkiye: dinars with three decimals, your VAT rates and your currency. Interface in French, English and Spanish."
                   ]
                 }
               ],
@@ -267,7 +267,7 @@
                 {
                   "t": "p",
                   "c": [
-                    "Euro, pound sterling or Swiss franc, free VAT rates, interface in French, English and Spanish. No European e-invoicing or intra-EU VAT handling."
+                    "Euro, pound sterling or Swiss franc, free VAT rates, interface in French, English and Spanish. Stock, purchasing, point of sale and accounting."
                   ]
                 }
               ],
@@ -287,7 +287,7 @@
                 {
                   "t": "p",
                   "c": [
-                    "Interface in Spanish, your currency, your VAT and your tax ID. No Portuguese for Brazil and no local electronic invoicing."
+                    "Interface in Spanish, your currency, your VAT and your tax ID. Free and 100% online, no bank card."
                   ]
                 }
               ],

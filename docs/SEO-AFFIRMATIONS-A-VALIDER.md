@@ -107,6 +107,9 @@ Je n'ai pas pu prouver ces points depuis le dépôt. Je les ai **laissés** parc
 9. **Les taux de TVA du Golfe** (page Golfe : 15 % en Arabie saoudite, 10 % à Bahreïn, 5 % aux Émirats et à Oman, aucune TVA au Koweït et au Qatar « en décembre 2026 ») : faits externes, avec la mention « à valider avec votre
    conseil fiscal » ; à relire de temps en temps.
 10. **Règles générales des articles français** (ABC/Pareto, FIFO, CMUP, rotation, points de commande) : des définitions classiques, pas des mesures ; l'article sur les prix décrit des postes de coût sans montant.
+11. **Deux articles qui érigent le multidevise en exigence de base** (`cloud-erp-africa`, section « Multi-currency and multi-language are non-negotiable », et `digital-transformation-sme`, ×3 langues depuis la v18) : un « ERP cloud qui gère nativement le multidevise,
+    avec intégration des taux de change en temps réel » y est présenté comme un critère de choix. Les articles ne disent pas qu'Inovexa le fait, mais Inovexa travaille dans **une seule devise par société** (les questions fréquentes des pages de marché le disent) : un lecteur peut y voir une
+    contradiction. À relire, reformuler ou retirer. `digital-transformation-sme` dit aussi « d'après des années de travail avec des PME de toute la région MENA » : **invérifiable depuis le dépôt**, à confirmer ou à retirer.
 
 ## 6. Comment corriger un texte
 

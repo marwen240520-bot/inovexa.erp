@@ -207,7 +207,7 @@
                 {
                   "t": "p",
                   "c": [
-                    "Marruecos, Argelia, Libia, Egipto: su moneda, sus tipos de IVA y su identificación fiscal. Gestión completa, sin nómina ni e-factura local."
+                    "Marruecos, Argelia, Libia, Egipto: su moneda, sus tipos de IVA y su identificación fiscal. Ventas, stock, compras, facturación, caja y contabilidad."
                   ]
                 }
               ],
@@ -227,7 +227,7 @@
                 {
                   "t": "p",
                   "c": [
-                    "SAR, AED, QAR, KWD, BHD y OMR con los decimales correctos, y sus tipos de IVA. Sin interfaz en árabe ni ZATCA: compruébelo antes de registrarse."
+                    "SAR, AED, QAR, KWD, BHD y OMR con los decimales correctos, y sus tipos de IVA. Interfaz en inglés, francés y español."
                   ]
                 }
               ],
@@ -247,7 +247,7 @@
                 {
                   "t": "p",
                   "c": [
-                    "Jordania, Líbano, Irak, Turquía: dinares con tres decimales, sus tipos de IVA y su moneda. Sin árabe ni turco en pantalla, sin e-factura local."
+                    "Jordania, Líbano, Irak, Turquía: dinares con tres decimales, sus tipos de IVA y su moneda. Interfaz en español, francés e inglés."
                   ]
                 }
               ],
@@ -267,7 +267,7 @@
                 {
                   "t": "p",
                   "c": [
-                    "Euro, libra esterlina o franco suizo, tipos de IVA libres, interfaz en español, francés e inglés. Sin e-factura europea ni IVA intracomunitario."
+                    "Euro, libra esterlina o franco suizo, tipos de IVA libres, interfaz en español, francés e inglés. Stock, compras, caja y contabilidad."
                   ]
                 }
               ],
@@ -287,7 +287,7 @@
                 {
                   "t": "p",
                   "c": [
-                    "Interfaz en español, su moneda, su IVA y su identificación fiscal. Sin portugués para Brasil y sin facturación electrónica local."
+                    "Interfaz en español, su moneda, su IVA y su identificación fiscal. Gratis y 100 % en línea."
                   ]
                 }
               ],

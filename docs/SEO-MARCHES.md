@@ -17,7 +17,8 @@ dont les réponses sont franches (« Non : il ne produit ni la facture XML sign�
 
 **Le bloc « Ce qu'Inovexa ne fait pas (encore) » n'existe plus** (décision du 29 décembre 2026, v18) : il est retiré des six pages, des trois langues, du composant et de la page `/markets`. Ce qui est devenu vrai est dit dans « Ce qu'Inovexa gère »
 (PDF en français, anglais ou espagnol, au choix de chaque société) ; ce qui reste faux (une devise par société, pas de taux de change, pas de facture électronique officielle hors Tunisie, pas d'arabe ni de portugais, pas de paie hors Tunisie, pas de plan
-comptable national) **n'est pas promis** et reste dit dans les réponses de la foire aux questions : le test `site-markets.test.ts` vérifie les deux (bloc absent partout, limites encore dites dans les questions).
+comptable national) **n'est pas promis** et reste dit dans l'introduction de la page et dans les réponses de la foire aux questions.
+**Depuis la v18.1** (décision du 29 décembre 2026 au soir), le **résumé** (cartes de `/markets` et de la page Produits) et la **description Google** ne contiennent plus aucune formule de limite (« sans arabe », « pas de ZATCA », « à vérifier »…) : ils disent ce qui existe (devises, TVA, langues de l'interface, modules). Le test `site-markets.test.ts` vérifie les trois points (bloc absent partout ; limites encore dites dans l'introduction et dans les questions ; résumé et description sans formule de limite).
 ## 2. Les six pages
 
 | Adresse (français) | Pays cités | Devises citées | Secteurs mis en avant | Articles liés |
@@ -97,12 +98,13 @@ n'existe aujourd'hui) ; je ne l'ai pas simulée avec des pages qui n'auraient d'
 1. Un nouveau code : `lib/site/marketCodes.ts` (`MARKET_CODES`, `MARKET_NAMES`) et un fichier `content/site/markets/<code>.json` sur le modèle des six autres (`code`, `currencies`, `sectors`, `articles`, puis `fr`, `en`, `es` avec
    `name`, `countries`, `summary`, `seoTitle`, `seoDescription`, `h1`, `lead`, `setup`, `can`, `faq` ; **pas de clé `cannot`** : le test la refuse).
 2. L'adresse, la réécriture, l'adresse connue du proxy, le plan du site et le pied de page lisent déjà la liste : rien d'autre à brancher. Lancer `npx vitest run tests/site-markets.test.ts tests/site-claims.test.ts tests/site-seo.test.ts`.
-3. **Écrire d'abord les limites, dans la foire aux questions** : pour chaque fonction annoncée, citer le fichier du dépôt qui la prouve (§3). Le test `site-claims.test.ts` refuse les formulations déjà fausses connues (« 12 pays », « 180 devises », « français et arabe »…).
+3. **Écrire d'abord les limites, dans la foire aux questions** : pour chaque fonction annoncée, citer le fichier du dépôt qui la prouve (§3). Le test `site-claims.test.ts` refuse les formulations déjà fausses connues (« 12 pays », « 180 devises », « français et arabe »…). Le résumé et la description Google, eux, ne portent pas de formule de limite (v18.1) ; l'introduction garde la limite principale.
+4. **Le résumé est recopié dans la page Produits** (`content/site/pages/products.{fr,en,es}.json` : une carte par région, pays et résumé) : le changer aux deux endroits ; le test `site-markets.test.ts` compare les deux et échoue si une copie diverge.
 
 ## 8. Tests
 
-`frontend/tests/site-markets.test.ts` (17 tests : six codes et noms identiques à `MARKET_NAMES` ; devises, éditions et articles qui existent ; titres ≤ 60 et descriptions de 110 à 160 dans les trois langues ; chaque page est unique d'une région à l'autre ;
-bloc « ce que l'ERP ne fait pas encore » absent partout, limites encore dites dans les questions fréquentes, langues des PDF dites ; aucune promesse inventée ; décimales cohérentes avec `docs/INTERNATIONAL.md` ; TVA du Golfe « à valider » ; adresses, 404 d'une région inconnue, liens) ·
+`frontend/tests/site-markets.test.ts` (20 tests : six codes et noms identiques à `MARKET_NAMES` ; devises, éditions et articles qui existent ; titres ≤ 60 et descriptions de 110 à 160 dans les trois langues ; chaque page est unique d'une région à l'autre ;
+bloc « ce que l'ERP ne fait pas encore » absent partout, limites encore dites dans les questions fréquentes, résumé et description Google sans formule de limite, introduction qui garde la limite principale, page Produits identique aux résumés, langues des PDF dites ; aucune promesse inventée ; décimales cohérentes avec `docs/INTERNATIONAL.md` ; TVA du Golfe « à valider » ; adresses, 404 d'une région inconnue, liens) ·
 `frontend/tests/site-claims.test.ts` · `frontend/tests/site-clusters.test.ts` · `frontend/tests/site-translations.test.ts` (3 tests) · `frontend/e2e/seo-marches-redirections.spec.ts` (3 langues × 6 régions : `<html lang>`, canonical, hreflang, 404 d'une région inconnue, plan du site).
 
 ## 9. L'accueil parle au pays du visiteur (v18)
