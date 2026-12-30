@@ -29,23 +29,39 @@ const refOrders = (rows) => ({
   total: rows.length, pending: rows.filter((o) => o.status === 'pending').length, processing: rows.filter((o) => o.status === 'processing').length,
   delivered: rows.filter((o) => o.status === 'delivered').length, cancelled: rows.filter((o) => o.status === 'cancelled').length, totalAmount: rows.reduce((s, o) => s + (Number(o.total) || 0), 0),
 });
-const refInvoices = (rows) => {
+// Le calendrier des statistiques de factures est celui de la SOCIÉTÉ (son fuseau horaire, v18.6) : ni celui du serveur, ni celui de la
+// machine qui fait tourner ce test. Le test ne dépend donc plus du fuseau de la machine (la CI tourne en UTC ; un poste en Tunisie, en UTC+1).
+// Année, mois, jour et heure MURALE d'un instant dans un fuseau (mois de 0 à 11, comme Date).
+const zoneParts = (date, zone) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })
+    .formatToParts(date).filter((x) => x.type !== 'literal').map((x) => [x.type, Number(x.value)]));
+  return { year: p.year, month: p.month - 1, day: p.day, hour: p.hour, minute: p.minute, second: p.second };
+};
+// Instant dont l'heure murale dans le fuseau est (y, m, d, h, mi, s) ; m et d peuvent déborder (d = 0 : dernier jour du mois précédent, m = 12 : janvier suivant).
+const inZone = (zone, y, m, d, h = 12, mi = 0, s = 0) => {
+  const wall = Date.UTC(y, m, d, h, mi, s);
+  const offsetAt = (t) => { const z = zoneParts(new Date(t), zone); return Date.UTC(z.year, z.month, z.day, z.hour, z.minute, z.second) - Math.floor(t / 1000) * 1000; };
+  return new Date(wall - offsetAt(wall - offsetAt(wall)));
+};
+let ZONE = null; // fuseau de la société S, lu dans son profil (GET /company/profile › timeZone)
+const refInvoices = (rows, zone) => {
   const sum = (list) => list.reduce((s, i) => s + (Number(i.amount) || 0), 0);
-  const now = new Date(), year = now.getFullYear(), month = now.getMonth(), quarter = Math.floor(month / 3);
-  const at = (i) => (i.createdAt ? new Date(i.createdAt) : null);
+  const now = zoneParts(new Date(), zone), year = now.year, month = now.month, quarter = Math.floor(month / 3);
+  const at = (i) => (i.createdAt ? zoneParts(new Date(i.createdAt), zone) : null);
   const totalAmount = sum(rows), paidAmount = sum(rows.filter((i) => i.status === 'paid'));
   return {
     total: rows.length, paid: rows.filter((i) => i.status === 'paid').length, pending: rows.filter((i) => i.status !== 'paid').length,
     totalAmount, paidAmount, pendingAmount: totalAmount - paidAmount, totalTax: rows.reduce((s, i) => s + (Number(i.taxAmount) || 0), 0),
     debitTotal: sum(rows.filter((i) => i.type === 'debit')), creditTotal: sum(rows.filter((i) => i.type === 'credit')),
-    monthlyTotal: sum(rows.filter((i) => at(i) && at(i).getMonth() === month && at(i).getFullYear() === year)),
-    quarterlyTotal: sum(rows.filter((i) => at(i) && Math.floor(at(i).getMonth() / 3) === quarter && at(i).getFullYear() === year)),
-    yearlyTotal: sum(rows.filter((i) => at(i) && at(i).getFullYear() === year)),
+    monthlyTotal: sum(rows.filter((i) => at(i) && at(i).month === month && at(i).year === year)),
+    quarterlyTotal: sum(rows.filter((i) => at(i) && Math.floor(at(i).month / 3) === quarter && at(i).year === year)),
+    yearlyTotal: sum(rows.filter((i) => at(i) && at(i).year === year)),
   };
 };
 
-// Instants en heure du serveur (le calendrier des statistiques de factures est celui du serveur, comme avant).
-const local = (y, m, d, h = 12, mi = 0, s = 0) => new Date(y, m, d, h, mi, s);
+// Instants saisis : l'heure murale est celle de la société (ZONE). Les colonnes « createdAt » (timestamp sans fuseau) se lisent et s'écrivent à
+// l'heure de la machine, la même pour le serveur et pour ce test : pgLocal écrit donc l'heure murale de la machine, qui redonne le même instant.
+const local = (y, m, d, h = 12, mi = 0, s = 0) => inZone(ZONE, y, m, d, h, mi, s);
 const pgLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
 
 (async () => {
@@ -60,7 +76,12 @@ const pgLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2
   const T = await signUp('stats-t@test.tn', 'Société Stats T (vide)');
   const U = await signUp('stats-u@test.tn', 'Société Stats U (autre société)');
 
-  const now = new Date(), Y = now.getFullYear(), M = now.getMonth();
+  // Fuseau de la société S (sans pays : celui de la Tunisie) : lu dans son profil, comme le fait l'interface.
+  const profile = await call('GET', '/company/profile', { token: S.token });
+  ZONE = profile.body && profile.body.timeZone;
+  check('le profil de la société S donne son fuseau horaire (nom IANA)', profile.status === 200 && typeof ZONE === 'string' && ZONE.length > 0 && zoneParts(new Date(), ZONE).year > 2000, profile.body);
+  if (!ZONE) throw new Error('fuseau de la société introuvable : suite interrompue');
+  const now = zoneParts(new Date(), ZONE), Y = now.year, M = now.month; // année et mois EN COURS dans le calendrier de la société
   const q0 = Math.floor(M / 3) * 3; // premier mois du trimestre en cours
   const sale = (u, total, status, at, client) => db.query(`INSERT INTO sales ("userId","productId","clientName",quantity,"unitPrice",total,status,"createdAt") VALUES ($1,1,$5,1,$2,$2,$3,$4)`, [u, total, status, pgLocal(at), client ?? null]);
   const order = (u, total, status, at) => db.query(`INSERT INTO orders ("userId",quantity,"unitPrice",total,status,"createdAt") VALUES ($1,1,$2,$2,$3,$4)`, [u, total, status, pgLocal(at)]);
@@ -111,7 +132,7 @@ const pgLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2
   await invoice(U.id, 5000, 950, 'paid', 'debit', local(Y, M, 10));
   list = await call('GET', '/invoices', { token: S.token });
   stats = await call('GET', '/invoices/stats', { token: S.token });
-  const wantInv = refInvoices(list.body);
+  const wantInv = refInvoices(list.body, ZONE);
   check('13 factures de S (celles de U exclues)', list.status === 200 && list.body.length === 13, list.body.length);
   check('statistiques de factures identiques à l’ancien calcul (12 champs)', stats.status === 200 && sameObject(stats.body, wantInv), { got: stats.body, want: wantInv });
   // Attendu recalculé À PARTIR DES INSTANTS saisis (pas de la liste) : il ne dépend donc pas du mois où le test tourne
