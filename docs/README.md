@@ -28,6 +28,7 @@
 - [ERP-PRO.md](ERP-PRO.md) — fonctionnalités « ERP professionnel » et règles métier.
 - [EL-FATOORA.md](EL-FATOORA.md) — facture électronique tunisienne (TEIF, TTN).
 - [INTERNATIONAL.md](INTERNATIONAL.md) — sociétés hors de Tunisie : devises, TVA, identifiants fiscaux, langue des documents PDF (français, anglais, espagnol).
+- [DATES-FUSEAUX.md](DATES-FUSEAUX.md) — la date « du jour » est celle de la société (fuseau horaire par société, automatique selon le pays) : ce qui en dépend, comment le calculer dans le code, limites connues et tests (v18.6).
 - [ANALYTICS.md](ANALYTICS.md) — mesure d'audience Google Analytics 4 du site public (éteinte tant que l'identifiant n'est pas fourni) : accord préalable, ce qui est chargé, comment l'allumer et la vérifier.
 - [VALIDATION-PAIE-COMPTA.md](VALIDATION-PAIE-COMPTA.md) — dossier de validation de la paie et de la comptabilité.
 - [CONFORMITE.md](CONFORMITE.md) — ce qui reste à faire par des tiers.

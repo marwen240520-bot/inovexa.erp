@@ -14,6 +14,7 @@ Une société de n'importe quel pays peut ouvrir un compte et facturer dans **sa
 | Identifiant fiscal | `taxId` | Tunisie : matricule fiscal contrôlé (ou CIN à 8 chiffres). Ailleurs : format libre de 3 à 40 caractères (lettres, chiffres, espace, point, tiret, barre oblique) : n° de TVA, SIREN, ICE, NIF, EIN… |
 | Téléphone | `phone` | Tunisie : 8 chiffres acceptés. Ailleurs : **avec l'indicatif du pays** (`+33 6 12 34 56 78`). |
 | Langue des documents PDF | `documentLanguage` | `fr` (défaut), `en` ou `es`. Règle les libellés imprimés des devis, bons, factures et avoirs (titres, colonnes, totaux, TVA, échéances, mentions) ; s'applique aussi au PDF joint aux e-mails. Le client de l'API peut en demander une autre à chaque téléchargement : `GET /documents/:id/pdf?lang=fr|en|es` (autre valeur : 400 « Langue du PDF inconnue : choisissez fr, en ou es. »). À l'inscription par l'assistant de configuration, une société hors Tunisie reçoit la langue d'interface choisie ; une société tunisienne reste en français. |
+| Fuseau horaire | `timezone` | Nom IANA (`Africa/Tunis`, `Asia/Dubai`…). Vide ou `null` = **automatique** : le fuseau du pays (Tunisie : `Africa/Tunis`). Il décide de la date « du jour » donnée par défaut aux factures, règlements, dépenses, tickets de caisse… : à Tunis, entre minuit et 1 h du matin, une facture n'est plus datée de la veille. Voir [DATES-FUSEAUX.md](DATES-FUSEAUX.md). |
 
 Changer le pays d'une société existante : l'identifiant fiscal déjà enregistré doit rester valable dans le nouveau pays (sinon le serveur demande de le corriger en même temps). Passer à la Tunisie impose le dinar.
 
@@ -40,13 +41,15 @@ Les règlements sont arrondis de la même façon : un solde ne dérive jamais d'
 
 ## 4. API
 
-- `GET /company/profile` → `{ countryCode, countryName, currency, currencyDecimals, defaultVatRate, vatRates, taxIdLabel, features: { stampDuty, withholding, teif, payroll } }`. L'interface le charge à la connexion et s'y adapte (`frontend/lib/company-profile.ts`).
-- `GET /company` et `PUT /company` renvoient aussi `profile`. `PUT /company` accepte `countryCode`, `currency`, `vatRates`, `defaultVatRate` et `documentLanguage` (`fr`, `en`, `es` ; autre valeur : 400 « Langue des documents invalide : choisissez fr, en ou es. »). `profile` contient `documentLanguage`.
+- `GET /company/profile` → `{ countryCode, countryName, currency, currencyDecimals, defaultVatRate, vatRates, taxIdLabel, timeZone, features: { stampDuty, withholding, teif, payroll } }`. L'interface le charge à la connexion et s'y adapte (`frontend/lib/company-profile.ts`).
+- `GET /company` et `PUT /company` renvoient aussi `profile`. `PUT /company` accepte `countryCode`, `currency`, `vatRates`, `defaultVatRate`, `timezone` (nom IANA, vide = automatique ; autre valeur : 400) et `documentLanguage` (`fr`, `en`, `es` ; autre valeur : 400 « Langue des documents invalide : choisissez fr, en ou es. »). `profile` contient `documentLanguage`.
 - `GET /documents/:id/pdf?lang=fr|en|es` : PDF dans la langue demandée ; sans `lang`, la langue des documents de la société.
 - `GET /documents/meta` → `vatRates` de la société, `withholdingPresets` (vide hors Tunisie) et `features`.
 - `POST /auth/register`, `/auth/google` : `countryCode?`, `currency?`.
 
 Migration : `1795720187386-CompanyCountry` (colonnes `companies.countryCode` — défaut `TN` — et `companies.vatRates`). Elle s'applique toute seule au démarrage de l'API.
+
+Migration : `1797800000000-CompanyTimezone` (colonne `companies.timezone varchar(64) NULL` : vide = automatique, le fuseau du pays ; sociétés existantes inchangées ; `down` ne retire que la colonne).
 
 Migration : `1797700000000-DocumentLanguage` (colonne `companies.documentLanguage varchar(2) NOT NULL DEFAULT 'fr'` et contrainte `CHK_companies_documentLanguage` : `fr`, `en` ou `es`). Les sociétés existantes restent en français ; `down` retire la contrainte puis la colonne. Libellés : `backend/src/modules/documents/pdf-labels.ts` (`PDF_LABELS`, `resolveDocLang`) ; dessin : `document-pdf.service.ts`. Tests : `backend/test/unit/pdf-labels.spec.ts`, `backend/test/e2e/pdf-language.e2e.js`, `account-setup.e2e.js` (§ 4c), `frontend/tests/company-profile.test.ts`.
 
