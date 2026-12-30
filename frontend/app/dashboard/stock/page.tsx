@@ -9,6 +9,7 @@ import Spinner from "@/components/ui/Spinner";
 import { useDialog } from "@/components/ui/useDialog";
 import { makeTr, reasonLabel } from "@/components/stock/i18n";
 import { getToken } from "@/lib/token";
+import { companyToday } from "@/lib/company-profile";
 
 // --- Types --------------------------------------------------------------------
 interface Product {
@@ -452,7 +453,7 @@ export default function StockPage() {
       // à défaut (ancien serveur), on garde les mouvements reconstitués ci-dessus depuis les achats et les ventes.
       try {
         const journalRes = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/stock/movements?limit=500${startDate ? `&from=${startDate.toISOString().slice(0, 10)}` : ""}`,
+          `${process.env.NEXT_PUBLIC_API_URL}/stock/movements?limit=500${startDate ? `&from=${companyToday(startDate)}` : ""}`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
         if (journalRes.ok) {

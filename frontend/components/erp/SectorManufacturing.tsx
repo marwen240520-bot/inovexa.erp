@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { Btn, ErrorBox, Field, Loading, Modal, inputStyle } from "@/components/erp/kit";
+import { Btn, ErrorBox, Field, Loading, Modal, addDaysISO, inputStyle, todayISO } from "@/components/erp/kit";
 import { SectorLinkPicker } from "@/components/erp/SectorLinkPicker";
 import { SectorRecord, sectorApi } from "@/lib/sectorModules";
 
@@ -94,8 +94,8 @@ type Avail = Awaited<ReturnType<typeof sectorApi.availability>>;
 
 /** Chambres libres ou occupées sur une période (hôtellerie). */
 export function AvailabilityDialog({ tx, onClose }: { tx: Record<string, string>; onClose: () => void }) {
-  const [from, setFrom] = useState(() => new Date().toISOString().slice(0, 10));
-  const [to, setTo] = useState(() => new Date(new Date().getTime() + 86400000).toISOString().slice(0, 10));
+  const [from, setFrom] = useState(() => todayISO());
+  const [to, setTo] = useState(() => addDaysISO(1));
   const [data, setData] = useState<Avail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

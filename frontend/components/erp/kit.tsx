@@ -5,7 +5,7 @@
  */
 import React, { CSSProperties, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { currencyLabel, formatAmount, formatMoney, getCompanyProfile } from "@/lib/company-profile";
+import { companyToday, currencyLabel, formatAmount, formatMoney, getCompanyProfile } from "@/lib/company-profile";
 import { SkeletonRows } from "@/components/ui/PageSkeleton";
 import { getToken } from "@/lib/token";
 import { scrollShadowStyle } from "@/lib/scrollShadow";
@@ -64,7 +64,8 @@ export const currencyUnit = () => currencyLabel(getCompanyProfile().currency);
 export const pct = (n: unknown) => (n === null || n === undefined ? "—" : `${Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`);
 export const qty = (n: unknown) => Number(n || 0).toLocaleString("fr-FR", { maximumFractionDigits: 3 });
 export const fmtDate = (d?: string | null) => (d ? String(d).slice(0, 10).split("-").reverse().join("/") : "—");
-export const todayISO = () => new Date().toISOString().slice(0, 10);
+/** Date du jour « AAAA-MM-JJ » à l'heure de la société (et non la date UTC : à Tunis, entre 00:00 et 01:00, UTC répond « hier »). */
+export const todayISO = () => companyToday();
 export const addDaysISO = (days: number, from = todayISO()) => {
   const d = new Date(`${from}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);

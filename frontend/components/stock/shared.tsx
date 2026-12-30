@@ -1,6 +1,7 @@
 "use client";
 import React, { useMemo, useState } from "react";
-import { inputStyle } from "@/components/erp/kit";
+import { inputStyle, todayISO } from "@/components/erp/kit";
+import { dayDiff } from "@/lib/localDate";
 import { parseNumber } from "@/lib/formValidation";
 import type { Tr } from "./i18n";
 
@@ -17,7 +18,7 @@ export const round3 = (n: number) => Math.round(n * 1000) / 1000;
 export const norm = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Jours restants avant une date (négatif = dépassée). */
-export const daysUntil = (iso?: string | null) => (iso ? Math.round((new Date(String(iso).slice(0, 10)).getTime() - new Date(new Date().toISOString().slice(0, 10)).getTime()) / 86400000) : null);
+export const daysUntil = (iso?: string | null) => (iso ? dayDiff(String(iso).slice(0, 10), todayISO()) : null);
 
 export function FormError({ message }: { message: string | null }) {
   if (!message) return null;

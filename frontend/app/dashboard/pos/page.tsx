@@ -7,6 +7,7 @@ import { useResponsive } from "@/hooks/useResponsive";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useDialog } from "@/components/ui/useDialog";
 import { getToken } from "@/lib/token";
+import { companyToday } from "@/lib/company-profile";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 
@@ -199,7 +200,7 @@ export default function PosPage() {
     const now = new Date();
     setTicket({
       notice: t.fallbackNote, mode, counterpart: name || (mode === "sale" ? "Client comptoir" : null), paymentMethod: payment,
-      ticketNumber: `${mode === "sale" ? "V" : "A"}-${now.toISOString().slice(0, 10).replace(/-/g, "")}-${Date.now().toString(36).toUpperCase().slice(-5)}`,
+      ticketNumber: `${mode === "sale" ? "V" : "A"}-${companyToday(now).replace(/-/g, "")}-${Date.now().toString(36).toUpperCase().slice(-5)}`,
       itemsCount: results.reduce((s, r) => s + r.quantity, 0), total: Math.round(results.reduce((s, r) => s + r.total, 0) * 100) / 100,
       createdAt: now.toISOString(), lines: results,
     });

@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { api, Btn, Card, ErrorBox, Field, inputStyle, Loading, Notice, Page, Row, useLoad, useNotice, useRequireAuth } from "@/components/erp/kit";
 import { applyCompanyProfile, currencyLabel, DOCUMENT_LANGUAGES, DOCUMENT_LANGUAGE_NAMES, isDocumentLanguage } from "@/lib/company-profile";
+import { groupTimeZones, timeZoneChoices, timeZoneLabel } from "@/lib/timezones";
 import { countryOptions, currencyOptions, defaultCurrencyFor } from "@/lib/countries";
 
 const NUMBERING_LABEL: Record<string, string> = {
@@ -54,6 +55,7 @@ export default function CompanyPage() {
   const [newRate, setNewRate] = useState("");
   const countries = useMemo(() => countryOptions("fr"), []);
   const allCurrencies = useMemo(() => currencyOptions("fr"), []);
+  const zoneGroups = useMemo(() => groupTimeZones(timeZoneChoices(company.data?.timezone)), [company.data?.timezone]);
 
   useEffect(() => {
     if (!company.data) return;
@@ -107,6 +109,7 @@ export default function CompanyPage() {
       if (diff("countryCode")) body.countryCode = form.countryCode;
       if (diff("currency")) body.currency = form.currency;
       if (diff("documentLanguage") && isDocumentLanguage(form.documentLanguage)) body.documentLanguage = form.documentLanguage;
+      if (diff("timezone")) body.timezone = form.timezone ?? ""; // vide : « automatique », le fuseau du pays
       textFields(true).forEach(([k]) => { if (diff(k)) body[k] = form[k] ?? ""; });
       ["shareCapital", "defaultVatRate", "stampDutyAmount", "withholdingThreshold", "defaultPaymentTermsDays", "quoteValidityDays"].forEach((k) => { if (diff(k) && form[k] !== null && form[k] !== "") body[k] = Number(form[k]); });
       if (vatTouched) body.vatRates = rates;
@@ -258,6 +261,24 @@ export default function CompanyPage() {
           Le montant en lettres n’est imprimé qu’en français, et vos propres textes (désignations, notes, pied de page) restent tels que vous les avez saisis.
         </p>
         <div style={{ height: 12 }} />
+        <Row>
+          <Field label="Fuseau horaire" grow>
+            <select style={inputStyle} value={form.timezone ?? ""} onChange={(e) => set("timezone", e.target.value)}>
+              <option value="">Automatique (celui de votre pays)</option>
+              {zoneGroups.map((g) => (
+                <optgroup key={g.region} label={g.region}>
+                  {g.zones.map((z) => <option key={z} value={z}>{timeZoneLabel(z)}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </Field>
+        </Row>
+        <p className="mt-2.5 text-xs leading-normal text-[var(--theme-text-secondary)]">
+          Le fuseau horaire décide de la date « du jour » : celle qui est proposée dans les formulaires et donnée par défaut aux factures, règlements, dépenses et tickets de caisse.
+          Sans lui, une facture saisie entre minuit et une heure du matin à Tunis porterait la date de la veille (heure de Greenwich).
+          {orig.profile?.timeZone ? ` Fuseau utilisé actuellement : ${timeZoneLabel(orig.profile.timeZone)}.` : ""}
+        </p>
+        <div className="h-3" />
         <Row>
           <Field label="Pied de page des documents" grow><textarea style={{ ...inputStyle, minHeight: 60 }} value={form.invoiceFooter ?? ""} onChange={(e) => set("invoiceFooter", e.target.value)} /></Field>
           <Field label="Notes par défaut" grow><textarea style={{ ...inputStyle, minHeight: 60 }} value={form.defaultNotes ?? ""} onChange={(e) => set("defaultNotes", e.target.value)} /></Field>

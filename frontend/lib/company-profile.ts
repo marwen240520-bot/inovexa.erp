@@ -6,6 +6,7 @@
 // et la jette à chaque connexion ou déconnexion pour qu'un compte ne voie jamais la devise d'un autre.
 import { useSyncExternalStore } from "react";
 import { getToken } from "@/lib/token";
+import { isTimeZone, localDateISO } from "./localDate";
 
 /** Langues dans lesquelles les documents PDF (factures, devis, bons…) peuvent être imprimés. */
 export type DocumentLanguage = "fr" | "en" | "es";
@@ -37,6 +38,11 @@ export interface CompanyProfile {
   taxIdLabel: string;
   /** Langue des libellés imprimés sur les PDF de la société (français tant qu'elle n'en a pas choisi une autre). */
   documentLanguage: DocumentLanguage;
+  /**
+   * Fuseau horaire de la société (nom IANA : « Africa/Tunis »…) : celui qu'elle a choisi, sinon celui de son pays. Il décide de la date « du jour »
+   * préremplie dans les formulaires (voir `localDate.ts`). Vide tant que le serveur ne l'a pas dit : on prend alors celui du navigateur.
+   */
+  timeZone: string;
   features: LocalFeatures;
 }
 
@@ -50,6 +56,7 @@ export const DEFAULT_PROFILE: CompanyProfile = {
   vatRates: [0, 7, 13, 19],
   taxIdLabel: "Matricule fiscal",
   documentLanguage: "fr",
+  timeZone: "", // inconnu avant la lecture du profil : le navigateur donne la date du jour
   features: { stampDuty: true, withholding: true, teif: true, payroll: true },
 };
 
@@ -79,6 +86,7 @@ function parse(raw: unknown): CompanyProfile | null {
     vatRates: rates.length ? rates : [0],
     taxIdLabel: String(p.taxIdLabel || "Identifiant fiscal"),
     documentLanguage: isDocumentLanguage(p.documentLanguage) ? p.documentLanguage : "fr",
+    timeZone: isTimeZone(p.timeZone) ? p.timeZone : "",
     features: { stampDuty: f.stampDuty === true, withholding: f.withholding === true, teif: f.teif === true, payroll: f.payroll === true },
   };
 }
@@ -96,6 +104,9 @@ function set(next: CompanyProfile, persist: boolean) {
 
 /** Profil en cours (pour les formats appelés hors d'un composant : montants, libellés). */
 export const getCompanyProfile = (): CompanyProfile => current;
+
+/** Date du jour « AAAA-MM-JJ » à l'heure de la société (son fuseau ; à défaut, celui du navigateur) : jamais la date UTC. `at` : un autre instant. */
+export const companyToday = (at?: Date): string => localDateISO(current.timeZone || undefined, at);
 
 /**
  * Applique la copie gardée par le navigateur. À appeler une fois la page affichée (jamais pendant l'hydratation :

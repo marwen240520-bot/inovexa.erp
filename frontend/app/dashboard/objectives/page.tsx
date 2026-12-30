@@ -6,6 +6,7 @@ import { useAppSettings } from "@/hooks/useAppSettings";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useTheme } from "@/contexts/ThemeContext";
 import { getToken } from "@/lib/token";
+import { companyToday } from "@/lib/company-profile";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 
@@ -88,7 +89,7 @@ const STATUS_STYLE: Record<Status, { bg: string; fg: string }> = {
 };
 const RING_COLOR: Record<Status, string> = { achieved: "#10b981", on_track: "#6366f1", behind: "#f59e0b", missed: "#ef4444", upcoming: "#64748b" };
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => companyToday();
 const emptyForm = (): Form => ({ title: "", metric: "revenue", period: "month", startDate: todayIso(), endDate: todayIso(), targetValue: "", currentValue: "0", unit: "" });
 
 export default function ObjectivesPage() {
