@@ -116,13 +116,15 @@ Demande du 29 décembre 2026 : « les titres et le H1 de la page d'accueil doive
 
 | Pays du visiteur | Texte de l'accueil |
 |---|---|
-| Tunisie (TN) | « ERP gratuit pour la Tunisie : El Fatoora, TVA et paie CNSS » |
-| Maroc, Algérie, Libye, Égypte (MA, DZ, LY, EG) | Afrique du Nord |
-| Arabie saoudite, Émirats, Qatar, Koweït, Bahreïn, Oman (SA, AE, QA, KW, BH, OM) | « ERP gratuit pour le Golfe : SAR, AED, QAR, KWD, BHD et OMR » |
-| Jordanie, Liban, Irak, Turquie (JO, LB, IQ, TR) | Moyen-Orient |
-| France, Espagne, Italie, Portugal, Allemagne, Belgique, Royaume-Uni, Suisse (FR, ES, IT, PT, DE, BE, GB, CH) | Europe |
-| Argentine, Chili, Colombie, Pérou, Uruguay, Équateur, Paraguay, Bolivie (AR, CL, CO, PE, UY, EC, PY, BO) | Amérique du Sud |
+| Tunisie (TN) | « ERP gratuit pour la Tunisie : intelligent, efficace et centralisé » |
+| Maroc, Algérie, Libye, Égypte (MA, DZ, LY, EG) | « ERP gratuit pour l'Afrique du Nord : votre devise et vos taux de TVA » |
+| Arabie saoudite, Émirats, Qatar, Koweït, Bahreïn, Oman (SA, AE, QA, KW, BH, OM) | « ERP gratuit pour le Golfe : gérez toute l'entreprise, en équipe » |
+| Jordanie, Liban, Irak, Turquie (JO, LB, IQ, TR) | « ERP gratuit pour le Moyen-Orient : votre devise, vos projets » |
+| France, Espagne, Italie, Portugal, Allemagne, Belgique, Royaume-Uni, Suisse (FR, ES, IT, PT, DE, BE, GB, CH) | « ERP gratuit pour l'Europe : de la facture au rapprochement bancaire » |
+| Argentine, Chili, Colombie, Pérou, Uruguay, Équateur, Paraguay, Bolivie (AR, CL, CO, PE, UY, EC, PY, BO) | « ERP gratuit pour l'Amérique du Sud : paiements partiels et relances » |
 | Tout autre pays, ou pays inconnu | texte général : « ERP gratuit en ligne : gérez toute votre entreprise » |
+
+**Forme des titres (v18.5).** Le titre (`<h1>`) et le titre de l'onglet disent une **promesse en mots courants**, sans sigle ni liste de monnaies ou de pays : « intelligent, efficace et centralisé » pour la Tunisie (avant : « El Fatoora, TVA et paie CNSS »), et pour les cinq autres régions une promesse tirée de leur page (équipe sans limite d'utilisateurs, projets avec budget, rapprochement bancaire, paiements partiels et relances, votre devise et vos taux de TVA). Le détail technique (fichier TEIF pour El Fatoora, TVA 0, 7, 13 et 19 %, paie CNSS, codes de monnaie, identifiants fiscaux) reste dans le **sous-titre**, les trois puces et les cartes « Votre marché », juste en dessous. Le titre est écrit pour ≤ 70 caractères (H1) et ≤ 60 (onglet). Le test `home-markets.test.ts` garde la forme : aucun sigle dans un titre, titre qui commence par « ERP gratuit » et nomme la région, Tunisie en trois adjectifs dans les trois langues, détail tunisien présent dans le sous-titre.
 
 **Comment ça marche.** Vercel ajoute à chaque requête l'en-tête `x-vercel-ip-country` (code ISO à deux lettres du pays de l'adresse IP). `app/page.tsx` le lit (`lib/site/countryMarket.ts`, `marketForCountry`), choisit
 le marché et le passe à `HomePage` (`components/home/HomePage.tsx`) et à `homeSeo` (`components/home/homeSeo.ts`). Les textes sont dans `components/home/homeMarkets.ts` (3 langues × 6 marchés) ; le texte général est dans `homeTexts.ts`.

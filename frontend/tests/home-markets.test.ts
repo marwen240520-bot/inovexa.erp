@@ -106,6 +106,54 @@ describe("premier écran par marché", () => {
     }
   });
 
+  it("Tunisie : le titre dit « intelligent, efficace et centralisé » et ne cite plus El Fatoora, la TVA ni la paie CNSS ; le détail reste dans le sous-titre", () => {
+    const promise: Record<(typeof SUPPORTED_LANGUAGES)[number], { h1: RegExp; tab: RegExp }> = {
+      fr: { h1: /^ERP gratuit pour la Tunisie : intelligent, efficace et centralisé$/, tab: /^ERP gratuit Tunisie : intelligent et centralisé \| Inovexa$/ },
+      en: { h1: /^Free ERP for Tunisia: intelligent, efficient and centralized$/, tab: /^Free ERP for Tunisia: intelligent and centralized \| Inovexa$/ },
+      es: { h1: /^ERP gratuito para Túnez: inteligente, eficaz y centralizado$/, tab: /^ERP gratuito Túnez: inteligente y centralizado \| Inovexa$/ },
+    };
+    for (const lang of SUPPORTED_LANGUAGES) {
+      const { title, subtitle } = HOME_HERO_BY_MARKET[lang].tunisia;
+      const tab = HOME_SEO_BY_MARKET[lang].tunisia.title;
+      expect(title, `${lang} h1`).toMatch(promise[lang].h1);
+      expect(tab, `${lang} onglet`).toMatch(promise[lang].tab);
+      expect(`${title} | ${tab}`, lang).not.toMatch(/Fatoora|TEIF|CNSS|TVA|VAT|IVA/);
+      // le détail tunisien reste juste en dessous du titre
+      expect(subtitle, `${lang} sous-titre`).toMatch(/Fatoora/);
+      expect(subtitle, `${lang} sous-titre`).toMatch(/TEIF/);
+      expect(subtitle, `${lang} sous-titre`).toMatch(/CNSS/);
+    }
+  });
+
+  it("aucun titre (H1 ou onglet) ne contient de sigle : TEIF, CNSS, codes de monnaie, ICE, RUT… sont dans le sous-titre, les garanties et les cartes", () => {
+    const acronym = /\b[A-Z]{3,5}\b/g;
+    const common = new Set(["ERP", "TVA", "VAT", "IVA"]);
+    for (const lang of SUPPORTED_LANGUAGES) {
+      for (const code of MARKET_CODES) {
+        for (const title of [HOME_HERO_BY_MARKET[lang][code].title, HOME_SEO_BY_MARKET[lang][code].title]) {
+          const found = (title.match(acronym) ?? []).filter((word) => !common.has(word));
+          expect(found, `${lang}/${code} : ${title}`).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it("chaque titre de marché annonce « ERP gratuit » en premier et nomme la région du visiteur, dans la langue de la page", () => {
+    const region: Record<(typeof SUPPORTED_LANGUAGES)[number], Record<MarketCode, RegExp>> = {
+      fr: { tunisia: /Tunisie/, "north-africa": /Afrique du Nord/, gulf: /Golfe/, "middle-east": /Moyen-Orient/, europe: /Europe/, "south-america": /Amérique du Sud/ },
+      en: { tunisia: /Tunisia/, "north-africa": /North Africa/, gulf: /Gulf/, "middle-east": /Middle East/, europe: /Europe/, "south-america": /South America/ },
+      es: { tunisia: /Túnez/, "north-africa": /norte de África/, gulf: /Golfo/, "middle-east": /Oriente Medio/, europe: /Europa/, "south-america": /Sudamérica/ },
+    };
+    for (const lang of SUPPORTED_LANGUAGES) {
+      for (const code of MARKET_CODES) {
+        for (const title of [HOME_HERO_BY_MARKET[lang][code].title, HOME_SEO_BY_MARKET[lang][code].title]) {
+          expect(title, `${lang}/${code}`).toMatch(/^(ERP gratuit|Free ERP|ERP gratuito)\b/);
+          expect(title, `${lang}/${code}`).toMatch(region[lang][code]);
+        }
+      }
+    }
+  });
+
   it("aucune promesse que l'ERP ne tient pas : ni arabe, ni ZATCA, ni portugais, ni e-facturation hors Tunisie", () => {
     const notPromised = /zatca|\barabe\b|\barabic\b|\bárabe\b|portugais|portuguese|portugués|e-?factur|e-?invoic|factura(?:ción)? electrónica|facturation électronique|electronic invoic/i;
     for (const lang of SUPPORTED_LANGUAGES) {

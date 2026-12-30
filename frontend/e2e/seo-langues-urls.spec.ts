@@ -502,16 +502,16 @@ function readServedHead(html: string) {
 /** Pays de l'internaute → texte de l'accueil. L'en-tête « x-vercel-ip-country » est posé par Vercel à partir de l'adresse IP ; sans lui (ou pour un
  *  pays inconnu), le texte général s'affiche. Seuls le titre, la description et le h1 changent : adresse, langue, canonical et hreflang restent ceux de la langue. */
 const HOME_BY_COUNTRY: Array<{ lang: Lang; country: string | null; title: RegExp; h1: RegExp }> = [
-  { lang: "fr", country: "TN", title: /Tunisie.*Fatoora/, h1: /^ERP gratuit pour la Tunisie : El Fatoora, TVA et paie CNSS$/ },
-  { lang: "fr", country: "AE", title: /Golfe/, h1: /^ERP gratuit pour le Golfe : SAR, AED, QAR, KWD, BHD et OMR$/ },
+  { lang: "fr", country: "TN", title: /Tunisie.*centralisé/, h1: /^ERP gratuit pour la Tunisie : intelligent, efficace et centralisé$/ },
+  { lang: "fr", country: "AE", title: /Golfe/, h1: /^ERP gratuit pour le Golfe : gérez toute l'entreprise, en équipe$/ },
   { lang: "fr", country: "ES", title: /Europe/, h1: /^ERP gratuit pour l'Europe/ },
   { lang: "fr", country: null, title: /^ERP gratuit en ligne \| Inovexa ERP/, h1: /^ERP gratuit en ligne : gérez toute votre entreprise$/ },
   { lang: "fr", country: "ZZ", title: /^ERP gratuit en ligne \| Inovexa ERP/, h1: /^ERP gratuit en ligne : gérez toute votre entreprise$/ },
-  { lang: "en", country: "TN", title: /Tunisia.*Fatoora/, h1: /^Free ERP for Tunisia: El Fatoora, VAT and CNSS payroll$/ },
-  { lang: "en", country: "SA", title: /Gulf/, h1: /^Free ERP for the Gulf: SAR, AED, QAR, KWD, BHD and OMR$/ },
+  { lang: "en", country: "TN", title: /Tunisia.*centralized/, h1: /^Free ERP for Tunisia: intelligent, efficient and centralized$/ },
+  { lang: "en", country: "SA", title: /Gulf/, h1: /^Free ERP for the Gulf: run your whole business as a team$/ },
   { lang: "en", country: null, title: /^Free Online ERP Software \| Inovexa ERP/, h1: /^Free online ERP to run your whole business$/ },
-  { lang: "es", country: "TN", title: /Túnez.*Fatoora/, h1: /^ERP gratuito para Túnez: El Fatoora, IVA y nómina CNSS$/ },
-  { lang: "es", country: "CO", title: /Sudamérica/, h1: /Argentina, Chile, Colombia y Perú/ },
+  { lang: "es", country: "TN", title: /Túnez.*centralizado/, h1: /^ERP gratuito para Túnez: inteligente, eficaz y centralizado$/ },
+  { lang: "es", country: "CO", title: /Sudamérica/, h1: /^ERP gratuito para Sudamérica: pagos parciales y recordatorios$/ },
   { lang: "es", country: null, title: /^ERP gratuito en línea \| Inovexa ERP/, h1: /^ERP gratuito en línea para gestionar toda su empresa$/ },
 ];
 
