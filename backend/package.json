@@ -97,22 +97,29 @@
   },
   "overrides": {
     "typeorm": {
-      "glob": "^14.0.7"
+      "glob": {
+        ".": "^14.0.7",
+        "minimatch": "^11.0.10"
+      }
     },
     "@nestjs/cli": {
-      "glob": "^14.0.7"
+      "glob": {
+        ".": "^14.0.7",
+        "minimatch": "^11.0.10"
+      }
     },
     "exceljs": {
-      "uuid": "^11.1.1"
+      "uuid": "^11.1.1",
+      "unzipper": "^0.12.5"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.8"
+      "minimatch": "^11.0.10"
     },
     "eslint": {
-      "minimatch": "^11.0.8"
+      "minimatch": "^11.0.10"
     },
     "@eslint/config-array": {
-      "minimatch": "^11.0.8"
+      "minimatch": "^11.0.10"
     },
     "braces": "^3.0.3",
     "fill-range": "^7.1.1"
