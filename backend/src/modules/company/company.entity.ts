@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
+import { Check, Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { numericTransformer } from '../../common/column-transformers';
 
 /**
@@ -7,6 +7,9 @@ import { numericTransformer } from '../../common/column-transformers';
  */
 @Entity('companies')
 @Index('UQ_companies_user', ['userId'], { unique: true })
+// Contrainte créée par la migration 1797700000000-DocumentLanguage : elle est déclarée ici aussi pour que les entités et les
+// migrations restent synchronisées (sinon « migration:generate » croit à une dérive et la CI échoue).
+@Check('CHK_companies_documentLanguage', `"documentLanguage" IN ('fr', 'en', 'es')`)
 export class Company {
   @PrimaryGeneratedColumn()
   id: number;
