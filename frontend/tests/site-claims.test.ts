@@ -157,3 +157,44 @@ describe('articles : date de mise à jour', () => {
     }
   });
 });
+
+describe('article textile : la liste « Finance » ne promet pas la comptabilité multidevise (une société = une devise)', () => {
+  // Inovexa tient les comptes dans UNE devise par société (l'article multi-currency-erp le dit) : la liste de contrôle ne doit plus
+  // présenter la comptabilité TND / EUR / USD, dans aucune langue.
+  const MULTI = /multi-?currency|multi-?devise|multidivisa|multi-?moneda|multimoneda|TND\s*\/\s*EUR/i;
+  const ARTICLES: Array<[slug: string, heading: RegExp]> = [
+    ['tunisia-textile-erp', /^Finance with/],
+    ['tunisia-textile-erp-fr', /^Finance avec/],
+    ['tunisia-textile-erp-es', /^Finanzas con/],
+  ];
+  const load = (slug: string) => readJson(path.join(SITE, 'posts', `${slug}.json`)) as unknown as PostFile;
+  const financeList = (post: PostFile, heading: RegExp): string[] => {
+    const index = post.blocks.findIndex((block) => block.t === 'h' && heading.test(plain(block as unknown as Json).trim()));
+    expect(index, 'titre de la section Finance trouvé').toBeGreaterThan(0);
+    const list = post.blocks[index + 1];
+    expect(list.t, 'une liste suit le titre').toBe('ul');
+    return (list.items ?? []).map((item) => plain(item));
+  };
+
+  it.each(ARTICLES)('%s : aucune puce de la liste Finance ne parle de comptabilité multidevise ni de TND / EUR / USD', (slug, heading) => {
+    const items = financeList(load(slug), heading);
+    expect(items.length, 'la liste garde sa puce sur la TVA, la facturation électronique et les douanes').toBeGreaterThanOrEqual(1);
+    expect(items.filter((text) => MULTI.test(text))).toEqual([]);
+  });
+
+  it('les trois langues gardent la même structure (même nombre de blocs et de puces dans la liste Finance)', () => {
+    const shapes = ARTICLES.map(([slug, heading]) => ({ slug, blocks: load(slug).blocks.length, finance: financeList(load(slug), heading).length }));
+    expect(new Set(shapes.map((shape) => shape.blocks)).size, JSON.stringify(shapes)).toBe(1);
+    expect(new Set(shapes.map((shape) => shape.finance)).size, JSON.stringify(shapes)).toBe(1);
+  });
+
+  it('la correction est datée : mise à jour du 30/12/2026 ou plus récente, la même dans le fichier et dans l\'index', () => {
+    const entries = postsIndex as Array<{ slug: string; modified?: string }>;
+    for (const [slug] of ARTICLES) {
+      const inFile = (load(slug) as unknown as { modified?: string }).modified;
+      const inIndex = entries.find((entry) => entry.slug === slug)?.modified;
+      expect(inFile, slug).toBe(inIndex);
+      expect((inFile ?? '') >= '2026-12-30', `${slug} : mise à jour du ${inFile}`).toBe(true);
+    }
+  });
+});

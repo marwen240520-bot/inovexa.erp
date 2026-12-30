@@ -10,6 +10,7 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 import { ForgotPasswordDto, LoginWithOtpDto, ResetPasswordDto, TwoFactorCodeDto, TwoFactorDisableDto } from './dto/auth-security.dto';
 import { ChangeEmailDto, GoogleAuthDto, RegisterDto, ResendVerificationDto, VerifyEmailCodeDto, VerifyEmailDto } from './dto/register.dto';
 import type { AuthedRequest } from '../../common/authed-request';
+import { registerLimit, registerWindowMs } from './register-limit';
 
 const actor = (req: AuthedRequest): number => req.user.actorId ?? req.user.userId;
 const ipOf = (req: AuthedRequest): string => (req.ip || '').toString();
@@ -31,7 +32,8 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(201)
-  @Throttle({ default: { limit: 20, ttl: 600_000 } })
+  // 20 par 10 minutes et par adresse IP par défaut ; réglable (AUTH_REGISTER_LIMIT, AUTH_REGISTER_WINDOW_SECONDS, voir register-limit.ts).
+  @Throttle({ default: { limit: registerLimit, ttl: registerWindowMs } })
   @UsePipes(STRICT)
   @ApiOperation({ summary: 'Crée une société et son propriétaire : le compte gratuit est ouvert, un code de vérification part par email' })
   register(@Body() body: RegisterDto, @Req() req: AuthedRequest) {

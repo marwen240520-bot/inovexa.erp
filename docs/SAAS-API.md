@@ -86,7 +86,8 @@ Réessayez dans N min.` pendant 15 minutes, même avec le bon mot de passe. Un c
 authentification comptent comme des échecs ; une connexion réussie remet les compteurs à zéro. L'adresse de la machine vient de
 `X-Forwarded-For` : un seul relais est supposé (Render, Railway…), réglable avec `TRUST_PROXY` (voir ci-dessous). S'y ajoutent les
 limites par route (inscription, mot de passe oublié, codes de vérification) et la limite générale (120 requêtes par minute et par
-adresse sans session, 900 avec session).
+adresse sans session, 900 avec session). La limite d'inscription — 20 par 10 minutes et par adresse sans réglage — se règle avec
+`AUTH_REGISTER_LIMIT` et `AUTH_REGISTER_WINDOW_SECONDS` (atelier ou formation sur une même adresse ; `docs/MISE-EN-PRODUCTION.md`).
 
 **Taille des requêtes.** Corps limité à 200 ko sur `/auth`, `/public` et pour toute requête sans session valide (413 au-delà) ;
 50 Mo seulement avec une session valide (import de fichiers, pièces jointes).

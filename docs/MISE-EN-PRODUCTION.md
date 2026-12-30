@@ -31,6 +31,7 @@ les secrets (`JWT_SECRET`, SMTP) sont différents d'un environnement à l'autre.
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | oui | Codes de vérification, mot de passe oublié, invitations d'équipe, alertes de sécurité, avis de suspension. En production, sans SMTP, une invitation d'équipe est refusée (503 `MAIL_NOT_CONFIGURED`) et le code de vérification n'est pas demandé. `SMTP_FROM` : une adresse du domaine officiel (SPF / DKIM / DMARC configurés chez le fournisseur). |
 | `GOOGLE_CLIENT_ID` | non | Connexion Google. |
 | `TRUST_PROXY` | non | Nombre de relais devant l'API (1 par défaut ; 2 derrière un CDN en plus). |
+| `AUTH_REGISTER_LIMIT`, `AUTH_REGISTER_WINDOW_SECONDS` | non | Limite d'inscription par adresse IP : 20 par tranche de 600 secondes (10 minutes) sans réglage. À relever pour un atelier ou une formation dont tous les participants passent par la même adresse (limite de 1 à 1000, tranche de 10 à 86400 secondes). Valeur absente ou invalide : valeur par défaut. |
 | `JWT_EXPIRES_IN`, `CONTACT_EMAIL`, `POS_REQUIRE_SESSION`, `ENABLE_SWAGGER`, `DB_MIGRATIONS_RUN` | non | Voir `.env.example`. |
 | `BACKUP_PASSPHRASE`, `BACKUP_S3_URI`, `BACKUP_S3_ENDPOINT` | recommandé | Sauvegardes chiffrées hors serveur (OPERATIONS.md § 3). |
 

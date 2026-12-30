@@ -110,6 +110,7 @@ Je n'ai pas pu prouver ces points depuis le dépôt. Je les ai **laissés** parc
 11. **Deux articles qui érigent le multidevise en exigence de base** (`cloud-erp-africa`, section « Multi-currency and multi-language are non-negotiable », et `digital-transformation-sme`, ×3 langues depuis la v18) : un « ERP cloud qui gère nativement le multidevise,
     avec intégration des taux de change en temps réel » y est présenté comme un critère de choix. Les articles ne disent pas qu'Inovexa le fait, mais Inovexa travaille dans **une seule devise par société** (les questions fréquentes des pages de marché le disent) : un lecteur peut y voir une
     contradiction. À relire, reformuler ou retirer. `digital-transformation-sme` dit aussi « d'après des années de travail avec des PME de toute la région MENA » : **invérifiable depuis le dépôt**, à confirmer ou à retirer.
+    **Corrigé en v18.3 pour un troisième article, `tunisia-textile-erp` (fr, en, es)** : la puce « Comptabilité multidevise (TND / EUR / USD) » de sa liste « Finance » est retirée (l'ERP ne la propose pas) ; son dernier paragraphe et son appel à l'action disent toujours « une devise par entreprise ». Les deux articles ci-dessus restent à décider.
 
 ## 6. Comment corriger un texte
 

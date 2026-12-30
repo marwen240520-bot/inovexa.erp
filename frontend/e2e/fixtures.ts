@@ -120,7 +120,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     page.on("requestfailed", (r) => {
       const why = r.failure()?.errorText || "";
       if (/ERR_ABORTED/.test(why)) return; // navigation ou préchargement annulé par le navigateur : normal
-      // Seuls le site et l'API sont sous notre contrôle. Un service tiers injoignable (ex. les drapeaux de flagcdn.com derrière un pare-feu
+      // Seuls le site et l'API sont sous notre contrôle. Un service tiers injoignable (ex. une police ou une image hébergée ailleurs, derrière un pare-feu
       // d'entreprise ou dans un environnement sans Internet) n'est pas un défaut de l'application : on le signale seulement en mode debug.
       if (!r.url().startsWith(API) && !r.url().startsWith(SITE)) {
         if (process.env.E2E_DEBUG) console.log(`[guard] service tiers injoignable (ignoré) : ${r.url().slice(0, 120)} (${why})`);

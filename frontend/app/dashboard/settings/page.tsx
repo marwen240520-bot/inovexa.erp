@@ -12,6 +12,7 @@ import { clearSession } from "@/lib/session";
 import FlashHolder from "@/components/ui/FlashHolder";
 import { NeroAvatar } from "@/components/ui/Nero";
 import { getToken } from "@/lib/token";
+import { flagCodeForLanguage, flagSrc } from "@/lib/flags";
 
 // ─── SVG Icons ────────────────────────────────────────────────────────────────
 
@@ -135,7 +136,8 @@ export default function SettingsPage() {
   const selectPadding = isMobile ? "12px" : "12px";
   const iconSize = isMobile ? 18 : 20;
 
-  const flagCodes = { fr: "fr", en: "gb", es: "es" };
+  // Drapeau de la langue choisie : fichier du site (public/flags, voir lib/flags.ts), aucune requête vers un service tiers.
+  const languageFlag = flagSrc(flagCodeForLanguage(settings.language));
 
   useEffect(() => {
     const token = getToken();
@@ -317,12 +319,14 @@ export default function SettingsPage() {
                 {t("settings.language")}
               </h3>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <img
-                  src={`https://flagcdn.com/w40/${flagCodes[settings.language]}.png`}
-                  alt=""
-                  onError={(e) => { e.currentTarget.style.display = "none"; }}
-                  style={{ borderRadius: "4px", width: isMobile ? "30px" : "40px", height: isMobile ? "20px" : "auto", boxShadow: "0 0 10px rgba(0,0,0,0.5)" }}
-                />
+                {languageFlag && (
+                  <img
+                    src={languageFlag}
+                    alt=""
+                    data-testid="settings-language-flag"
+                    style={{ borderRadius: "4px", width: isMobile ? "30px" : "40px", height: isMobile ? "20px" : "27px", objectFit: "cover", boxShadow: "0 0 10px rgba(0,0,0,0.5)" }}
+                  />
+                )}
                 <span style={{ color: theme.accent, fontSize: isMobile ? "12px" : "14px", fontWeight: "bold" }}>
                   {getCurrentLanguageName()}
                 </span>

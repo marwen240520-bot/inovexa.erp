@@ -39,6 +39,7 @@ for suite in test/e2e/*.e2e.js; do
     cookie-session.e2e.js) EXTRA=(AUTH_COOKIE=true AUTH_TOKEN_IN_BODY=false) ;;
     cookie-upgrade.e2e.js) EXTRA=(AUTH_COOKIE_DOMAIN=.test.tn) ;;
     refresh-session.e2e.js) EXTRA=(AUTH_COOKIE=true AUTH_REFRESH=true AUTH_TOKEN_IN_BODY=false JWT_EXPIRES_IN=3s REFRESH_REUSE_GRACE_MS=1500) ;;
+    register-limit.e2e.js) EXTRA=(AUTH_REGISTER_LIMIT=3 AUTH_REGISTER_WINDOW_SECONDS=10) ;;
   esac
   # Row-Level Security : migrations en super-utilisateur, puis l'API tourne avec un rôle ORDINAIRE (un super-utilisateur ignore les
   # politiques). Toujours pour rls.e2e.js ; pour toutes les suites avec E2E_RLS=1 (preuve qu'activer RLS ne casse rien).

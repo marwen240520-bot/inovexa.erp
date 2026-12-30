@@ -130,10 +130,6 @@ const nextConfig = {
         hostname: 'localhost',
         port: '3000',
       },
-      {
-        protocol: 'https',
-        hostname: 'flagcdn.com',
-      },
     ],
   },
 

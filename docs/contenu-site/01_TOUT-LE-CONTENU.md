@@ -10807,7 +10807,6 @@ For the inventory deep-dive see our [inventory management article](https://inove
 ### Finance with Tunisian fiscal compliance
 
 - TVA handling, electronic invoicing, customs documentation for EU exports
-- Multi-currency accounting (TND / EUR / USD)
 
 Our [multi-currency ERP guide](https://inovexa-erp.com/blog-multi-currency-erp.html) goes deeper on the finance side.
 

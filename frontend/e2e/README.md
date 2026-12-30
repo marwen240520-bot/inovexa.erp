@@ -13,7 +13,8 @@ elle sert uniquement à poser le rôle « administrateur de la plateforme » et 
 leurs écrans ; sans elle, ces dix pages sont ignorées).
 
 Les tests créent leurs propres comptes par l'API : ils s'exécutent sur une base neuve ou existante sans rien casser, mais
-**jamais sur la production**. L'inscription est limitée à **20 par 10 minutes et par IP** (HTTP 429 au-delà) : chaque
+**jamais sur la production**. L'inscription est limitée à **20 par 10 minutes et par IP** (HTTP 429 au-delà ; réglable côté API avec `AUTH_REGISTER_LIMIT` et
+`AUTH_REGISTER_WINDOW_SECONDS`, utile pour enchaîner plusieurs séries de tests sur une API de développement) : chaque
 processus de test n'inscrit qu'une société « avec données », une société « vide » et, pour les écrans du secteur, une société de
 l'édition Hôtellerie (`sectorSession`), puis les réutilise.
 Si le site exige la vérification de l'email à l'inscription, désactivez-la dans les réglages de la plateforme pour ce test.
@@ -88,7 +89,7 @@ test("…", async ({ page, session, guard }, testInfo) => {
 
 - `guard` (automatique) fait échouer le test sur toute **erreur console**, `pageerror`, requête échouée ou réponse HTTP ≥ 400 de l'API/du site. Une erreur *attendue* se déclare avec `guard.expect(regex)` **avant** l'action : le test échoue si elle n'a jamais eu lieu.
 - `session`, `emptySession` et `sectorSession` sont des sociétés par processus de test. Une classe Tailwind écrite dans un fichier qui n'est pas listé dans `content` (`tailwind.config.js`) ne produit aucun style : ajoutez le fichier à la liste et complétez `secteur.spec.ts` si l'écran est nouveau.
-- Les requêtes vers des services tiers (hors site et API) qui échouent ne font pas échouer le test (ex. les drapeaux de `flagcdn.com` derrière un pare-feu) ; `E2E_DEBUG=1` les journalise.
+- Les requêtes vers des services tiers (hors site et API) qui échouent ne font pas échouer le test (ex. une police ou une image hébergée ailleurs, derrière un pare-feu) ; `E2E_DEBUG=1` les journalise.
 - `capture(page, nom, mobile)` enregistre `test-results/captures/<nom>-(bureau|mobile).png`. Le dossier `test-results/` est **vidé à chaque lancement de Playwright** : copiez les captures avant de relancer.
 - Un test ne cible jamais un libellé qui dépend de la mise en page : les listes clients/RH sont en tableau sur ordinateur et en cartes sur téléphone, d'où les `data-testid` (`client-row`, `employee-row`) et les noms accessibles (`aria-label`, identiques dans le tableau et dans les cartes des lignes de l'éditeur de documents).
 
@@ -114,8 +115,8 @@ renouvellement, `lib/cookieAuth.ts` en lance un second : le test voit `[200,200]
 sans conséquence pour la personne connectée (le second renouvellement réussit). Correction possible, non faite ici parce qu'elle touche le code d'authentification :
 compter les renouvellements réussis et ne pas renouveler pour une requête partie avant le dernier. `tests/cookie-auth.test.ts` couvre le partage d'un seul
 renouvellement sans dépendre du temps. Pour répéter le test : espacer les essais d'une dizaine de secondes (`/auth/refresh` est limité à 30 par minute et
-`/auth/register` à 20 par 10 minutes et par adresse) ou redémarrer l'API entre deux séries.
+`/auth/register` à 20 par 10 minutes et par adresse, réglable avec `AUTH_REGISTER_LIMIT`) ou redémarrer l'API entre deux séries.
 
 ## Environnement bridé (sandbox sans Internet)
 - `next build` télécharge Google Fonts : sans accès, utiliser `NEXT_FONT_GOOGLE_MOCKED_RESPONSES=<fichier>` (polices de substitution, uniquement pour tester ; non utilisé en CI ni en production).
-- Les drapeaux du sélecteur de langue viennent de `flagcdn.com` : s'ils ne se chargent pas, ils sont masqués et le nom de la langue reste affiché.
+- Les drapeaux (assistant de configuration, liste « Langue » de la page Paramètres) sont des fichiers du site (`public/flags`, voir `lib/flags.ts`) : aucune requête vers un service tiers, rien n'est masqué derrière un pare-feu (`e2e/modules/reglages-drapeau.spec.ts`).

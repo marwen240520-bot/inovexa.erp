@@ -71,3 +71,45 @@ describe('drapeau d’une langue', () => {
     expect(flagCodeForLanguage(null)).toBeNull();
   });
 });
+
+describe('page Réglages et sécurité : aucun drapeau ne vient d’un service tiers', () => {
+  const ROOT = join(__dirname, '..');
+  const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
+
+  /** Fichiers de code du site (hors dépendances, build et tests) : on y cherche l'adresse du service de drapeaux. */
+  function sources(dir: string): string[] {
+    return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) return ['node_modules', '.next', 'public'].includes(entry.name) ? [] : sources(path);
+      return /\.(tsx?|jsx?|mjs|css)$/.test(entry.name) ? [path] : [];
+    });
+  }
+
+  it('la page Réglages montre le drapeau de la langue choisie depuis public/flags (drapeau du site, sans requête externe)', () => {
+    const page = read('app/dashboard/settings/page.tsx');
+    expect(page).not.toMatch(/flagcdn/i);
+    expect(page).toContain('flagSrc(flagCodeForLanguage(settings.language))');
+    expect(page).not.toMatch(/src=\{`https?:\/\//);
+  });
+
+  it('aucun fichier du site (app, components, lib, contexts, hooks) ni proxy.ts / next.config.js ne cite flagcdn.com', () => {
+    const files = ['app', 'components', 'lib', 'contexts', 'hooks'].flatMap((dir) => sources(dir)).concat(['proxy.ts', 'next.config.js']);
+    expect(files.length).toBeGreaterThan(100);
+    expect(files.filter((file) => /flagcdn/i.test(read(file)))).toEqual([]);
+  });
+
+  it('la politique de sécurité (img-src) n’autorise plus aucun service de drapeaux', () => {
+    const csp = read('proxy.ts');
+    const imgSrc = csp.slice(csp.indexOf("'img-src': ["), csp.indexOf("'font-src': ["));
+    expect(imgSrc).toContain("'self'");
+    expect(imgSrc).not.toMatch(/flag/i);
+  });
+
+  it('les trois drapeaux de langue de la page Réglages existent dans public/flags', () => {
+    for (const language of ['fr', 'en', 'es']) {
+      const src = flagSrc(flagCodeForLanguage(language));
+      expect(src, language).not.toBeNull();
+      expect(files, language).toContain(String(src).replace(`${FLAGS_DIR}/`, ''));
+    }
+  });
+});
