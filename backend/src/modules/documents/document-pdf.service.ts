@@ -19,6 +19,12 @@ const ACCENT = '#1d4ed8';
 const LOGO_MAX = { w: 150, h: 80 };
 /** Taille du QR code imprimé au centre de l'en-tête, entre le logo et le bloc du document. */
 const QR_SIZE = 62;
+/**
+ * Espace (en points, 1 pt = 1/72 pouce) entre le bas de l'en-tête (logo, QR code, bloc du document : le plus bas des trois) et les cadres
+ * société / client qui ouvrent le contenu. Il était de 12 pt, trop serré : l'en-tête touchait presque le contenu. Valable pour tous les documents
+ * (facture, devis, bon de livraison, avoir, bon de commande…), qui partagent cette mise en page.
+ */
+export const HEADER_GAP = 28;
 
 /** Les polices PDF standard ne couvrent que le latin : tout autre caractère est remplacé pour éviter un texte illisible. */
 const clean = (s: unknown) =>
@@ -204,7 +210,7 @@ export class DocumentPdfService {
       }
     }
     headerBottom = Math.max(headerBottom, rightBottom);
-    y = headerBottom + 12;
+    y = headerBottom + HEADER_GAP;
 
     // ── Cadres : société (gauche, sous le logo) et client / fournisseur (droite) — même présentation ──
     const companyLines = [
