@@ -76,8 +76,8 @@ export class HrController {
   updateSettings(@Request() req: AuthedRequest, @Body() body: any) { return this.hr.updateSettings(req.user.userId, body); }
 
   @Get('payroll')
-  payslips(@Request() req: AuthedRequest, @Query('year') year: string, @Query('month') month?: string) {
-    return this.hr.listPayslips(req.user.userId, Number(year) || new Date().getFullYear(), Number(month) || undefined);
+  async payslips(@Request() req: AuthedRequest, @Query('year') year: string, @Query('month') month?: string) {
+    return this.hr.listPayslips(req.user.userId, Number(year) || (await this.hr.currentYear(req.user.userId)), Number(month) || undefined);
   }
 
   @Post('payroll/generate')

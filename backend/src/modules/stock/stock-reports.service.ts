@@ -2,13 +2,15 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { round } from '../../common/money';
+import { addDays } from '../../common/local-date';
+import { CompanyService } from '../company/company.service';
 
 const num = (v: any) => (v === null || v === undefined ? 0 : Number(v));
 
 /** Rapports de stock : niveaux, valorisation, fiche de stock, alertes, rotation. Lecture seule. */
 @Injectable()
 export class StockReportsService {
-  constructor(@InjectDataSource() private readonly ds: DataSource) {}
+  constructor(@InjectDataSource() private readonly ds: DataSource, private readonly company: CompanyService) {}
 
   /** Stock par produit avec le détail par dépôt. */
   async levels(userId: number, opts: { warehouseId?: number; search?: string; lowOnly?: boolean; limit?: number; offset?: number } = {}) {
@@ -170,6 +172,7 @@ export class StockReportsService {
 
   /** Alertes : stock bas / rupture, lots proches de la péremption ou périmés. */
   async alerts(userId: number, expiryDays = 60) {
+    const today = await this.company.today(userId); // péremption : à la date de la société, pas à celle de Greenwich
     const low = await this.ds.query(
       `SELECT "id","name","sku","quantity","minStock","unit" FROM "products"
         WHERE "userId" = $1 AND "isStockable" = true AND "quantity" <= "minStock" ORDER BY ("quantity" <= 0) DESC, "quantity" ASC LIMIT 200`,
@@ -177,11 +180,11 @@ export class StockReportsService {
     );
     const lots = await this.ds.query(
       `SELECT l."id", l."productId", p."name" AS "productName", w."name" AS warehouse, l."lotNumber", l."expiryDate", l."quantity",
-              (l."expiryDate" - CURRENT_DATE) AS "daysLeft"
+              (l."expiryDate" - $3::date) AS "daysLeft"
          FROM "stock_lots" l JOIN "products" p ON p."id" = l."productId" JOIN "warehouses" w ON w."id" = l."warehouseId"
-        WHERE l."userId" = $1 AND l."quantity" > 0 AND l."expiryDate" IS NOT NULL AND l."expiryDate" <= CURRENT_DATE + $2::int
+        WHERE l."userId" = $1 AND l."quantity" > 0 AND l."expiryDate" IS NOT NULL AND l."expiryDate" <= $3::date + $2::int
         ORDER BY l."expiryDate" ASC LIMIT 200`,
-      [userId, expiryDays],
+      [userId, expiryDays, today],
     );
     return {
       lowStock: low.map((p: any) => ({ productId: p.id, name: p.name, sku: p.sku, unit: p.unit, quantity: num(p.quantity), minStock: p.minStock, status: num(p.quantity) <= 0 ? 'out' : 'low' })),
@@ -194,7 +197,10 @@ export class StockReportsService {
     let where = `l."userId" = $1 AND l."quantity" > 0`;
     if (f.productId) { params.push(f.productId); where += ` AND l."productId" = $${params.length}`; }
     if (f.warehouseId) { params.push(f.warehouseId); where += ` AND l."warehouseId" = $${params.length}`; }
-    if (f.expiringInDays !== undefined) { params.push(f.expiringInDays); where += ` AND l."expiryDate" IS NOT NULL AND l."expiryDate" <= CURRENT_DATE + $${params.length}::int`; }
+    if (f.expiringInDays !== undefined) {
+      params.push(await this.company.today(userId), f.expiringInDays);
+      where += ` AND l."expiryDate" IS NOT NULL AND l."expiryDate" <= $${params.length - 1}::date + $${params.length}::int`;
+    }
     const rows = await this.ds.query(
       `SELECT l.*, p."name" AS "productName", w."name" AS warehouse FROM "stock_lots" l
          JOIN "products" p ON p."id" = l."productId" JOIN "warehouses" w ON w."id" = l."warehouseId"
@@ -208,7 +214,12 @@ export class StockReportsService {
    * Rotation du stock sur une période : coût des marchandises sorties / stock moyen valorisé.
    * Plus la rotation est élevée, plus le stock tourne vite ; « jours de stock » = durée que couvre le stock actuel.
    */
-  async rotation(userId: number, from: string, to: string) {
+  async rotation(userId: number, from?: string, to?: string) {
+    if (!to || !from) {
+      const today = await this.company.today(userId);
+      to = to || today;
+      from = from || addDays(today, -90);
+    }
     const days = Math.max(1, Math.round((new Date(to).getTime() - new Date(from).getTime()) / 86400000) + 1);
     const rows = await this.ds.query(
       `WITH out_cost AS (

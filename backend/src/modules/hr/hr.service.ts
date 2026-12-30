@@ -10,9 +10,9 @@ import { AccountingService } from '../accounting/accounting.service';
 import { computePayslip, mergePayrollSettings, workingDaysBetween, PayrollSettings } from './payroll';
 import { round } from '../../common/money';
 import { localFeatures } from '../../common/countries';
+import { localDate, localYear } from '../../common/local-date';
 
 const EPS = 0.0005;
-const today = () => new Date().toISOString().slice(0, 10);
 const LEAVE_KINDS = ['paid', 'sick', 'unpaid', 'maternity', 'other'];
 const pad = (n: number) => String(n).padStart(2, '0');
 const lastDay = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -20,6 +20,11 @@ const lastDay = (year: number, month: number) => new Date(Date.UTC(year, month, 
 @Injectable()
 export class HrService {
   constructor(@InjectDataSource() private readonly ds: DataSource, private readonly company: CompanyService, private readonly accounting: AccountingService) {}
+
+  /** Année en cours à l'heure de la société (année par défaut de la liste des bulletins). */
+  async currentYear(userId: number): Promise<number> {
+    return localYear(await this.company.timeZoneForUser(userId));
+  }
 
   /** La paie automatique suit les lois du pays de la société (PAYROLL_PACKS) : sans pack, les barèmes seraient faux. */
   private async assertPayrollCountry(userId: number) {
@@ -83,11 +88,12 @@ export class HrService {
   async leaveBalance(userId: number, employeeId: number) {
     const emp = await this.employee(userId, employeeId);
     const s = await this.settings(userId);
-    const start = String(emp.createdAt || today()).slice(0, 10);
+    const todayLocal = await this.company.today(userId); // « aujourd'hui » à l'heure de la société, pas à celle de Greenwich
+    const start = String(emp.createdAt || todayLocal).slice(0, 10);
     const [y0, m0, d0] = start.split('-').map(Number);
-    const now = new Date();
-    let months = (now.getUTCFullYear() - y0) * 12 + (now.getUTCMonth() + 1 - m0);
-    if (now.getUTCDate() < d0) months -= 1;
+    const [y1, m1, d1] = todayLocal.split('-').map(Number);
+    let months = (y1 - y0) * 12 + (m1 - m0);
+    if (d1 < d0) months -= 1;
     months = Math.max(0, months);
     const [row] = await this.ds.query(
       `SELECT COALESCE(SUM("days") FILTER (WHERE "status" = 'approved'),0) AS taken, COALESCE(SUM("days") FILTER (WHERE "status" = 'pending'),0) AS pending
@@ -265,8 +271,8 @@ export class HrService {
       if (!p) throw new NotFoundException('Bulletin introuvable');
       if (p.status !== 'validated') throw new BadRequestException(p.status === 'paid' ? 'Bulletin déjà payé.' : 'Validez le bulletin avant de le payer.');
       const emp = await this.employee(userId, p.employeeId);
-      const d = (date || today()).slice(0, 10);
       const company = await this.company.getOrCreate(userId, em);
+      const d = (date || localDate(this.company.timeZoneOf(company))).slice(0, 10);
       const map = this.accounting.accountMap(company);
       const treasury = method === 'cash' ? map.cash : map.bank;
       await this.accounting.postEntry(em, userId, {

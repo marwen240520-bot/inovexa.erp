@@ -6,6 +6,8 @@ import { Client } from '../clients/entities/client.entity';
 import { Supplier } from '../suppliers/supplier.entity';
 
 import { normalizePaymentMethod, pick, toText, toNumber, toDate, normalizeStatus, ACTIVE_STATUS, isEmptyRow, buildImportResult, errorMessage, ImportErrorDetail } from '../../common/import-utils';
+import { CompanyService } from '../company/company.service';
+import { localYear, startOfLocalDay, wallClock } from '../../common/local-date';
 @Injectable()
 export class InvoicesService {
   constructor(
@@ -15,6 +17,7 @@ export class InvoicesService {
     private clientRepository: Repository<Client>,
     @InjectRepository(Supplier)
     private supplierRepository: Repository<Supplier>,
+    private readonly company: CompanyService,
   ) {}
 
   private toIntOrNull(value: any): number | null {
@@ -245,17 +248,19 @@ export class InvoicesService {
 
   /**
    * Totaux calculés par la base (un seul passage) : on ne charge plus toutes les factures en mémoire pour les additionner.
-   * Mois, trimestre et année en cours : mêmes bornes qu'avant (calendrier de l'heure du serveur), calculées ici et passées en paramètres.
+   * Mois, trimestre et année en cours : calendrier de la SOCIÉTÉ (son fuseau, pas celui du serveur : le 1er du mois à 00:30 à Tunis, il est encore
+   * le dernier jour du mois précédent à Greenwich), bornes calculées ici et passées en paramètres.
    */
   async getStats(userId: number) {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth();
+    const zone = await this.company.timeZoneForUser(userId);
+    const { year, month: month1 } = wallClock(zone);
+    const month = month1 - 1;
     const quarter = Math.floor(month / 3);
+    const startOf = (y: number, m: number) => startOfLocalDay(zone, `${String(y + Math.floor(m / 12)).padStart(4, '0')}-${String((((m % 12) + 12) % 12) + 1).padStart(2, '0')}-01`);
     const bounds = [
-      new Date(year, month, 1), new Date(year, month + 1, 1),
-      new Date(year, quarter * 3, 1), new Date(year, quarter * 3 + 3, 1),
-      new Date(year, 0, 1), new Date(year + 1, 0, 1),
+      startOf(year, month), startOf(year, month + 1),
+      startOf(year, quarter * 3), startOf(year, quarter * 3 + 3),
+      startOf(year, 0), startOf(year + 1, 0),
     ];
     const [r] = await this.invoiceRepository.query(
       `SELECT COUNT(*)::int AS total,
@@ -299,6 +304,7 @@ export class InvoicesService {
     let success = 0;
     let processed = 0;
     const batch = Date.now().toString(36).toUpperCase();
+    const importYear = localYear(await this.company.timeZoneForUser(userId)); // année de la société, pour les références générées
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
@@ -321,7 +327,7 @@ export class InvoicesService {
         const description = toText(pick(row, ['description', 'libelle', 'objet', 'designation']));
         const data = {
           operationNumber: toText(pick(row, ['operationNumber', 'operation number', 'numero operation', 'n operation'])) || `OP-${userId}-${batch}-${i + 1}`,
-          reference: toText(pick(row, ['reference', 'ref', 'numero', 'numero facture', 'n facture', 'invoice number'])) || `FAC-${new Date().getFullYear()}-${batch}-${i + 1}`,
+          reference: toText(pick(row, ['reference', 'ref', 'numero', 'numero facture', 'n facture', 'invoice number'])) || `FAC-${importYear}-${batch}-${i + 1}`,
           type: typeLabel,
           clientName: toText(pick(row, ['clientName', 'client name', 'client', 'nom client', 'customer'])) || '',
           supplierName: toText(pick(row, ['supplierName', 'supplier name', 'fournisseur', 'nom fournisseur', 'supplier'])) || '',

@@ -5,6 +5,7 @@ import type { Response } from 'express';
 import * as ExcelJS from 'exceljs';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { round } from '../../common/money';
+import { CompanyService } from '../company/company.service';
 import { DocumentsModule } from '../documents/documents.module';
 import { PaymentsService } from '../documents/payments.service';
 import { StockModule } from '../stock/stock.module';
@@ -14,7 +15,6 @@ import { ReportExportQuery } from '../../common/query-dtos';
 
 const num = (v: any) => Number(v) || 0;
 const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
-const todayStr = () => new Date().toISOString().slice(0, 10);
 
 export interface Period {
   from: string;
@@ -44,11 +44,12 @@ const SALES_LINES_SQL = `
 
 @Injectable()
 export class BusinessReportsService {
-  constructor(private readonly ds: DataSource, private readonly payments: PaymentsService, private readonly stockReports: StockReportsService) {}
+  constructor(private readonly ds: DataSource, private readonly payments: PaymentsService, private readonly stockReports: StockReportsService, private readonly company: CompanyService) {}
 
-  period(from?: string, to?: string): Period {
-    const year = new Date().getFullYear();
-    const p = { from: from || `${year}-01-01`, to: to || todayStr() };
+  /** Période par défaut : du 1er janvier à aujourd'hui, « aujourd'hui » et l'année étant ceux de la société (pas ceux de Greenwich). */
+  async period(userId: number, from?: string, to?: string): Promise<Period> {
+    const today = await this.company.today(userId);
+    const p = { from: from || `${today.slice(0, 4)}-01-01`, to: to || today };
     if (!isDate(p.from) || !isDate(p.to)) throw new BadRequestException('Dates invalides (format AAAA-MM-JJ).');
     if (p.from > p.to) throw new BadRequestException('La date de début doit précéder la date de fin.');
     return p;
@@ -154,7 +155,7 @@ export class BusinessReportsService {
 
     let filename: string;
     if (kind === 'sales' || kind === 'margins') {
-      const p = this.period(q.from, q.to);
+      const p = await this.period(userId, q.from, q.to);
       filename = `${kind}-${p.from}_${p.to}.xlsx`;
       if (kind === 'sales') {
         const d = await this.salesSummary(userId, p);
@@ -192,7 +193,7 @@ export class BusinessReportsService {
       style(ws, ['current', 'd1_30', 'd31_60', 'd61_90', 'd90plus', 'total', 'credits', 'net']);
     } else if (kind === 'stock-valuation') {
       const d = await this.stockReports.valuation(userId);
-      filename = `valorisation-stock-${todayStr()}.xlsx`;
+      filename = `valorisation-stock-${await this.company.today(userId)}.xlsx`;
       const w = wb.addWorksheet('Par dépôt');
       w.columns = [{ header: 'Dépôt', key: 'warehouse', width: 32 }, { header: 'Quantité', key: 'quantity', width: 14 }, { header: 'Valeur (CMUP)', key: 'value', width: 18 }];
       d.warehouses.forEach((r: any) => w.addRow(r));
@@ -219,14 +220,14 @@ export class BusinessReportsController {
 
   @Get('sales')
   @ApiOperation({ summary: 'Chiffre d’affaires net (factures − avoirs) : totaux, par mois, top produits et clients' })
-  sales(@Request() req: AuthedRequest, @Query('from') from?: string, @Query('to') to?: string) {
-    return this.service.salesSummary(req.user.userId, this.service.period(from, to));
+  async sales(@Request() req: AuthedRequest, @Query('from') from?: string, @Query('to') to?: string) {
+    return this.service.salesSummary(req.user.userId, await this.service.period(req.user.userId, from, to));
   }
 
   @Get('margins')
   @ApiOperation({ summary: 'Marge brute par produit (défaut) ou par client' })
-  margins(@Request() req: AuthedRequest, @Query('from') from?: string, @Query('to') to?: string, @Query('by') by?: string) {
-    return this.service.margins(req.user.userId, this.service.period(from, to), by === 'client' ? 'client' : 'product');
+  async margins(@Request() req: AuthedRequest, @Query('from') from?: string, @Query('to') to?: string, @Query('by') by?: string) {
+    return this.service.margins(req.user.userId, await this.service.period(req.user.userId, from, to), by === 'client' ? 'client' : 'product');
   }
 
   @Get('export/:kind')

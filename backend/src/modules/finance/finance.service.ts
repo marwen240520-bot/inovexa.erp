@@ -10,6 +10,8 @@ import type { ExpenseDto, ExpenseListQuery } from './finance.dto';
 import { listOrPage } from '../../common/pagination';
 import { completeExpense } from './expense-defaults';
 import { assertUnused } from '../../common/integrity/usage';
+import { CompanyService } from '../company/company.service';
+import { localYear } from '../../common/local-date';
 
 @Injectable()
 export class FinanceService {
@@ -22,7 +24,13 @@ export class FinanceService {
     private bankAccountRepository: Repository<BankAccount>,
     @InjectDataSource() private readonly ds: DataSource,
     private readonly accounting: AccountingService,
+    private readonly company: CompanyService,
   ) {}
+
+  /** Année en cours à l'heure de la société (le 1er janvier à 00:30 à Tunis, il est encore le 31 décembre à Greenwich). */
+  async currentYear(userId: number): Promise<number> {
+    return localYear(await this.company.timeZoneForUser(userId));
+  }
 
   // Expenses
   async getExpenses(userId: number, year?: number, month?: number) {
@@ -50,7 +58,7 @@ export class FinanceService {
   /** Enregistre la dépense et son écriture comptable (charge HT + TVA déductible, réglée par caisse ou banque). */
   async addExpense(userId: number, data: Partial<Expense> | ExpenseDto, actorId: number | null = null) {
     const { id: _ignored, ...input } = (data || {}) as Partial<Expense>;
-    const fields = completeExpense(input);
+    const fields = completeExpense(input, await this.company.today(userId));
     return this.ds.transaction(async (em) => {
       const expense = await em.getRepository(Expense).save(em.getRepository(Expense).create({ ...input, ...fields, userId } as Partial<Expense>));
       const entry = await this.accounting.postExpense(em, userId, actorId, expense);

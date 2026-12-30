@@ -10,6 +10,7 @@ import { StockService } from './stock.service';
 import { SequenceService } from '../../common/sequences/sequence.service';
 import { CompanyService } from '../company/company.service';
 import { round } from '../../common/money';
+import { localDate } from '../../common/local-date';
 
 /** Inventaire physique : on fige le stock théorique, on saisit le comptage, la validation génère les ajustements. */
 @Injectable()
@@ -65,7 +66,7 @@ export class StockCountsService {
       if (open) throw new BadRequestException(`Un inventaire est déjà en cours pour ce dépôt (${open.number}).`);
 
       const company = await this.company.getOrCreate(userId, em);
-      const year = new Date().getFullYear();
+      const year = Number(localDate(this.company.timeZoneOf(company)).slice(0, 4)); // année de la société (1er janvier à minuit de Tunis)
       const n = await this.sequences.next(em, userId, 'stock_count', year);
       const count = await em.getRepository(StockCount).save(
         em.getRepository(StockCount).create({

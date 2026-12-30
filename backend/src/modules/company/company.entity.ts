@@ -83,6 +83,10 @@ export class Company {
   @Column({ type: 'varchar', length: 2, default: 'fr' })
   documentLanguage: string;
 
+  /** Fuseau horaire (nom IANA, ex. « Africa/Tunis »). Absent : celui du pays de la société. Décide de la date « du jour » (common/local-date.ts). */
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  timezone: string | null;
+
   @Column({ type: 'numeric', precision: 5, scale: 2, default: 19, transformer: numericTransformer })
   defaultVatRate: number;
 

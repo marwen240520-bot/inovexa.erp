@@ -32,7 +32,7 @@ export class FinanceController {
   @Get('budgets')
   async getBudgets(@Request() req: AuthedRequest, @Query() q: YearMonthQuery) {
     // Sans année : l'année en cours (parseInt(undefined) donnait NaN, puis une erreur 500).
-    return this.financeService.getBudgets(req.user.userId, q.year ?? new Date().getFullYear());
+    return this.financeService.getBudgets(req.user.userId, q.year ?? (await this.financeService.currentYear(req.user.userId)));
   }
 
   @Post('budgets')
@@ -64,6 +64,6 @@ export class FinanceController {
   // Stats
   @Get('stats')
   async getFinancialStats(@Request() req: AuthedRequest, @Query() q: YearMonthQuery) {
-    return this.financeService.getFinancialStats(req.user.userId, q.year ?? new Date().getFullYear(), q.month);
+    return this.financeService.getFinancialStats(req.user.userId, q.year ?? (await this.financeService.currentYear(req.user.userId)), q.month);
   }
 }

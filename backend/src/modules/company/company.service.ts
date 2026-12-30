@@ -6,6 +6,8 @@ import { User } from '../users/entities/user.entity';
 import { parseVatRates, validateTaxId, vatRatesFor } from '../../common/fiscal';
 import { countryName, currencyDecimals, isCountryCode, isCurrencyCode, localFeatures, taxIdLabel } from '../../common/countries';
 import { isDocLang, resolveDocLang } from '../documents/pdf-labels';
+import { isTimeZone, resolveTimeZone } from '../../common/timezones';
+import { localDate } from '../../common/local-date';
 
 export const DEFAULT_NUMBERING: Record<string, string> = {
   quote: 'DV',
@@ -24,7 +26,7 @@ export const DEFAULT_NUMBERING: Record<string, string> = {
 
 const EDITABLE: Array<keyof Company> = [
   'legalName', 'tradeName', 'legalForm', 'taxId', 'tradeRegister', 'cnssNumber', 'shareCapital', 'address', 'city',
-  'postalCode', 'country', 'countryCode', 'phone', 'email', 'website', 'logoDataUrl', 'bankName', 'bankAccount', 'currency', 'documentLanguage',
+  'postalCode', 'country', 'countryCode', 'phone', 'email', 'website', 'logoDataUrl', 'bankName', 'bankAccount', 'currency', 'documentLanguage', 'timezone',
   'defaultVatRate', 'vatRates', 'stampDutyEnabled', 'stampDutyAmount', 'stampScale', 'withholdingThreshold',
   'defaultPaymentTermsDays', 'quoteValidityDays', 'numbering', 'accountMap', 'payrollSettings', 'invoiceFooter', 'defaultNotes',
 ];
@@ -57,6 +59,25 @@ export class CompanyService {
       if (e?.code === '23505') return (await repo.findOne({ where: { userId } }))!; // créée en parallèle
       throw e;
     }
+  }
+
+  /** Fuseau horaire en vigueur d'une société (nom IANA) : celui qu'elle a choisi, sinon celui de son pays. */
+  timeZoneOf(company: { timezone?: string | null; countryCode?: string | null } | null | undefined): string {
+    return resolveTimeZone(company);
+  }
+
+  /**
+   * Fuseau horaire en vigueur de la société d'un client. Ne crée rien : une société qui n'a encore rien enregistré a les valeurs par
+   * défaut (Tunisie). Avec `manager`, la lecture se fait dans la transaction de l'appelant.
+   */
+  async timeZoneForUser(userId: number, manager?: EntityManager): Promise<string> {
+    const repo = manager ? manager.getRepository(Company) : this.repo;
+    return resolveTimeZone(await repo.findOne({ where: { userId }, select: { timezone: true, countryCode: true } }));
+  }
+
+  /** Date du jour « AAAA-MM-JJ » à l'heure de la société (et non à l'heure de Greenwich : voir common/local-date.ts). */
+  async today(userId: number, manager?: EntityManager): Promise<string> {
+    return localDate(await this.timeZoneForUser(userId, manager));
   }
 
   /** Préfixe de numérotation d'un type de pièce (personnalisable). */
@@ -123,6 +144,11 @@ export class CompanyService {
       if (!isDocLang(language)) throw new BadRequestException('Langue des documents invalide : choisissez fr, en ou es.');
       patch.documentLanguage = language;
     }
+    if (patch.timezone !== undefined) {
+      const zone = patch.timezone === null ? '' : String(patch.timezone).trim();
+      if (zone && !isTimeZone(zone)) throw new BadRequestException('Fuseau horaire invalide : choisissez un nom de la liste (ex. Africa/Tunis, Asia/Dubai, America/Argentina/Buenos_Aires) ou « automatique ».');
+      patch.timezone = zone || null; // vide : « automatique », le fuseau du pays
+    }
     if (patch.stampScale !== undefined && !['flat', 'large_store'].includes(patch.stampScale)) throw new BadRequestException('Barème de timbre invalide.');
     for (const k of ['defaultVatRate', 'stampDutyAmount', 'withholdingThreshold']) {
       if (patch[k] !== undefined && (!Number.isFinite(Number(patch[k])) || Number(patch[k]) < 0 || (k === 'defaultVatRate' && Number(patch[k]) > 100))) throw new BadRequestException(`Valeur invalide : ${k}`);
@@ -151,6 +177,8 @@ export class CompanyService {
       currency,
       currencyDecimals: currencyDecimals(currency),
       documentLanguage: resolveDocLang(null, company.documentLanguage),
+      /** Fuseau en vigueur (celui qu'elle a choisi, sinon celui du pays) : l'interface y calcule « aujourd'hui ». */
+      timeZone: resolveTimeZone(company),
       defaultVatRate: Number(company.defaultVatRate),
       vatRates: vatRatesFor(company),
       taxIdLabel: taxIdLabel(countryCode),

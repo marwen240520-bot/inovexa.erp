@@ -7,6 +7,7 @@ import { StockLevel } from './entities/stock-level.entity';
 import { StockMovement, MovementType } from './entities/stock-movement.entity';
 import { StockLot } from './entities/stock-lot.entity';
 import { round, weightedAverageCost } from '../../common/money';
+import { localDate } from '../../common/local-date';
 import { SequenceService } from '../../common/sequences/sequence.service';
 import { CompanyService } from '../company/company.service';
 
@@ -329,7 +330,7 @@ export class StockService {
       await this.assertWarehouse(em, userId, dto.fromWarehouseId);
       await this.assertWarehouse(em, userId, dto.toWarehouseId);
       const company = await this.company.getOrCreate(userId, em);
-      const year = new Date().getFullYear();
+      const year = Number(localDate(this.company.timeZoneOf(company)).slice(0, 4)); // année de la société (1er janvier à minuit de Tunis)
       const n = await this.sequences.next(em, userId, 'stock_transfer', year);
       const number = this.sequences.format(this.company.prefixFor(company, 'stock_transfer'), year, n);
       const moved: StockMovement[] = [];

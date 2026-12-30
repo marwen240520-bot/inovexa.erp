@@ -7,6 +7,7 @@ import { CreateOrderDto } from '../../src/modules/orders/orders.dto';
 import { CreateSaleDto } from '../../src/modules/sales/sales.dto';
 import { ExpenseDto, YearMonthQuery } from '../../src/modules/finance/finance.dto';
 import { completeExpense } from '../../src/modules/finance/expense-defaults';
+import { localDate } from '../../src/common/local-date';
 import { mapDbError } from '../../src/common/db-errors.filter';
 
 async function check<T extends object>(cls: new () => T, plain: Record<string, unknown>) {
@@ -83,6 +84,24 @@ describe('completeExpense', () => {
   });
   it('refuse une TVA supérieure au montant', () => {
     expect(() => completeExpense({ amount: 100, taxAmount: 150 } as any)).toThrow(/TVA/);
+  });
+  // Saisie typée sans `any` : le corps d'une requête est un objet quelconque pour le service.
+  const input = (o: Record<string, unknown>) => o as Parameters<typeof completeExpense>[0];
+  it('sans date, prend la date du jour DE LA SOCIÉTÉ qu\'on lui donne (et non celle d\'UTC)', () => {
+    // Tunis à 00:30 le 11 juin : UTC dit encore le 10, la société est déjà le 11.
+    expect(completeExpense(input({ amount: 100 }), '2031-06-11').date).toBe('2031-06-11');
+    expect(completeExpense(input({ amount: 100, date: '' }), '2031-06-11').date).toBe('2031-06-11');
+    expect(completeExpense(input({ amount: 100, date: undefined }), '2031-06-11').date).toBe('2031-06-11');
+  });
+  it('garde la date saisie, quelle que soit la date du jour', () => {
+    expect(completeExpense(input({ amount: 100, date: '2031-01-02' }), '2031-06-11').date).toBe('2031-01-02');
+  });
+  it('sans date du jour fournie, retombe sur la date de Tunis (fuseau par défaut), au format AAAA-MM-JJ', () => {
+    const before = localDate();
+    const got = String(completeExpense(input({ amount: 100 })).date);
+    const after = localDate();
+    expect(got).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect([before, after]).toContain(got); // la date peut changer entre les deux lectures, à minuit pile
   });
 });
 

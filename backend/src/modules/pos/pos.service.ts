@@ -12,6 +12,7 @@ import { round } from '../../common/money';
 import { CashSession } from './entities/cash-session.entity';
 import { SequenceService } from '../../common/sequences/sequence.service';
 import { CompanyService } from '../company/company.service';
+import { localDate, localYear } from '../../common/local-date';
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -70,7 +71,9 @@ export class PosService {
       const session = await manager.findOne(CashSession, { where: { userId, status: 'open' } });
       if (!session && process.env.POS_REQUIRE_SESSION === 'true') throw new BadRequestException('Ouvrez une session de caisse avant d’encaisser.');
       const nowTs = new Date();
-      const ticketNumber = `${mode === 'sale' ? 'V' : 'A'}-${nowTs.toISOString().slice(0, 10).replace(/-/g, '')}-${Date.now().toString(36).toUpperCase().slice(-5)}`;
+      // La date du ticket est celle de la société (à Tunis, entre 00:00 et 01:00, la date UTC est encore celle de la veille).
+      const ticketDay = localDate(await this.company.timeZoneForUser(userId, manager), nowTs).replace(/-/g, '');
+      const ticketNumber = `${mode === 'sale' ? 'V' : 'A'}-${ticketDay}-${Date.now().toString(36).toUpperCase().slice(-5)}`;
       const ids = Array.from(merged.keys());
       const products = await manager.find(Product, { where: { id: In(ids), userId }, lock: { mode: 'pessimistic_write' } });
       if (products.length !== ids.length) throw new NotFoundException('Un des produits est introuvable');
@@ -209,11 +212,13 @@ export class PosService {
       if (!session) throw new NotFoundException('Aucune session de caisse ouverte.');
       const report = await this.computeReport(userId, session);
       const company = await this.company.getOrCreate(userId, em);
-      const year = new Date().getFullYear();
+      const zone = this.company.timeZoneOf(company);
+      const closedAt = new Date();
+      const year = localYear(zone, closedAt); // année civile de la société, pas celle de Greenwich
       const n = await this.sequences.next(em, userId, 'cash_session', year);
       session.number = this.sequences.format(this.company.prefixFor(company, 'cash_session'), year, n);
       session.status = 'closed';
-      session.closedAt = new Date();
+      session.closedAt = closedAt;
       session.closedBy = actorId;
       session.countedCash = round2(counted);
       session.expectedCash = report.expectedCash;
@@ -221,7 +226,7 @@ export class PosService {
       session.report = { ...report, openingFloat: Number(session.openingFloat), countedCash: round2(counted), variance: session.variance };
       if (dto.note) session.note = [session.note, dto.note].filter(Boolean).join(' — ').slice(0, 300);
       // Écriture de caisse du jour (journal CA) : ventes HT + TVA par taux, encaissements par moyen de paiement, sortie de stock.
-      const closedOn = `${session.closedAt.getFullYear()}-${String(session.closedAt.getMonth() + 1).padStart(2, '0')}-${String(session.closedAt.getDate()).padStart(2, '0')}`;
+      const closedOn = localDate(zone, closedAt);
       const entry = await this.accounting.postCashSession(em, userId, actorId, session.id, `Caisse ${session.number} — rapport Z`, closedOn);
       if (entry) session.report = { ...session.report, journalEntry: { id: entry.id, number: entry.number, journal: entry.journal } };
       return em.save(session);

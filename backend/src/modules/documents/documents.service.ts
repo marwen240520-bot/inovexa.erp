@@ -30,14 +30,9 @@ import { computeTotals, round } from '../../common/money';
 import { stampDutyFor, validateTaxId, vatRatesFor } from '../../common/fiscal';
 import { currencyDecimals, localFeatures } from '../../common/countries';
 import { amountInWordsFor } from '../../common/number-words';
+import { addDays, localDate } from '../../common/local-date';
 
 const EPS = 0.0005;
-const today = () => new Date().toISOString().slice(0, 10);
-const addDays = (date: string, days: number) => {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
 
 export interface Actor {
   userId: number;
@@ -88,11 +83,12 @@ export class DocumentsService {
 
   // ═════════════════════════════ Lecture ═════════════════════════════
 
-  private async refreshExpired(userId: number) {
+  /** Les devis dont la validité est dépassée expirent à minuit DE LA SOCIÉTÉ (et non à minuit UTC). */
+  private async refreshExpired(userId: number, today: string) {
     await this.ds.query(
       `UPDATE "documents" SET "status" = 'expired'
-        WHERE "userId" = $1 AND "type" = 'quote' AND "status" IN ('validated','sent') AND "validUntil" < CURRENT_DATE`,
-      [userId],
+        WHERE "userId" = $1 AND "type" = 'quote' AND "status" IN ('validated','sent') AND "validUntil" < $2::date`,
+      [userId, today],
     );
   }
 
@@ -101,7 +97,8 @@ export class DocumentsService {
     f: { type?: string; status?: string; paymentStatus?: string; partyId?: number; from?: string; to?: string; search?: string; overdue?: boolean; limit?: number; offset?: number },
   ) {
     await this.legacyImport.ensure(userId);
-    await this.refreshExpired(userId);
+    const today = await this.company.today(userId);
+    await this.refreshExpired(userId, today);
     const qb = this.ds.getRepository(Document).createQueryBuilder('d').where('d.userId = :userId', { userId });
     if (f.type) {
       const types = f.type.split(',').filter((t) => t in DOC_META);
@@ -112,22 +109,23 @@ export class DocumentsService {
     if (f.partyId) qb.andWhere('d.partyId = :pid', { pid: f.partyId });
     if (f.from) qb.andWhere('d.issueDate >= :from', { from: f.from });
     if (f.to) qb.andWhere('d.issueDate <= :to', { to: f.to });
-    if (f.overdue) qb.andWhere(`d.paymentStatus IN ('unpaid','partial') AND d.dueDate < CURRENT_DATE AND d.lockedAt IS NOT NULL`);
+    if (f.overdue) qb.andWhere(`d.paymentStatus IN ('unpaid','partial') AND d.dueDate < :today AND d.lockedAt IS NOT NULL`, { today });
     if (f.search) {
       qb.andWhere(`(LOWER(COALESCE(d.number,'')) LIKE :s OR LOWER(d.partyName) LIKE :s OR LOWER(COALESCE(d.externalRef,'')) LIKE :s)`, { s: `%${f.search.toLowerCase()}%` });
     }
     const limit = Math.min(Math.max(Number(f.limit) || 50, 1), 500);
     const offset = Math.max(Number(f.offset) || 0, 0);
     const [items, total] = await qb.orderBy('d.issueDate', 'DESC').addOrderBy('d.id', 'DESC').take(limit).skip(offset).getManyAndCount();
-    return { total, limit, offset, items: items.map((d) => ({ ...d, typeLabel: DOC_META[d.type].label, overdue: this.isOverdue(d) })) };
+    return { total, limit, offset, items: items.map((d) => ({ ...d, typeLabel: DOC_META[d.type].label, overdue: this.isOverdue(d, today) })) };
   }
 
-  private isOverdue(d: Document) {
-    return DOC_META[d.type].settles && !!d.lockedAt && d.paymentStatus !== 'paid' && !!d.dueDate && String(d.dueDate) < today() && d.balanceDue > EPS && !DOC_META[d.type].isCredit;
+  private isOverdue(d: Document, today: string) {
+    return DOC_META[d.type].settles && !!d.lockedAt && d.paymentStatus !== 'paid' && !!d.dueDate && String(d.dueDate) < today && d.balanceDue > EPS && !DOC_META[d.type].isCredit;
   }
 
   async get(userId: number, id: number) {
-    await this.refreshExpired(userId);
+    const today = await this.company.today(userId);
+    await this.refreshExpired(userId, today);
     const doc = await this.ds.getRepository(Document).findOne({ where: { id, userId } });
     if (!doc) throw new NotFoundException('Document introuvable');
     const lines = await this.ds.getRepository(DocumentLine).find({ where: { documentId: id }, order: { position: 'ASC', id: 'ASC' } });
@@ -145,7 +143,7 @@ export class DocumentsService {
     return {
       ...doc,
       typeLabel: meta.label,
-      overdue: this.isOverdue(doc),
+      overdue: this.isOverdue(doc, today),
       amountInWords: amountInWordsFor(meta.settles ? doc.netToPay : doc.totalTTC, doc.currency),
       lines,
       payments,
@@ -191,7 +189,7 @@ export class DocumentsService {
 
     const party = await resolveParty(em, actor.userId, meta.party, dto, credited || extra.copyParty || undefined, company.countryCode);
     if (dto.warehouseId) await this.assertWarehouse(em, actor.userId, dto.warehouseId);
-    const issueDate = dto.issueDate || today();
+    const issueDate = dto.issueDate || localDate(this.company.timeZoneOf(company));
     const inputs: InputLine[] = extra.lines || dto.lines;
     const withholding = dto.withholdingRate ?? (credited ? credited.withholdingRate : party.withholdingRate);
     const priced = await this.price(em, actor.userId, type, { globalDiscountPct: dto.globalDiscountPct ?? credited?.globalDiscountPct, withholdingRate: withholding, applyStamp: dto.applyStamp }, inputs, party, company, !!(credited && credited.withholdingAmount > 0));
@@ -353,7 +351,7 @@ export class DocumentsService {
 
       // ── Chronologie : la numérotation légale suit l'ordre des dates ──
       if (meta.fiscal) {
-        if (doc.issueDate > today()) throw new BadRequestException('La date d’émission ne peut pas être dans le futur.');
+        if (doc.issueDate > localDate(this.company.timeZoneOf(company))) throw new BadRequestException('La date d’émission ne peut pas être dans le futur.');
         const [last] = await em.query(
           `SELECT to_char(MAX("issueDate"), 'YYYY-MM-DD') AS d FROM "documents" WHERE "userId" = $1 AND "type" = $2 AND "number" IS NOT NULL`,
           [actor.userId, doc.type],

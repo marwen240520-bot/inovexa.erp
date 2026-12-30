@@ -14,6 +14,7 @@ import { Supplier } from '../suppliers/supplier.entity';
 import { Product } from '../products/product.entity';
 import { validateTaxId } from '../../common/fiscal';
 import { round } from '../../common/money';
+import { CompanyService } from '../company/company.service';
 import type { AuthedRequest } from '../../common/authed-request';
 import { InteractionsQuery } from '../../common/query-dtos';
 
@@ -46,11 +47,9 @@ class ConditionsDto {
   @IsOptional() @IsString() @MaxLength(4000) notes?: string;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
-
 @Injectable()
 export class CrmService {
-  constructor(@InjectDataSource() private readonly ds: DataSource) {}
+  constructor(@InjectDataSource() private readonly ds: DataSource, private readonly company: CompanyService) {}
 
   // ── Listes de prix ──
   async priceLists(userId: number) {
@@ -174,16 +173,17 @@ export class CrmService {
 
   /** Actions à mener : interactions avec une date de suivi échue ou proche. */
   async followUps(userId: number, days = 7) {
+    const today = await this.company.today(userId); // « aujourd'hui » à l'heure de la société
     const rows = await this.ds.query(
       `SELECT i."id", i."partyType", i."partyId", i."kind", i."subject", to_char(i."followUpDate",'YYYY-MM-DD') AS "followUpDate", i."documentId",
               COALESCE(c."name", s."name") AS "partyName"
          FROM "crm_interactions" i LEFT JOIN "clients" c ON i."partyType" = 'client' AND c."id" = i."partyId" LEFT JOIN "suppliers" s ON i."partyType" = 'supplier' AND s."id" = i."partyId"
-        WHERE i."userId" = $1 AND i."followUpDate" IS NOT NULL AND i."followUpDate" <= (CURRENT_DATE + $2::int)
+        WHERE i."userId" = $1 AND i."followUpDate" IS NOT NULL AND i."followUpDate" <= ($3::date + $2::int)
           AND NOT EXISTS (SELECT 1 FROM "crm_interactions" n WHERE n."userId" = i."userId" AND n."partyType" = i."partyType" AND n."partyId" = i."partyId" AND n."createdAt" > i."createdAt" AND n."id" <> i."id")
         ORDER BY i."followUpDate" LIMIT 200`,
-      [userId, days],
+      [userId, days, today],
     );
-    return rows.map((r: any) => ({ ...r, overdue: r.followUpDate < today() }));
+    return rows.map((r: any) => ({ ...r, overdue: r.followUpDate < today }));
   }
 
   // ── Fiche 360° ──
@@ -193,17 +193,18 @@ export class CrmService {
     if (!party) throw new NotFoundException(partyType === 'client' ? 'Client introuvable' : 'Fournisseur introuvable');
     const invoiceType = partyType === 'client' ? 'invoice' : 'supplier_invoice';
     const creditType = partyType === 'client' ? 'credit_note' : 'supplier_credit_note';
+    const today = await this.company.today(userId); // 12 derniers mois et retards : à la date de la société
     const [stats] = await this.ds.query(
       `SELECT
-         COALESCE(SUM("totalTTC") FILTER (WHERE "type" = $3 AND "issueDate" >= CURRENT_DATE - 365),0) AS "billed12m",
-         COALESCE(SUM("totalTTC") FILTER (WHERE "type" = $4 AND "issueDate" >= CURRENT_DATE - 365),0) AS "credited12m",
+         COALESCE(SUM("totalTTC") FILTER (WHERE "type" = $3 AND "issueDate" >= $6::date - 365),0) AS "billed12m",
+         COALESCE(SUM("totalTTC") FILTER (WHERE "type" = $4 AND "issueDate" >= $6::date - 365),0) AS "credited12m",
          COALESCE(SUM("balanceDue") FILTER (WHERE "type" = $3 AND "paymentStatus" IN ('unpaid','partial')),0) AS "outstanding",
-         COALESCE(SUM("balanceDue") FILTER (WHERE "type" = $3 AND "paymentStatus" IN ('unpaid','partial') AND "dueDate" < CURRENT_DATE),0) AS "overdue",
+         COALESCE(SUM("balanceDue") FILTER (WHERE "type" = $3 AND "paymentStatus" IN ('unpaid','partial') AND "dueDate" < $6::date),0) AS "overdue",
          COALESCE(SUM("balanceDue") FILTER (WHERE "type" = $4 AND "paymentStatus" IN ('unpaid','partial')),0) AS "creditsAvailable",
          COUNT(*) FILTER (WHERE "type" = $3)::int AS "invoiceCount",
          to_char(MAX("issueDate") FILTER (WHERE "type" = $3),'YYYY-MM-DD') AS "lastInvoice"
          FROM "documents" WHERE "userId" = $1 AND "partyType" = $2 AND "partyId" = $5 AND "lockedAt" IS NOT NULL AND "status" <> 'cancelled'`,
-      [userId, partyType, invoiceType, creditType, id],
+      [userId, partyType, invoiceType, creditType, id, today],
     );
     // Délai moyen de règlement : écart entre la date de facture et le dernier règlement, sur les factures soldées
     const [delay] = await this.ds.query(

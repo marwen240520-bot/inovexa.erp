@@ -5,6 +5,7 @@ import { Shipment } from './entities/shipment.entity';
 import { Transporteur } from '../transporteurs/entities/transporteur.entity';
 import { normalizePhone } from '../../common/phone';
 import { plainText } from '../../common/plain-text';
+import { CompanyService } from '../company/company.service';
 
 export const SHIPMENT_STATUSES = ['pending', 'in_transit', 'delivered', 'cancelled'] as const;
 
@@ -23,6 +24,7 @@ export class LogisticsService {
     private shipmentRepository: Repository<Shipment>,
     @InjectRepository(Transporteur)
     private transporteurRepository: Repository<Transporteur>,
+    private readonly company: CompanyService,
   ) {}
 
   async findAllByClient(clientId: number) {
@@ -93,7 +95,7 @@ export class LogisticsService {
 
   /** Numéro de suivi proposé quand la personne n'en saisit pas : EXP-AAAAMMJJ-XXXX, unique dans la société. */
   private async nextTrackingNumber(clientId: number): Promise<string> {
-    const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const day = (await this.company.today(clientId)).replace(/-/g, ''); // le jour de la société (clientId = id du compte)
     for (let i = 0; i < 20; i++) {
       const candidate = `EXP-${day}-${String(Math.floor(1000 + Math.random() * 9000))}`;
       if (!(await this.shipmentRepository.findOne({ where: { clientId, trackingNumber: candidate } }))) return candidate;

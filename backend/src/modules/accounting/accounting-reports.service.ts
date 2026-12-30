@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import * as ExcelJS from 'exceljs';
 import { AccountingService } from './accounting.service';
+import { CompanyService } from '../company/company.service';
 import { JOURNALS } from './chart';
 import { round } from '../../common/money';
 
@@ -15,16 +16,17 @@ const isDate = (s?: string) => !s || /^\d{4}-\d{2}-\d{2}$/.test(s);
 
 @Injectable()
 export class AccountingReportsService {
-  constructor(@InjectDataSource() private readonly ds: DataSource, private readonly accounting: AccountingService) {}
+  constructor(@InjectDataSource() private readonly ds: DataSource, private readonly accounting: AccountingService, private readonly company: CompanyService) {}
 
-  private period(p: Period) {
+  /** Période par défaut : l'année en cours de la société (au 1er janvier, minuit de Tunis, l'année UTC est encore la précédente). */
+  private async period(userId: number, p: Period) {
     if (!isDate(p.from) || !isDate(p.to)) throw new BadRequestException('Dates invalides (AAAA-MM-JJ).');
-    const year = new Date().getFullYear();
+    const year = (await this.company.today(userId)).slice(0, 4);
     return { from: p.from || `${year}-01-01`, to: p.to || `${year}-12-31` };
   }
 
   async journal(userId: number, f: Period & { journal?: string; limit?: number; offset?: number }) {
-    const { from, to } = this.period(f);
+    const { from, to } = await this.period(userId, f);
     if (f.journal && !(f.journal in JOURNALS)) throw new BadRequestException('Journal inconnu.');
     const names = new Map((await this.accounting.chart(userId)).map((a) => [a.code, a.name]));
     const limit = Math.min(Math.max(Number(f.limit) || 200, 1), 1000);
@@ -52,7 +54,7 @@ export class AccountingReportsService {
 
   /** Grand livre d'un compte : solde d'ouverture, mouvements et solde progressif. */
   async ledger(userId: number, accountCode: string, p: Period) {
-    const { from, to } = this.period(p);
+    const { from, to } = await this.period(userId, p);
     const chart = await this.accounting.chart(userId);
     const account = chart.find((a) => a.code === accountCode);
     if (!account) throw new BadRequestException(`Compte ${accountCode} inconnu.`);
@@ -80,7 +82,7 @@ export class AccountingReportsService {
   }
 
   async trialBalance(userId: number, p: Period) {
-    const { from, to } = this.period(p);
+    const { from, to } = await this.period(userId, p);
     const names = new Map((await this.accounting.chart(userId)).map((a) => [a.code, a]));
     const rows = await this.ds.query(
       `SELECT l."accountCode" AS code,
@@ -107,7 +109,7 @@ export class AccountingReportsService {
 
   /** Compte de résultat : produits (classe 7) − charges (classe 6) sur la période. */
   async incomeStatement(userId: number, p: Period) {
-    const { from, to } = this.period(p);
+    const { from, to } = await this.period(userId, p);
     const names = new Map((await this.accounting.chart(userId)).map((a) => [a.code, a.name]));
     const rows = await this.ds.query(
       `SELECT l."accountCode" AS code, COALESCE(SUM(l."debit"),0) AS debit, COALESCE(SUM(l."credit"),0) AS credit
@@ -133,7 +135,7 @@ export class AccountingReportsService {
    * À adapter si certaines opérations sont taxables à l'encaissement : à valider avec votre expert-comptable.
    */
   async vatReport(userId: number, p: Period) {
-    const { from, to } = this.period(p);
+    const { from, to } = await this.period(userId, p);
     const rows = await this.ds.query(
       `SELECT d."type", (g->>'rate')::numeric AS rate, COALESCE(SUM((g->>'baseHT')::numeric),0) AS base, COALESCE(SUM((g->>'vatAmount')::numeric),0) AS vat
          FROM "documents" d, jsonb_array_elements(d."vatBreakdown") g

@@ -6,6 +6,8 @@ import { SectorRecord } from './entities/sector-record.entity';
 import { Actor, SectorModulesService } from './sector-modules.service';
 import { nextMonth, nightsBetween, rentSchedule, traceChain, TraceRow } from './sector-modules.tools';
 import type { Localized } from './sector-modules.types';
+import { localDate } from '../../common/local-date';
+import { resolveTimeZone } from '../../common/timezones';
 
 const LEASES = 'realestate.leases';
 const MAX_MONTHS = 24;
@@ -25,7 +27,7 @@ export class SectorToolsService {
     const record = await this.ds.getRepository(SectorRecord).findOne({ where: { id, userId: actor.userId, module: def.code } });
     if (!record) throw new NotFoundException('Enregistrement introuvable.');
     const [row] = await this.sector.withLinks(actor, def, [record]);
-    const company: Array<{ legalName: string | null }> = await this.ds.query(`SELECT "legalName" FROM "companies" WHERE "userId" = $1 LIMIT 1`, [actor.userId]).catch(() => []);
+    const company: Array<{ legalName: string | null; timezone: string | null; countryCode: string | null }> = await this.ds.query(`SELECT "legalName", "timezone", "countryCode" FROM "companies" WHERE "userId" = $1 LIMIT 1`, [actor.userId]).catch(() => []);
     const status = def.statuses.find((s) => s.value === record.status);
     const lines: Array<[string, string]> = [];
     const L = {
@@ -58,7 +60,7 @@ export class SectorToolsService {
         pdf.fontSize(9).fillColor('#666').text(label.toUpperCase(), { continued: false });
         pdf.fontSize(12).fillColor('#111').text(value || '—').moveDown(0.4);
       }
-      pdf.moveDown(1).fontSize(8).fillColor('#999').text(`${new Date().toISOString().slice(0, 10)} · Inovexa ERP`);
+      pdf.moveDown(1).fontSize(8).fillColor('#999').text(`${localDate(resolveTimeZone(company[0]))} · Inovexa ERP`);
       pdf.end();
     });
     return { buffer, filename: `${def.key}-${record.reference}.pdf`.replace(/[^A-Za-z0-9._-]/g, '_') };
@@ -84,8 +86,10 @@ export class SectorToolsService {
     const existing: Array<{ title: string }> = await this.ds.query(
       `SELECT "title" FROM "sector_records" WHERE "userId" = $1 AND "module" = 'realestate.rent' AND "parentId" = $2 AND "archivedAt" IS NULL`, [actor.userId, lease.id]);
     const periods = existing.map((e) => /(\d{4}-\d{2})$/.exec(e.title)?.[1]).filter((x): x is string => !!x).sort();
-    const today = new Date().toISOString().slice(0, 7);
-    const from = periods.length ? nextMonth(periods[periods.length - 1]) : today;
+    // Mois courant de la société (son fuseau), pas celui de Greenwich : le 1er du mois à 00:30 à Tunis, on est déjà dans le nouveau mois.
+    const company: Array<{ timezone: string | null; countryCode: string | null }> = await this.ds.query(`SELECT "timezone", "countryCode" FROM "companies" WHERE "userId" = $1 LIMIT 1`, [actor.userId]).catch(() => []);
+    const thisMonth = localDate(resolveTimeZone(company[0])).slice(0, 7);
+    const from = periods.length ? nextMonth(periods[periods.length - 1]) : thisMonth;
     const plan = rentSchedule(String(lease.recordDate), lease.dueDate ? String(lease.dueDate) : null, from, months);
     const created: string[] = [];
     for (const p of plan) {

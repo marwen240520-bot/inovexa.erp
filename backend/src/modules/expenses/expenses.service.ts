@@ -5,12 +5,14 @@ import { Expense } from '../finance/entities/expense.entity';
 import { stripProtected } from '../saas/admin.guard';
 import { completeExpense } from '../finance/expense-defaults';
 import type { ExpenseDto } from '../finance/finance.dto';
+import { CompanyService } from '../company/company.service';
 
 @Injectable()
 export class ExpensesService {
   constructor(
     @InjectRepository(Expense)
     private expenseRepository: Repository<Expense>,
+    private readonly company: CompanyService,
   ) {}
 
   async findAll(userId: number) {
@@ -19,7 +21,7 @@ export class ExpensesService {
 
   async create(userId: number, data: Partial<Expense> | ExpenseDto) {
     const input = stripProtected(data as any) as Partial<Expense>;
-    const expense = this.expenseRepository.create({ ...input, ...completeExpense(input), userId });
+    const expense = this.expenseRepository.create({ ...input, ...completeExpense(input, await this.company.today(userId)), userId });
     return this.expenseRepository.save(expense);
   }
 

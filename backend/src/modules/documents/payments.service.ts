@@ -18,10 +18,9 @@ import { BankAccount } from '../finance/entities/bank-account.entity';
 import { BankStatementLine } from '../accounting/entities/bank-statement-line.entity';
 import { round } from '../../common/money';
 import { currencyDecimals } from '../../common/countries';
+import { addDays, dayDiff, localDate } from '../../common/local-date';
 
 const EPS = 0.0005;
-const today = () => new Date().toISOString().slice(0, 10);
-const dayDiff = (a: string, b: string) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000);
 
 @Injectable()
 export class PaymentsService {
@@ -51,8 +50,9 @@ export class PaymentsService {
       if (!meta.settles || !doc.lockedAt || doc.status === 'cancelled') throw new BadRequestException('Seule une facture ou un avoir validé peut recevoir un règlement.');
       const amount = round(dto.amount, currencyDecimals(doc.currency));
       if (amount - doc.balanceDue > EPS) throw new BadRequestException(`Le règlement (${amount}) dépasse le solde restant dû (${doc.balanceDue}).`);
-      const date = (dto.date || today()).slice(0, 10);
-      if (date > today()) throw new BadRequestException('La date d’un règlement ne peut pas être dans le futur.');
+      const today = await this.company.today(actor.userId, em); // date du jour DE LA SOCIÉTÉ, pas celle de Greenwich
+      const date = (dto.date || today).slice(0, 10);
+      if (date > today) throw new BadRequestException('La date d’un règlement ne peut pas être dans le futur.');
       if (date < String(doc.issueDate).slice(0, 10)) throw new BadRequestException(`La date du règlement précède celle de la pièce (${doc.issueDate}).`);
       if (dto.bankAccountId) {
         const bank = await em.getRepository(BankAccount).findOne({ where: { id: dto.bankAccountId, userId: actor.userId } });
@@ -123,7 +123,7 @@ export class PaymentsService {
       if (amount <= EPS) throw new BadRequestException('Rien à imputer : l’avoir est épuisé ou la facture soldée.');
       if (amount - max > EPS) throw new BadRequestException(`Montant maximal imputable : ${round(max, 3)}.`);
       const company = await this.company.getOrCreate(actor.userId, em);
-      const date = today();
+      const date = localDate(this.company.timeZoneOf(company));
       const year = Number(date.slice(0, 4));
       const n = await this.sequences.next(em, actor.userId, 'payment', year);
       const payment = await em.getRepository(Payment).save(
@@ -201,7 +201,7 @@ export class PaymentsService {
 
   /** Créances clients ('client') ou dettes fournisseurs ('supplier') par ancienneté de retard. */
   async aging(userId: number, side: 'client' | 'supplier', asOf?: string) {
-    const date = asOf && /^\d{4}-\d{2}-\d{2}$/.test(asOf) ? asOf : today();
+    const date = asOf && /^\d{4}-\d{2}-\d{2}$/.test(asOf) ? asOf : await this.company.today(userId);
     const rows = await this.ds.query(
       `SELECT "id","type","number","partyId","partyName","partyEmail","partyPhone", to_char("dueDate",'YYYY-MM-DD') AS "dueDate", to_char("issueDate",'YYYY-MM-DD') AS "issueDate", "balanceDue","netToPay"
          FROM "documents"
@@ -276,7 +276,8 @@ export class PaymentsService {
       ? await this.ds.getRepository(Interaction).count({ where: { userId: actor.userId, documentId: doc.id, kind: 'reminder' } })
       : 0;
     const level = dto.level || Math.min(previous + 1, 3);
-    const late = doc.dueDate ? Math.max(0, dayDiff(today(), String(doc.dueDate).slice(0, 10))) : 0;
+    const today = localDate(this.company.timeZoneOf(company));
+    const late = doc.dueDate ? Math.max(0, dayDiff(today, String(doc.dueDate).slice(0, 10))) : 0;
     const amount = `${doc.balanceDue.toFixed(currencyDecimals(doc.currency))} ${doc.currency}`;
     const due = doc.dueDate ? String(doc.dueDate).slice(0, 10).split('-').reverse().join('/') : '';
     const intro = {
@@ -302,7 +303,7 @@ export class PaymentsService {
 
     let interactionId: number | null = null;
     if (doc.partyId) {
-      const followUp = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+      const followUp = addDays(today, 7);
       const saved = await this.ds.getRepository(Interaction).save(
         this.ds.getRepository(Interaction).create({
           userId: actor.userId, partyType: 'client', partyId: doc.partyId, kind: 'reminder', subject, content: message,

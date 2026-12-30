@@ -16,6 +16,7 @@ import { DOC_META } from '../documents/documents.types';
 import { Product } from '../products/product.entity';
 import { BankAccount } from '../finance/entities/bank-account.entity';
 import { round, toMillimes, fromMillimes } from '../../common/money';
+import { localDate } from '../../common/local-date';
 
 export interface PostLine {
   accountCode: string;
@@ -279,8 +280,14 @@ export class AccountingService {
     const account = (company.accountMap || {})[`expense:${category.toLowerCase()}`] || map.purchasesExpense;
     const bankMethods = new Set(['card', 'transfer', 'check', 'draft', 'mobile', 'bank', 'virement', 'carte', 'cheque', 'chèque']);
     const paidBy = bankMethods.has(String(expense.paymentMethod || '').toLowerCase()) ? map.bank : map.cash;
+    // La date saisie (« AAAA-MM-JJ ») est gardée telle quelle ; à défaut, la date du jour de la société (et non celle de Greenwich).
+    const raw: unknown = expense.date;
     const d = expense.date instanceof Date ? expense.date : new Date(expense.date);
-    const date = Number.isNaN(d.getTime()) ? today() : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const date = typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw)
+      ? raw.slice(0, 10)
+      : Number.isNaN(d.getTime())
+        ? localDate(this.company.timeZoneOf(company))
+        : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     return this.postEntry(em, userId, {
       journal: paidBy === map.bank ? 'BQ' : 'CA', date,
       label: `Dépense${category ? ' ' + category : ''}${expense.vendor ? ' — ' + expense.vendor : ''}${expense.description ? ' — ' + expense.description : ''}`,
@@ -297,14 +304,14 @@ export class AccountingService {
   async reverseByRef(em: EntityManager, userId: number, actorId: number | null, refType: string, refId: number, label: string) {
     const original = await em.getRepository(JournalEntry).findOne({ where: { userId, refType, refId } });
     if (!original || original.reversedBy) return null;
-    return this.reverseInTx(em, userId, actorId, original, today(), label);
+    return this.reverseInTx(em, userId, actorId, original, await this.company.today(userId, em), label);
   }
 
   /** Contre-passe l'écriture d'un règlement annulé (l'écriture d'origine n'est jamais effacée). */
   async reversePayment(em: EntityManager, userId: number, actorId: number | null, payment: Payment, reason: string) {
     const original = await em.getRepository(JournalEntry).findOne({ where: { userId, refType: 'payment', refId: payment.id } });
     if (!original || original.reversedBy) return null;
-    return this.reverseInTx(em, userId, actorId, original, today(), `Annulation du règlement ${payment.number || payment.id} — ${reason}`);
+    return this.reverseInTx(em, userId, actorId, original, await this.company.today(userId, em), `Annulation du règlement ${payment.number || payment.id} — ${reason}`);
   }
 
   private async reverseInTx(em: EntityManager, userId: number, actorId: number | null, original: JournalEntry, date: string, label: string) {
@@ -355,7 +362,7 @@ export class AccountingService {
       if (original.refType === 'reversal') throw new BadRequestException('Une contre-passation ne peut pas être contre-passée.');
       if (original.refType === 'document') throw new BadRequestException('L’écriture d’une facture se corrige par un avoir, pas par contre-passation.');
       if (original.refType === 'payment') throw new BadRequestException('Annulez le règlement depuis la facture : l’écriture sera contre-passée automatiquement.');
-      const reversal = await this.reverseInTx(em, userId, actorId, original, date || today(), `Contre-passation de ${original.number} — ${original.label}`);
+      const reversal = await this.reverseInTx(em, userId, actorId, original, date || (await this.company.today(userId, em)), `Contre-passation de ${original.number} — ${original.label}`);
       return { reversed: original.number, reversal: reversal ? reversal.number : null, id: reversal?.id };
     });
   }
@@ -511,5 +518,3 @@ export class AccountingService {
     return { examined: lines.length, matched, remaining: lines.length - matched };
   }
 }
-
-const today = () => new Date().toISOString().slice(0, 10);

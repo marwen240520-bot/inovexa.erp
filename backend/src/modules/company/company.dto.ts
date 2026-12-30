@@ -35,6 +35,8 @@ export class UpdateCompanyDto {
   @NotNull() @Text({ label: 'Devise', max: 3 }) currency?: string;
   /** fr, en ou es : contrôlé par `CompanyService.update` (message propre). */
   @NotNull() @Text({ label: 'Langue des documents', max: 2 }) documentLanguage?: string;
+  /** Nom IANA (« Africa/Tunis ») ou vide / null = « automatique » (fuseau du pays) : contrôlé par `CompanyService.update` (message propre). */
+  @IsOptional() @Text({ label: 'Fuseau horaire', max: 64 }) timezone?: string | null;
   @NotNull() @Amount({ label: 'Taux de TVA par défaut', max: 100 }) defaultVatRate?: number;
   /** Liste de taux (ou texte « 19, 7, 13 ») : lue et contrôlée par `parseVatRates` dans le service. */
   @Allow() vatRates?: unknown;

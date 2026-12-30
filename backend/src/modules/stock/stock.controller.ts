@@ -67,9 +67,7 @@ export class StockController {
 
   @Get('rotation') @ApiOperation({ summary: 'Rotation du stock sur une période' })
   rotation(@Request() req: AuthedRequest, @Query('from') from?: string, @Query('to') to?: string) {
-    const end = to || new Date().toISOString().slice(0, 10);
-    const start = from || new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
-    return this.reports.rotation(req.user.userId, start, end);
+    return this.reports.rotation(req.user.userId, from, to); // défaut : 90 derniers jours, à la date de la société
   }
 
   // ── Opérations ──

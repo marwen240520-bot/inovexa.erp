@@ -15,6 +15,7 @@ import { LINE_MODULE_CODES } from './sector-modules.manufacturing';
 import { billingOf } from './sector-modules.billing';
 import { MODULE_RULES, RuleState } from './sector-modules.rules';
 import { DocumentsService } from '../documents/documents.service';
+import { CompanyService } from '../company/company.service';
 import { LINK_INFO, LINK_KINDS, LinkKind, linksOf, transitionError, workflowOf } from './sector-modules.links';
 import { findModule, packFor } from './sector-modules.defs';
 import { plainText } from '../../common/plain-text';
@@ -321,6 +322,7 @@ export class SectorModulesService {
     private readonly sequences: SequenceService,
     private readonly permissions: PermissionsService,
     private readonly documents: DocumentsService,
+    private readonly company: CompanyService,
   ) {}
 
   /** Secteur de la société (null pour un ancien compte sans secteur). */
@@ -728,7 +730,7 @@ export class SectorModulesService {
         { userId: actor.userId, actorId: actor.actorId, role: actor.role, isTeamMember: actor.isTeamMember, permissions: actor.permissions },
         {
           type: 'invoice', ...(record.clientId ? { partyId: record.clientId } : { partyName: record.party! }),
-          issueDate: new Date().toISOString().slice(0, 10), externalRef: record.reference.slice(0, 80),
+          externalRef: record.reference.slice(0, 80), // pas de date d'émission : celle du jour de la société (DocumentsService.create)
           notes: `Généré depuis ${def.label.fr} ${record.reference}.`,
           lines: [{ description: billing.line(def, record.title).slice(0, 1000), quantity: 1, unitPriceHT: record.amount }],
         } as never,
@@ -802,7 +804,7 @@ export class SectorModulesService {
     }
     if (truncated) ws.addRow([lang === 'en' ? `Export limited to ${MAX} rows: narrow the filters.` : lang === 'es' ? `Exportación limitada a ${MAX} filas: afine los filtros.` : `Export limité à ${MAX} lignes : affinez les filtres.`]);
     const buffer = Buffer.from(await wb.xlsx.writeBuffer());
-    return { buffer, filename: `${pack.code}-${def.key}-${new Date().toISOString().slice(0, 10)}.xlsx`, rows: rows.length, truncated };
+    return { buffer, filename: `${pack.code}-${def.key}-${await this.company.today(actor.userId)}.xlsx`, rows: rows.length, truncated };
   }
 
   /**

@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { Objective } from './entities/objective.entity';
 import { toNumber } from '../../common/import-utils';
+import { CompanyService } from '../company/company.service';
 
 export const OBJECTIVE_METRICS = [
   'revenue', 'profit', 'sales_count', 'new_clients', 'orders_count', 'purchases_count',
@@ -31,6 +32,7 @@ export class ObjectivesService {
   constructor(
     @InjectRepository(Objective) private readonly repo: Repository<Objective>,
     private readonly dataSource: DataSource,
+    private readonly company: CompanyService,
   ) {}
 
   /** Valeur réelle de la métrique entre deux dates (incluses) — mêmes définitions que le tableau de bord */
@@ -61,10 +63,11 @@ export class ObjectivesService {
     }
   }
 
-  private async withProgress(o: Objective, today = new Date()) {
+  /** `today` : la date du jour de la société (« AAAA-MM-JJ », voir `CompanyService.today`), pas celle de Greenwich. */
+  private async withProgress(o: Objective, today: string) {
     const current = round2(o.metric === 'manual' ? Number(o.currentValue) || 0 : await this.actual(o.userId, o.metric, o.startDate, o.endDate));
     const target = Number(o.targetValue);
-    const t0 = utcDay(o.startDate), t1 = utcDay(o.endDate), now = utcDay(isoDay(today));
+    const t0 = utcDay(o.startDate), t1 = utcDay(o.endDate), now = utcDay(today);
     const totalDays = Math.round((t1 - t0) / DAY) + 1;
     const elapsedDays = Math.min(Math.max(Math.round((now - t0) / DAY) + 1, 0), totalDays);
     const daysLeft = Math.max(Math.round((t1 - now) / DAY), 0);
@@ -90,8 +93,8 @@ export class ObjectivesService {
 
   async findAll(userId: number) {
     const rows = await this.repo.find({ where: { userId }, order: { endDate: 'DESC', id: 'DESC' } });
-    const list = await Promise.all(rows.map((o) => this.withProgress(o)));
-    const todayIso = isoDay(new Date());
+    const todayIso = await this.company.today(userId);
+    const list = await Promise.all(rows.map((o) => this.withProgress(o, todayIso)));
     // En cours / à venir d'abord (fin la plus proche en premier), puis les périodes terminées
     return list.sort((a, b) => {
       const aa = a.endDate >= todayIso ? 0 : 1, bb = b.endDate >= todayIso ? 0 : 1;
@@ -99,7 +102,7 @@ export class ObjectivesService {
     });
   }
 
-  private clean(body: any) {
+  private clean(body: any, today: string) {
     const title = typeof body?.title === 'string' ? body.title.trim().slice(0, 120) : '';
     if (!title) throw new BadRequestException("Le titre de l'objectif est obligatoire");
     const metric = String(body?.metric || '');
@@ -117,7 +120,7 @@ export class ObjectivesService {
       if ((utcDay(endDate) - utcDay(startDate)) / DAY > 3660) throw new BadRequestException('Période trop longue (10 ans maximum)');
     } else {
       // La période contenant la date donnée (aujourd'hui par défaut)
-      const ref = validIso(body?.startDate) ? new Date(utcDay(body.startDate)) : new Date();
+      const ref = new Date(utcDay(validIso(body?.startDate) ? body.startDate : today));
       ({ start: startDate, end: endDate } = periodBounds(period, ref));
     }
     // Objectif libre : progression saisie à la main ; indicateurs automatiques : calculée d'après les données
@@ -133,15 +136,17 @@ export class ObjectivesService {
   }
 
   async create(userId: number, body: any) {
-    const saved = await this.repo.save(this.repo.create({ ...this.clean(body), userId }));
-    return this.withProgress(saved);
+    const today = await this.company.today(userId);
+    const saved = await this.repo.save(this.repo.create({ ...this.clean(body, today), userId }));
+    return this.withProgress(saved, today);
   }
 
   async update(userId: number, id: number, body: any) {
     const obj = await this.repo.findOne({ where: { id, userId } });
     if (!obj) throw new NotFoundException('Objectif introuvable');
-    Object.assign(obj, this.clean({ ...obj, ...body }));
-    return this.withProgress(await this.repo.save(obj));
+    const today = await this.company.today(userId);
+    Object.assign(obj, this.clean({ ...obj, ...body }, today));
+    return this.withProgress(await this.repo.save(obj), today);
   }
 
   async remove(userId: number, id: number) {
