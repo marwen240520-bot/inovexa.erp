@@ -99,13 +99,13 @@
     "typeorm": {
       "glob": {
         ".": "^14.0.7",
-        "minimatch": "^11.0.10"
+        "minimatch": "^11.0.25"
       }
     },
     "@nestjs/cli": {
       "glob": {
         ".": "^14.0.7",
-        "minimatch": "^11.0.10"
+        "minimatch": "^11.0.25"
       }
     },
     "exceljs": {
@@ -113,13 +113,13 @@
       "unzipper": "^0.12.5"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.10"
+      "minimatch": "^11.0.25"
     },
     "eslint": {
-      "minimatch": "^11.0.10"
+      "minimatch": "^11.0.25"
     },
     "@eslint/config-array": {
-      "minimatch": "^11.0.10"
+      "minimatch": "^11.0.25"
     },
     "braces": "^3.0.3",
     "fill-range": "^7.1.1"
