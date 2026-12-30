@@ -25,7 +25,7 @@ jobs:
       AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION }}
       BACKUP_DIR: ${{ github.workspace }}/backups
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Vérifier la configuration
         run: |
           [ -n "$DATABASE_URL" ] || { echo "::error::Secret DATABASE_URL manquant"; exit 1; }
@@ -68,7 +68,7 @@ jobs:
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Récupérer la sauvegarde
         if: env.BACKUP_S3_URI == ''
         uses: actions/download-artifact@v4
