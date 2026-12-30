@@ -321,10 +321,22 @@ export class DocumentPdfService {
       ty += 15;
     }
     if (showNet) {
-      pdf.rect(totalsX - 6, ty + 2, 236, 24).fill(ACCENT);
+      // Bande « Net à payer » : de totalsX - 6 à totalsX + 230. Le libellé commence à 6 points du bord gauche ; le montant finit à 6 points du
+      // bord droit (jusqu'à la v18.6 il finissait sur ce bord, collé). Un montant trop long pour la place restante est réduit (jusqu'à 7 pt)
+      // au lieu de passer à la ligne et de sortir de la bande.
+      const bandPad = 6;
+      const amountRight = totalsX + 230 - bandPad;
+      pdf.rect(totalsX - bandPad, ty + 2, 236, 24).fill(ACCENT);
       pdf.fillColor('#ffffff').font('Helvetica-Bold').fontSize(10);
       pdf.text(netLabel, totalsX, ty + 9, { width: 140 });
-      pdf.text(`${fa(doc.netToPay)} ${doc.currency}`, totalsX + 100, ty + 9, { width: 130, align: 'right' });
+      const netText = `${fa(doc.netToPay)} ${doc.currency}`;
+      const room = amountRight - (totalsX + pdf.widthOfString(netLabel) + 8);
+      let netSize = 10;
+      while (netSize > 7 && pdf.fontSize(netSize).widthOfString(netText) > room) netSize -= 0.5;
+      pdf.fontSize(netSize); // la boucle s'arrête avant de régler la dernière taille : on la règle ici
+      // Sans `width`, PDFKit ne coupe jamais le texte : le montant reste sur une ligne, son bord droit est celui de la marge de la bande, et sa
+      // ligne de base reste celle du libellé (la hauteur de l'ascendante de Helvetica est de 0,72 × la taille).
+      pdf.text(netText, amountRight - pdf.widthOfString(netText), ty + 9 + (10 - netSize) * 0.72, { lineBreak: false });
       ty += 30;
     }
 
@@ -367,6 +379,10 @@ export class DocumentPdfService {
     if (doc.notes) conditions.push(String(doc.notes));
     if (conditions.length) {
       pdf.fillColor(MUTED).fontSize(8.5);
+      // Elles commencent SOUS le bloc des totaux et le détail de la TVA. Le curseur du PDF (`pdf.y`) ne suffit pas : après le dernier texte écrit
+      // (la dernière ligne de TVA, à gauche) il est à hauteur du bloc des totaux, et une ligne longue passait par-dessus « Droit de timbre » ou
+      // « Total TTC » (en anglais et en espagnol, qui n'ont pas de ligne du montant en lettres ; en français quand la devise n'a pas de nom connu).
+      pdf.y = Math.max(pdf.y, Math.max(ty, vy) + 6);
       for (const c of conditions) pdf.text(clean(c), PAGE.margin, pdf.y + 2, { width: CONTENT_W });
     }
 

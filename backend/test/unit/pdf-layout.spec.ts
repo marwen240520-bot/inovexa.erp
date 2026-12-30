@@ -1,11 +1,15 @@
+import PDFDocument = require('pdfkit');
 import { DocumentPdfService, HEADER_GAP } from '../../src/modules/documents/document-pdf.service';
 import { DOCUMENT_TYPES } from '../../src/modules/documents/entities/document.entity';
 import { inflatedStreams } from './helpers/pdf-streams';
 
 /**
- * Mise en page des documents PDF (facture, devis, bon de livraison, avoir, bon de commande…) : l'en-tête (logo, QR code, bloc du document)
- * ne doit pas coller au contenu (cadres société / client). Les distances sont LUES DANS LE PDF produit, pas déduites du code :
- * si quelqu'un resserre l'espace, ou si une version de la bibliothèque PDF change le dessin, ce test le dit.
+ * Mise en page des documents PDF (facture, devis, bon de livraison, avoir, bon de commande…) :
+ *  - l'en-tête (logo, QR code, bloc du document) ne doit pas coller au contenu (cadres société / client) ;
+ *  - le montant de la bande bleue « Net à payer » ne doit pas toucher le bord de la bande ;
+ *  - l'échéancier, les coordonnées bancaires et les notes s'impriment sous le bloc des totaux, jamais à côté ni par-dessus.
+ * Les distances sont LUES DANS LE PDF produit, pas déduites du code : si quelqu'un resserre l'espace, ou si une version de la bibliothèque
+ * PDF change le dessin, ces tests le disent.
  */
 
 const PAGE_H = 841.89;
@@ -40,6 +44,68 @@ function layoutOf(pdf: Buffer): Layout {
   const imagesBottom = Math.max(...[...content.matchAll(/q\s+[\d.]+ 0 0 -[\d.]+ [\d.]+ ([\d.]+) cm\s+\/I\d+ Do/g)].map((m) => Number(m[1])));
   const baselines = [...content.matchAll(/1 0 0 1 [\d.]+ ([\d.]+) Tm/g)].map((m) => PAGE_H - Number(m[1])).filter((y) => y < boxTop);
   return { imagesBottom, textBaseline: Math.max(...baselines), boxTop };
+}
+
+/** Un texte de la première page : où il commence et où il finit (largeur mesurée avec la police du PDF), et sa ligne de base. */
+interface TextRun {
+  text: string;
+  /** Bord gauche et bord droit, en points depuis la gauche de la page. */
+  left: number;
+  right: number;
+  /** Ligne de base, en points depuis le haut de la page. */
+  baseline: number;
+  size: number;
+}
+
+const measure = new PDFDocument();
+
+/**
+ * Tous les textes de la première page. Chacun est un bloc « 1 0 0 1 x y Tm /Fn taille Tf [chaînes] TJ » : le nom de la police (Fn) est relié à
+ * sa police de base (Helvetica, Helvetica-Bold) par le dictionnaire des ressources du PDF, et la largeur est mesurée par PDFKit avec cette
+ * police, comme l'a fait le service pour aligner à droite.
+ */
+function textRuns(pdf: Buffer): TextRun[] {
+  const raw = pdf.toString('latin1');
+  const baseFont = new Map<string, string>();
+  for (const f of raw.matchAll(/\/(F\d+) (\d+) 0 R/g)) {
+    const base = new RegExp(`\\n${f[2]} 0 obj\\n<<\\n/Type /Font\\n/BaseFont /([A-Za-z-]+)`).exec(raw);
+    if (base) baseFont.set(f[1], base[1]);
+  }
+  const runs: TextRun[] = [];
+  const block = /1 0 0 1 ([\d.]+) ([\d.]+) Tm\s+\/(F\d+) ([\d.]+) Tf\s+(?:\[((?:<[0-9A-Fa-f]*>|[-\d.\s])*)\]\s*TJ|<([0-9A-Fa-f]+)>\s*Tj)/g;
+  for (const m of firstPageContent(pdf).matchAll(block)) {
+    const chunks = m[5] !== undefined ? [...m[5].matchAll(/<([0-9A-Fa-f]*)>/g)].map((h) => h[1]) : [m[6]];
+    const text = chunks.map((h) => Buffer.from(h, 'hex').toString('latin1')).join('');
+    const size = Number(m[4]);
+    const left = Number(m[1]);
+    const width = measure.font(baseFont.get(m[3]) ?? 'Helvetica').fontSize(size).widthOfString(text);
+    runs.push({ text, left, right: left + width, baseline: PAGE_H - Number(m[2]), size });
+  }
+  return runs;
+}
+
+/** La bande bleue « Net à payer » (rectangle de 236 × 24 points) : ses bords, depuis la gauche et depuis le haut de la page, en points. */
+function netBand(pdf: Buffer) {
+  const m = /([\d.]+) ([\d.]+) 236 24 re/.exec(firstPageContent(pdf));
+  if (!m) throw new Error('Aucune bande « Net à payer » dans le PDF');
+  return { left: Number(m[1]), right: Number(m[1]) + 236, top: Number(m[2]), bottom: Number(m[2]) + 24 };
+}
+
+/**
+ * Couples de textes dont les rectangles se recouvrent. Le rectangle d'un texte va de 0,75 × la taille au-dessus de sa ligne de base à
+ * 0,2 × la taille au-dessous ; un recouvrement de moins d'un demi-point ne compte pas.
+ */
+function overlaps(runs: TextRun[]): string[] {
+  const box = (r: TextRun) => ({ l: r.left, r: r.right, t: r.baseline - 0.75 * r.size, b: r.baseline + 0.2 * r.size });
+  const found: string[] = [];
+  runs.forEach((a, i) =>
+    runs.slice(i + 1).forEach((c) => {
+      const p = box(a);
+      const q = box(c);
+      if (p.l < q.r - 0.5 && q.l < p.r - 0.5 && p.t < q.b - 0.5 && q.t < p.b - 0.5) found.push(`« ${a.text} » recouvre « ${c.text} »`);
+    }),
+  );
+  return found;
 }
 
 type Company = Parameters<DocumentPdfService['qrPayload']>[0];
@@ -93,5 +159,77 @@ describe('PDF des documents : espace entre l’en-tête et le contenu', () => {
     const draft = layoutOf(await service.render(company, doc({ number: null, lockedAt: null, status: 'draft' }), 'fr'));
     const final = layoutOf(await service.render(company, doc(), 'fr'));
     expect(draft.boxTop - draft.imagesBottom).toBeCloseTo(final.boxTop - final.imagesBottom, 2);
+  });
+});
+
+describe('PDF des documents : bande bleue « Net à payer »', () => {
+  /** Les deux textes de la bande, de gauche à droite : le libellé, puis le montant. */
+  const bandTexts = (buf: Buffer) => {
+    const band = netBand(buf);
+    const texts = textRuns(buf)
+      .filter((r) => r.baseline > band.top && r.baseline < band.bottom)
+      .sort((a, b) => a.left - b.left);
+    return { band, texts };
+  };
+
+  it.each(['fr', 'en', 'es'] as const)('en %s : le libellé et le montant sont chacun à 6 points du bord de la bande', async (lang) => {
+    const { band, texts } = bandTexts(await service.render(company, doc(), lang));
+    expect(texts).toHaveLength(2); // précondition : le libellé et le montant, rien d'autre (le test ne tourne pas à vide)
+    expect(texts[1].text).toBe('239,000 TND');
+    expect(texts[0].left - band.left).toBeCloseTo(6, 1);
+    expect(band.right - texts[1].right).toBeCloseTo(6, 1); // le montant finissait sur le bord de la bande jusqu'à la v18.6
+  });
+
+  it('un montant très long reste sur une seule ligne, entre le libellé et la marge de droite (avoir en espagnol, dinar koweïtien)', async () => {
+    const { band, texts } = bandTexts(await service.render(company, doc({ type: 'credit_note', currency: 'KWD', netToPay: 123456789012.345 }), 'es'));
+    expect(texts).toHaveLength(2);
+    const [label, amount] = texts;
+    expect(amount.text).toBe('123 456 789 012,345 KWD'); // une seule ligne : un montant coupé en deux donnerait trois textes dans la bande
+    expect(amount.size).toBeLessThan(10); // précondition : la taille est bien réduite pour que le montant tienne
+    expect(amount.size).toBeGreaterThanOrEqual(7);
+    expect(amount.left).toBeGreaterThanOrEqual(label.right + 8 - 0.01);
+    expect(band.right - amount.right).toBeCloseTo(6, 1);
+    expect(amount.baseline).toBeCloseTo(label.baseline, 1); // même ligne de base que le libellé, malgré la taille réduite
+  });
+});
+
+describe('PDF des documents : échéancier, coordonnées bancaires et notes sous le bloc des totaux', () => {
+  const bankCompany = { ...company, bankName: 'BIAT', bankAccount: 'RIB-ESSAI-0123' } as unknown as Company;
+  const NOTES = 'NOTE-ESSAI : paiement à trente jours ; en cas de retard, pénalités au taux légal et indemnité forfaitaire de recouvrement ; les marchandises restent la propriété du vendeur jusqu’au paiement intégral.';
+  const installments = [{ dueDate: '2027-02-10', amount: 80 }, { dueDate: '2027-03-10', amount: 80 }, { dueDate: '2027-04-10', amount: 79 }];
+  // Le montant en lettres n'est imprimé qu'en français : ailleurs (et en français quand la devise n'a pas de nom connu), rien ne séparait ces
+  // lignes du bloc des totaux, et elles passaient à côté de lui, voire par-dessus « Droit de timbre » ou « Total TTC ».
+  const cases: Array<[string, 'fr' | 'en' | 'es', string | undefined]> = [
+    ['fr avec le montant en lettres', 'fr', 'deux cent trente-neuf dinars'],
+    ['fr sans le montant en lettres', 'fr', undefined],
+    ['en', 'en', undefined],
+    ['es', 'es', undefined],
+  ];
+  const render = (lang: 'fr' | 'en' | 'es', amountInWords: string | undefined) =>
+    service.render(bankCompany, doc({ amountInWords, installments, notes: NOTES }), lang);
+
+  it.each(cases)('%s : l’échéancier, la banque et les notes commencent sous la bande « Net à payer »', async (_name, lang, words) => {
+    const buf = await render(lang, words);
+    const band = netBand(buf);
+    const found = textRuns(buf).filter((r) => /10\/02\/2027|RIB-ESSAI-0123|NOTE-ESSAI/.test(r.text));
+    expect(found).toHaveLength(3); // précondition : les trois textes sont imprimés (le test ne tourne pas à vide)
+    for (const r of found) expect(r.baseline - r.size).toBeGreaterThanOrEqual(band.bottom);
+  });
+
+  it.each(cases)('%s : aucun texte n’en recouvre un autre', async (_name, lang, words) => {
+    const runs = textRuns(await render(lang, words));
+    expect(runs.length).toBeGreaterThan(40); // précondition : la page est bien lue
+    expect(overlaps(runs)).toEqual([]);
+  });
+
+  it('un bon de commande (pas de bande « Net à payer ») : les notes sont sous les totaux et ne recouvrent rien', async () => {
+    const buf = await service.render(bankCompany, doc({ type: 'purchase_order', partyType: 'supplier', notes: NOTES }), 'en');
+    const runs = textRuns(buf);
+    const totals = runs.filter((r) => /^(Stamp duty|Total incl\. VAT)$/.test(r.text));
+    const notes = runs.filter((r) => /NOTE-ESSAI/.test(r.text));
+    expect(totals).toHaveLength(2);
+    expect(notes).toHaveLength(1);
+    expect(notes[0].baseline - notes[0].size).toBeGreaterThanOrEqual(Math.max(...totals.map((r) => r.baseline)));
+    expect(overlaps(runs)).toEqual([]);
   });
 });
