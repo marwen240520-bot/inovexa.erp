@@ -1,6 +1,6 @@
-import { inflateSync } from 'zlib';
 import { DocumentPdfService, HEADER_GAP } from '../../src/modules/documents/document-pdf.service';
 import { DOCUMENT_TYPES } from '../../src/modules/documents/entities/document.entity';
+import { inflatedStreams } from './helpers/pdf-streams';
 
 /**
  * Mise en page des documents PDF (facture, devis, bon de livraison, avoir, bon de commande…) : l'en-tête (logo, QR code, bloc du document)
@@ -12,18 +12,9 @@ const PAGE_H = 841.89;
 
 /** Flux de dessin (décompressé) de la première page : le premier flux qui contient du texte (« BT … Tf »). */
 function firstPageContent(buf: Buffer): string {
-  const raw = buf.toString('latin1');
-  const streams = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
-  for (let m = streams.exec(raw); m; m = streams.exec(raw)) {
-    let content: string;
-    try {
-      content = inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1');
-    } catch {
-      continue; // flux non compressé (métadonnées)
-    }
-    if (/\bBT\b[\s\S]*\bTf\b/.test(content)) return content;
-  }
-  throw new Error('Aucun flux de page dans le PDF');
+  const content = inflatedStreams(buf).find((c) => /\bBT\b[\s\S]*\bTf\b/.test(c));
+  if (!content) throw new Error('Aucun flux de page dans le PDF');
+  return content;
 }
 
 interface Layout {
@@ -72,8 +63,8 @@ const doc = (over: Row = {}): Doc => ({
 const service = new DocumentPdfService();
 
 describe('PDF des documents : espace entre l’en-tête et le contenu', () => {
-  it('l’espace est d’au moins 24 points (il était de 12 : l’en-tête touchait presque le contenu)', () => {
-    expect(HEADER_GAP).toBeGreaterThanOrEqual(24);
+  it('l’espace est d’au moins 56 points, soit environ 20 mm (12 avant la v18.5, 28 en v18.5 : le propriétaire a choisi 56 sur un exemple visuel)', () => {
+    expect(HEADER_GAP).toBeGreaterThanOrEqual(56);
   });
 
   it.each(['fr', 'en', 'es'] as const)('facture en %s : le premier cadre commence au moins HEADER_GAP sous le logo et le QR code', async (lang) => {

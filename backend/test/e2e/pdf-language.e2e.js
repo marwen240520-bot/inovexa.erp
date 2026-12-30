@@ -23,7 +23,8 @@ const register = async (over) => {
 function pdfText(buf) {
   const raw = buf.toString('latin1');
   const lines = [];
-  const streams = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+  // PDFKit écrit LF avant « endstream » : ne pas tolérer un CR (il avalerait l'octet 0x0D qui finit parfois un flux compressé, voir test/unit/helpers/pdf-streams.ts).
+  const streams = /stream\n([\s\S]*?)\nendstream/g;
   for (let m = streams.exec(raw); m; m = streams.exec(raw)) {
     let content;
     try { content = inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'); } catch { continue; }

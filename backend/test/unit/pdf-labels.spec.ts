@@ -1,24 +1,16 @@
-import { inflateSync } from 'zlib';
 import { DocumentPdfService } from '../../src/modules/documents/document-pdf.service';
 import { DOC_META } from '../../src/modules/documents/documents.types';
 import { DOCUMENT_TYPES } from '../../src/modules/documents/entities/document.entity';
 import { DEFAULT_DOC_LANG, DOC_LANGS, DOC_TYPE_LABELS, PDF_LABELS, docTypeLabel, isDocLang, resolveDocLang } from '../../src/modules/documents/pdf-labels';
+import { inflatedStreams } from './helpers/pdf-streams';
 
 /**
  * Texte réellement imprimé dans un PDF : chaque flux de page est décompressé, puis les chaînes hexadécimales des opérateurs
  * de texte (TJ / Tj) sont recollées. PDFKit coupe les mots à chaque paire de lettres crénée : on recolle donc par tableau TJ.
  */
 function pdfText(buf: Buffer): string {
-  const raw = buf.toString('latin1');
   const lines: string[] = [];
-  const streams = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
-  for (let m = streams.exec(raw); m; m = streams.exec(raw)) {
-    let content: string;
-    try {
-      content = inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1');
-    } catch {
-      continue;
-    }
+  for (const content of inflatedStreams(buf)) {
     if (!/\bBT\b/.test(content)) continue;
     for (const arr of content.matchAll(/\[((?:<[0-9A-Fa-f]*>|[-\d.\s])*)\]\s*TJ/g)) {
       lines.push([...arr[1].matchAll(/<([0-9A-Fa-f]*)>/g)].map((h) => Buffer.from(h[1], 'hex').toString('latin1')).join(''));

@@ -21,10 +21,11 @@ const LOGO_MAX = { w: 150, h: 80 };
 const QR_SIZE = 62;
 /**
  * Espace (en points, 1 pt = 1/72 pouce) entre le bas de l'en-tête (logo, QR code, bloc du document : le plus bas des trois) et les cadres
- * société / client qui ouvrent le contenu. Il était de 12 pt, trop serré : l'en-tête touchait presque le contenu. Valable pour tous les documents
- * (facture, devis, bon de livraison, avoir, bon de commande…), qui partagent cette mise en page.
+ * société / client qui ouvrent le contenu. Il était de 12 pt, trop serré : l'en-tête touchait presque le contenu ; 28 pt en v18.5 ; 56 pt
+ * (environ 20 mm) depuis la v18.7, option D choisie par le propriétaire du produit sur un exemple visuel (30 décembre 2026). Valable pour
+ * tous les documents (facture, devis, bon de livraison, avoir, bon de commande…), qui partagent cette mise en page.
  */
-export const HEADER_GAP = 28;
+export const HEADER_GAP = 56;
 
 /** Les polices PDF standard ne couvrent que le latin : tout autre caractère est remplacé pour éviter un texte illisible. */
 const clean = (s: unknown) =>
